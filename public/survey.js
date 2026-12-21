@@ -27,3 +27,16 @@ nodes.push(
  [470,2950,'Marrow','Caravan port','Salt caravans trade their maps here. A fresh copy is printed after every flood.']
 );
 routes.push([16,15,3],[10,17,18],[1,19,20],[12,21,22]);
+
+// Ground survey, 200 A.S. Append only. Existing station numbers are permanent.
+nodes.push(
+ [-840,405,'Vardess','Imperial seat','The throne room occupies the cabin of a grounded transport. Dispatch wagons queue beneath its wing. The road east carries the names of the five towns on porcelain mileposts.'],
+ [-400,330,'Return Post','Relief depot','The last imperial recovery crew keeps a warm room ready for stranded drivers. Beyond the post a household must find its own team to bring a broken lorry home.'],
+ [272,414,'Siding Farm','Six households','Six families share a strip of soil beside the abandoned siding. The railway has sent a pump. Its contract takes half the flow before the first household bucket is filled.'],
+ [241,450,'West Spring','Disputed water','The overflow can be measured in public. Only the families know where the main channel runs. A signed certificate with the yield left blank is circulating at the exchange.'],
+ [278,350,'Ferry Steps','River crossing','The ferryman accepts a freight warrant when the water is low. In flood he takes passengers one at a time and makes the driver stay with the truck.'],
+ [-11000,-2950,'Korel Works','Republic seat','The railway clocks set the pace of the nine works. Outside the council chamber a wooden model shows how much fuel each yard could have if the army lent its reserve locomotive.'],
+ [10500,-2400,'Ilyat','High Observatory','The washing yards lie a long climb below the observation rooms. A replacement pump is waiting on the wrong side of the last bridge. The second bell calls for a litter.'],
+ [641,815,'Third Cistern','Road hospice','Pilgrims leave their empty cans on the southern wall. The keepers fill them in order of arrival, except when the stretchers come through.'],
+ [949,2220,'Ninth Intake','Public intake','Two jars stand on the hearing table. One came from the intake, the other from the last house on the line. The works keeper has yet to explain the difference.']
+);

@@ -332,7 +332,7 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><label>ENGINE ROOM<input type="range" id="engine"></label><button id="mute"></button></dialog>
 <script src="/insignia.js"></script>
-<script src="/survey.js"></script>
+<script src="/survey.js?v=17"></script><script src="/regions.js?v=17"></script>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const records=[];
@@ -401,7 +401,7 @@ add('litany','Religion','The Litany of the Shore','Oral history · Collected at 
 ],['severance','loc-6','ledger'])
 const captions=['The last days of the tower line','The grounded carriers of Veskar','The Tern on approach','The midnight watch at Rook'];
 const loc=i=>'loc-'+i;
-nodes.forEach(([x,y,name,type,description],i)=>{
+nodes.slice(0,23).forEach(([x,y,name,type,description],i)=>{
  const near=[...new Set(routes.flatMap(r=>r.flatMap((v,j)=>v===i?[r[j-1],r[j+1]]:[])).filter(Number.isInteger))];
  const distance=j=>Math.round(Math.hypot(x-nodes[j][0],y-nodes[j][1]));
  const refs=records.filter(r=>r.dept!=='Locations'&&r.links.includes(loc(i))).map(r=>r.id);
@@ -763,6 +763,22 @@ add('eshara','History','Eshara','Geographical survey · 200 A.S.',null,[
 ],['vardessia','industrial','synod','free-ports','banners','kharadi','timeline','present']);
 records.at(-1).note='A chart of Eshara shows where the ground lies. Ask at the next well who holds it.';
 for(const [id,links] of Object.entries({present:['vardessia','industrial'],league:['free-ports'],directorate:['industrial'],meridian:['eshara'],timeline:['eshara'],'loc-22':['kharadi'],'sealed-load':['banners']}))records.find(r=>r.id===id).links.push(...links);
+// Append the ground register after the original folios to preserve file numbers.
+nodes.forEach(([x,y,name,type,description],i)=>{
+ const district=districts.find(d=>d[5].includes(i));
+ const roads=trails.map(line=>line.filter(Number.isInteger)).filter(line=>line.includes(i));
+ const neighbours=[...new Set(roads.flatMap(line=>{
+  const k=line.indexOf(i);return [line[k-1],line[k+1]].filter(Number.isInteger)
+ }))];
+ if(i>=23){
+  add(loc(i),'Locations',name,type+' · Survey '+String(i+1).padStart(3,'0'),null,[description],[]);
+  Object.assign(records.at(-1),{station:i,near:[],note:district[7]})
+ }
+ const r=records.find(r=>r.id===loc(i));
+ r.body.push('Field report · '+district[1]+' — '+localRule[i]+'.');
+ if(neighbours.length)r.body.push('Ground connections — '+neighbours.map(j=>nodes[j][2]).join(' / ')+'.');
+ r.links=[...new Set([...r.links,district[8],...neighbours.map(loc)])]
+});
 function chronology(){
  return '<div class="run">'+eras.map(([era,span,events])=>'<section class="era"><h2>'+era+' <small>'+span+'</small></h2>'+events.map(([id,date,title,status])=>'<a href="#'+id+'"><b>'+date+'</b> '+title+' <em>'+status+'</em></a>').join('')+'</section>').join('')+'</div><div class="scribble">The dates follow the western register. Keep both accounts of the first night.</div>'
 }
@@ -935,7 +951,7 @@ function showSection(index){
  })
 }
 $('#tab').onclick=()=>{if(page)turn(-page);showSection(-1)};
-const surveyStops={"industrial": [2, 16, 3], "synod": [10], "free-ports": [10, 17], "banners": [11, 2, 10], "kharadi": [22, 21], "vardessia": [3, 4, 7]};
+const surveyStops={"industrial": [28, 2, 16, 3], "synod": [29, 30], "free-ports": [10, 17], "banners": [11, 2, 10], "kharadi": [22, 21], "vardessia": [23, 24, 3, 4, 7]};
 function chartLinks(r){
  const stops=surveyStops[r.id];
  if(!stops)return '';
@@ -1053,7 +1069,7 @@ function read(){
  $('#tab').textContent=code(r);
  leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':r.fields?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
+ (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':r.fields?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
  chartLinks(r)+'<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div>';
  indexDossier();
  $('#note').value=load('note-'+r.id,'');$('#state').textContent='';
