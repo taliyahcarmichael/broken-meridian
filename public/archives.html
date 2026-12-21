@@ -274,6 +274,11 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #viewer .idpic.portrait{max-width:56dvh;margin:8px auto}
 #viewer .portrait:before,#viewer .portrait:after{display:none}
 @media(max-height:540px){#leaves .badgeRow .idpic{max-width:24dvh}}
+#sections{font:16px Press;color:#352815;background:#d5bd91;border:1px solid #826c49;border-radius:2px;padding:3px;min-width:0;max-width:40%;text-transform:uppercase}
+#leaves .division{font: bold 23px Press;text-transform:uppercase;color:#683122;letter-spacing:1px;break-after:avoid;border-block:2px solid #66341b99;margin:16px 0 8px;padding:4px 0}
+#leaves .dispatch{white-space:pre-line;font:14px/1.45 Ribbon;background:#fff3cd4d;border-left:3px solid #8c4537;padding:9px 12px;margin:14px 0;overflow-wrap:anywhere}
+#leaves .dispatch strong{display:block;font:18px Press;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;color:#713729}
+@media(max-width:650px){#pager:has(select:not([hidden])) button{padding:0 4px;font-size:13px}#pager:has(select:not([hidden])) output{padding:2px;font-size:11px;white-space:nowrap}#sections{font-size:14px;max-width:36%}}
 </style><style>
 #leaves .badgeRow{display:grid;grid-template-columns:52% 43%;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
 .idpic.device{filter:none;background:#090807;padding:0;transform:rotate(-3deg);border:4px solid #e5d5b4}
@@ -287,7 +292,7 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 </style></head><body><main>
 <header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="audio" aria-label="Sound controls">SFX ♪</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
-<div id="desk"><button id="ribbon" aria-label="Remove bookmark" hidden></button><div id="tab"></div><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
+<div id="desk"><button id="ribbon" aria-label="Remove bookmark" hidden></button><div id="tab"></div><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><select hidden id="sections" aria-label="Jump to dossier section"></select><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
 <section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><label>ENGINE ROOM<input type="range" id="engine"></label><button id="mute"></button></dialog>
@@ -430,12 +435,56 @@ function power(id,title,seat,year,council,head,count,tongue,creed,device,motto,n
  Object.assign(records.at(-1),{note,region,fields:[['Seat',seat],['Founded',year],['Government',council],['Principal',head],['Population',count],['Languages',tongue],['Observance',creed],['Device',device]]})
 }
 power('vardessia','Vardessian Empire','Vardess','152 A.S.','Hereditary crown','Empress Irina III','Est. 410,000','Vardic, Trade','Roll of the Fallen','The Imperial Eagle','“Bring them home.”','Count the rifles on the water lorry. Then count the empty cans.',[
-'In the famine winter of 119 A.S., the transport corps of western Gherazan could evacuate one town before the fuel ran out. They took the children of five. The crews kept the passenger lists, found beds for the survivors and spent the next thirty years collecting on promises made that night.',
-'When Marshal Varda died, the regimental commanders passed her brass dispatch key to her daughter. The first coronation took place under a grounded transport. Its cabin still serves as the throne room.',
-'At supper on Roll Night, families read the names stamped inside inherited breastplates. A household may add an adopted child to the roll. The child inherits a pension and a term of service. Foreign volunteers earn the same privilege after six crossings.',
-'The crown buys engine shafts from Vostara and dried fish from the Free Ports. Rifle companies guard the railheads. Beyond them, conscripts escort water lorries on foot to spare the springs on the trucks. The last heavy carrier flew once this winter, to bring a replacement bridge across the Scar.',
-'The Imperial Eagle faces both ends of the road. On the homeward march the rear guard takes the lead. An old order of Varda’s gives the wounded first place at every crossing. At a washed-out bridge, that order can cost a regiment its guns.',
-'In 198 the Iron Republic withheld replacement shafts over unpaid freight. Irina broke the embargo by stripping the ambulances of three provincial hospitals. This year her envoys offer Veskar two armed escorts in exchange for permanent filling rights at Brasswell.'
+ "#The Empire today\nAt the west gate of Vardess a woman sells hot fish broth in a row of enamel cups. Each cup has a number. Give her the number of a lorry three days overdue and she can usually tell you where it broke down, who went out after it and whether to wait up tonight. The Ministry of Roads buys its breakfast here.",
+ "An estimated 410,000 people call themselves subjects of Empress Irina III. That figure comes from household rolls. It includes children fostered abroad, soldiers missing for years and at least one company now drawing pay from a pirate captain. It misses entire settlements whose elders refuse to give a recruiting clerk the ages of their children.",
+ "Across western Gherazan, imperial authority follows the journeys a loaded vehicle can make and survive. At a railhead the crown can settle an inheritance, put a murderer on trial and deliver a winter allowance of salt. Two days farther out, the same seal might get a driver a bed if his family is known there.",
+ ">Field note, western survey\nI asked where the Empire ended. The ferryman pointed to a tyre hanging on a post across the river. Last summer, he said, they came out that far to change it.",
+ "#The five towns\nIn the famine winter of 119 A.S., Marshal Varda had fuel to evacuate one of five towns. The western transport corps had already eaten its breeding stock. The last grain train had stopped answering the wire. Each town sent a delegation to the depot with a good case for saving its people.",
+ "A surviving load sheet gives the first clue to what happened next. Someone crossed out the allowance for a seated adult and wrote in the weight of a child with one blanket. By morning the mechanics had cut the backs off the benches. The convoy took children from all five towns.",
+ "The lists survive in several hands. Drivers wrote down names at the tailboard. At the receiving end, exhausted children gave nicknames or the names of their older brothers. Clerks matched the two sets as best they could. Even now a family occasionally discovers that two pensions commemorate the same little boy.",
+ ">Passenger list, wagon 16\nGirl, perhaps six. Answers to Pip. Says her father has a red house. Asked at three stops whether we had passed it. Put her with the twins. She knows how to feed them.",
+ "In Vardess, the schoolchildren learn the names of all five towns in order of collection. Descendants of the last town teach the list backwards. Their children can tell you exactly how many places were left when the trucks arrived.",
+ "#The first crown\nFor thirty years Varda collected on the promises made that winter. A household that had taken in two children could claim a roof repair from the corps. A workshop that had supplied tyres could call on the labour of a grown passenger for a season. When two claims fell due together, the marshal heard both at her folding table.",
+ "The first serious challenge came in 143. Three depot masters sold their winter reserve to buy a second locomotive. The purchase cut the price of freight in half along the main line. Twelve outlying stations went without a delivery for eleven weeks. Varda put the masters on the first relief run and rode with them. All four returned. Only one kept his office.",
+ "By the time Varda died in 152, the oldest passengers were raising children of their own. Many had served under her daughter, Irina, who could recognise a forged claim by the paper it was written on. The regimental commanders passed her the brass dispatch key. The ceremony took place beneath a grounded transport because the depot roof was being replaced.",
+ "The cabin still serves as the throne room. Petitioners enter by the rear ramp and leave through the crew hatch. By custom the sovereign remains aboard until the last petitioner has gone. In the first year of her reign Irina III once spent four nights there.",
+ "#Government and law\nThe crown passes to the eldest acknowledged child. Under the household law an adopted daughter stands ahead of a younger son by birth. The regimental commanders witness the transfer of the key. No court has ever decided what happens if they decline to attend.",
+ "Each district sends a keeper of rolls to Vardess after the winter count. Together the keepers set the value of a day’s labour, the grain due to a dependant and the number of recruits each district owes. The Empress can return the figures for a second count. She did so twice last year, both times after reviewing the number of fit drivers.",
+ "In a dispute over a delivery, a court will accept a passenger’s recollection of a distinctive load. One widow recovered eight years of arrears when a porter remembered carrying her husband’s coffin on top of a consignment of live hens. Witnesses now wait outside the courts offering excellent memories for a modest fee.",
+ ">Notice pinned to the crew hatch\nThose unable to climb the ramp may have their petitions heard on the ground. The bearer of the key will descend. No fee is payable for this service.",
+ "#Roll Night\nOn the evening of the Roll of the Fallen, families lay inherited breastplates hollow side up on the supper table. A child rubs flour into the names stamped inside so that an older relative can read them by lamplight. After each name somebody tells a story. A good reading can last until breakfast.",
+ "The names tell a stranger who belongs to whom. A child taken in by a household can be entered on the plate before two witnesses. From that evening the child has a claim on the family pension, a place in its burial plot and a term of service to discharge on coming of age.",
+ "Foreign volunteers earn the right to enter a household after six certified crossings. Some marry into the family of a comrade. Others join large houses founded by veterans who came home to empty streets. In Vardic the ordinary word for a person you can send to collect your children means, literally, the one who rode back.",
+ ">Letter home, unsigned\nMother, leave a space below Uncle on the left. His name is Sen. He has no papers yet. He took my boots off every night for a month when I couldn’t bend. I’ll explain the rest when we get in.",
+ "#Behind the gates\nA labourer’s family in Vardess usually occupies one room facing a common yard. The stove belongs to the yard. The person who gets it drawing before dawn has first use of the hot plate, which explains the number of elderly men awake at four with a handful of kindling under one arm.",
+ "Breakfast is often dried fish softened overnight, meal cakes and the water the fish soaked in. Fresh greens come into the city in damp cloth bundles. A grower with a clean patch of soil might feed a dozen neighbours and have a few onions left to trade for filter felt. One bad dust storm can put that household back on the public ration for a year.",
+ "Children learn letters from destination boards and arithmetic by weighing sealed cans against open ones. During a dust warning the oldest pupils wet strips of cloth and press them into the window joints. In a school with a good door seal the neighbours come in too.",
+ "An empty bed in a crowded room carries a particular meaning. A household that lets a missing soldier’s place to a lodger risks a clerk recording the soldier as dead. Many families keep a bed made up for years. In winter they sleep two to a mattress beside it.",
+ "#Stores and trade\nA crown freight warrant buys space on a return journey. The smallest common denomination covers a sack a porter can carry up a ramp without help. A baker will take a warrant for bread if the route is open. News of a bridge falling can wipe out a street’s savings before the evening bell.",
+ "The Free Ports supply much of the dried fish. Vostaran workshops turn the long shafts that keep the heavier engines running. The Empire pays in haulage, armed escort and skilled repair crews. Its best export is a gang of six people who can put a derailed train back on its wheels with timber, rope and a pair of jacks.",
+ "The exchange works poorly for farms off the main roads. A grower has to pay to get produce to a station before she can sell it there. Several yards now pool their warrants and send one trusted neighbour to market. A quartermaster who can delay that neighbour’s return until the vegetables wilt can buy the lot for a song.",
+ ">Market report, third bell\nEggs, nine to the warrant. Sound eggs, four. No bids on a westbound warrant until the bridge inspector comes back.",
+ "#The road regiments\nA district raises a marching company around a permanent staff of drivers, mechanics, medics and clerks. Most conscripts spend their first months walking beside water lorries to spare the springs. The pace of a column is set by the last pair of boots. A good sergeant knows which recruits are hiding blisters.",
+ "The issue rifle takes a wooden stock that a village carpenter can replace. Companies keep a pattern stock in the tool cart. Respirators pass between intakes after boiling and inspection. Men and women who expect to serve a second winter save up for their own rubber seals. A pale ring of dust just inside the cheek piece gets a recruit pulled off the line.",
+ "On the outward journey the strongest section walks at the rear, where a disabled vehicle is most likely to be cut off. Coming home, that section takes the lead. The two heads of the Imperial Eagle look along the road in both directions. On a veteran’s coat the homeward head is often polished bright by a thumb.",
+ "Varda’s standing order gives the wounded first place at every crossing. At a failing bridge that can mean abandoning the guns. The last heavy carrier flew once this winter to deliver a replacement span across the Scar. The approaches still had to be dug out by hand.",
+ ">Sergeant’s pocket book\nCount the men on the far bank yourself. If you ask across the water whether everybody made it, somebody will always shout yes.",
+ "#Foreign relations\nIn 198 the Iron Republic held back replacement shafts over unpaid freight. Irina answered with an embargo on imperial carriage and kept the columns moving by stripping ambulances from three provincial hospitals. Three directors lost their seats in Korel. In Vardess the official account of the settlement runs to nine pages. The hospitals appear in a footnote under internal transfers.",
+ "The Free Ports hire imperial patrols to chase raiders. Two insurers also pay protection money to the captains being hunted. Convener Mara Ossen has called for their books. The imperial treasury would prefer to see the names of the officers who signed for the escort fees first.",
+ "Ilyan relief houses accept casualties from either side of a road fight. A long-running argument concerns the lists of those discharged. The army wants names and destinations. The readers will give a count and the number of beds available tomorrow.",
+ "An imperial offer of treaty addressed to the desert king of the Kharadi came back unopened. A teamster has since secured safe passage for three convoys by visiting individual households with lengths of clean pipe. The foreign office has asked him to draw a map. He has asked for his back pay.",
+ "#The divided roll\nThe hardest question before the keepers this year concerns the missing. A family draws a field allowance while its soldier remains on duty. A death brings a smaller pension and releases the family to send a replacement. A finding of desertion can leave the household owing years of allowances.",
+ "The Empty Beds association began with women taking turns sitting outside the casualty office so that nobody had to lose a full day’s pay waiting for news. Its members now keep a parallel register of sightings, letters and unidentified graves. They have found several supposed deserters serving under shortened names in distant imperial units.",
+ "The frontier commanders want a five-year limit on open cases. Their companies are dangerously short of replacements. Some of the loudest advocates have sons on the missing list themselves. The Empress has called for the two registers to be read against each other in public before the next levy.",
+ ">Chalk on the casualty office wall\nIf he ran, tell me where. I can walk there.",
+ "#Persons of interest\nEmpress Irina III keeps the brass key on a length of bootlace. She worked the dispatch table before her accession and still takes the night watch during a major evacuation. She has refused three requests to return the hospital engines. Her own order requires a surgeon to sign each refusal as a witness.",
+ "Tessa Orin, keeper of the western rolls, helped organise the first vigil outside the casualty office. Her younger brother turned up alive in a Free Ports prison. She paid his passage home, entered him as a deserter and spent the next two years paying off the assessment. Families trust her with documents they will never show a uniformed clerk.",
+ "Captain Lev Saren commands the two escort companies offered to Veskar. His drivers elected him to speak for them during a dispute over contaminated water. He won compensation for every crew on the run and has since made a habit of keeping a sealed sample from each well. His baggage includes a carpenter’s chest fitted for bottles.",
+ "#The Brasswell file\nAt sunset yesterday an armed tender reached the abandoned siding west of Brasswell. Its captain claims the rails, the sleepers and everything beneath them. Six families live by the spring. The eldest daughter of one of them showed the survey party where to dig.",
+ "Veskar wants water for patrol ships. The railway offers a permanent stop and a pump in exchange for half the flow. Irina has offered Veskar two armed escorts for permanent filling rights. A copy of the pump tender carries a Korel inspection mark. The space for the buyer’s name is blank.",
+ "Saren has sent a corporal and two drivers to measure how quickly the spring recovers after a draw. The exchange will hear bids tomorrow morning. A proper test takes two days. The corporal has been given a blank certificate bearing the captain’s signature.",
+ ">Intercept, Brasswell siding, 22.16\nWEST TWO — Have you got a figure for us yet?\nSIDING — Eight buckets.\nWEST TWO — Per minute?\nSIDING — Eight buckets since we started. The girl says we’ve been measuring the overflow. She’ll show us the main channel when her father gets back.\nWEST TWO — Where’s her father?\nSIDING — You took him out on the tender.",
+ "The tender’s passenger list records no civilians. A launch leaves for it at first light with fresh bread, a replacement belt for the pump and room for two passengers. The boatman will accept a westbound freight warrant if someone can vouch for the bridge."
 ],['quarry-flight','republic','present','industrial']);
 power('industrial','The Iron Republic','Korel Works','161 A.S.','Nine works directors','Chair Olek Drenn','286,400 ration cards','Korelic, Trade','Shift memorials','The Nine Works','“The next shift will find the fires lit.”','One ration card per worker. Count the dependants separately.',[
 'The furnaces at Korel survived the Severance. The railway that supplied them lay buried under eight metres of drift. For four generations the quarry families cleared a little more line each summer. The first train through carried a coffin, a lathe and sixteen barrels of lamp oil.',
@@ -615,17 +664,43 @@ document.addEventListener('input',e=>{if(e.target.matches('textarea,input[type=s
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 const leaves=$('#leaves'),book=$('article'),flip=$('#flip');
 let page=0,total=1,step=0,cols=1;
+const sections=$('#sections');
+let divisions=[];
+function indexDossier(){
+ divisions=[...leaves.querySelectorAll('.division')];
+ sections.hidden=!divisions.length;
+ sections.replaceChildren(new Option('File index','0'),...divisions.map((h,i)=>new Option(h.textContent,i+1)));
+}
+function sectionPage(h){
+ return Math.max(0,Math.floor((h.getBoundingClientRect().left-leaves.getBoundingClientRect().left+leaves.scrollLeft+1)/step))
+}
+sections.onchange=()=>{
+ const target=sections.selectedIndex?sectionPage(divisions[sections.selectedIndex-1]):0;
+ if(target!==page)turn(target-page)
+};
+function dossierText(part){
+ if(part.startsWith('#')){
+ const [title,...lines]=part.slice(1).split('\n');
+ return '<h2 class="division">'+title+'</h2><p>'+lines.join(' ')+'</p>'
+ }
+ if(part.startsWith('>')){
+ const [label,...lines]=part.slice(1).split('\n');
+ return '<aside class="dispatch"><strong>'+label+'</strong>'+lines.join('\n')+'</aside>'
+ }
+ return '<p>'+part+'</p>'
+}
 function layout(){
  if(!leaves.clientWidth)return;
  cols=leaves.clientWidth>=660?2:1;
  book.classList.toggle('spread',cols===2);
- step=leaves.clientWidth+parseFloat(getComputedStyle(leaves).columnGap);
+ step=parseFloat(getComputedStyle(leaves).width)+parseFloat(getComputedStyle(leaves).columnGap);
  leaves.classList.remove("endpaper");
  const count=Math.max(1,Math.round((leaves.scrollWidth-leaves.clientWidth)*cols/step)+cols);
  if(cols===2&&count%2)leaves.classList.add("endpaper");
  total=Math.ceil(count/cols);
  page=Math.min(page,total-1);
  leaves.scrollLeft=Math.min(page*step,leaves.scrollWidth-leaves.clientWidth);
+ if(divisions.length)sections.selectedIndex=page?divisions.filter(h=>sectionPage(h)<=page).length:0;
  $('#prev').disabled=!page;$('#next').disabled=page===total-1;
  $('#number').textContent=(cols===2?'SPREAD ':'PAGE ')+(page+1)+' / '+total
 }
@@ -652,7 +727,7 @@ book.addEventListener('wheel',e=>{
 book.ontouchstart=e=>swipe=e.touches[0].clientX;
 book.ontouchend=e=>{let dx=swipe-e.changedTouches[0].clientX;if(Math.abs(dx)>52)turn(Math.sign(dx))};
 document.addEventListener('keydown',e=>{
- if($('dialog[open]')||main.classList.contains('browse')||e.target.matches('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
+ if($('dialog[open]')||main.classList.contains('browse')||e.target.matches('input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
  if(['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){e.preventDefault();turn(['ArrowLeft','PageUp'].includes(e.key)?-1:1)}
 });
 leaves.onfocusin=e=>{
@@ -712,8 +787,9 @@ function read(){
  $('#tab').textContent=code(r);
  leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
+ (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':r.id==='vardessia'?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
  '<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div>';
+ indexDossier();
  $('#note').value=load('note-'+r.id,'');$('#state').textContent='';
  $('#note').oninput=e=>$('#state').textContent=save('note-'+r.id,e.target.value)?'Saved on this device':'Storage unavailable';
  $('#saveHere').onclick=mark;$('#noteHere').onclick=annotate;
