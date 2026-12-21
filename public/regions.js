@@ -97,6 +97,81 @@ enclaves['Furnace rail']=['industrial'];enclaves['Reader circuit']=['synod'];
 })();
 
 // Overseas register. The first station is the regional survey reference.
+const minorPowers={
+ rill:['Rill Cantons','RC','#39726a','Gherazan','Sluice Country','Nations','Minor nation','Speaker Ada Noll','163 A.S.','Vardessian Empire','vardessia',
+ 'Four canal towns share one supply of clean water. A majority can open the gates. Closing them requires the consent of the last town downstream.',
+ 'Carry two receipts for a water purchase. The gate clerk keeps one and the downstream inspector takes the other.',
+ [[-2400,-2100,'Rill','Assembly lock','The assembly meets on a platform suspended above the spillway. At full discharge even the speaker has to vote by hand.'],
+ [-2670,-2240,'Sedge Bank','Filter beds','A family earns its share by washing gravel. Newcomers take the bottom layer, where the dust collects in black ribbons.'],
+ [-2160,-2260,'Brick Stoop','Kiln town','A baker found the imperial survey mark on a brick made last week. The mould came from a wagon nobody remembers unloading.'],
+ [-2260,-1870,'Endwater','Lower gate','Each dawn a child walks the dry channel with a stick. The first wet mark determines how much work the upper towns owe.']],
+ 'The cantons began with a funeral. When a fever reached Endwater, the upstream towns shut their gates to keep the sick from coming up the towpath. By the time a burial party arrived, the living had gone into the channel to dig for seepage. The first article of the charter gives Endwater custody of the closing wheel.',
+ 'A vote lasts as long as a bucket takes to empty. Each town sends a gate worker and a householder. A third seat belongs to the people sleeping under canvas along that stretch of bank. Their delegate changes every market day.',
+ 'The watch carries long hooks for lifting the grilles. Six rifles stay locked in the flour store until two towns send for them. Last winter the watch pulled an imperial survey party out of a flooded cut and kept its measuring chain as payment.',
+ 'Ada Noll has accepted an offer of iron pipe from Vardess. In return the army wants first draw for its hospital wagons. Endwater will sign if the army takes its wounded home by the same road. Three hundred convalescents are still living in tents beside the lower gate.',
+ 'Gate book, Endwater','Four hospital wagons in. Four empty wagons out. Please count the people next time.'],
+ stave:['Stave Union','SU','#806131','Arkhavia','The Stave Valleys','Nations','Minor nation','Convenor Isen Ar','181 A.S.','Ilyan Theocracy','synod',
+ 'The Union guarantees a roof to anyone who can raise one for the next family. Its passes supply the eastern relief houses with seasoned barrel wood.',
+ 'A white notch on a lintel means the house owes a traveller shelter. Ask before lighting a stove.',
+ [[13250,-1400,'Dovren','Union hall','The roof of the meeting house rests on beams from thirty settlements. Two have split. The villages that sent them are empty.'],
+ [12920,-1260,'Winter Stack','Seasoning sheds','Stacks of dry oak stand under armed guard. The sawyers are allowed to burn only bark, even in the bunkhouse.'],
+ [13430,-1660,'Hinge Pass','Pack station','The western stair is wide enough for one loaded mule. A bell at each end settles direction until someone cuts the cord.'],
+ [13580,-1220,'Tarn Row','Coopers’ street','Each workshop floats a sealed barrel overnight with the apprentice inside. The guild has lost two volunteers to panic this year.']],
+ 'A winter of roof failures brought the valleys together. A relief column from Ilyat had left nails and canvas at Hinge Pass, but every settlement sent its strongest backs to fetch the same load. At home the roofs came down under wet ash. The survivors drew up a travelling work roster.',
+ 'Every hearth owes twelve days a year outside its own valley. The work book follows the worker. A person leaving an abusive household can present it at any union hall and claim lodging in their own name. Some elders have spent years trying to repeal that clause.',
+ 'The pass wardens expect a blockade to last until the first snowfall. They keep flour, rope and dry socks in cupboards cut into the stair. The only crew trained to repair the cable lift is currently serving its twelve days three valleys away.',
+ 'Isen Ar promised Ilyat four hundred casks before thaw. A beetle has got into the dry stack. The union can meet the order by dismantling the upper galleries of its own hall. The elders want an inspection of the chapter granaries before they give up a single plank.',
+ 'Notice on the hall door','If you brought your own axe, have the handle marked. We have buried three good handles with the wrong men.'],
+ ninth:['Ninth Rail Battalion','IX','#445669','Vostara','The Snow Cut','Military','Military remnant','Major Tesa Vol','192 A.S.','Iron Republic','industrial',
+ 'An abandoned railway battalion keeps the northern cut open. Its pay office issues ration slips redeemable in four garrison towns.',
+ 'Show the guard the number stamped on the axle. Freight papers alone will leave a wagon standing until daylight.',
+ [[-12800,-4590,'Cut Nine','Battalion quarters','An entire company sleeps in a train that still has steam up. The colonel’s compartment is a maternity room.'],
+ [-13080,-4800,'Spade Camp','Snow clearance','Crews sew a bell to the back of every coat. In a whiteout the foreman counts bells before he calls for the plough.'],
+ [-12510,-4750,'Blue Signal','Dispatch tower','The operator has answered the same request for a relief engine every morning for eight years. The brass key is worn through.'],
+ [-12630,-4340,'Sleeper Town','Dependants’ camp','A former pay clerk teaches sums with cancelled ration slips. Some of the children have started issuing their own.']],
+ 'Korel ordered the Ninth to hold the cut until the last evacuation train crossed. The train arrived in three parts. The front section carried wounded, the second held frozen coal and the third never came. Eight years later the battalion still lists the operation as incomplete.',
+ 'Of the four hundred names on the morning roll, barely a quarter can stand a full watch. A widow may answer for a dead sapper if she takes his place on the shovel line. Tesa Vol came up through the laundry detail and can splice a broken brake line in the dark.',
+ 'The battalion keeps an armoured plough and two serviceable engines. Its real leverage is a warm shed long enough to thaw a whole train. Korel freight crews pay for the shed in lamp oil, boots and letters carried south without inspection.',
+ 'Blue Signal has received an authenticated order to return the engines. It offers back pay to every soldier on the original roll. Vol has pinned it beside the names of the fifty-seven children born since the evacuation. The next train is due in six days.',
+ 'Reply drafted at Cut Nine','Advise which wagon is to carry the school. The desks fold flat.'],
+ lanterns:['Fourth Beacon Guard','IV','#716041','Arkhavia','The Blind March','Military','Military remnant','Captain Orel Sen','186 A.S.','Ilyan Theocracy','synod',
+ 'The surviving companies of a disbanded border guard maintain the beacon road. Each tower town elects the soldier who keeps its lamp.',
+ 'Two lights indicate an open road. A single light is a call for a physician. The old army handbook reverses these signals.',
+ [[7730,3420,'Fourth Beacon','Signal headquarters','A mirror hangs over the mess table. In clear weather the captain can read the western tower in it without getting up.'],
+ [7440,3220,'Low Glass','Mirror works','Children sift broken lenses from the sand after every storm. A clear piece the size of a thumb earns a fresh egg.'],
+ [8000,3180,'Rag Fort','Border refuge','The wind has stripped every flag to a fringe. Refugees sew their names into the cloth before moving on.'],
+ [7920,3650,'Underhill','Lamp depot','The keeper seals each oil jar with a different coin. Three jars arrived this morning bearing the same impression.']],
+ 'The Fourth marched home after the border commission abolished its post. On the second night the rear company saw a distress lamp behind them. They turned back and found two hundred travellers trapped in a dust front. By dawn the rest of the regiment had gone.',
+ 'The original quartermaster divided the lamp stores into shares and gave one to every family willing to stay. A share entitles the household to flour and a voice at muster. It also binds somebody in that household to climb the tower in a storm.',
+ 'The guard can put sixty walkers on the road and keep them supplied for five nights. Rifles are carried wrapped in felt to keep grit out of the actions. Every patrol takes a litter and a pair of spare boots in the common sizes.',
+ 'A reader from Ilyat has asked for the names sewn into the flags at Rag Fort. She is tracing a fever carried across the pass. Sen has offered to send his own runners instead. Several names belong to deserters the chapter agreed to shelter.',
+ 'Signal amendment, copied in red','We changed the lights because a sick man can usually manage one match.'],
+ kord:['Kord’s Column','KC','#8c4e29','Gherazan','The Axle Road','Personnel','Warlord','Marshal Vek Kord','195 A.S.','Vardessian Empire','vardessia',
+ 'Vek Kord holds the repair pits on the southern road. Drivers pay his toll in working parts. His guarantee runs as far as the next painted axle.',
+ 'Have a mechanic witness the inventory before the bonnet comes up. The column treats any unlisted part as abandoned salvage.',
+ [[-1550,2170,'Kord’s Yard','Motor pool','A row of front axles marks the boundary of the yard. Each bears the names of the crew that walked away from it.'],
+ [-1810,1930,'Black Jack','Recovery post','A crane on solid tyres lifts wrecks out of the wash. Its driver takes payment in messages carried to his daughter at Cinder.'],
+ [-1250,2020,'Oilcloth','Road market','A woman in a patched coat sells guaranteed gaskets. Her guarantee consists of following the buyer to the next stop.'],
+ [-1370,2410,'Last Wheel','Toll barracks','The guard feeds stranded families from the toll kitchen. The cook keeps a separate count of the children left behind.']],
+ 'Vek Kord was a corporal in an imperial recovery section. When his lieutenant ordered him to leave two immobilised ambulances, he stripped the command car to get them moving. The lieutenant walked back to Vardess. The drivers stayed with Kord.',
+ 'He took the title of marshal from a brass plate on a parade vehicle. He still sleeps in the cab of his first truck. Anyone may knock on the door at dawn to dispute a toll, provided the disputed part can be set on the running board.',
+ 'The column has fourteen towing vehicles and drivers for nine. Mechanics serve a season in exchange for papers that let their families travel free. A mechanic who leaves early must repay every mile the household has ridden. The debt passes to the eldest child.',
+ 'An imperial captain has brought a pardon and a list of stolen vehicles. Two ambulances on the list are now the only working pumps at Last Wheel. Kord has invited the captain to remove them in person, in daylight, while the families are drawing water.',
+ 'Chalk on the yard gate','No charge for carrying the dead. Put the living in the cab first.'],
+ mira:['Mira of the Weir','MW','#69495b','Vostara','The Flood Stairs','Personnel','Warlord','Mira Dask','197 A.S.','Iron Republic','industrial',
+ 'Mira Dask commands the sluice crews and the armed ferries. Her writ reaches every village that depends on a scheduled release of water.',
+ 'A red ladder laid flat on the bank means a release is overdue. Move livestock above the last rung cut into the stone.',
+ [[-10300,600,'Weir House','Gate command','The largest room in the house contains a working model of the basin. Dask uses dried peas to represent the villages.'],
+ [-10590,390,'Chain Ferry','Ferry crew','A chain runs through the kitchen of the ferryman’s house. His mother feels each crossing through the soles of her feet.'],
+ [-10010,470,'Mud Chapel','Clay cutters','Flood marks reach the choir loft. The oldest is a handprint made by a child now in charge of the armed ferry.'],
+ [-10460,850,'Bottom Stair','Lower pumps','The last pump draws silt for an hour after every release. The fever ward keeps its own barrel under lock.']],
+ 'Mira Dask learned the gates as a diver clearing wire from the intakes. When the Republic requisitioned the ferries for an ore convoy, she sank the first boat across the channel. The other crews gave her the keys. The wreck still catches driftwood at low water.',
+ 'Her sister died carrying a petition to Korel. Mira now hears complaints herself on the ferry, one passenger each way. The return fare is a written account of what she decided. Copies circulate through the lower villages faster than orders from Weir House.',
+ 'Three armed ferries patrol the basin. The crews are paid in hours of water released to their home banks. During a dry month every extra patrol takes an hour from somebody downstream. Bottom Stair has had no night release in seven weeks.',
+ 'A fitter from the Furnace Locks has arrived with a replacement gate screw and instructions to fit it only under Republic supervision. Dask has given him a room and a guard. At night someone has been chalking the depth of the lower cistern on his door.',
+ 'Passenger statement','She heard me out and gave us Thursday. I asked which Thursday. By then we had reached the bank.']
+};
+
 const overseas=[],regionalSeals=[];
 (()=>{
 const iron='industrial',ilyan='synod',ports='free-ports',clans='banners',local='local';
@@ -197,7 +272,22 @@ survey('Leewards','assize','The Floating Assize',ports,'The harbour court is win
  [-9900,7110,'Drift Dock','Floating repairs','A row of patched pontoons can lift a cutter clear of the sea. The yard keeps one empty for the hospital launch.'],
  [-10550,7260,'Oar Bank','Boatbuilders','An oar from this yard carries the maker’s height in brass pins. A lost crew can use it to measure a hull for repairs.']
 ],[[-10200,6520],[-9830,6700],[-9800,7220],[-10620,7360],[-10530,7160],[-10080,6990]],[[1,0,3,4],[1,2,4]]);
+const frontiers={
+ rill:[[-2750,-2290],[-2440,-2200],[-2100,-2350],[-2070,-2180],[-2290,-2070],[-2170,-1840],[-2340,-1810],[-2500,-2020],[-2730,-2170]],
+ stave:[[12810,-1300],[13120,-1500],[13450,-1750],[13510,-1590],[13380,-1420],[13680,-1320],[13610,-1140],[13240,-1280],[12920,-1180]],
+ ninth:[[-13210,-4800],[-13010,-4900],[-12840,-4710],[-12450,-4850],[-12400,-4700],[-12690,-4520],[-12510,-4290],[-12720,-4260],[-12910,-4520]],
+ lanterns:[[7310,3160],[7500,3100],[7730,3290],[8020,3070],[8110,3240],[7880,3400],[8020,3680],[7830,3740],[7640,3470],[7390,3330]],
+ kord:[[-1910,1960],[-1760,1810],[-1550,2060],[-1240,1920],[-1170,2080],[-1440,2200],[-1280,2420],[-1430,2510],[-1660,2220]],
+ mira:[[-10700,410],[-10560,300],[-10320,480],[-9970,360],[-9910,510],[-10210,680],[-10390,960],[-10550,810],[-10460,620]]
+};
+for(const [id,[name,,,land,region,,,,,,,report,advice,rows]] of Object.entries(minorPowers)){
+ names[id]=name;
+ survey(land,id,region,id,report,advice,rows.map((row,i)=>[...row,id,i?36:93]),frontiers[id],[[1,0,2],[0,3]]);
+}
 })();
 // Long-haul corridors between district surveys. Bends are estimates.
 trails.push([56,[-10800,-4190],34],[32,[-11190,-2330],[-11800,-1840],61],[60,[-10800,-660],[-9710,240],66],[66,[-8390,1600],70],[62,[-13620,-960],77],
  [81,[11800,-3720],[11150,-3200],39],[38,[9140,-1410],[8770,-250],85],[89,[6650,890],84],[86,[9410,2680],[10320,3840],94],[95,[13100,4000],102]);
+
+// Outer roads to the established network.
+trails.push([111,[-1760,-1310],[-1350,-460],15],[113,[12350,-1860],29],[118,[-11720,-4830],57],[121,[7380,2240],87],[125,[-1800,1240],16],[130,[-9590,460],66]);

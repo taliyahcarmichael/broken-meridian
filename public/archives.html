@@ -275,7 +275,7 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #viewer .portrait:before,#viewer .portrait:after{display:none}
 @media(max-height:540px){#leaves .badgeRow .idpic{max-width:24dvh}}
 #desk{--edge:clamp(92px,8vw,150px);margin-left:var(--edge)}
-#records{display:flex;position:absolute;top:38px;bottom:24px;right:calc(100% - 12px);width:calc(var(--edge) + 13px);flex-direction:column;align-items:flex-end;gap:5px;padding:3px 0 5px 4px;scrollbar-width:thin;scrollbar-color:#826643 transparent;direction:rtl;overscroll-behavior:contain}
+#records{display:flex;position:absolute;top:38px;bottom:24px;right:calc(100% - 12px);width:calc(var(--edge) + 13px);flex-direction:column;align-items:flex-end;gap:5px;padding:3px 0 5px 4px;scrollbar-width:thin;scrollbar-color:rgba(222,195,145,.09) transparent;direction:rtl;overscroll-behavior:contain}
 #records a{direction:ltr;flex:none;display:block;align-self:flex-start;width:94%;border-radius:6px 0 0 6px;padding:7px 9px;color:#372616;background:linear-gradient(270deg,#26160399,transparent 14%),url(/stock.webp) center/cover #b29868;background-blend-mode:normal,luminosity;border-left:3px solid #795931;box-shadow:0 2px 4px #090501cc,inset 0 1px #f6eac77a;font:16px/1.05 Press;text-transform:uppercase;text-decoration:none;overflow-wrap:anywhere;transition:width .15s}
 #records small{display:block;font:10px Ribbon;opacity:.8;margin-bottom:4px}
 #records a:is([aria-current=true],:hover,:focus-visible){width:100%;background-color:#e9d8ac;border-color:#873923;color:#6c2819}
@@ -314,6 +314,10 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #leaves .division{font: bold 23px Press;text-transform:uppercase;color:#683122;letter-spacing:1px;break-after:avoid;border-block:2px solid #66341b99;margin:16px 0 8px;padding:4px 0}
 #leaves .dispatch{white-space:pre-line;font:14px/1.45 Ribbon;background:#fff3cd4d;border-left:3px solid #8c4537;padding:9px 12px;margin:14px 0;overflow-wrap:anywhere}
 #leaves .dispatch strong{display:block;font:18px Press;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;color:#713729}
+#records:hover,#records:focus-within{scrollbar-color:rgba(222,195,145,.22) transparent}
+#records::-webkit-scrollbar{width:4px}
+#records::-webkit-scrollbar-thumb{background:#dec39119}
+#records::-webkit-scrollbar-track{background:transparent}
 </style><style>
 #leaves .badgeRow{display:grid;grid-template-columns:52% 43%;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
 .idpic.device{filter:none;background:#090807;padding:0;transform:rotate(-3deg);border:4px solid #e5d5b4}
@@ -330,9 +334,9 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 <div id="desk"><nav class="scroll" id="records" aria-label="Record index"></nav><button id="ribbon" aria-label="Remove bookmark" hidden></button><button id="tab" title="Return to file cover"></button><nav id="sections" hidden aria-label="Dossier sections"></nav><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
 <section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
-</main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><label>ENGINE ROOM<input type="range" id="engine"></label><button id="mute"></button></dialog>
+</main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><button id="mute"></button></dialog>
 <script src="/insignia.js"></script>
-<script src="/survey.js?v=17"></script><script src="/regions.js?v=20"></script>
+<script src="/survey.js?v=17"></script><script src="/regions.js?v=21"></script>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const records=[];
@@ -784,6 +788,14 @@ nodes.forEach(([x,y,name,type,description],i)=>{
  }
  r.links=[...new Set([...r.links,district[8],...neighbours.map(loc)])]
 });
+for(const [id,[title,mark,,continent,region,dept,kind,leader,since,neighbour,ally,intro,note,rows,origin,life,force,tension,author,quote]] of Object.entries(minorPowers)){
+ const stops=overseas.find(o=>o.id===id).posts;
+ add(id,dept,title,kind+' · '+continent+' · 200 A.S.',null,[intro,'#Origins\n'+origin,'#Life under the charter\n'+life,'#Forces and supply\n'+force,'#Dealings with the '+neighbour+'\n'+tension,'>'+author+'\n'+quote],[...stops.map(loc),ally]);
+ const r=records.at(-1);
+ r.body[2]=r.body[2].replace('Life under the charter',dept==='Personnel'?'Rule and tolls':dept==='Military'?'The muster roll':'Civil government');
+ Object.assign(r,{note,profile:[['Principal',leader],['Seat',rows[0][2]],['District',region],['Established',since],['Survey mark',mark],['Classification',kind]]});
+ records.find(a=>a.id===ally).links.push(id)
+}
 function chronology(){
  return '<div class="run">'+eras.map(([era,span,events])=>'<section class="era"><h2>'+era+' <small>'+span+'</small></h2>'+events.map(([id,date,title,status])=>'<a href="#'+id+'"><b>'+date+'</b> '+title+' <em>'+status+'</em></a>').join('')+'</section>').join('')+'</div><div class="scribble">The dates follow the western register. Keep both accounts of the first night.</div>'
 }
@@ -804,7 +816,7 @@ $('#mobile').onclick=()=>browse(!main.classList.contains('browse'));
 function list(){
  let key=q.value.trim().toLowerCase();
  let rows=mode?(mode==='recent'?recent:saved).map(find).filter(Boolean):records;
- rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,r.region,r.fields,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
+ rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,r.region,r.fields,r.profile,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
  if(key){const rank=r=>r.title.toLowerCase()===key?0:r.title.toLowerCase().includes(key)?1:2;rows.sort((a,b)=>rank(a)-rank(b))}
  $('#count').textContent=(key?'SEARCH':mode.toUpperCase()||category.toUpperCase())+' · '+rows.length;
  $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
@@ -844,6 +856,7 @@ const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate arch
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
 const uniforms={vardessia:'Infantry Sergeant',industrial:'Foundry Engineer',synod:'Sister of Mercy','free-ports':'Harbour Warden',banners:'Road Captain',kharadi:'Pathfinder'};
 function form(r,photo){
+ if(r.profile)return grid(r.profile)+'<div class="links"><a href="/chart#region-'+r.id+'">View territory &#x2197;&#xfe0e;</a></div>';
  if(r.fields){
  const name=r.fields[7][1];
  return '<div class="badgeRow"><button type="button" class="idpic portrait" aria-label="Inspect '+uniforms[r.id]+'"><img alt="'+r.title+' — '+uniforms[r.id]+'" src="/portraits/'+r.id+'.webp"><span>'+uniforms[r.id]+'</span></button><button type="button" class="idpic device" aria-label="Inspect '+name+'"><img alt="'+name+'" src="'+insignia[r.id]+'"></button></div>'+grid([r.fields[7],r.fields[0],r.fields[1]])+'</div>'+grid(r.fields.slice(2,7).concat([['Region',r.region]]))
@@ -857,26 +870,21 @@ function form(r,photo){
 const lamp=$('#lamp');
 function light(dim){main.classList.toggle('dim',dim);lamp.setAttribute('aria-pressed',!dim);$('#fixture').setAttribute('aria-pressed',!dim)}
 light(load('dim',false));lamp.onclick=()=>{const dim=!main.classList.contains('dim');light(dim);save('dim',dim)};
-$('#fixture').onclick=lamp.onclick;let ac,fx,bed,hiss;
+$('#fixture').onclick=lamp.onclick;let ac,fx;
 function levels(){
  const mute=load('mute',false);
  $('#mute').textContent=mute?'Enable sound':'Mute sound';
  $('#audio').textContent=mute?'SFX ×':'SFX ♪';
  if(ac){
  fx.gain.setTargetAtTime(mute?0:$('#effects').value/100,ac.currentTime,.025);
- bed.gain.setTargetAtTime(mute?0:$('#engine').value/100,ac.currentTime,.18)
+
  }
 }
 function startAudio(){
  if(!window.AudioContext)return;
  if(ac){if(ac.state==='suspended')ac.resume();return}
- ac=new AudioContext();for(const [name,data] of Object.entries(raw))tracks[name]=data.then(b=>b?ac.decodeAudioData(b):null).catch(()=>null);fx=ac.createGain();bed=ac.createGain();bed.gain.value=0;
- const limiter=ac.createDynamicsCompressor();fx.connect(limiter);bed.connect(limiter);limiter.connect(ac.destination);
- hiss=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=2*Math.random()-1;
- for(let h of [54,55.1,109]){
- let motor=ac.createOscillator(),g=ac.createGain();motor.frequency.value=h;g.gain.value=h>80?.045:.095;motor.connect(g).connect(bed);motor.start()
- }
- let air=ac.createBufferSource(),vent=ac.createBiquadFilter();air.buffer=hiss;air.loop=true;vent.frequency.value=360;air.connect(vent).connect(bed);air.start();levels()
+ ac=new AudioContext();for(const [name,data] of Object.entries(raw))tracks[name]=data.then(b=>b?ac.decodeAudioData(b):null).catch(()=>null);fx=ac.createGain();
+ const limiter=ac.createDynamicsCompressor();fx.connect(limiter);limiter.connect(ac.destination);levels()
 }
 const tracks={},raw={};
 for(const name of ['drawer','page1','page2','key1','key2'])
@@ -908,7 +916,7 @@ function sound(kind,travel=0){
  if(kind==='key')cue(pick('key'),.42,0,0,.29,speed);
  if(kind==='clip'||kind==='switch')cue('key1',.43,0,.01,.15,kind==='clip'?1.29:.78)
 }
-for(const [id,value] of [['effects',55],['engine',16]]){
+for(const [id,value] of [['effects',55]]){
  const slider=$('#'+id);slider.value=load(id,value);slider.oninput=()=>{save(id,+slider.value);levels()};slider.onchange=()=>sound('switch')
 }
 $('#mute').onclick=()=>{save('mute',!load('mute',false));levels();sound('switch')};levels();
@@ -958,7 +966,7 @@ function showSection(index){
 $('#tab').onclick=()=>{if(page)turn(-page);showSection(-1)};
 const surveyStops={"industrial": [28, 2, 16, 3], "synod": [29, 30], "free-ports": [10, 17], "banners": [11, 2, 10], "kharadi": [22, 21], "vardessia": [23, 24, 3, 4, 7]};
 function chartLinks(r){
- const stops=surveyStops[r.id];
+ const stops=surveyStops[r.id]||overseas.find(o=>o.id===r.id)?.posts;
  if(!stops)return '';
  return '<div class="meta">Related stations · chart</div><div class="links">'+stops.map(i=>'<a href="/chart#loc-'+i+'">'+nodes[i][2]+' ↗</a>').join('')+'</div>'
 }
@@ -1068,13 +1076,13 @@ function fileReady(){
 function read(){
 
  const firstVisit=!active;let r=active=find(location.hash.slice(1))||records[0];
- if((firstVisit&&location.hash)||r.dept==='Timeline'&&!q.value&&!mode)category=r.dept;document.title=r.title+' · Meridian Archives';
+ if((firstVisit&&location.hash)||(r.dept==='Timeline'||category!=='All records')&&!q.value&&!mode)category=r.dept;document.title=r.title+' · Meridian Archives';
  recent=[r.id,...recent.filter(id=>id!==r.id)].slice(0,12);save('recent',recent);
  let photo=r.art==null?'':'<div role="img" aria-label="'+captions[r.art]+'" class="photo" style="background-position:50% '+r.art*100/3+'%"></div><div class="caption">Plate 0'+(r.art+1)+' · '+captions[r.art]+'</div>';
  $('#tab').textContent=code(r);
  leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':r.fields?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
+ (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':(r.fields||r.profile)?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
  chartLinks(r)+'<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div>';
  indexDossier();
  $('#note').value=load('note-'+r.id,'');$('#state').textContent='';

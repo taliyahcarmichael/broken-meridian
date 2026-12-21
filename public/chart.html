@@ -67,7 +67,7 @@ footer{font-size:11px}
 #factions{position:absolute;top:51px;right:11px;z-index:1;width:192px;max-height:calc(100% - 65px);overflow:auto;border:3px double #594529;box-shadow:2px 4px 9px #180e0590;background:#dcc59a url(/stock.webp) center/cover;background-blend-mode:multiply;color:#302417;letter-spacing:0;scrollbar-width:thin}
 #factions:not([open]){width:125px}
 #factions summary{cursor:pointer;padding:8px;letter-spacing:1.2px;font-size:11px;text-transform:uppercase}
-#keyRows>div{display:flex;align-items:stretch;gap:0;border-top:1px solid #644e333d}
+#keyRows h4{font:bold 11px monospace;letter-spacing:1px;margin:0;padding:6px;background:#573d2424;text-transform:uppercase}#keyRows{max-height:min(41vh,335px);overflow:auto;scrollbar-width:thin;scrollbar-color:#603f2866 transparent}#keyRows>div{display:flex;align-items:stretch;gap:0;border-top:1px solid #644e333d}
 #keyRows a,#keyRows span{display:grid;place-items:center;background:var(--dye);color:#fff0cb;width:34px;height:34px;font:bold 17px Georgia;border:1px solid #443119}
 #keyRows canvas{width:30px;height:30px}
 #keyRows a:hover{outline:2px solid #fce7b8;z-index:1}
@@ -100,7 +100,7 @@ footer{font-size:11px}
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
 </main>
-<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=20"></script>
+<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=21"></script>
 <script>
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
 let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
@@ -282,6 +282,9 @@ const parties={
 };
 const claimKeys={...enclaves,'Vardessian escorts':['vardessia'],Vardess:['vardessia'],'Veskar water convoys':['republic'],'Six carriers':['republic'],'Spring claims':['republic','local'],'Northern fuel contracts':['local'],'Charter quays':['free-ports'],'Harbour patrol':['free-ports'],'Ninth supply line':['local','local'],'Winter stores':['industrial'],Korel:['industrial'],Ilyat:['synod'],'Ward circuit':['synod']};
 const postKeys={...holdings,4:'republic',10:'free-ports',23:'vardessia',24:'vardessia',28:'industrial',29:'synod',0:'local',2:'local',3:'local',5:'local',6:'local',11:'local',21:'local',22:'local',25:'local',26:'local',27:'local',31:'local'};
+for(const [key,[name,,ink,,,,kind,,,,,brief]] of Object.entries(minorPowers)){
+ parties[key]=[name,ink,key,kind+' · '+brief];
+}
 const devices={},stamps=[],ledger=$('#factions'),keyRows=$('#keyRows');
 let focusKey='';
 function strength(key){return !focusKey||focusKey===key?1:.2}
@@ -304,6 +307,9 @@ function chooseParty(key){
 }
 function buildKey(){
  for(const [key,[name,col]] of Object.entries(parties)){
+  if(['rill','ninth','kord'].includes(key)){
+   const title=document.createElement('h4');title.textContent={rill:'Minor nations',ninth:'Military remnants',kord:'Warlords'}[key];keyRows.append(title)
+  }
   const row=document.createElement('div');
   row.style.setProperty('--dye',col);
   const icon=document.createElement(key==='local'?'span':'a');
@@ -322,7 +328,7 @@ function buildKey(){
     brush.putImageData(pixels,0,0);devices[key]=sheet;icon.replaceChildren(sheet);draw()
    };
    img.src=insignia[key]
-  }else icon.textContent=key==='local'?'○':'VI';
+  }else icon.textContent=key==='local'?'○':minorPowers[key]?.[1]||'VI';
   const button=document.createElement('button');button.textContent=name;button.dataset.key=key;button.setAttribute('aria-pressed','false');button.onclick=()=>chooseParty(key);
   row.append(icon,button);keyRows.append(row)
  }
@@ -330,13 +336,13 @@ function buildKey(){
  $('#allClaims').onclick=()=>chooseParty(focusKey);
 }
 function stamp(c,key,x,y,size,caption,opacity=1){
- if((!devices[key]&&key!=='republic')||x<-size||x>W+size||y<-size||y>H+size)return;
+ if((!devices[key]&&key!=='republic'&&!minorPowers[key])||x<-size||x>W+size||y<-size||y>H+size)return;
  const [name,col]=parties[key],r=size/2;
  c.save();c.translate(x,y);c.globalAlpha=opacity*strength(key);
  c.fillStyle=col;c.strokeStyle='#392817';c.lineWidth=1.4;
  c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.stroke();
  c.strokeStyle='#f4dfadab';c.lineWidth=.85;c.beginPath();c.arc(0,0,r-2.3,0,Math.PI*2);c.stroke();
- if(key==='republic'){c.fillStyle='#ffe8be';c.font='bold '+Math.round(r*.87)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText('VI',0,1)}else c.drawImage(devices[key],-r*.79,-r*.79,size*.79,size*.79);
+ if(key==='republic'||minorPowers[key]){c.fillStyle='#ffe8be';c.font='bold '+Math.round(r*.87)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(minorPowers[key]?.[1]||'VI',0,1)}else c.drawImage(devices[key],-r*.79,-r*.79,size*.79,size*.79);
  if(caption){
   c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';
   const w=c.measureText(caption).width+12;
