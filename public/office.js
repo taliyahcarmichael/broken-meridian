@@ -83,7 +83,9 @@ const items=[
  [['Blanket',1,1,'Backpack',''],'Two colours of wool, stitched down the middle. The mills ran out of grey halfway through the winter order.'],
  [['Aid satchel',1,1,'Combat',''],'Ilyan relief houses leave these at the mileposts. Return the empty bag with a list of what you used.']
 ]
-const art=i=>'<div class="art" style="background-position:'+i%3*50+'% '+(i<3?0:100)+'%"></div>'
+// Each viewBox isolates the actual illustration bounds in the irregular plate.
+const crops=[[0,0,506,508],[506,0,530,508],[1040,0,496,508],[0,515,449,509],[449,515,573,509],[1022,515,514,509]]
+const art=i=>'<svg class="art" aria-hidden="true" viewBox="'+crops[i].join(' ')+'"><image href="/stores.webp" width="1536" height="1024"/></svg>'
 function guide(k){
  return '<details><summary>Quartermaster’s catalogue · illustrated kit</summary><div class="cards">'+items.map(([row,note],i)=>(i?'gear':'arms')===k?'<div>'+art(i)+'<h3>'+row[0]+'</h3><p>'+note+'</p><small>FIELD PROFILE · '+(i?row[2]+' units · '+row[3]:'Rifle · REL 4 · ROF 1 · DMG 2 · CRIT 3 · Range 5 · Mag 10')+'</small><button data-issue="'+i+'">+ Issue</button></div>':'').join('')+'</div></details>'
 }
@@ -155,7 +157,7 @@ function launch(){
  else create(example())
  refresh()
  for(const r of roster)if(r._pending)queue(r)
- document.querySelectorAll('aside,.actions button,#new').forEach(finish)
+ document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
 }
 function rosterView(){
  const oldScroll=$('#list').scrollLeft;$('#list').innerHTML=roster.map((r,i)=>'<button data-open="'+i+'" aria-current="'+(r===pc)+'">'+esc(r.name||'Unnamed record')+'<small>'+esc([r.sample?'EXAMPLE':r._key?'YOURS':'DRAFT',r.rank,r.call||r.role||r.status].filter(Boolean).join(' · '))+'</small></button>').join('')+visitors.map(r=>'<button data-read="'+esc(r.id)+'" aria-current="'+(r.id===pc.id)+'">'+esc(r.name||'Unnamed record')+'<small>PUBLIC · VIEW</small></button>').join('');$('#list').scrollLeft=oldScroll
@@ -226,14 +228,49 @@ function derived(){
  $('#signature').textContent=pc.name||'Unsigned'
  }
 }
+let current=0
+function arrange(){
+ const left=document.createElement('div'),right=document.createElement('div')
+ left.className='leaf';right.className='leaf'
+ left.append($('.bar'),book.querySelector('.title'))
+ const split=book.querySelector('.split')
+ if(!tab){
+ left.append($('.id'));right.append(...split.children)
+ }else if(tab===3||tab===4){
+ const k=tab===3?'gear':'arms'
+ left.append(...split.children)
+ const details=book.querySelector('details'),entries=[...book.querySelectorAll('.entry')]
+ current=Math.max(0,Math.min(current,entries.length-1))
+ if(tab===4)left.append(book.querySelector(':scope > h2'),book.querySelector(':scope > .grid'))
+ const add=book.querySelector('[data-add]')
+ left.insertAdjacentHTML('beforeend',h(tab===3?'Kit manifest':'Weapons')+'<div class="manifest">'+pc[k].map((r,i)=>'<button data-slot="'+i+'" aria-current="'+(current===i)+'">'+String(i+1).padStart(2,'0')+'　<span>'+esc(r[0]||'Unlabelled')+'</span></button>').join('')+'</div>')
+ left.append(add)
+ if(tab===3)left.append(book.querySelector('h2:last-of-type'),book.querySelector(':scope > .grid'))
+ right.append(details)
+ if(entries.length)right.append(entries[current])
+ else if(!remote)details.open=true
+ }else if(split){
+ left.append(split.children[0]);right.append(split.children[0]);split.remove()
+ for(const el of [...book.children])if(el.tagName!=='DATALIST')right.append(el)
+ }else{
+ const entries=book.querySelectorAll('.entry')
+ for(const el of [...book.children])if(el.tagName!=='DATALIST'&&!el.matches('.entry'))left.append(el)
+ entries.forEach((e,i)=>(i%2?right:left).append(e))
+ if(!entries.length)right.innerHTML='<div class="pencil">No entries on file.</div>'
+ }
+ book.replaceChildren(left,right,...book.querySelectorAll('datalist'))
+ $('.folio').textContent='PO / 0'+(tab+1)
+}
 function draw(){
  rosterView()
- $('nav').innerHTML=tabs.map((n,i)=>'<button data-tab="'+i+'" aria-current="'+(i===tab)+'">'+n+'</button>').join('')
- const active=$('nav [aria-current=true]')
- if(active.offsetLeft-$('nav').offsetLeft<$('nav').scrollLeft||active.getBoundingClientRect().right>$('nav').getBoundingClientRect().right)active.scrollIntoView({inline:'center',block:'nearest'})
+ if(!$('.drawer')){
+ $('nav').innerHTML='<div class="plate">DOSSIER</div>'+tabs.map((n,i)=>'<button class="drawer" data-tab="'+i+'"><span>'+n+'</span></button>').join('')
+ document.querySelectorAll('.drawer').forEach(finish)
+ }
+ document.querySelectorAll('.drawer').forEach((el,i)=>el.setAttribute('aria-pressed',i===tab))
  book.innerHTML='<div class="bar">Form PO / 0'+(tab+1)+' &nbsp; · &nbsp; '+tabs[tab]+' <span id="stamp"></span></div><div class="title"><h1></h1><a href="/archives" target="_blank" rel="noopener">Codex ↗︎</a></div>'+page(tab)+places()
- heading();derived()
- if(remote)book.querySelectorAll('input,textarea,select,button').forEach(el=>el.disabled=true)
+ arrange();heading();derived()
+ if(remote)book.querySelectorAll('input,textarea,select,button:not([data-slot])').forEach(el=>el.disabled=true)
  book.classList.toggle('guest',remote)
  book.classList.remove('enter');void book.offsetHeight;book.classList.add('enter')
 }
@@ -247,6 +284,7 @@ book.oninput=e=>{if(remote)return
  if(el.type==='number'&&+el.value<0)el.value=0
  if(i!=null)pc[k][i][j]=value;else pc[k]=value
  if(['name','rank','call','role','status'].includes(k)){heading();rosterView()}
+ if((k==='arms'||k==='gear')&&j==='0')$('.manifest [aria-current=true] span').textContent=value
  derived();save()
 }
 book.onchange=e=>{if(e.target.type==='number'&&Number(e.target.value)<0)e.target.value=0}
@@ -255,17 +293,18 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!pc)return
  const {open,tab:t,track,add,del}=b.dataset
  if(open!=null&&safeLeave()){sound('drawer');select(roster[open])}
- if(t!=null){tab=Number(t);draw();sound()}
+ if(t!=null){current=0;tab=Number(t);draw();sound('drawer')}
  if(b.dataset.read&&safeLeave())read(b.dataset.read)
+ if(b.dataset.slot!=null){current=+b.dataset.slot;draw();sound()}
  if(remote)return
  if(b.dataset.issue!=null){
  const i=+b.dataset.issue,k=i?'gear':'arms'
- pc[k].push([...items[i][0]]);draw();save();sound('key2');book.querySelector('[data-k="'+k+':'+(pc[k].length-1)+':0"]').focus()
+ current=pc[k].length;pc[k].push([...items[i][0]]);draw();save();sound('key2');book.querySelector('[data-k="'+k+':'+(pc[k].length-1)+':0"]').focus()
  }
  if(track){const [k,v]=track.split(':');pc[k]=pc[k]===+v?+v-1:+v;derived();save();sound('key1')}
  if(add){
  const row=fields[add].map(f=>f==='Quantity'?1:numeric.includes(f)?0:f==='Location'&&add!=='wounds'?'Combat':'')
- pc[add].push(row);draw();save();sound('key2')
+ current=pc[add].length;pc[add].push(row);draw();save();sound('key2')
  const input=book.querySelector('[data-k="'+add+':'+(pc[add].length-1)+':0"]');input.focus()
  }
  if(del&&confirm('Remove this entry?')){const [k,i]=del.split(':');pc[k].splice(+i,1);draw();save()}
@@ -287,6 +326,7 @@ $('#remove').onclick=async()=>{
  tx.oncomplete=()=>{roster=roster.filter(r=>r!==old);refresh();if(roster.length)select(roster[0]);else create(blank())}
  tx.onabort=()=>status('Delete failed')
 }
+$('#switch').onclick=()=>{$('#switch').setAttribute('aria-pressed',!main.classList.toggle('dim'));sound('key1')}
 $('#sfx').onclick=()=>{mute=!mute;$('#sfx').textContent=mute?'SFX ×':'SFX ♪';sound('key1')}
 $('#picture').onchange=async e=>{
  const file=e.target.files[0],owner=pc;e.target.value='';if(remote||!file)return
