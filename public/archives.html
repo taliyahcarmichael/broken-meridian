@@ -274,11 +274,19 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #viewer .idpic.portrait{max-width:56dvh;margin:8px auto}
 #viewer .portrait:before,#viewer .portrait:after{display:none}
 @media(max-height:540px){#leaves .badgeRow .idpic{max-width:24dvh}}
-#sections{font:16px Press;color:#352815;background:#d5bd91;border:1px solid #826c49;border-radius:2px;padding:3px;min-width:0;max-width:40%;text-transform:uppercase}
+#sections:not([hidden]){display:grid;position:absolute;top:38px;bottom:32px;left:calc(100% - 14px);width:32px;grid-auto-rows:minmax(0,1fr);max-height:600px;z-index:5;gap:4px}
+#sections button{position:relative;width:28px;height:100%;max-height:44px;align-self:center;background:linear-gradient(90deg,#31210eb8,transparent 24%,#55350d22),url(/stock.webp) center/cover #bca475;background-blend-mode:normal,luminosity;border-radius:0 6px 5px 0;border:1px solid #624725;box-shadow:1px 2px 3px #190e08aa,inset 0 1px #fff4cc88;color:#392614;font:16px Press;letter-spacing:1px;padding-left:3px;transition:width .15s}
+#sections button:nth-child(even){background-position:0,70% 24%;background-color:#ad9467}
+#sections button[aria-current],#sections button:is(:hover,:focus-visible){width:100%;background-color:#ead5a6;color:#702617;border-right:3px solid #893e28}
+#sections button:after{content:attr(aria-label);display:none;position:absolute;right:100%;top:50%;transform:translateY(-50%);background:#e3cfa6 url(/stock.webp) center/cover;background-blend-mode:luminosity;color:#321e11;white-space:nowrap;text-transform:uppercase;padding:6px 10px;box-shadow:-2px 3px 6px #210d0177;border-radius:3px 0 0 3px}
+#sections button:is(:focus-visible,.peek):after{display:block}
+@media(hover:hover){#sections button:hover:after{display:block}}
+@media(max-width:960px){#desk:has(#sections:not([hidden])){margin-right:28px}#sections:not([hidden]){left:calc(100% - 7px);width:35px}#sections button{width:32px}}
+@media(max-height:520px){#sections:not([hidden]){gap:1px;top:27px;bottom:15px}#sections button{font-size:13px}}
+#tab:disabled{cursor:default}
 #leaves .division{font: bold 23px Press;text-transform:uppercase;color:#683122;letter-spacing:1px;break-after:avoid;border-block:2px solid #66341b99;margin:16px 0 8px;padding:4px 0}
 #leaves .dispatch{white-space:pre-line;font:14px/1.45 Ribbon;background:#fff3cd4d;border-left:3px solid #8c4537;padding:9px 12px;margin:14px 0;overflow-wrap:anywhere}
 #leaves .dispatch strong{display:block;font:18px Press;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px;color:#713729}
-@media(max-width:650px){#pager:has(select:not([hidden])) button{padding:0 4px;font-size:13px}#pager:has(select:not([hidden])) output{padding:2px;font-size:11px;white-space:nowrap}#sections{font-size:14px;max-width:36%}}
 </style><style>
 #leaves .badgeRow{display:grid;grid-template-columns:52% 43%;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
 .idpic.device{filter:none;background:#090807;padding:0;transform:rotate(-3deg);border:4px solid #e5d5b4}
@@ -292,7 +300,7 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 </style></head><body><main>
 <header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="audio" aria-label="Sound controls">SFX ♪</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
-<div id="desk"><button id="ribbon" aria-label="Remove bookmark" hidden></button><div id="tab"></div><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><select hidden id="sections" aria-label="Jump to dossier section"></select><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
+<div id="desk"><button id="ribbon" aria-label="Remove bookmark" hidden></button><button id="tab" title="Return to file cover"></button><nav id="sections" hidden aria-label="Dossier sections"></nav><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
 <section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><label>ENGINE ROOM<input type="range" id="engine"></label><button id="mute"></button></dialog>
@@ -669,15 +677,32 @@ let divisions=[];
 function indexDossier(){
  divisions=[...leaves.querySelectorAll('.division')];
  sections.hidden=!divisions.length;
- sections.replaceChildren(new Option('File index','0'),...divisions.map((h,i)=>new Option(h.textContent,i+1)));
+ $('#tab').disabled=!divisions.length;
+ sections.replaceChildren(...divisions.map((h,i)=>{
+  const b=document.createElement('button');
+  b.textContent=String(i+1).padStart(2,'0');
+  b.setAttribute('aria-label',h.textContent);
+  b.onclick=()=>{
+   const target=sectionPage(h);
+   if(target!==page)turn(target-page);
+   showSection(i);
+   sections.querySelector('.peek')?.classList.remove('peek');
+   b.classList.add('peek');
+   setTimeout(()=>b.classList.remove('peek'),1150)
+  };
+  return b
+ }));
 }
 function sectionPage(h){
  return Math.max(0,Math.floor((h.getBoundingClientRect().left-leaves.getBoundingClientRect().left+leaves.scrollLeft+1)/step))
 }
-sections.onchange=()=>{
- const target=sections.selectedIndex?sectionPage(divisions[sections.selectedIndex-1]):0;
- if(target!==page)turn(target-page)
-};
+function showSection(index){
+ Array.from(sections.children).forEach((b,i)=>{
+  if(i===index)b.setAttribute('aria-current','location');
+  else b.removeAttribute('aria-current')
+ })
+}
+$('#tab').onclick=()=>{if(page)turn(-page);showSection(-1)};
 function dossierText(part){
  if(part.startsWith('#')){
  const [title,...lines]=part.slice(1).split('\n');
@@ -700,7 +725,10 @@ function layout(){
  total=Math.ceil(count/cols);
  page=Math.min(page,total-1);
  leaves.scrollLeft=Math.min(page*step,leaves.scrollWidth-leaves.clientWidth);
- if(divisions.length)sections.selectedIndex=page?divisions.filter(h=>sectionPage(h)<=page).length:0;
+ if(divisions.length){
+  const selected=Array.from(sections.children).findIndex(b=>b.hasAttribute('aria-current'));
+  if(selected<0||sectionPage(divisions[selected])!==page)showSection(page?divisions.filter(h=>sectionPage(h)<=page).length-1:-1)
+ }
  $('#prev').disabled=!page;$('#next').disabled=page===total-1;
  $('#number').textContent=(cols===2?'SPREAD ':'PAGE ')+(page+1)+' / '+total
 }
