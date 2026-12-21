@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chart Room • The Broken Meridian</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121311;color:#d5c5a3;font: bold 12px 'Courier New',monospace;letter-spacing:1px}
+main{display:grid;grid-template:62px minmax(0,1fr) 44px / minmax(0,1fr) 231px;height:100dvh;padding:0 17px;gap:4px 15px;background:linear-gradient(137deg,#49483f,#262724 56%,#393930);box-shadow:inset 0 0 20px #000;position:relative}
+main>canvas,aside>canvas:first-child,button>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}
+header,footer{position:relative;grid-column:1/-1;display:flex;align-items:center;gap:20px}
+header:before,header:after,footer:before,footer:after,.bolt{content:"";display:block;flex:none;width:13px;height:13px;border-radius:50%;background:linear-gradient(130deg,transparent 39%,#151411 41% 53%,#d5cbb5 57%,transparent 62%),radial-gradient(circle at 40% 20%,#b5b3a6,#44433c 70%);box-shadow:0 0 0 2px #111,0 2px 2px 2px #88816b}
+h1,h2{font:900 21px/1 Arial,sans-serif;letter-spacing:3px;margin:0;text-transform:uppercase}
+header svg{color:#e2ae69;width:62px}
+a,button,input,select{color:inherit;font:inherit;letter-spacing:inherit}
+a{text-decoration:none}a:hover{color:white}
+.gap{flex:1;height:8px;background:repeating-linear-gradient(-52deg,#a5783d 0 8px,#1d1b17 8px 17px);opacity:.8}
+#window{position:relative;overflow:hidden;isolation:isolate;background:#ccae7c;box-shadow:0 0 0 5px #131411,0 2px 1px 6px #908774;border-radius:4px}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#window:after{content:"";pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 14px 5px #26190999,inset 0 0 90px #3b210a55;background:linear-gradient(119deg,#fff2,transparent 24%,#fff1 32%,transparent 34%)}
+aside{position:relative;padding:12px;overflow:auto;background:linear-gradient(110deg,#474842,#32342e 63%,#292a26);border:1px solid #817d6c;box-shadow:0 0 0 3px #181916,inset 0 0 11px #171714;scrollbar-width:thin}
+label,.tag{display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:1.6px;margin:14px 0 9px;text-transform:uppercase}
+.tag{margin:0;background:linear-gradient(130deg,#8c806a,#c4b99a,#88775a);padding:7px 9px;color:#201d16;box-shadow:0 2px 4px #111}
+.bolt{width:9px;height:9px}
+#meter{display:block;width:100%;max-height:19vh;margin:10px auto 0}
+button,select{position:relative;cursor:pointer;background:linear-gradient(#4b4c45,#292a27);border:1px solid #141412;box-shadow:inset 1px 1px #767669,0 2px #121310,0 3px #716d60;border-radius:3px;text-transform:uppercase;padding:10px;text-align:left}
+button:active{transform:translateY(2px)}
+button:hover,select:hover{filter:brightness(1.18)}
+button[aria-pressed=true],.amber{background:linear-gradient(#efb25e,#b97839);color:#241b12;box-shadow:inset 0 1px 4px #f5d298,0 2px #141312}
+#layers{display:grid;gap:6px}
+#layers button:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 12px 1px 2px;background:#211f19;box-shadow:0 1px #a0987f}
+#layers button[aria-pressed=true]:before{background:#fff3bf;box-shadow:0 0 5px #ffed97}
+.row{display:flex;gap:7px;margin-top:9px}.row>*{flex:1;text-align:center}
+select{width:100%;background:#171e19;color:#b5d9bb;padding:9px 5px;letter-spacing:0}
+footer{font-size:11px}
+#status{color:#b2d2bb;text-shadow:0 0 6px #86ddac55}
+#file{position:absolute;z-index:2;right:18px;top:18px;width:min(342px,92%);max-height:87%;overflow:auto;background:linear-gradient(102deg,#c9af7c,#eed7a8 7%,#dcc08b);color:#31281b;box-shadow:0 8px 20px #130d09aa;padding:22px;border:4px double #695339;transform:rotate(.5deg)}
+#file h2{margin:20px 0 7px}#file p{font:16px/1.5 Georgia;letter-spacing:0}#file button{color:#eadaba}#file #close{float:right;padding:5px 9px}
+#file b{color:#883d26}#file small{display:block;margin:10px 0}
+#note{position:absolute;left:15px;bottom:15px;background:#25261ff0;color:#fff1cb;padding:9px;pointer-events:none;max-width:90%}
+.night #map{filter:invert(1) hue-rotate(158deg) saturate(.68) brightness(.85)}
+.night #window:after{background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px);box-shadow:inset 0 0 70px #030d13}
+.night main{background:#201f1c}.night aside{background:#242521}
+@media(min-height:850px){#layers{gap:10px}button{padding:13px}aside{padding:17px}label{margin-top:20px}}
+@media(max-width:760px){main{grid-template:46px minmax(0,1fr) auto 32px / 1fr;padding:0 9px;gap:8px}aside{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}#layers{grid-column:1/-1;grid-template-columns:repeat(4,1fr);gap:4px}#layers button:before,.tag,#meter,label,.wide,header svg,header:after,footer:before,footer:after{display:none}button,select{font-size:10px;padding:9px 3px;letter-spacing:0;text-align:center}.row{margin:0;gap:4px}header,footer{gap:7px;font-size:10px;letter-spacing:0}h1{font-size:15px;letter-spacing:1px}#file{right:4%;top:4%}#status{font-size:9px}#note{font-size:10px}}
+</style></head>
+<body><main>
+<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">817 A.S.</span><a href="/">↩ RADIO POST</a></header>
+<div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
+<div id="note" hidden></div>
+<section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><button id="from">Measure from here</button></section></div>
+<aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
+<canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
+<div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
+<label for="index">Station index</label><select id="index"><option value="">Find a station</option></select>
+<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="false">Borders</button><button aria-pressed="false">Old world</button><button aria-pressed="true">Signals</button></div>
+<label>Instruments</label><div class="row"><button id="measure" aria-pressed="false">Ruler</button><button id="light" aria-pressed="false">Night</button></div>
+</aside>
+<footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span>PRELIMINARY · 01</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
+const nodes=[
+[200,220,'Kessel','Shipyard','Drydocks occupy the terraces of an abandoned quarry. The night shift still uses the quarry bells to guide ships through the fog.'],
+[405,165,'Orsa','Watch station','Spotters at Orsa record the shadow of the northern spire every noon. This winter it began to move east.'],
+[575,290,'Damar','Fuel depot','Three generations of the same family hold the keys to the buried fuel tanks. They insist on payment in copper.'],
+[303,419,'Brasswell','Free port','Crews come for water and stay for the auction. At dawn the port sells everything recovered from the salt flats overnight.'],
+[538,546,'Veskar','Capital','A city built on the decks of six grounded carriers. Its parliament meets in the hangar of the oldest ship.'],
+[208,718,'Harrow','Rail terminal','A single freight train crosses the basin each week. The locomotive carries enough water to supply a town.'],
+[452,820,'Low Cairn','Salvage camp','The diggers found a row of mooring rings here, eight hundred kilometres from the nearest sea.'],
+[742,711,'Pilgrim’s Gate','Pass','Airships crossing the Scar fly single file between two stone beacons. Pilgrims walk the old road beneath them.'],
+[988,494,'Spire VII','Meridian ruin','A low tone returns every nineteen minutes. The last survey party cut the power to every radio and could still hear it through the hull.'],
+[1102,225,'Talvek','Garrison','Gun crews guard the high road. Every evening they fire a blank round to mark the closing of the gates.'],
+[1302,351,'Port Sava','Seaport','The old lighthouse stands inland. Its replacement floats on a barge that follows the retreating shore.'],
+[1205,647,'Narim','Trading post','Captains trade weather charts here. A chart signed by two surviving crews is worth twice as much.'],
+[1000,855,'Ash Field','Landing strip','An emergency strip of black volcanic glass. At sunset its surface reflects the entire sky.'],
+[1430,810,'Rook','Radio station','A relay on the edge of the eastern shelf. Its operator has been answering distress calls dated before the Severance.'],
+[812,160,'North Needle','Meridian ruin','A pale shaft of metal rises through the clouds. No expedition has yet recorded its full height.']
+];
+const routes=[[0,1,2,4,3,0],[2,3,5,6,4,7,12,11,10,9,14,1],[7,11,13,12],[9,8,11],[2,14],[5,4]];
+let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
+const noiseTable=Float32Array.from({length:65536},()=>rnd()-.5);
+function noise(x,y){
+ let a=Math.floor(x),b=Math.floor(y),i=(a+b*256)&65535,u=x-a,v=y-b;
+ u*=u*(3-2*u);v*=v*(3-2*v);
+ return (noiseTable[i]*(1-u)+noiseTable[(i+1)&65535]*u)*(1-v)+(noiseTable[(i+256)&65535]*(1-u)+noiseTable[(i+257)&65535]*u)*v
+}
+const scar=y=>848+Math.sin(y*.008-2)*119+noise(y/88,8)*92+noise(y/25,3)*34+noise(y/6,5)*13;
+const terrain=document.createElement('canvas');terrain.width=1600;terrain.height=1000;
+function engrave(){
+ const c=terrain.getContext('2d'),pixels=c.createImageData(1600,1000),d=pixels.data,above=new Float32Array(1600);
+ for(let y=0;y<1000;y++){
+ let left=0,rift=scar(y);
+ for(let x=0;x<1600;x++){
+ let k=(y*1600+x)*4,a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
+ let dist=Math.abs(x-rift+f*18+g*9),coast=1420-x+a*310+b*133+f*52+g*17-120*Math.cos((y-500)/135);
+ let ridge=Math.max(0,1-Math.abs(x-155-y*.41-a*250)/160,1-dist/132,1-Math.abs(x-1290+y*.19+b*80)/107);
+ let h=(a*44+b*23+f*8+g*2)+ridge*(70+40*b-54*Math.abs(f+b)+g*9);
+ let shade=Math.max(-43,Math.min(32,((left-h)+(above[x]-h))*5));left=above[x]=h;
+ let tint=(rnd()-.5)*17+noise(x/340,y/340)*16+a*8+b*5+f*3;
+ let ink=shade-((h+500)%8<.92?24:0)-ridge*20;
+ let rgb=[222,194,144];
+ if(coast<0){rgb=[141,156,143];ink=coast>-4?-58:coast>-35&&(-coast%7)<1?-26:a*13}
+ if(dist<15+14*b){rgb=[101,64,44];ink=g*48+f*32}
+ else if(dist<36)ink-=28;
+ for(let j=0;j<3;j++)d[k+j]=rgb[j]+ink+tint;
+ d[k+3]=255
+ }}
+ c.putImageData(pixels,0,0);
+ for(let x=0;x<1600;x+=100)for(let y=0;y<1000;y+=100){
+ c.strokeStyle='#46351d33';c.strokeRect(x+.5,y+.5,100,100);
+ c.fillStyle='#513b26aa';c.fillRect(x-4,y,9,1);c.fillRect(x,y-4,1,9)}
+ for(let x of [400,800,1200]){let grad=c.createLinearGradient(x-11,0,x+11,0);['#0000','#50300f21','#fff3','#0000'].forEach((v,i)=>grad.addColorStop([0,.45,.55,1][i],v));c.fillStyle=grad;c.fillRect(x-11,0,22,1000)}
+}
+let W,H,s,base,zoom=1,X=800,Y=500,hover=-1,selected=-1,start,end,cursor=[800,500],ruling=false;
+const on=b=>b.getAttribute('aria-pressed')==='true', toggle=b=>b.setAttribute('aria-pressed',!on(b));
+function dial(){
+ const c=$('#meter').getContext('2d');c.resetTransform();c.clearRect(0,0,420,254);c.translate(210,216);
+ function disk(r,colors){let g=c.createRadialGradient(0,0,0,0,0,r);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));c.fillStyle=g;c.beginPath();c.arc(0,0,r,Math.PI,Math.PI*2);c.fill()}
+ disk(206,['#131310','#111','#8a846f','#171712']);disk(190,['#906637','#ffd795','#ffebb6','#ffe0a0','#c5904c']);
+ c.textAlign='center';c.font='bold 20px monospace';
+ for(let i=0;i<=40;i++){c.save();c.rotate((i-20)*Math.PI/44);c.fillStyle=i>32?'#983927':'#443726';c.fillRect(-1,-183,i%5?2:4,i%5?10:21);if(i%10===0)c.fillText(1+i/10,0,-137);c.restore()}
+ c.save();c.rotate((zoom-3)*Math.PI/4.4);c.fillStyle='#922b18';c.fillRect(-3,-176,6,180);c.restore();
+ disk(110,['#232421','#54514a','#151513']);c.fillStyle='#161815';c.fillRect(-82,-54,164,62);c.fillStyle='#ffd994';c.font='bold 39px monospace';c.fillText(zoom.toFixed(2)+'×',0,-10);
+ c.fillStyle='#bfb293';c.font='18px monospace';c.fillText('CHART SCALE',0,29)
+}
+function fit(){base=Math.max(W/1600,H/1000);s=zoom*base;X=Math.max(W/2/s,Math.min(1600-W/2/s,X));Y=Math.max(H/2/s,Math.min(1000-H/2/s,Y));draw()}
+function resize(){
+ W=map.clientWidth;H=map.clientHeight;let d=Math.min(devicePixelRatio,2);map.width=W*d;map.height=H*d;fit()
+}
+const screen=([x,y])=>[(x-X)*s+W/2,(y-Y)*s+H/2],world=([x,y])=>[(x-W/2)/s+X,(y-H/2)/s+Y];
+const coord=([x,y])=>Math.round(x).toString().padStart(4,'0')+' E  /  '+Math.round(1000-y).toString().padStart(4,'0')+' N';
+function draw(){
+ const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
+ const paper='#e1c799',ink='#372e22',red='#8d311d';
+ c.fillStyle='#564d3e';c.fillRect(0,0,W,H);c.save();c.translate(...screen([0,0]));c.scale(s,s);
+ c.drawImage(terrain,0,0);c.beginPath();c.rect(0,0,1600,1000);c.clip();
+ function path(pts,color,w,dash=[]){c.beginPath();pts.forEach(p=>c.lineTo(...p));c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke();c.setLineDash([])}
+ function text(str,x,y,size,color,angle=0){c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=color;c.textAlign='center';c.font='bold '+size+'px Georgia';c.fillText(str,0,0);c.restore()}
+ if(on(layers[1])){
+ let pts=Array.from({length:201},(_,i)=>[scar(i*5),i*5]);
+ c.fillStyle='#9a412628';c.beginPath();c.moveTo(0,0);pts.forEach(p=>c.lineTo(...p));c.lineTo(0,1000);c.fill();
+ c.fillStyle='#1848522e';c.beginPath();c.moveTo(1600,0);pts.forEach(p=>c.lineTo(...p));c.lineTo(1600,1000);c.fill();
+ path(pts,red,3,[12,5]);text('VESKAR REPUBLIC',410,360,28,red);text('EASTERN LEAGUE',1195,550,27,'#234c51')
+ }
+ if(on(layers[2])){
+ let pts=Array.from({length:201},(_,i)=>[i*8,640+115*Math.sin(i/24)+noise(i/9,7)*99]);
+ c.fillStyle='#245b8050';c.beginPath();pts.forEach(p=>c.lineTo(...p));c.lineTo(1600,1000);c.lineTo(0,1000);c.fill();path(pts,'#264f65',3,[8,4]);text('FORMER COAST  /  PRE-SEVERANCE',690,910,21,'#1b4154');
+ path([[835,0],[835,1000]],'#224c6d',3,[18,8]);for(let y=60;y<1000;y+=110)c.strokeRect(827,y-8,16,16)
+ }
+ if(on(layers[0]))routes.forEach(r=>path(r.map(i=>nodes[i]),'#493019ad',1.5/s,[6/s,3/s]));
+ text('K A R S T   R A N G E',347,321,21,'#4b3824ba',1.14);
+ text('S A L T   B A S I N',360,651,26,'#564029bb',-.21);
+ text('T H E   S C A R',814,337,22,'#672912',1.25);
+ text('A Z U R   S E A',1369,490,22,'#263c3cbb',-1.3);
+ text('E A S T E R N   S H E L F',1267,748,20,'#4e3c28bb',.17);
+ c.strokeStyle='#47392099';c.lineWidth=2;c.strokeRect(17,17,1566,966);c.strokeRect(23,23,1554,954);
+ if(screen([44,44])[1]>=0&&s>.52&&zoom===1&&W>650){c.save();c.translate(Math.max(0,X-W/2/s),0);c.fillStyle="#e9cf9dd9";c.fillRect(44,44,448,83);c.strokeRect(44,44,448,83);
+ text('THE BROKEN MERIDIAN',268,85,30,ink);text('AERIAL SURVEY    •    CENTRAL SHEET    /    01',268,110,14,ink);c.restore()}
+ c.restore();
+ function ring(x,y,r,stroke,fill,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
+ if(on(layers[3]))for(let i of [8,13]){
+ let [x,y]=screen(nodes[i]);for(let r of [29,57,86])ring(x,y,r*s,'#a13020aa','#a747200d');
+ path([[x-6,y-16],[x,y-24],[x+6,y-16]],red,2)
+ }
+ nodes.forEach(([a,b,name],i)=>{
+ let [x,y]=screen([a,b]),active=i===hover||selected===i,r=active?8:5;
+ if(s<.43&&![4,8,9,5,11,1].includes(i)&&!active)return;
+ if(active)ring(x,y,16,red,'#ef9c4c55',2);
+ if(i===8||i===14){c.save();c.translate(x,y);c.rotate(.785);c.fillStyle=red;c.fillRect(-6,-6,12,12);c.restore()}
+ else {if(i===4)ring(x,y,r+4,ink,paper,2);ring(x,y,r,ink,active?red:paper,2);ring(x,y,1,ink,ink)}
+ if(s<.34&&!active)return;
+ let size=Math.max(10,Math.min(16,13*s+.8));c.font='bold '+size+'px monospace';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#dec599df';let label=name.toUpperCase();c.strokeText(label,x,y+25);c.fillStyle=active?red:ink;c.fillText(label,x,y+25)
+ });
+ if(start){
+ let to=end||cursor,p=screen(start),q=screen(to),dx=to[0]-start[0],dy=start[1]-to[1];
+ path([p,q],red,2,[7,3]);[p,q].forEach(([x,y])=>ring(x,y,5,red,paper,2));
+ note.textContent=Math.round(Math.hypot(dx,dy))+' KM  /  '+String(Math.round(Math.atan2(dx,dy)*180/Math.PI+360)%360).padStart(3,'0')+'°  ·  '+(end?'CLICK TO RESTART':'SET END POINT')
+ }
+ let n=[200,100,50,25,10,5,1].find(v=>v*s<103)||1;
+ c.fillStyle='#231f19df';c.fillRect(W-124,H-38,114,28);c.fillStyle='#fae5b9';c.font='11px monospace';c.textAlign='center';c.fillText(n+' KM',W-67,H-24);c.fillRect(W-67-n*s/2,H-19,n*s,2);
+ c.save();c.translate(W-45,49);ring(0,0,25,ink,'#e4cb99dd',1.4);text('N',0,-10,12,ink);path([[-17,0],[17,0]],ink,1);c.fillStyle=red;c.beginPath();c.moveTo(0,-8);c.lineTo(6,14);c.lineTo(0,9);c.lineTo(-6,14);c.fill();c.restore();
+ $('#coords').textContent=coord(cursor)
+}
+function scale(z,p=[W/2,H/2]){
+ let [x,y]=world(p);zoom=Math.max(1,Math.min(5,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit();dial()
+}
+function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
+function rule(enable,point){
+ ruling=enable;start=point;end=null;$('#measure').setAttribute('aria-pressed',enable);note.hidden=!enable;note.textContent='SET START POINT';closeFile()
+}
+function station(i){
+ if(i<0)return closeFile();
+ rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];if(s<.43)zoom=Math.min(5,.55/base);
+ $('#index').value=i;$('#serial').textContent='SURVEY FILE  /  '+String(i+1).padStart(3,'0');$('#file h2').textContent=name;$('#file b').textContent=type.toUpperCase();$('#file p').textContent=desc;$('#fix').textContent=coord([x,y]);
+ file.hidden=false;X=x+(W>760?155/s:0);Y=y-(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
+}
+nodes.forEach((n,i)=>$('#index').add(new Option(n[2],i)));
+$('#index').onchange=e=>station(e.target.value===""?-1:Number(e.target.value));
+$('#close').onclick=closeFile;$('#from').onclick=()=>rule(true,nodes[selected].slice(0,2));
+$('#measure').onclick=()=>rule(!ruling);$('#light').onclick=e=>{toggle(e.currentTarget);document.body.classList.toggle('night')};
+layers.forEach(b=>b.onclick=()=>{toggle(b);draw()});
+$('#reset').onclick=()=>{rule(false);X=800;Y=500;cursor=[X,Y];scale(1)};
+$('#plus').onclick=()=>scale(zoom*1.35);$('#minus').onclick=()=>scale(zoom/1.35);
+const pos=e=>{let r=map.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+function nearest(p){return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return !(s<.43&&![4,8,9,5,11,1].includes(i))&&Math.hypot(x-p[0],y-p[1])<18})}
+map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))};
+let drag;
+map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);drag=[...pos(e),X,Y]};
+map.onpointermove=e=>{
+ let p=pos(e);if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
+ cursor=world(p);hover=nearest(p);map.style.cursor=ruling?'crosshair':hover>=0?'pointer':drag?'grabbing':'grab';
+ $('#status').textContent=hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
+};
+map.onpointercancel=()=>drag=null;
+map.onpointerup=e=>{
+ let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
+ let i=nearest(p);if(!ruling)return station(i);
+ cursor=i<0?world(p):nodes[i].slice(0,2);
+ if(!start||end){start=cursor;end=null}else end=cursor;draw()
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')rule(false);
+ if(e.target.tagName==='SELECT')return;
+ if(e.key==='+'||e.key==='=')scale(zoom*1.25);if(e.key==='-')scale(zoom/1.25);
+ if(e.key.startsWith('Arrow')){e.preventDefault();X+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*50/s;Y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*50/s;fit()}
+});
+engrave();dial();new ResizeObserver(resize).observe(map);
+// Stable paint grain and edge wear, generated once per panel size.
+function finish(panel){
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-hidden','true');
+ panel.prepend(canvas);
+ const ctx=canvas.getContext('2d');
+ function render(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  canvas.width=w;canvas.height=h;
+  let seed=731+panel.offsetTop;
+  const rand=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+  const grain=ctx.createImageData(w,h),d=grain.data;
+  for(let i=0;i<d.length;i+=4){
+   const v=rand()<.62?0:240;
+   d[i]=v;d[i+1]=v*.94;d[i+2]=v*.82;d[i+3]=rand()**2*43;
+  }
+  ctx.putImageData(grain,0,0);
+  for(let i=0;i<w*h/1500;i++){
+   let x=w*rand(),y=h*rand(),r=3+rand()*65;
+   const stain=ctx.createRadialGradient(x,y,0,x,y,r);
+   stain.addColorStop(0,rand()<.6?'#120e092a':'#bd84541a');stain.addColorStop(1,'transparent');
+   ctx.fillStyle=stain;ctx.fillRect(x-r,y-r,r*2,r*2);
+   ctx.strokeStyle=rand()<.5?'#f9deb437':'#09080566';
+   ctx.lineWidth=.35+rand()*.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()**3*55,y+rand()*13-6);ctx.stroke();
+  }
+  if(panel===document.body)return;
+  for(let side=0;side<4;side++){
+   ctx.save();ctx.translate(side===1||side===2?w:0,side>=2?h:0);ctx.rotate(side*Math.PI/2);
+   const length=side%2?h:w;
+   for(let i=0;i<length/5;i++){
+    let x=rand()*length,y=rand()**4*(h>100?19:5),size=rand()**3*4+.35;
+    for(let j=0;j<17;j++){
+     ctx.fillStyle=['#171610aa','#ac79576b','#c1b59899','#eed7ae77'][j%4];
+     ctx.fillRect(x+rand()*size*4,y+rand()*size,rand()*size*1.5,.4+rand());
+    }
+   }
+   ctx.restore();
+  }
+ }
+ new ResizeObserver(render).observe(canvas);
+}
+[document.querySelector('main'),document.querySelector('aside'),...document.querySelectorAll('aside button')].forEach(finish);</script></body></html>
