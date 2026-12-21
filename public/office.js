@@ -18,26 +18,147 @@ const example=()=>({...blank(),sample:true,name:'Anya Vesk',call:'Switch',serial
 let db,roster=[],pc,tab=0,mute=false,dirty=false,revision=0
 const sound=(file='page1')=>{if(mute)return;const a=new Audio('/'+file+'.mp3');a.volume=.27;a.play().catch(()=>{})}
 function status(s){$('#save').textContent=s}
+const main=$('main'),api='/api/sheets',pending=new Map(),busy=new Set()
+let visitors=[],remote=false
+function payload(r){return Object.fromEntries(Object.entries(r).filter(([k])=>!k.startsWith('_')))}
+async function refresh(){
+ try{
+ const res=await fetch(api,{cache:'no-store'})
+ if(!res.ok)throw Error()
+ visitors=(await res.json()).filter(r=>!roster.some(a=>a.id===r.id))
+ $('#online').textContent='Shared register · '+(visitors.length+roster.filter(a=>a._version).length)
+ rosterView()
+ }catch{$('#online').textContent='Server unavailable'}
+}
+function cache(r){
+ if(!db)return
+ db.transaction('files','readwrite').objectStore('files').put(r)
+}
+function publish(r){
+ r._key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+ delete r.sample
+ save();draw()
+}
+function queue(r){
+ r._pending=true
+ clearTimeout(pending.get(r))
+ pending.set(r,setTimeout(()=>sync(r),420))
+}
+async function sync(r){
+ if(busy.has(r))return
+ busy.add(r);pending.delete(r)
+ if(pc===r)status('Sending to register…')
+ try{
+ const res=await fetch(api+'/'+r.id,{method:'PUT',headers:{Authorization:'Bearer '+r._key},body:JSON.stringify({file:payload(r),version:r._version||0})})
+ if(!res.ok)throw Error(res.status===409?'Version conflict · export a copy':res.status===413?'File too large · reduce portrait':'Server save failed')
+ const first=!r._version
+ r._version=(await res.json()).version;r._pending=pending.has(r);cache(r)
+ if(first)refresh()
+ if(pc===r&&!r._pending){status('✓ Saved on server · public');rosterView()}
+ }catch(e){if(pc===r)status(e.message+' · retry below')}
+ finally{busy.delete(r);if(pending.has(r)){clearTimeout(pending.get(r));sync(r)}else if(pc===r)controls()}
+}
+function controls(){
+ $('#remove').hidden=remote
+ $('#share').hidden=remote||!!pc._key&&!pc._pending
+ $('#share').textContent=pc._key?'Retry save':'Publish full sheet'
+ $('#share').disabled=busy.has(pc)||pending.has(pc)
+}
+$('#share').onclick=()=>{if(pc._key)sync(pc);else if(confirm('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
+$('#refresh').onclick=refresh
+async function read(id){
+ try{
+ const res=await fetch(api+'/'+id)
+ if(!res.ok)throw Error()
+ const {file}=await res.json()
+ if(file.id!==id||file._key)throw Error()
+ select(file,true);sound('drawer')
+ }catch{status('Cannot open file · refresh register')}
+}
+const items=[
+ [['Service carbine','Rifle','Ball',10,10,4,1,2,3,'—',5,0,1,'Combat',''],'Stamped at Korel. The little brass disc in the stock still carries the number of its first company.'],
+ [['Field radio',1,2,'Combat',''],'Bell Rock crews mark the evening frequency with a dab of nail varnish. It saves lighting a match on watch.'],
+ [['Road mask',1,.5,'Combat',''],'A filter mask from the quarry stores. A wax pencil date on the canister records the last change.'],
+ [['Water ration',1,.5,'Combat',''],'One filled canteen. The felt sleeve bears a faded blue stripe from the Port Sava water office.'],
+ [['Blanket',1,1,'Backpack',''],'Two colours of wool, stitched down the middle. The mills ran out of grey halfway through the winter order.'],
+ [['Aid satchel',1,1,'Combat',''],'Ilyan relief houses leave these at the mileposts. Return the empty bag with a list of what you used.']
+]
+const art=i=>'<div class="art" style="background-position:'+i%3*50+'% '+(i<3?0:100)+'%"></div>'
+function guide(k){
+ return '<details><summary>Quartermaster’s catalogue · illustrated kit</summary><div class="cards">'+items.map(([row,note],i)=>(i?'gear':'arms')===k?'<div>'+art(i)+'<h3>'+row[0]+'</h3><p>'+note+'</p><small>FIELD PROFILE · '+(i?row[2]+' units · '+row[3]:'Rifle · REL 4 · ROF 1 · DMG 2 · CRIT 3 · Range 5 · Mag 10')+'</small><button data-issue="'+i+'">+ Issue</button></div>':'').join('')+'</div></details>'
+}
+function plate(k,row){
+ const i=items.findIndex(([r])=>r[0]===row[0])
+ return i<0||!['gear','arms'].includes(k)?'':'<div class="illustration">'+art(i)+'<div><h3>'+items[i][0][0]+'</h3><p>'+items[i][1]+'</p></div></div>'
+}
+function finish(panel){
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-hidden','true');
+ panel.prepend(canvas);
+ const ctx=canvas.getContext('2d');
+ function render(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  canvas.width=w;canvas.height=h;
+  let seed=731+panel.offsetTop;
+  const rand=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+  const grain=ctx.createImageData(w,h),d=grain.data;
+  for(let i=0;i<d.length;i+=4){
+   const v=rand()<.62?0:240;
+   d[i]=v;d[i+1]=v*.94;d[i+2]=v*.82;d[i+3]=rand()**2*43;
+  }
+  ctx.putImageData(grain,0,0);
+  for(let i=0;i<w*h/1500;i++){
+   let x=w*rand(),y=h*rand(),r=3+rand()*65;
+   const stain=ctx.createRadialGradient(x,y,0,x,y,r);
+   stain.addColorStop(0,rand()<.6?'#120e092a':'#bd84541a');stain.addColorStop(1,'transparent');
+   ctx.fillStyle=stain;ctx.fillRect(x-r,y-r,r*2,r*2);
+   ctx.strokeStyle=rand()<.5?'#f9deb437':'#09080566';
+   ctx.lineWidth=.35+rand()*.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()**3*55,y+rand()*13-6);ctx.stroke();
+  }
+  if(panel===main)return;
+  for(let side=0;side<4;side++){
+   ctx.save();ctx.translate(side===1||side===2?w:0,side>=2?h:0);ctx.rotate(side*Math.PI/2);
+   const length=side%2?h:w;
+   for(let i=0;i<length/5;i++){
+    let x=rand()*length,y=rand()**4*(h>100?19:5),size=rand()**3*4+.35;
+    for(let j=0;j<17;j++){
+     ctx.fillStyle=['#171610aa','#ac79576b','#c1b59899','#eed7ae77'][j%4];
+     ctx.fillRect(x+rand()*size*4,y+rand()*size,rand()*size*1.5,.4+rand());
+    }
+   }
+   ctx.restore();
+  }
+ }
+ const observer=new ResizeObserver(render);observer.observe(canvas);return observer;
+}
+
 function save(){
+ if(remote)return
+ if(pc._key)queue(pc)
+ controls()
  dirty=true;const v=++revision;status('Filing…')
  const fail=()=>{if(v===revision)status('Not saved · export a backup now')}
  if(!db)return fail()
  try{
  const tx=db.transaction('files','readwrite')
- tx.oncomplete=()=>{if(v===revision){dirty=false;status('✓ Saved on this device')}}
+ tx.oncomplete=()=>{if(v===revision){dirty=false;status(pc._key?'Pending server save…':'Local draft')}}
  tx.onabort=fail;tx.objectStore('files').put(pc)
  }catch{fail()}
 }
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
-function select(r){pc=r;tab=0;try{localStorage.setItem('bm-office-current',r.id)}catch{};draw()}
-function create(r){r.id=crypto.randomUUID();roster.push(r);select(r);const list=$('#list');list.scrollLeft=list.scrollWidth;list.scrollTop=list.scrollHeight;save()}
+window.addEventListener('beforeunload',e=>{if(dirty||busy.size||pending.size){e.preventDefault();e.returnValue=''}})
+function select(r,guest=false){remote=guest;pc=r;controls();status(guest?'Public · read only':r._pending?'Unsynced · retry save':r._key?'Saved on server':'Local draft');tab=0;if(!remote)try{localStorage.setItem('bm-office-current',r.id)}catch{};draw()}
+function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);const list=$('#list');list.scrollLeft=list.scrollWidth;list.scrollTop=list.scrollHeight;save()}
 function launch(){
  let last;try{last=localStorage.getItem('bm-office-current')}catch{}
- if(roster.length){select(roster.find(a=>a.id===last)||roster[0]);status('Saved on this device')}
+ if(roster.length){select(roster.find(a=>a.id===last)||roster[0])}
  else create(example())
+ refresh()
+ for(const r of roster)if(r._pending)queue(r)
+ document.querySelectorAll('aside,.actions button,#new').forEach(finish)
 }
 function rosterView(){
- const oldScroll=$('#list').scrollLeft;$('#list').innerHTML=roster.map((r,i)=>'<button data-open="'+i+'" aria-current="'+(r===pc)+'">'+esc(r.name||'Unnamed record')+'<small>'+esc([r.sample?'EXAMPLE':'',r.rank,r.call||r.role||r.status].filter(Boolean).join(' · '))+'</small></button>').join('');$('#list').scrollLeft=oldScroll
+ const oldScroll=$('#list').scrollLeft;$('#list').innerHTML=roster.map((r,i)=>'<button data-open="'+i+'" aria-current="'+(r===pc)+'">'+esc(r.name||'Unnamed record')+'<small>'+esc([r.sample?'EXAMPLE':r._key?'YOURS':'DRAFT',r.rank,r.call||r.role||r.status].filter(Boolean).join(' · '))+'</small></button>').join('')+visitors.map(r=>'<button data-read="'+esc(r.id)+'" aria-current="'+(r.id===pc.id)+'">'+esc(r.name||'Unnamed record')+'<small>PUBLIC · VIEW</small></button>').join('');$('#list').scrollLeft=oldScroll
 }
 function ctl(key,label,type='text',wide=false,val=pc[key],extra=''){
  const a=' data-k="'+esc(key)+'" '+extra,v=esc(val)
@@ -52,7 +173,7 @@ function grade(k,label,optional=false){
  return '<div class="row">'+select+out(k)+'</div>'
 }
 function rows(k,title){
- return h(title)+pc[k].map((row,i)=>'<div class="entry"><div class="title"><strong>'+String(i+1).padStart(2,'0')+'</strong><button data-del="'+k+':'+i+'">Remove</button></div>'+grid(...fields[k].map((f,j)=>{
+ return h(title)+pc[k].map((row,i)=>'<div class="entry"><div class="title"><strong>'+String(i+1).padStart(2,'0')+'</strong><button data-del="'+k+':'+i+'">Remove</button></div>'+plate(k,row)+grid(...fields[k].map((f,j)=>{
  const type=f==='Location'&&k!=='wounds'?(k==='gear'?[...containers,'Tiny']:containers):numeric.includes(f)?'number':['Entry','Report','Treatment'].includes(f)?'memo':'text'
  return ctl(k+':'+i+':'+j,f,type,type==='memo'||f==='Accessories'||f==='Remarks',row[j],f==='Place'?'list="towns"':'')
  }))+'</div>').join('')+'<button data-add="'+k+'">+ Add '+title.toLowerCase()+'</button>'
@@ -67,8 +188,8 @@ function page(t){
  case 0:return '<div class="id"><div><button class="photo" id="portrait" aria-label="Choose portrait">'+(pc.photo?'<img alt="Service portrait" src="'+esc(pc.photo)+'">':'<span class="empty">+ Add portrait</span>')+'<b id="signature">'+esc(pc.name||'Unsigned')+'</b></button><div class="tools"><button id="upload">Portrait</button>'+(pc.photo?'<button id="clear">Remove</button>':'')+'</div></div><div>'+grid(ctl('name','Full name'),ctl('call','Call sign'),ctl('serial','Service number'),ctl('rank','Rank / title'),ctl('role','Role / archetype'),ctl('unit','Unit'),ctl('power','Affiliation','text',false,pc.power,'list="powers"'),ctl('home','Birthplace','text',false,pc.home,'list="towns"'),num('age','Age'),ctl('status','Status',['Active','Civilian','Reserve','Missing','Wounded','Retired','Deceased']),ctl('language','Languages', 'text',false),ctl('nationality','Nationality'))+'<div class="tools" id="refs"></div></div></div>'+split(stats(),health()+loadPanel())
  case 1:return split(...Object.entries(attrs).reduce((a,[k,[n,...skills]],i)=>{a[i%2]+=h(n+' · '+k)+grade(k,n)+skills.map(s=>grade(s,s,true)).join('');return a},['','']))+h('Training')+memo('special','Specialties and modifiers')+checks([['carrier','Load Carrier · +4 to each load limit']]).join('')+'<p>F uses the attribute die alone. Dice shown before modifiers.</p>'
  case 2:return split(health()+h('Radiation')+grid(num('temp','Temporary rads'),num('perm','Permanent rads'))+out('radiation'),h('Medical record')+grid(ctl('blood','Blood group'),ctl('allergy','Allergies'),memo('ill','Disease, exposure and treatment')))+rows('wounds','Critical injury')
- case 3:return split(loadPanel(),h('Stores')+'<p>Include rations, water and spare ammunition below. Weapons are counted from Combat. Mark dropped kit as stored. Tiny items have no load.</p>')+rows('gear','Item')+h('Transport')+grid(memo('vehicle','Vehicle, crew, fuel and cargo'),memo('stores','Unit stores · shared supplies and custodian'))
- case 4:return split(health(),h('Readiness')+grade('CUF','Coolness under fire')+grade('morale','Unit morale',true)+'<p>Shared rating. Start with the highest Command grade in the unit and update after play.</p>'+checks([['suppressed','Suppressed'],['prone','Prone']]).join('')+out('move'))+h('Armour by location')+grid(...['Head','Torso','Arms','Legs'].map(x=>ctl('arm'+x,x+' · type / rating')))+rows('arms','Weapon')
+ case 3:return split(loadPanel(),h('Stores')+'<p>Include rations, water and spare ammunition below. Weapons are counted from Combat. Mark dropped kit as stored. Tiny items have no load.</p>')+guide('gear')+rows('gear','Item')+h('Transport')+grid(memo('vehicle','Vehicle, crew, fuel and cargo'),memo('stores','Unit stores · shared supplies and custodian'))
+ case 4:return split(health(),h('Readiness')+grade('CUF','Coolness under fire')+grade('morale','Unit morale',true)+'<p>Shared rating. Start with the highest Command grade in the unit and update after play.</p>'+checks([['suppressed','Suppressed'],['prone','Prone']]).join('')+out('move'))+h('Armour by location')+grid(...['Head','Torso','Arms','Legs'].map(x=>ctl('arm'+x,x+' · type / rating')))+guide('arms')+rows('arms','Weapon')
  case 5:return '<p>Enter postings, promotions, injuries and citations in service order.</p>'+rows('service','Service entry')
  case 6:return split(grid(memo('appearance','Appearance and marks'),memo('bio','Upbringing and family'),memo('turning','Turning point')),grid(memo('code','Moral code'),memo('dream','Big dream'),ctl('buddy','Buddy','text',true),memo('ties','Contacts and loyalties')))
  case 7:return rows('journal','Journal entry')
@@ -112,12 +233,14 @@ function draw(){
  if(active.offsetLeft-$('nav').offsetLeft<$('nav').scrollLeft||active.getBoundingClientRect().right>$('nav').getBoundingClientRect().right)active.scrollIntoView({inline:'center',block:'nearest'})
  book.innerHTML='<div class="bar">Form PO / 0'+(tab+1)+' &nbsp; · &nbsp; '+tabs[tab]+' <span id="stamp"></span></div><div class="title"><h1></h1><a href="/archives" target="_blank" rel="noopener">Codex ↗︎</a></div>'+page(tab)+places()
  heading();derived()
+ if(remote)book.querySelectorAll('input,textarea,select,button').forEach(el=>el.disabled=true)
+ book.classList.toggle('guest',remote)
  book.classList.remove('enter');void book.offsetHeight;book.classList.add('enter')
 }
 function heading(){
  $('h1').textContent=pc.name||'New recruit';$('#stamp').textContent=pc.sample?'Example file':pc.status
 }
-book.oninput=e=>{
+book.oninput=e=>{if(remote)return
  const el=e.target;if(!el.dataset.k)return
  const [k,i,j]=el.dataset.k.split(':')
  let value=el.type==='checkbox'?el.checked:el.type==='number'?Math.max(0,Number(el.value)):el.value
@@ -131,8 +254,14 @@ function safeLeave(){return !dirty||confirm('Your last changes may not be saved.
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!pc)return
  const {open,tab:t,track,add,del}=b.dataset
- if(open!=null&&safeLeave()){sound('drawer');select(roster[open]);status('Local file')}
+ if(open!=null&&safeLeave()){sound('drawer');select(roster[open])}
  if(t!=null){tab=Number(t);draw();sound()}
+ if(b.dataset.read&&safeLeave())read(b.dataset.read)
+ if(remote)return
+ if(b.dataset.issue!=null){
+ const i=+b.dataset.issue,k=i?'gear':'arms'
+ pc[k].push([...items[i][0]]);draw();save();sound('key2');book.querySelector('[data-k="'+k+':'+(pc[k].length-1)+':0"]').focus()
+ }
  if(track){const [k,v]=track.split(':');pc[k]=pc[k]===+v?+v-1:+v;derived();save();sound('key1')}
  if(add){
  const row=fields[add].map(f=>f==='Quantity'?1:numeric.includes(f)?0:f==='Location'&&add!=='wounds'?'Combat':'')
@@ -143,16 +272,24 @@ document.addEventListener('click',e=>{
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-$('#new').onclick=()=>{if(!pc||!safeLeave())return;create(blank());sound('drawer');book.querySelector('[data-k=name]').focus()}
-$('#remove').onclick=()=>{
- if(!pc||!db||!confirm('Delete '+(pc.name||'this record')+' from this browser? Export first if you need a copy.'))return
- const old=pc;const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(old.id)
- tx.oncomplete=()=>{roster=roster.filter(r=>r!==old);if(roster.length)select(roster[0]);else create(blank())}
+$('#new').onclick=()=>{if(!pc||!safeLeave())return;if(!confirm('Create a public character? All tabs including the journal will be visible to everyone. Only this browser can edit.'))return;create(blank());publish(pc);sound('drawer');book.querySelector('[data-k=name]').focus()}
+$('#remove').onclick=async()=>{
+ if(!pc||remote||!db||busy.has(pc)||pending.has(pc))return status('Wait for filing to finish')
+ const old=pc
+ if(!confirm('Delete this file permanently'+(old._key?' from the public register and browser':' from the browser')+'?'))return
+ if(old._key){
+ try{
+ const res=await fetch(api+'/'+old.id,{method:'DELETE',headers:{Authorization:'Bearer '+old._key}})
+ if(!res.ok)throw Error()
+ }catch{return status('Delete failed · copy retained')}
+ }
+ const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(old.id)
+ tx.oncomplete=()=>{roster=roster.filter(r=>r!==old);refresh();if(roster.length)select(roster[0]);else create(blank())}
  tx.onabort=()=>status('Delete failed')
 }
 $('#sfx').onclick=()=>{mute=!mute;$('#sfx').textContent=mute?'SFX ×':'SFX ♪';sound('key1')}
 $('#picture').onchange=async e=>{
- const file=e.target.files[0],owner=pc;e.target.value='';if(!file)return
+ const file=e.target.files[0],owner=pc;e.target.value='';if(remote||!file)return
  try{
  if(file.size>15000000)throw Error()
  const img=await createImageBitmap(file),canvas=document.createElement('canvas'),scale=Math.min(1,900/Math.max(img.width,img.height))
@@ -164,7 +301,7 @@ $('#picture').onchange=async e=>{
 }
 $('#export').onclick=()=>{
  if(!pc)return
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({office:1,file:pc},null,2)],{type:'application/json'}))
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({office:1,file:payload(pc)},null,2)],{type:'application/json'}))
  a.download=(pc.name||'recruit').replace(/[^\w-]/g,'_')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 $('#import').onclick=()=>$('#backup').click()
