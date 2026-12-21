@@ -57,7 +57,7 @@ footer{font-size:11px}
 @media(min-width:761px) and (max-height:990px){aside{padding:10px}aside button{padding:9px}aside label{margin:10px 0 6px}#layers{gap:6px}#meter{max-height:13vh;width:auto;max-width:100%}}
 </style></head>
 <body><main>
-<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">817 A.S.</span><a href="/">↩ RADIO POST</a></header>
+<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">817 A.S.</span><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
 <div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
 <div id="plate"><span></span><small>FLIGHT SURVEY · 817 A.S.</small></div>
 <div id="compass"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
@@ -66,7 +66,7 @@ footer{font-size:11px}
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></div>
 <div id="note" hidden></div>
-<section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><button id="from">Measure from here</button></section></div>
+<section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
@@ -77,26 +77,9 @@ footer{font-size:11px}
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span>PRELIMINARY · 02</span></footer>
 </main>
+<script src="/survey.js"></script>
 <script>
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
-const nodes=[
-[200,220,'Kessel','Shipyard','Drydocks occupy the terraces of an abandoned quarry. The night shift still uses the quarry bells to guide ships through the fog.'],
-[405,165,'Orsa','Watch station','Spotters at Orsa record the shadow of the northern spire every noon. This winter it began to move east.'],
-[575,290,'Damar','Fuel depot','Three generations of the same family hold the keys to the buried fuel tanks. They insist on payment in copper.'],
-[303,419,'Brasswell','Free port','Crews come for water and stay for the auction. At dawn the port sells everything recovered from the salt flats overnight.'],
-[538,546,'Veskar','Capital','A city built on the decks of six grounded carriers. Its parliament meets in the hangar of the oldest ship.'],
-[208,718,'Harrow','Rail terminal','A single freight train crosses the basin each week. The locomotive carries enough water to supply a town.'],
-[452,820,'Low Cairn','Salvage camp','The diggers found a row of mooring rings here, eight hundred kilometres from the nearest sea.'],
-[742,711,'Pilgrim’s Gate','Pass','Airships crossing the Scar fly single file between two stone beacons. Pilgrims walk the old road beneath them.'],
-[988,494,'Spire VII','Meridian ruin','A low tone returns every nineteen minutes. The last survey party cut the power to every radio and could still hear it through the hull.'],
-[1102,225,'Talvek','Garrison','Gun crews guard the high road. Every evening they fire a blank round to mark the closing of the gates.'],
-[1302,351,'Port Sava','Seaport','The old lighthouse stands inland. Its replacement floats on a barge that follows the retreating shore.'],
-[1205,647,'Narim','Trading post','Captains trade weather charts here. A chart signed by two surviving crews is worth twice as much.'],
-[1000,855,'Ash Field','Landing strip','An emergency strip of black volcanic glass. At sunset its surface reflects the entire sky.'],
-[1430,810,'Rook','Radio station','A relay on the edge of the eastern shelf. Its operator has been answering distress calls dated before the Severance.'],
-[812,160,'North Needle','Meridian ruin','A pale shaft of metal rises through the clouds. No expedition has yet recorded its full height.']
-];
-const routes=[[0,1,2,4,3,0],[2,3,5,6,4,7,12,11,10,9,14,1],[7,11,13,12],[9,8,11],[2,14],[5,4]];
 let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
 const noiseTable=Float32Array.from({length:65536},()=>rnd()-.5);
 function noise(x,y){
@@ -109,17 +92,6 @@ const bounds=[-15200,-9500,16800,10500], [L,T,R,B]=bounds;
 const sectors=[
  [800,500,'Central Survey'],[-1550,520,'Copper Basin'],[3100,430,'Outer Banks'],[690,-1770,'Northern Reach'],[840,2690,'Sable Flats']
 ];
-nodes.push(
- [-1170,364,'Bell Rock','Relay','Pilots check their altimeters against the top of the bell tower. Its foundations have yet to be found.'],
- [-1920,645,'Cinder','Refinery','The refinery burns blue at dusk. Its night crews say the flame turns white before a storm.'],
- [2640,605,'Lantern','Offshore platform','A chain of anchored lightships marks the crossing. One more light appears in fog than the charts allow.'],
- [3290,304,'Haven','Weather station','The crew launches a red balloon at sunrise. Couriers return the instruments in exchange for fuel.'],
- [584,-1540,'Grey Watch','Listening post','A winter camp built around a buried antenna. The dishes still turn south each morning.'],
- [984,-2080,'Frostline','Ice field','A survey aircraft lies sealed beneath the ice. The pilot’s name appears on the duty roster at Grey Watch.'],
- [955,2320,'Nine Wells','Water works','Eight wells draw brine. The ninth feeds every settlement on the southern route.'],
- [470,2950,'Marrow','Caravan port','Salt caravans trade their maps here. A fresh copy is printed after every flood.']
-);
-routes.push([16,15,3],[10,17,18],[1,19,20],[12,21,22]);
 const scar=y=>848+Math.sin(y*.008-2)*119+noise(y/88,8)*92+noise(y/25,3)*34+noise(y/6,5)*13+Math.min(1,Math.max(0,Math.abs(y-500)-500)/900)*noise(y/2200,22)*1800;
 // Each level samples the same global fields. A one-pixel gutter keeps filtering continuous.
 function tile(x0,y0,size,N){
@@ -309,7 +281,7 @@ function station(i){
  if(i<0)return closeFile();
  rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];zoom=Math.min(50,Math.max(zoom,20,.5/base));s=zoom*base;
  $('#index').value=i;$('#serial').textContent='SURVEY FILE  /  '+String(i+1).padStart(3,'0');$('#file h2').textContent=name;$('#file b').textContent=type.toUpperCase();$('#file p').textContent=desc;$('#fix').textContent=coord([x,y]);
- file.hidden=false;X=x-(W>760?155/s:0);Y=y+(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
+ $("#read").href="/archives#loc-"+i;file.hidden=false;X=x-(W>760?155/s:0);Y=y+(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
 }
 nodes.forEach((n,i)=>$('#index').add(new Option(n[2],i)));
 $('#index').onchange=e=>station(e.target.value===""?-1:Number(e.target.value));
@@ -370,7 +342,7 @@ function hitSector(p){
  sectors.forEach((a,i)=>{let [x,y]=screen(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<best){best=d;found=i}});
  return found
 }
-dial();new ResizeObserver(resize).observe(map);
+dial();new ResizeObserver(resize).observe(map);resize();function visit(){let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();addEventListener("hashchange",visit);
 // Stable paint grain and edge wear, generated once per panel size.
 function finish(panel){
  const canvas=document.createElement('canvas');
