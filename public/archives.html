@@ -265,8 +265,17 @@ header:before,footer:after{content:'';width:12px;height:12px;border-radius:50%;b
 .era a:hover{background:#6d421b1f;filter:none}
 #results a[href="#timeline"]{font-weight:bold}
 @media(max-height:550px){.era{break-inside:auto}.era h2{break-after:avoid}.era a{break-inside:avoid}}
+#leaves .badgeRow{break-inside:avoid}
+button.idpic{display:block;color:#342a21;border-radius:0}
+.idpic.portrait{filter:none;background:#e5d5b4;border:4px solid #e5d5b4;transform:rotate(2deg);padding:0}
+.portrait span{display:block;font:16px/1.35 Pencil,cursive}
+#viewer button.idpic:disabled{opacity:1;cursor:default}
+#viewer:has(.portrait){width:min(96vw,72dvh)}
+#viewer .idpic.portrait{max-width:56dvh;margin:8px auto}
+#viewer .portrait:before,#viewer .portrait:after{display:none}
+@media(max-height:540px){#leaves .badgeRow .idpic{max-width:24dvh}}
 </style><style>
-#leaves .badgeRow{display:grid;grid-template-columns:40% 1fr;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
+#leaves .badgeRow{display:grid;grid-template-columns:52% 43%;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
 .idpic.device{filter:none;background:#090807;padding:0;transform:rotate(-3deg);border:4px solid #e5d5b4}
 .idpic.device img{aspect-ratio:1;object-fit:contain;background:black;padding:5%}
 .badgeRow .cell{padding:4px 6px;font-size:13px}
@@ -274,7 +283,7 @@ header:before,footer:after{content:'';width:12px;height:12px;border-radius:50%;b
 #viewer:has(.device){width:min(94vw,76dvh)}
 #viewer .idpic.device{max-width:66dvh;transform:none;margin:10px auto}
 #viewer .device:before,#viewer .device:after{display:none}
-@media(max-height:540px){#leaves .badgeRow{grid-template-columns:24% 1fr;margin:5px 0}}
+@media(max-height:540px){#leaves .badgeRow{grid-template-columns:46% 40%;margin:5px 0}}
 </style></head><body><main>
 <header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="audio" aria-label="Sound controls">SFX ♪</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
@@ -521,10 +530,11 @@ const hand={
 };
 const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate archive seal" role="img"><defs><path id="orbit" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="48" stroke-width="2"/><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="32" stroke-width="2"/><path d="M24 39H41L46 47H31ZM76 39H59L54 47H69ZM32 51H44L47 56H38ZM68 51H56L53 56H62Z" fill="currentColor"/><path d="M52 24L44 50H50L47 74L57 47H51Z" fill="currentColor"/></g><text font-family="monospace" font-weight="bold" font-size="9" fill="currentColor" letter-spacing="1.2"><textPath href="#orbit" textLength="236">DIRECTORATE • RECORDS • 200 A.S. • </textPath></text></svg>';
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
+const uniforms={vardessia:'Infantry Sergeant',industrial:'Foundry Engineer',synod:'Sister of Mercy','free-ports':'Harbour Warden',banners:'Road Captain',kharadi:'Pathfinder'};
 function form(r,photo){
  if(r.fields){
  const name=r.fields[7][1];
- return '<div class="badgeRow"><div class="idpic device" aria-label="Inspect '+name+'"><img alt="'+name+'" src="'+insignia[r.id]+'"></div>'+grid([r.fields[7],r.fields[0],r.fields[1]])+'</div>'+grid(r.fields.slice(2,7).concat([['Region',r.region]]))
+ return '<div class="badgeRow"><button type="button" class="idpic portrait" aria-label="Inspect '+uniforms[r.id]+'"><img alt="'+r.title+' — '+uniforms[r.id]+'" src="/portraits/'+r.id+'.webp"><span>'+uniforms[r.id]+'</span></button><button type="button" class="idpic device" aria-label="Inspect '+name+'"><img alt="'+name+'" src="'+insignia[r.id]+'"></button></div>'+grid([r.fields[7],r.fields[0],r.fields[1]])+'</div>'+grid(r.fields.slice(2,7).concat([['Region',r.region]]))
  }
  if(r.id==='operator')return '<div class="idrow">'+grid([['SURNAME','Vale'],['GIVEN NAME','Irena'],['OCCUPATION','Radio operator'],['POSTING','Rook'],['TRANSFER','197 A.S.'],['CALL SIGN',null]])+'<div class="idpic"><img src="/vale.webp" alt="Irena Vale, radio operator"></div></div>';
  if(r.id==='nineteen')return photo+grid([['SITE','Spire VII'],['PERIOD','19 min'],['CREWS','03'],['SECOND VOICE',null]]);
@@ -650,9 +660,11 @@ leaves.onfocusin=e=>{
  page=Math.max(0,Math.floor((a.left-b.left+leaves.scrollLeft)/step));layout()
 };
 function inspect(pic){
- const label=pic.classList.contains('device')?pic.querySelector('img').alt:'PHOTOGRAPH';
+ const label=pic.matches('.device,.portrait')?pic.querySelector('img').alt:'PHOTOGRAPH';
  $('#viewer form').firstChild.textContent=label.toUpperCase()+' ';$('#viewer').setAttribute('aria-label',label);
- $('#print').replaceChildren(pic.cloneNode(true));$('#viewer').showModal();sound('paper')
+ const copy=pic.cloneNode(true);
+ if(copy.matches('button')){copy.tabIndex=-1;copy.disabled=true}
+ $('#print').replaceChildren(copy);$('#viewer').showModal();sound('paper')
 }
 leaves.onclick=e=>{const pic=e.target.closest('.photo,.idpic');if(pic)inspect(pic)};
 let originRect,flight,drawerMotion;
