@@ -57,9 +57,9 @@ footer{font-size:11px}
 @media(min-width:761px) and (max-height:990px){aside{padding:10px}aside button{padding:9px}aside label{margin:10px 0 6px}#layers{gap:6px}#meter{max-height:13vh;width:auto;max-width:100%}}
 </style></head>
 <body><main>
-<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">817 A.S.</span><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
+<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
 <div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
-<div id="plate"><span></span><small>FLIGHT SURVEY · 817 A.S.</small></div>
+<div id="plate"><span></span><small>FLIGHT SURVEY · 200 A.S.</small></div>
 <div id="compass"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
 <circle cx="60" cy="60" r="45" stroke="#d7bd88" stroke-width="5" stroke-dasharray="1 2.927" fill="none"/>
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
@@ -325,7 +325,7 @@ function locator(){
  mini.strokeStyle='#ffb050';mini.lineWidth=3;mini.strokeRect((X-L-W/2/s)/100,(Y-T-H/2/s)/100,W/s/100,H/s/100);
  let nearest=sectors.find(([x,y])=>Math.abs(x-X)<1000&&Math.abs(y-Y)<1000);
  $('#plate span').textContent=zoom<4?'WORLD INDEX':nearest?nearest[2].toUpperCase():'SURVEY INCOMPLETE';
- $('#plate small').textContent=zoom<4?'SELECT A SURVEY TO OPEN':nearest?'FLIGHT SURVEY · 817 A.S.':'PRELIMINARY RELIEF ONLY';
+ $('#plate small').textContent=zoom<4?'SELECT A SURVEY TO OPEN':nearest?'FLIGHT SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
  $('#sector').value=nearest&&zoom>=4?nearest[2]:'';
 }
 function jump(x,y,z){closeFile();hover=-1;X=x;Y=y;cursor=[X,Y];zoom=z;fit();dial()}

@@ -254,12 +254,23 @@ header:before,footer:after{content:'';width:12px;height:12px;border-radius:50%;b
  .terminal{padding:11px;gap:11px}#drawers{padding:4px 4px 8px}
 }
 @media(max-width:550px){header{justify-content:space-between}header .stripe{display:none}.meta,.stamp{letter-spacing:1px}#leaves .seal{width:48px;height:48px}}
+#leaves .run{break-inside:auto;margin:16px 0 6px}
+.era{break-inside:avoid;padding:0 0 12px 15px;border-left:1px solid #845731}
+.era h2{margin:0 0 3px;font:21px/1.15 Press;text-transform:uppercase;letter-spacing:.8px;color:#57291b}
+.era h2:before{content:'◆';font:12px Ribbon;display:inline-block;margin-left:-21px;width:21px}
+.era small{font:12px Ribbon;display:inline-block;letter-spacing:0}
+.era a{display:block;padding:6px 2px;font:14px/1.35 Ribbon;letter-spacing:0;border-bottom:1px dotted #70532e77}
+.era b{font:15px Press;margin-right:5px}
+.era em{font:13px Press;color:#762f21;letter-spacing:.75px;text-transform:uppercase;display:inline-block}
+.era a:hover{background:#6d421b1f;filter:none}
+#results a[href="#timeline"]{font-weight:bold}
+@media(max-height:550px){.era{break-inside:auto}.era h2{break-after:avoid}.era a{break-inside:avoid}}
 </style></head><body><main>
 <header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="audio" aria-label="Sound controls">SFX ♪</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
 <div id="desk"><button id="ribbon" aria-label="Remove bookmark" hidden></button><div id="tab"></div><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
 <section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
-<footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>817 A.S. · DRAFT</span></footer>
+<footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><label>ENGINE ROOM<input type="range" id="engine"></label><button id="mute"></button></dialog>
 <script src="/survey.js"></script>
 <script>
@@ -273,7 +284,7 @@ add('severance','History','The Severance','Historical survey · Year Zero',0,[
 'By the seventh day the crews could see the ribs of wrecks that their grandfathers had sailed over. Inland, one after another, the great towers of the Meridian went dark.',
 'The oldest surviving calendars disagree on the season. They agree on the year that followed. In the margins of ledgers, beside births and grain allowances, clerks across the basin began again at One.',
 'Today we measure time from the Severance. We still measure longitude from the line the towers once held. In places the two surviving surveys disagree by nearly a hundred kilometres.'
-],['ledger','litany','meridian','loc-6'],'“At first light I issued a second order to evacuate the quay. By noon we had taken the boats down off the train.” — Harbour ledger, leaf 12')
+],['timeline','ledger','litany','meridian','loc-6'],'“At first light I issued a second order to evacuate the quay. By noon we had taken the boats down off the train.” — Harbour ledger, leaf 12')
 add('ledger','History','The Harbour Ledger','Attached document · Recovery 06',1,[
 'Recovered beneath the mooring rings at Low Cairn. The leaf bears a thumbprint in tar. The right edge is missing.',
 'Day 1. Six flat wagons west. Fourteen boats. No room for the masts. Paid the night men double to stay and ring the bell.',
@@ -286,7 +297,7 @@ add('meridian','Old World','The Meridian','Engineering archive · Pre-Severance'
 'Switch on Old World in the Chart Room. The straight blue survey line marks the original alignment. The fracture visible today wanders on either side of it.'
 ],['severance','loc-8','loc-14'])
 add('ascendancy','Old World','Age of Ascendancy','Museum catalogue · Cabinet 12',null,[
-'The name comes from a child’s primer found at Kessel. On the first page a girl stands beside a ladder. On the last she looks down on the curve of the earth.',
+'The name comes from a child’s primer found at Kessel. On the first page a girl stands beside a ladder. On the last she looks down on the curve of the world.',
 'Between those pages are lessons on weather control, the care of an orbital garden and the proper way to greet a visitor from another hemisphere. The primer assumes its reader can cross an ocean before supper.',
 'The only working object recovered with the book was its reading lamp.'
 ],['meridian','loc-0'])
@@ -305,7 +316,7 @@ add('league','Nations','Eastern League','Diplomatic brief · Eastern shelf',null
 ],['loc-10','loc-17','loc-13'])
 add('operator','Personnel','Irena Vale','Service record · Radio operator, Rook',3,[
 'Vale learned Morse at the Harrow freight office. She could pick out her father’s hand on the key three stations away by the pause he left before every number.',
-'In 814 A.S. she transferred to Rook and volunteered for the midnight watch. Her first request was for a second clock, sealed by the Directorate, with no connection to the station aerial.',
+'In 197 A.S. she transferred to Rook and volunteered for the midnight watch. Her first request was for a second clock, sealed by the Directorate, with no connection to the station aerial.',
 'The clocks now disagree by nineteen minutes. Both pass inspection when tested ashore.'
 ],['loc-13','nineteen','directorate'],'“If it calls a third time, let me finish writing before you answer.”')
 add('carrier','Fleet Registry','The Tern','Recognition manual · Heavy lift carrier',2,[
@@ -337,6 +348,64 @@ nodes.forEach(([x,y,name,type,description],i)=>{
  add(loc(i),'Locations',name,type+' · Survey '+String(i+1).padStart(3,'0'),i===4?1:i===13?3:null,[description,'Direct airways',near.map(j=>nodes[j][2]+' · '+distance(j)+' km').join('   /   ')],[...refs,...near.map(loc)]);
  records.at(-1).station=i;records.at(-1).near=near
 });
+const eras=[
+['The Old World','Before Severance',[
+['twins','Before Year Zero','The Two Unbroken Moons','Verified','Kessel observatory plates',null,'Look at the red disc on the left.',
+'Two glass plates survived in the back of a school cupboard at Kessel. Hold them up to a lamp and the pale Elder Moon passes across the rust-coloured Younger. Both have clean, round edges.|A strip of paper around the second plate gives the hour of the next eclipse. A child has pencilled in the hour the class would have to get out of bed. The date was on the lid of the box.',['ascendancy','loc-0']],
+['last-shift','Last recorded shift','The Missing Orders','Lost','North Needle duty book',0,'Four signatures. One empty envelope.',
+'Four engineers signed for a sealed instruction at North Needle. The shift clerk stitched the receipt to the duty book. Whatever the engineers read went into the furnace with the rest of the confidential waste.|The next leaf has spaces for the names of the relief crew. All four are blank. Every surviving account of an order to shut down the Meridian was written after the towers fell silent.',['meridian','loc-14']]
+]],
+['The Severance','Year Zero',[
+['first-night','Year 0','The Night of Falling Copper','Disputed','Orsa and Low Cairn depositions',null,'The witnesses used different clocks.',
+'At Orsa, the watch reported a bright wound across the Younger Moon. The first fragments looked like copper filings suspended in oil. The Elder Moon remained whole.|At Low Cairn the harbour bell had already sounded the evacuation when the night men saw the streak. Orsa put the fracture first. The clocks at both stations took their time from the failing towers.|The arc still crosses the night sky. Whether the moon broke before the Meridian failed remains an open question.',['twins','severance','ledger','loc-1']],
+['broken-line','Day 7','The Broken Meridian','Documented','Western survey office · chart correction',0,'Keep both lines on the chart.',
+'By the seventh day the tower lamps had gone out along the old line of longitude. A party sent to restore the wire found the ground split east of the towers. Farther south the fissure crossed to the west.|The surveyor kept the straight line for taking bearings. He drew the second in broken strokes wherever the party had been able to follow it. Across the fold he wrote THE BROKEN MERIDIAN.|The earliest known use of the name is on that chart. Ships still report which side of the Scar they are on.',['meridian','severance','corridor']]
+]],
+['The Collapse','0–15 A.S.',[
+['last-pay','3 A.S.','The Last Pay Parade','Documented','Talvek garrison roll',null,'The cook signed twice.',
+'The paymaster at Talvek counted out the last wages from a tobacco tin. By noon the men had spent the lot at the kitchen. The cook took the coins back to the paymaster and they did it again the following week.|When the flour ran out, the garrison voted to open the gates. Seventeen soldiers stayed to guard the spring. Their children inherited the keys.',['loc-9']],
+['shore-bowls','12 A.S.','The Bowls of Low Cairn','Folklore','Account of the salt families',null,'Ask which children carried the bowls.',
+'The oldest version says a woman set out bowls of seawater for her sons to find their way home. Each morning another bowl stood empty. She followed the line inland and came upon a camp of thirsty children.|Families still carry brine to the mooring rings each year. Three families claim the woman as their ancestor. Each tells a different ending.',['litany','loc-6']]
+]],
+['The Long Famine','15–60 A.S.',[
+['seed-debt','28 A.S.','The Seed Debt','Documented','Harrow pump house · household tally',null,'The last sack was for planting.',
+'Nine households shared a pump and a strip of soil between two railway cuttings. In the third dry season a column of starving soldiers arrived with a mechanic who could mend the pump.|The families fed the column from their seed grain. The mechanic stayed. The pump ran all winter, watering an empty field.|The following spring a runner returned from the coast with twelve seed potatoes in a woollen sock. The tally records the debt as paid.',['loc-5','last-pay']],
+['green-posts','47 A.S.','The Green Warning Posts','Verified','Survey patrol · three field books',null,'The clear road between them matters.',
+'Patrols marked the limits of three forests along the middle latitudes. Hundreds of kilometres of open scrub separated them. At the first, a radiation meter went off scale in the leaf litter. At the second, it gave an ordinary reading while the crew broke out in bloody coughs.|The third patrol returned with a pack saddle bearing two parallel rows of punctures. The animal was never recovered. Green posts came to mean that a traveller needed a local guide, even with a working meter.',['loc-11','seed-debt']]
+]],
+['The Reclamation','60–120 A.S.',[
+['water-run','76 A.S.','The First Water Run','Documented','Harrow freight book · wagon 6',null,'Passengers rode on the tank.',
+'The first train out of Harrow went eleven kilometres. The crew lifted the track behind the locomotive and laid it again ahead of the wheels. It took six days to reach the failed well.|On the return journey each household sent one worker with a shovel. The permanent line grew one farmstead at a time. Some of the oldest stations still take their names from the people who dug the drains.',['loc-5','seed-debt','republic']],
+['lamp-pact','111 A.S.','The Keepers’ Agreement','Documented','Port Sava · lamp oil accounts',null,'The fourth keeper signed with a thumbprint.',
+'Two ships carrying winter stores went aground while rival ports kept their beacons dark. The keepers met aboard an oil barge at Port Sava. They agreed to light every approach for any vessel in distress, including ships flying enemy colours.|The ports refused to pay for the oil. The keepers charged it to the burial fund. By spring the fund had money left over. The Eastern League keeps the original bill.',['league','loc-10']]
+]],
+['The Industrial Restoration','120–175 A.S.',[
+['register','143 A.S.','The Common Register','Verified','Directorate founding charter',3,'A railway ticket is sewn into the spine.',
+'For years the same missing persons travelled from station to station on scraps of paper. In 143 A.S. the railway clerks agreed on a single register and a weekly exchange of copies.|One early correction reunited two sisters living on opposite sides of the Scar. A second gave a recruiting officer the whereabouts of forty deserters. The clerks began keeping a separate book for children.',['directorate','water-run','loc-5']],
+['quarry-flight','168 A.S.','The Quarry Trial','Verified','Kessel drydock · lift certificate',2,'The photograph shows a later carrier.',
+'A rebuilt freight hull rose above the quarry rim carrying the weight of a complete pump house in ballast. The yard bells sounded once for every minute she held station. On the eighth stroke the aft bank failed.|The crew brought her down on the spoil heap. The yard won orders for three more hulls that afternoon. The army bought the first two. The pumping syndicate waited another six years.',['loc-0','carrier']]
+]],
+['The Age of Expansion','175–200 A.S.',[
+['seventh-seat','183 A.S.','The Seventh Seat','Documented','Veskar parliamentary minutes',1,'Count the ships. Then count the votes.',
+'The six grounded carriers of Veskar sent six speakers to decide how much water the outer settlements owed the city. On the morning of the vote the water train arrived empty.|The train returned three days later carrying a delegate from the smallest farm on the circuit. A seventh chair had been bolted to the hangar floor. Whoever occupied it would ride home on the next train.',['republic','loc-4','water-run']],
+['sealed-load','194 A.S.','The Missing Winter Cargo','Classified','Damar depot · released docket',null,'Only the weighbridge copy is public.',
+'Three tankers left Damar under military escort on the day the northern heating allotment fell due. The public docket gives the weight of each load. The destination and the name of the officer who diverted it remain sealed.|The settlements along the northern road dismantled two railway stations for firewood that winter. A petition to release the route orders is still before the Directorate.',['loc-2','directorate','loc-1']],
+['second-clock','197 A.S.','A Second Clock for Rook','Verified','Stores receipt · eastern shelf',3,'Her first requisition.',
+'Radio operator Irena Vale took the midnight watch at Rook. She requested a spring-driven clock with a sealed case and no connection to the aerial.|The quartermaster rejected the expense. Vale paid for it from her own wages and kept the receipt. Both clocks agreed on the day she hung it up.',['operator','loc-13','nineteen']]
+]],
+['Present Day','200 A.S.',[
+['present','200 A.S.','The Price of a Spring','Documented','Brasswell exchange · open claims',null,'The next auction is tomorrow.',
+'A survey crew has found a clean spring beneath an abandoned siding west of Brasswell. There is soil enough for a handful of families. Six already live there. Their oldest daughter guided the surveyors to the well.|Veskar wants a filling point for its patrol ships. The railway offers a pump and a permanent stop in return for half the flow. The families have asked how much water a patrol ship takes.|At sunset an armed tender arrived with a pump aboard. Its captain holds a bill of sale for the rails, the sleepers and everything beneath them. The exchange has yet to rule on the water.',['loc-3','republic','seventh-seat','seed-debt']]
+]]
+];
+add('timeline','Timeline','Historical Chronology','The Old World to 200 A.S.',null,[],['severance','meridian']);
+for(const [era,span,events] of eras)for(const [id,date,title,status,source,art,note,story,links] of events){
+ add(id,'Timeline',title,date+' · '+era+' · '+source,art,story.split('|'),['timeline',...links]);
+ Object.assign(records.at(-1),{status,date,note})
+}
+function chronology(){
+ return '<div class="run">'+eras.map(([era,span,events])=>'<section class="era"><h2>'+era+' <small>'+span+'</small></h2>'+events.map(([id,date,title,status])=>'<a href="#'+id+'"><b>'+date+'</b> '+title+' <em>'+status+'</em></a>').join('')+'</section>').join('')+'</div><div class="scribble">The dates follow the western register. Keep both accounts of the first night.</div>'
+}
 function plan(r){
  const origin=nodes[r.station],group=[origin,...r.near.map(i=>nodes[i])],max=Math.max(1,...group.map(([x,y])=>Math.hypot(x-origin[0],y-origin[1])));
  return '<svg viewBox="0 0 520 205" role="img" aria-label="Local airway diagram" style="background:#60583712;border:1px solid #7b705a;margin-top:15px;width:100%"><defs><pattern id="g" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#47351c34"/></pattern></defs><rect width="520" height="205" fill="url(#g)"/><text x="15" y="20">↑ N</text>'+group.slice(1).map(([x,y,n],i)=>{
@@ -344,7 +413,7 @@ function plan(r){
  return '<path d="M260 103l'+dx+' '+dy+'" stroke="#473b27" stroke-dasharray="6 3"/><g transform="translate('+(260+dx)+' '+(103+dy)+')"><circle r="4" fill="#584529"/><text font-size="12" y="'+(dy<0?-8:16)+'" text-anchor="middle">'+n+'</text></g>'
  }).join('')+'<circle cx="260" cy="103" r="8" stroke="#922f1c" fill="#ddc395" stroke-width="3"/></svg>'
 }
-const find=id=>records.find(r=>r.id===id),code=r=>r.dept.slice(0,3).toUpperCase()+' / '+String(records.indexOf(r)+1).padStart(3,'0');
+const find=id=>records.find(r=>r.id===id),code=r=>(r.dept==='Timeline'?'CHR':r.dept.slice(0,3).toUpperCase())+' / '+String(records.indexOf(r)+1).padStart(3,'0');
 let active,category='All records',mode='',q=$('input'),sheet=$('#sheet'),main=$('main');
 function load(k,fallback){try{return JSON.parse(localStorage.getItem('bm-arc:'+k))??fallback}catch{return fallback}}
 function save(k,data){try{localStorage.setItem('bm-arc:'+k,JSON.stringify(data));return true}catch{return false}}
@@ -354,7 +423,7 @@ $('#mobile').onclick=()=>browse(!main.classList.contains('browse'));
 function list(){
  let key=q.value.trim().toLowerCase();
  let rows=mode?(mode==='recent'?recent:saved).map(find).filter(Boolean):records;
- rows=rows.filter(r=>key?[r.title,r.dept,r.source,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
+ rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
  if(key){const rank=r=>r.title.toLowerCase()===key?0:r.title.toLowerCase().includes(key)?1:2;rows.sort((a,b)=>rank(a)-rank(b))}
  $('#count').textContent=(key?'SEARCH':mode.toUpperCase()||category.toUpperCase())+' · '+rows.length;
  $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
@@ -377,10 +446,10 @@ const hand={
  nineteen:'Listen again at 19 minutes.',
  litany:'Copied at first light, Low Cairn.'
 };
-const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate archive seal" role="img"><defs><path id="orbit" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="48" stroke-width="2"/><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="32" stroke-width="2"/><path d="M24 39H41L46 47H31ZM76 39H59L54 47H69ZM32 51H44L47 56H38ZM68 51H56L53 56H62Z" fill="currentColor"/><path d="M52 24L44 50H50L47 74L57 47H51Z" fill="currentColor"/></g><text font-family="monospace" font-weight="bold" font-size="9" fill="currentColor" letter-spacing="1.2"><textPath href="#orbit" textLength="236">DIRECTORATE • RECORDS • 817 A.S. • </textPath></text></svg>';
+const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate archive seal" role="img"><defs><path id="orbit" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="48" stroke-width="2"/><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="32" stroke-width="2"/><path d="M24 39H41L46 47H31ZM76 39H59L54 47H69ZM32 51H44L47 56H38ZM68 51H56L53 56H62Z" fill="currentColor"/><path d="M52 24L44 50H50L47 74L57 47H51Z" fill="currentColor"/></g><text font-family="monospace" font-weight="bold" font-size="9" fill="currentColor" letter-spacing="1.2"><textPath href="#orbit" textLength="236">DIRECTORATE • RECORDS • 200 A.S. • </textPath></text></svg>';
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
 function form(r,photo){
- if(r.id==='operator')return '<div class="idrow">'+grid([['SURNAME','Vale'],['GIVEN NAME','Irena'],['OCCUPATION','Radio operator'],['POSTING','Rook'],['TRANSFER','814 A.S.'],['CALL SIGN',null]])+'<div class="idpic"><img src="/vale.webp" alt="Irena Vale, radio operator"></div></div>';
+ if(r.id==='operator')return '<div class="idrow">'+grid([['SURNAME','Vale'],['GIVEN NAME','Irena'],['OCCUPATION','Radio operator'],['POSTING','Rook'],['TRANSFER','197 A.S.'],['CALL SIGN',null]])+'<div class="idpic"><img src="/vale.webp" alt="Irena Vale, radio operator"></div></div>';
  if(r.id==='nineteen')return photo+grid([['SITE','Spire VII'],['PERIOD','19 min'],['CREWS','03'],['SECOND VOICE',null]]);
  if(r.id==='carrier')return photo+grid([['TYPE','Heavy lift'],['DUTY','Recovery'],['WINCHES','02'],['EXHAUST','Twin banks']]);
  if(r.near){const [x,y]=nodes[r.station];return photo+'<br>'+grid([['EASTING',Math.abs(x)+(x<0?' W':' E')],['NORTHING',Math.abs(1000-y)+(y>1000?' S':' N')]])}
@@ -534,7 +603,7 @@ function openDrawer(button,name){
  drawerMotion=button.animate([{transform:'none'},{transform:'perspective(340px) rotateX(-16deg) translateY(9px) scale(1.05)',boxShadow:'0 -13px #100f0c,0 -15px #ac9366,0 13px 10px #0009',offset:.32},{transform:'perspective(340px) translateY(8px) scale(1.04)',offset:.63},{transform:'none'}],{duration:1140});
  category=name;mode='';q.value='';list();$('#results').scrollTop=0;
  const target=$('#results a');
- if(main.classList.contains("browse")&&$("#results").childElementCount>1){originRect=null;return} if(target){if(location.hash===target.hash)read();else location.hash=target.hash}
+ if(name!=='Timeline'&&main.classList.contains("browse")&&$("#results").childElementCount>1){originRect=null;return} if(target){if(location.hash===target.hash)read();else location.hash=target.hash}
 }
 function fileReady(){
  page=0;layout();setTimeout(layout,700);const ms=transfer();sheet.style.setProperty('--travel',ms+'ms');sound('file',ms/1000);
@@ -546,13 +615,13 @@ function fileReady(){
 function read(){
  if(!originRect&&active)originRect=$('.drawer[aria-pressed=true]')?.getBoundingClientRect();
  const firstVisit=!active;let r=active=find(location.hash.slice(1))||records[0];
- if(firstVisit&&location.hash)category=r.dept;document.title=r.title+' · Meridian Archives';
+ if((firstVisit&&location.hash)||r.dept==='Timeline'&&!q.value&&!mode)category=r.dept;document.title=r.title+' · Meridian Archives';
  recent=[r.id,...recent.filter(id=>id!==r.id)].slice(0,12);save('recent',recent);
  let photo=r.art==null?'':'<div role="img" aria-label="'+captions[r.art]+'" class="photo" style="background-position:50% '+r.art*100/3+'%"></div><div class="caption">Plate 0'+(r.art+1)+' · '+captions[r.art]+'</div>';
  $('#tab').textContent=code(r);
- leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY')+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
+ leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- '<div class="scribble">'+(hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':'')+
+ (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
  '<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div>';
  $('#note').value=load('note-'+r.id,'');$('#state').textContent='';
  $('#note').oninput=e=>$('#state').textContent=save('note-'+r.id,e.target.value)?'Saved on this device':'Storage unavailable';
@@ -567,7 +636,7 @@ function mark(){
  $('#saveHere').textContent=saved.includes(id)?'Remove bookmark':'Bookmark';list();if(!ok)$('#mark').textContent='Session only'
 }
 function annotate(){browse(false);$('#memo').showModal();$('#note').focus();$('#notes').scrollIntoView({block:'nearest'})}
-for(let name of ['All records',...new Set(records.map(r=>r.dept))]){
+for(let name of new Set(['Timeline','All records',...records.map(r=>r.dept)])){
  let button=document.createElement('button');button.dataset.cat=name;button.className='drawer';button.innerHTML='<span>'+name+'</span>';
  button.onclick=()=>openDrawer(button,name);
  $('#drawers').append(button)
