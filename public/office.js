@@ -37,7 +37,7 @@ function cache(r){
 function publish(r){
  r._key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
  delete r.sample
- save();draw()
+ save();draw();if(desk.classList.contains('closed'))closedFile()
 }
 function queue(r){
  r._pending=true
@@ -149,7 +149,7 @@ function save(){
  }catch{fail()}
 }
 window.addEventListener('beforeunload',e=>{if(dirty||busy.size||pending.size){e.preventDefault();e.returnValue=''}})
-function select(r,guest=false){remote=guest;pc=r;controls();status(guest?'Public · read only':r._pending?'Unsynced · retry save':r._key?'Saved on server':'Local draft');tab=0;if(!remote)try{localStorage.setItem('bm-office-current',r.id)}catch{};draw()}
+function select(r,guest=false){remote=guest;pc=r;controls();status(guest?'Public · read only':r._pending?'Unsynced · retry save':r._key?'Saved on server':'Local draft');tab=0;if(!remote)try{localStorage.setItem('bm-office-current',r.id)}catch{};current=0;draw();closedFile()}
 function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);const list=$('#list');list.scrollLeft=list.scrollWidth;list.scrollTop=list.scrollHeight;save()}
 function launch(){
  let last;try{last=localStorage.getItem('bm-office-current')}catch{}
@@ -159,9 +159,53 @@ function launch(){
  for(const r of roster)if(r._pending)queue(r)
  document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
 }
+let drawerObservers=[]
 function rosterView(){
- const oldScroll=$('#list').scrollLeft;$('#list').innerHTML=roster.map((r,i)=>'<button data-open="'+i+'" aria-current="'+(r===pc)+'">'+esc(r.name||'Unnamed record')+'<small>'+esc([r.sample?'EXAMPLE':r._key?'YOURS':'DRAFT',r.rank,r.call||r.role||r.status].filter(Boolean).join(' · '))+'</small></button>').join('')+visitors.map(r=>'<button data-read="'+esc(r.id)+'" aria-current="'+(r.id===pc.id)+'">'+esc(r.name||'Unnamed record')+'<small>PUBLIC · VIEW</small></button>').join('');$('#list').scrollLeft=oldScroll
+ const list=$('#list'),pos=[list.scrollLeft,list.scrollTop]
+ const rows=[...roster,...visitors]
+ if(list.children.length!==rows.length){
+  drawerObservers.forEach(o=>o.disconnect())
+  list.innerHTML=rows.map(()=>'<button class="drawer"><span></span><small></small></button>').join('')
+  drawerObservers=[...list.children].map(finish)
+ }
+ rows.forEach((r,i)=>{
+  const el=list.children[i],guest=i>=roster.length
+  delete el.dataset.open;delete el.dataset.read
+  if(guest)el.dataset.read=r.id
+  else el.dataset.open=i
+  el.setAttribute('aria-pressed',r.id===pc.id)
+  el.querySelector('span').textContent=r.name||'Unnamed record'
+  el.querySelector('small').textContent=guest?'Public · view':r.sample?'Example':r._key?'Yours · public':'Local draft'
+ })
+ list.scrollTo(...pos)
 }
+const desk=$('section'),jacket=$('#jacket')
+function closedFile(){
+ const name=pc.name||'Unnamed record'
+ $('#jname').textContent=name
+ $('#jno').textContent=pc.serial||'PO / '+pc.id.slice(0,6).toUpperCase()
+ $('#junit').textContent=[pc.rank,pc.unit].filter(Boolean).join(' · ')||'Unassigned'
+ $('#jpower').textContent=pc.power||'Independent'
+ $('#jstatus').textContent=pc.sample?'Sample file':remote?'View only':pc.status||'On file'
+ $('#jphoto').innerHTML=pc.photo?'<img alt="" src="'+esc(pc.photo)+'">':'<span>Photo pending</span>'
+ jacket.setAttribute('aria-label','Open dossier for '+name)
+ jacket.inert=false;$(".markers").scrollLeft=0
+ desk.classList.remove('opening','closed')
+ void desk.offsetWidth
+ desk.classList.add('closed')
+ $('#closefile').disabled=true
+}
+function openFile(){
+ if(!desk.classList.contains('closed'))return
+ desk.classList.remove('closed')
+ desk.classList.add('opening')
+ jacket.inert=true
+ $('#closefile').disabled=false
+ sound('page2')
+}
+jacket.onclick=()=>{openFile();$('.markers [aria-current=true]').focus({preventScroll:true})}
+$('#closefile').onclick=()=>{closedFile();sound();jacket.focus({preventScroll:true})}
+$('#seal').append($('header svg').cloneNode(true))
 function ctl(key,label,type='text',wide=false,val=pc[key],extra=''){
  const a=' data-k="'+esc(key)+'" '+extra,v=esc(val)
  const el=Array.isArray(type)?'<select'+a+'>'+type.map(x=>'<option value="'+esc(x)+'" '+(val===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':
@@ -263,11 +307,10 @@ function arrange(){
 }
 function draw(){
  rosterView()
- if(!$('.drawer')){
- $('nav').innerHTML='<div class="plate">DOSSIER</div>'+tabs.map((n,i)=>'<button class="drawer" data-tab="'+i+'"><span>'+n+'</span></button>').join('')
- document.querySelectorAll('.drawer').forEach(finish)
+ if(!$('.markers button')){
+ $('.markers').innerHTML=tabs.map((n,i)=>'<button data-tab="'+i+'"><small>PO / 0'+(i+1)+'</small>'+n+'</button>').join('')
  }
- document.querySelectorAll('.drawer').forEach((el,i)=>el.setAttribute('aria-pressed',i===tab))
+ document.querySelectorAll('.markers button').forEach((el,i)=>el.setAttribute('aria-current',i===tab))
  book.innerHTML='<div class="bar">Form PO / 0'+(tab+1)+' &nbsp; · &nbsp; '+tabs[tab]+' <span id="stamp"></span></div><div class="title"><h1></h1><a href="/archives" target="_blank" rel="noopener">Codex ↗︎</a></div>'+page(tab)+places()
  arrange();heading();derived()
  if(remote)book.querySelectorAll('input,textarea,select,button:not([data-slot])').forEach(el=>el.disabled=true)
@@ -293,7 +336,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||!pc)return
  const {open,tab:t,track,add,del}=b.dataset
  if(open!=null&&safeLeave()){sound('drawer');select(roster[open])}
- if(t!=null){current=0;tab=Number(t);draw();sound('drawer')}
+ if(t!=null){current=0;tab=Number(t);draw();sound();if(matchMedia('(max-width:740px)').matches)b.scrollIntoView({inline:'nearest',block:'nearest'});if(desk.getBoundingClientRect().top<0)desk.scrollIntoView()}
  if(b.dataset.read&&safeLeave())read(b.dataset.read)
  if(b.dataset.slot!=null){current=+b.dataset.slot;draw();sound()}
  if(remote)return
@@ -311,7 +354,7 @@ document.addEventListener('click',e=>{
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-$('#new').onclick=()=>{if(!pc||!safeLeave())return;if(!confirm('Create a public character? All tabs including the journal will be visible to everyone. Only this browser can edit.'))return;create(blank());publish(pc);sound('drawer');book.querySelector('[data-k=name]').focus()}
+$('#new').onclick=()=>{if(!pc||!safeLeave())return;if(!confirm('Create a public character? All tabs including the journal will be visible to everyone. Only this browser can edit.'))return;create(blank());publish(pc);openFile();sound('drawer');book.querySelector('[data-k=name]').focus()}
 $('#remove').onclick=async()=>{
  if(!pc||remote||!db||busy.has(pc)||pending.has(pc))return status('Wait for filing to finish')
  const old=pc
