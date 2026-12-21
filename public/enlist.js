@@ -48,7 +48,7 @@ const weapons={'Hunting rifle':['Hunting rifle','Long ball',5,5,1,3,4,10,0,1],'S
 const names=['Origin','Training','Record','Bonds','Issue','Review']
 let s
 function start(){
- s={job:0,page:0,name:'',origin:'vardessia',home:nodes[23][2],language:'Vardic, Trade',unit:posts.vardessia[2],method:'Archetype',role:1,age:24,base:'ABCC',steps:3,history:[],a:[],specials:[],cuf:'D',food:roll(6),water:roll(6),perm:roll(6),ammo:roll(6),cash:roll(6),med:roll(6),extra:issue.vardessia,y:roll(6)-1,ys:roll(6)-1}
+ s={job:0,page:0,name:'',origin:'vardessia',home:nodes[23][2],language:'Vardic, Trade',unit:posts.vardessia[2],method:'Archetype',role:1,age:24,base:'ABCC',steps:3,history:[],a:[],specials:[],cuf:'D',extra:issue.vardessia}
  preset()
 }
 function preset(){
@@ -78,6 +78,12 @@ function prepare(){
  s.one=!s.war&&career()[5]&&!s.served&&s.a[4]!=='A'?4:a[0]
  s.two=a.find(i=>i!==s.one)??s.one;s.test=0
 }
+let batch
+function cast(label,n){
+ const value=roll(n)
+ batch.dice.push([label,n,value])
+ return value
+}
 function advance(){
  const j=career(),a=+s.one,b=+s.two,m=j[5]
  if(!s.war&&m&&!s.served&&s.a[4]!=='A'&&a!==4&&b!==4)return 'First military term requires Ranged Combat.'
@@ -86,15 +92,20 @@ function advance(){
  for(const i of [a,b])s.a[i]=grades[grades.indexOf(s.a[i])+1]
  let msg=[a,b].map(i=>skills[i]+' '+s.a[i]).join(' · ')
  const gain=table=>{
- const choices=table.split('|').filter(x=>!s.specials.includes(x))
- const v=choices.length?choices[roll(choices.length)-1]:''
+ const choices=table.split('|')
+ let v=''
+ if(choices.some(x=>!s.specials.includes(x))){
+ let face=roll(6)
+ while(s.specials.includes(choices[face-1]))face=roll(6)
+ batch.dice.push(['Specialty',6,face]);v=choices[face-1];batch.special=v
+ }
  if(v){s.specials.push(v);msg+=' · '+v}
  }
  if(s.war){
- gain(m?'Brawler|Ranger|NBC|Rifleman|Scrounger|Improvised Munitions':'Scout|Fisher|Forager|Scrounger|Frontline Leader|Interrogator')
- s.history.push([s.age,'The call-up',s.rank,s.home,msg]);s.page++;return
+ batch.title='Call-up';gain(m?'Brawler|Ranger|NBC|Rifleman|Scrounger|Improvised Munitions':'Scout|Fisher|Forager|Scrounger|Frontline Leader|Interrogator')
+ batch.report='Mobilised · '+msg;s.history.push([s.age,'The call-up',s.rank,s.home,msg]);s.page++;return
  }
- const i=+s.test?b:a,d1=roll(die[s.base[Math.floor(i/3)]]),d2=roll(die[s.a[i]])
+ const i=+s.test?b:a,d1=cast(ak[Math.floor(i/3)],die[s.base[Math.floor(i/3)]]),d2=cast('Skill',die[s.a[i]])
  msg+=' · '+skills[i]+' check ['+d1+', '+d2+']'
  if(m&&!s.served){s.served=true;s.rank='Private'}
  if(s.job===3)s.line=true
@@ -102,17 +113,20 @@ function advance(){
  msg+=' · Promoted';gain(j[3])
  if(m){s.promotions++;s.rank=['Private','Senior private','Corporal','Sergeant','Staff sergeant','Sergeant major'][Math.min(5,s.promotions)];s.cuf=grades[Math.min(4,grades.indexOf(s.cuf)+1)]}
  }
- const yrs=roll(6),term=s.history.length,age=roll(8),war=roll(8)
+ const yrs=cast('Years',6),term=s.history.length,age=cast('Ageing',8),war=cast('Call-up',8)
  s.age+=yrs;s.reduce=age<term;s.war=war<term
+ batch.title='Term '+term+' · '+j[0]
+ batch.report=skills[i]+' ['+d1+', '+d2+'] · '+(Math.max(d1,d2)>=6?'PROMOTED':'NO PROMOTION')+(batch.special?' · '+batch.special:'')+'\n'+yrs+' yr · Age '+s.age+(s.reduce?' · Attribute loss':'')+' · '+(s.war?'CALL-UP':'Continue service')
  s.history.push([s.age,j[0],m?s.rank:'Civilian',s.home,msg+' · '+yrs+' yr · Age die '+age+' · Call-up die '+war])
  s.role=j[2];s.weapon=roles[s.role][6];prepare()
 }
+function halfReloads(){return s.role!==8&&(life()?!career()[5]:[0,3].includes(s.role))}
 function loadout(){
  const [type,ammo,mag,rel,rof,damage,crit,range,mod,weight]=weapons[s.weapon]
  const belt=type==='LMG',bow=type==='Bow',military=life()?!!career()[5]:[1,2,4,5,6,7].includes(s.role)
  const arms=[[s.weapon,type,ammo,mag,mag,rel,rof,damage,crit,'—',range,mod,weight,'Combat',power()[2]]]
  const gear=[['Road mask',1,.5,'Combat','Dust filter'],['Water ration',s.water,.5,'Backpack','Clean'],['Field ration',s.food,.25,'Backpack',''],[power()[4],1,0,'Tiny','Origin'],['Aid satchel',s.role===5?s.med:1,.25,'Combat','Personal kit'],[s.extra,1,s.extra==='Field radio'?2:s.extra==='Binoculars'?.5:1,'Backpack',''],['Backpack',1,0,'Combat','']]
- const qty=military||s.role===8?s.ammo:Math.ceil(s.ammo/2)
+ const qty=halfReloads()?Math.ceil(s.ammo/2):s.ammo
  gear.push([belt?'Ammo belt':bow?'Arrow bundle':'Spare magazine',qty,belt?1:.25,'Backpack',ammo+(belt?' · includes loaded belt':'')])
  if(life())gear.push(['Trade rounds',s.cash,0,'Tiny','Currency'])
  if(military)gear.push(['Flak jacket',1,1,'Combat','Torso 1'],['Helmet',1,1,'Combat','Head 1'])
@@ -191,6 +205,9 @@ function render(){
  b='<h2>Service record</h2>'+f.service.map(row=>'<p>'+esc(row[0]+' · '+row[1]+' · '+row[2])+'</p>').join('')+'<p>'+esc(s.weapon)+' · '+esc(s.extra)+'</p><p>Public filing saves every tab, including your journal, on the server. Anyone can read it. Only this browser can edit it.</p>'+btn('local','Keep as local draft')
  next='File publicly'
  }
+ if(m&&s.page===0&&!s.rolled)next='Roll childhood'
+ if(s.page===3&&!s.food)next='Roll issue'
+ if(m&&s.page===2&&!s.reduce&&!s.war)b+='<p>Promotion requires 6+ on either die. Ageing and call-up trigger below '+s.history.length+'.</p>'
  dlg.innerHTML='<div class="intop">PERSONNEL OFFICE　 /　 200 A.S. '+btn('pause','Save & close')+'</div><div class="steps">'+names.map((n,i)=>'<span class="'+(s.page===i?'here':'')+'">0'+(i+1)+' '+n+'</span>').join('')+'</div><div class="forms"><div class="leaf">'+a+'</div><div class="leaf">'+b+'</div></div><div class="bottom">'+btn('reset','Restart')+(prev?btn('back','Back'):'')+'<output role="alert"></output>'+btn('next',next+' ›')+'</div>'
  save()
 }
@@ -242,11 +259,26 @@ dlg.onclick=e=>{
  if(action==='preset')preset()
  if(action==='back')s.page--
  if(action==='local')return complete(false)
+ batch={dice:[]}
  if(action==='next'){
  const why=check();if(why)return warn(why)
  if(s.page===5)return complete(true)
+ if(s.page===3&&!s.food){
+ s.food=cast('Food',6);s.water=cast('Water',6);s.perm=cast('Rads',6);s.ammo=cast('Reloads',6)
+ if(life())s.cash=cast('Currency',6)
+ if(s.role===5)s.med=cast('Aid kits',6)
+ batch.title='Quartermaster'
+ batch.report='Food × '+s.food+' · Water × '+s.water+' · Permanent rads '+s.perm+'\nReloads × '+loadout().gear[7][1]+(halfReloads()?' (half roll, rounded up)':'')+(s.med?' · Aid kits × '+s.med:'')+(s.cash?' · Trade rounds × '+s.cash:'')
+ }
+ if(s.page===3&&s.role===5&&!s.med){s.med=cast('Aid kits',6);batch.title='Medical stores';batch.report='Aid kits × '+s.med}
  if(s.page===0&&life()){
- if(!s.rolled)s.rolled=roll(3)+roll(3);s.steps=s.rolled
+ if(!s.rolled){
+ s.rolled=cast('Growth I',3)+cast('Growth II',3)
+ s.y=cast('Childhood',6)-1;s.ys=cast('Specialty',6)-1
+ batch.title='Early years'
+ batch.report=youth[s.y][0]+' · '+youth[s.y][2].split('|')[s.ys]+'\n'+s.rolled+' attribute increases available.'
+ }
+ s.steps=s.rolled
  if(!s.lifePrepared)s.base=['BBCC','ABCC','AACC','AABC','AABB'][s.steps-2]
  s.lifePrepared=true;s.child??=youth[s.y][1][0];s.cuf='D';s.a=skills.map(()=> 'F');s.specials=[]
  }else if(s.page===0)s.steps=3
@@ -267,7 +299,7 @@ dlg.onclick=e=>{
  }else s.page++
  if(s.page===3&&(!s.morale||grades.indexOf(s.morale)<grades.indexOf(s.a[9])))s.morale=s.a[9]
  }
- render();sound();dlg.scrollTop=0
+ render();dlg.scrollTop=0;if(batch.dice.length)tray(batch.title,batch.dice,batch.report,sound);else sound()
 }
 return ()=>{
  if(!s)try{s=JSON.parse(localStorage.getItem(key))}catch{}
