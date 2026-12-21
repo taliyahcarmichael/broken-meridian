@@ -301,7 +301,7 @@ add('ascendancy','Old World','Age of Ascendancy','Museum catalogue · Cabinet 12
 'Between those pages are lessons on weather control, the care of an orbital garden and the proper way to greet a visitor from another hemisphere. The primer assumes its reader can cross an ocean before supper.',
 'The only working object recovered with the book was its reading lamp.'
 ],['meridian','loc-0'])
-add('directorate','Factions','The Directorate','Charter of preservation · 143 A.S.',3,[
+add('directorate','History','Directorate of Records and Preservation','Charter of preservation · 143 A.S.',3,[
 'The first archivists were railway clerks. Each station kept a list of people seeking relatives. Every week the clerks copied their lists and sent them down the line.',
 'In 143 A.S. the clerks bound those lists into the first common register. The Directorate of Records and Preservation still pays for a seat on every train out of Harrow. The seat carries a locked leather case.',
 'Its custodians keep conflicting accounts side by side. A witness may amend a statement, but the original remains on file.'
@@ -403,6 +403,61 @@ for(const [era,span,events] of eras)for(const [id,date,title,status,source,art,n
  add(id,'Timeline',title,date+' · '+era+' · '+source,art,story.split('|'),['timeline',...links]);
  Object.assign(records.at(-1),{status,date,note})
 }
+// Survey edition, 200 A.S. Keep earlier accession numbers stable.
+function power(id,title,seat,year,council,head,count,tongue,creed,device,motto,note,body,links){
+ add(id,'Factions',title,'Eshara · Political survey · 200 A.S.',null,body,['eshara',...links],motto);
+ Object.assign(records.at(-1),{note,fields:[['Seat',seat],['Founded',year],['Government',council],['Principal',head],['Population',count],['Languages',tongue],['Observance',creed],['Device',device]]})
+}
+power('vardessia','Vardessian Empire','Vardess','152 A.S.','Hereditary crown','Empress Irina III','Est. 410,000','Vardic, Trade','Roll of the Fallen','Ivory wing on red','“Bring them home.”','A crown on a flight permit means the crew owes service.',[
+'In the famine winter of 119 A.S., the airmen of western Gherazan could evacuate one town before the fuel ran out. They took the children of five. The crews kept the passenger lists, found beds for the survivors and spent the next thirty years collecting on promises made that night.',
+'When Marshal Varda died, the captains passed her brass dispatch key to her daughter. The first coronation took place under a grounded transport. Its cabin still serves as the throne room.',
+'At supper on Roll Night, families read the names stamped inside inherited breastplates. A household may add an adopted child to the roll. The child inherits a pension and a term of service. Foreign volunteers earn the same privilege after six crossings.',
+'The crown buys engine shafts from Vostara and dried fish from the Free Ports. Its heavy carriers can land a field hospital and a battalion in one lift. Both need the same clean water. Crimson-cuffed quartermasters decide which goes ashore first.',
+'In 198 the Directorate withheld replacement shafts over unpaid freight. Irina broke the embargo by stripping her own relief fleet. This year her envoys offer Veskar two armed escorts in exchange for permanent filling rights at Brasswell.'
+],['quarry-flight','republic','present','industrial']);
+power('industrial','The Directorate','Korel Works','161 A.S.','Nine works directors','Chair Olek Drenn','286,400 ration cards','Korelic, Trade','Shift memorials','Split iron wheel','“The next shift will find the fires lit.”','Industrial Directorate of Vostara. Forward requests for missing persons to Records.',[
+'The furnaces at Korel survived the Severance. The railway that supplied them lay buried under eight metres of drift. For four generations the quarry families cleared a little more line each summer. The first train through carried a coffin, a lathe and sixteen barrels of lamp oil.',
+'In 161 A.S. nine works pooled their winter stores. Each received a vote for as long as it met quota. A refinery that misses two deliveries loses its voice precisely when it most needs relief.',
+'An apprentice receives an olive coat, a numbered respirator and a meal card good at any works canteen. At shift change the siren sounds once for every worker killed since the previous bell. On bad days the tram waits.',
+'Korel exports ammunition, turbine shafts and rail steel. Its armoured trains carry a machine shop behind the guns. Beyond the railhead the army hires local hauliers, who demand payment in salt fish or grain. Both arrive by sea.',
+'The imperial embargo of 198 cost three directors their seats. Drenn now offers replacement pumps to independent wells in return for shares of their output. A copy of the Brasswell tender bears a Korel inspection mark. The buyer’s name is missing.'
+],['directorate','vardessia','present','loc-16']);
+power('synod','Synod of the Twin Moons','High Observatory, Ilyat','91 A.S.','Council of readers','First Reader Sera Venn','Est. 78,000 residents','Ilyan, Trade','Twin Moons','Two unequal silver discs','“Keep watch for those asleep.”','The second bell is for the patients who cannot stand.',[
+'On the first night of the Severance the Younger Moon appeared to bleed copper. In eastern Arkhavia, observatory staff opened their storm cellars to the injured. Their record of the sky ends halfway down a page. The first list of patients begins immediately below it.',
+'In 91 A.S. the surviving houses agreed to honour one another’s prescriptions and burial papers. Today each sends a reader to Ilyat. The Elder Moon stands for the duty to remember. The wounded Younger stands for the duty to intervene.',
+'Even an enemy may claim a bed by ringing the outer bell. Novices learn two alphabets and how to boil a dressing before they take vows. Dark blue veils carry a narrow ivory hem embroidered with the names of their teachers.',
+'The houses exchange medicines and tide tables for grain, glass and coal. Rifle escorts guard the travelling wards. A single broken steriliser can close a whole circuit, giving Korel considerable influence over the council.',
+'After a failed attempt to light an old tower in 187, the Synod sealed its engineering library. Sera Venn has petitioned to reopen the pump drawings. Three houses have threatened to withdraw their doctors if she breaks the seal.'
+],['severance','meridian','industrial','kharadi']);
+power('free-ports','The Free Ports','Rotating harbour court','172 A.S.','Chartered republics','Convener Mara Ossen','Est. 193,000 ashore','Trade, island dialects','Wake lamps','White anchor in a ring','“An open quay, an honest weight.”','The charter follows the scales. This season they sit in the Leewards.',[
+'During the Salt War a freighter paid duty seven times on the same hold of fish. By the last quay the catch had spoiled. The dockers tipped it through the windows of the customs house. In 172 A.S. the harbour masters agreed to recognise a single stamped weight.',
+'Each charter port elects its own government. Once a year the court sails with the master scales to hear claims against shipowners. A deckhand can bring a case for the price of a lamp wick. A family without a berth has no vote ashore.',
+'The Ports dry fish, distil fresh water and repair hulls in floating yards. They need coal from Vostara and timber from the few safe valleys of Arkhavia. Convoy cutters can outrun most raiders until they take a damaged ship in tow.',
+'The Eastern League maintains the rescue lamps under separate articles. Its keepers will guide even a blacklisted ship into Port Sava. Last winter a League pilot brought in a Black Banner hospital barge. The court has ordered her arrest and the dockers have hidden her.',
+'Two insurers now pay protection money to the same captains they hire the imperial fleet to hunt. Ossen has requested their books before the next convoy sails.'
+],['league','loc-10','banners','industrial']);
+power('banners','The Black Banners','No fixed seat','First muster 179 A.S.','Independent companies','Muster caller Tovan Kest','32 known crews','Fleet cant, Trade','Regimental customs','Black cloth, old colours beneath','“Our dead are paid in full.”','Kest can call a meeting. He cannot order a ship to attend.',[
+'The first black flags were mourning covers. After the retreat from the northern road, six regiments waited eleven months for pay. When the recruiting office finally answered, it declared every man on the muster rolls dead. The widows had already spent the pensions.',
+'At the first muster the survivors agreed that a share of every prize would go to the families on those rolls. New companies join by taking responsibility for a household. Some carry three generations of dependants aboard.',
+'Look for fur collars, repainted helmets and scraps of old regimental silk sewn under black shoulder capes. At funerals the silk is turned out. A crew will often learn where a shipmate came from only when they bury him.',
+'Fast boarding craft prey on isolated tankers. Captured freighters serve as mobile workshops and barracks. Few captains can afford a new lift engine. A damaged ship may spend years guarding a well in exchange for fuel and parts.',
+'Kest wants the Free Ports to license his crews as convoy guards. Two captains have answered by auctioning captured sailors at sea. The families aboard his flagship have voted to spend their next dividend buying the prisoners back.'
+],['free-ports','sealed-load','loc-11','vardessia']);
+power('kharadi','The Kharadi','Withheld','Unknown','Unverified','No known envoy','Unknown','Kharadi, Trade','Household rites','No verified standard','“You may write down my name. Leave the road out.” — Interpreter’s account, Marrow','Remove the bearings before copying this file.',[
+'The name Hidden People appears in caravan ledgers across Gherazan. Kharadi is the name three witnesses gave for themselves. None recognised the title of desert king that appears on an imperial treaty offer. The letter came back unopened.',
+'The earliest account accepted here concerns a survey party lost south of the Scar. Its cook returned with a newly stitched wound and a lesson in finding south by the passage of the Twin Moons. He could remember the names of every child at supper.',
+'Water is offered before a stranger is asked their business. A guest who accepts must leave the way home out of any account. A Marrow guide told our clerk that even graves are left unmarked so that the dead cannot betray the living.',
+'Ochre wraps, bronze sighting instruments and amber eyes recur in travellers’ sketches. Guides exchange filter cloth and surgical needles for salt and plain glass. Witnesses report old long guns in family hands. No reliable estimate of armed strength exists.',
+'A reader at Ilyat claims to have seen a Kharadi almanac predicting the wound in the Younger Moon. She saw only a copy, dated in an unfamiliar hand. Reports of buried gardens and working Meridian machinery remain uncorroborated. No settlement coordinates are held in this public collection.'
+],['loc-22','synod','meridian','severance']);
+add('eshara','History','Eshara','Geographical survey · 200 A.S.',null,[
+'Vostara lies west of the Pale Strait. Winter ice cuts its northern foundries off from the sea for months. Along the old railway, settlements keep their clocks on Korel time even where trains have ceased to run.',
+'Gherazan occupies the centre of the chart. The old survey line passes through its interior. The Scar wanders to either side of it. Pilots crossing at Pilgrim’s Gate carry both bearings. Southward, salt caravans measure distance in nights between wells.',
+'Arkhavia lies east of the Azur Sea. Inland basins divide the mountain roads, and a letter between neighbouring valleys may travel halfway round the coast. The observatories maintain long records of the Elder and Younger Moons.',
+'Across Eshara, the survey estimates that only two parts in a hundred offer temperate ground fit for cultivation. A patch large enough for six households at Brasswell has already drawn the attention of a republic, a railway and an armed tender.'
+],['vardessia','industrial','synod','free-ports','banners','kharadi','timeline','present']);
+records.at(-1).note='A chart of Eshara shows where the ground lies. Ask at the next well who holds it.';
+for(const [id,links] of Object.entries({present:['vardessia','industrial'],league:['free-ports'],directorate:['industrial'],meridian:['eshara'],timeline:['eshara'],'loc-22':['kharadi'],'sealed-load':['banners']}))records.find(r=>r.id===id).links.push(...links);
 function chronology(){
  return '<div class="run">'+eras.map(([era,span,events])=>'<section class="era"><h2>'+era+' <small>'+span+'</small></h2>'+events.map(([id,date,title,status])=>'<a href="#'+id+'"><b>'+date+'</b> '+title+' <em>'+status+'</em></a>').join('')+'</section>').join('')+'</div><div class="scribble">The dates follow the western register. Keep both accounts of the first night.</div>'
 }
@@ -413,7 +468,7 @@ function plan(r){
  return '<path d="M260 103l'+dx+' '+dy+'" stroke="#473b27" stroke-dasharray="6 3"/><g transform="translate('+(260+dx)+' '+(103+dy)+')"><circle r="4" fill="#584529"/><text font-size="12" y="'+(dy<0?-8:16)+'" text-anchor="middle">'+n+'</text></g>'
  }).join('')+'<circle cx="260" cy="103" r="8" stroke="#922f1c" fill="#ddc395" stroke-width="3"/></svg>'
 }
-const find=id=>records.find(r=>r.id===id),code=r=>(r.dept==='Timeline'?'CHR':r.dept.slice(0,3).toUpperCase())+' / '+String(records.indexOf(r)+1).padStart(3,'0');
+const find=id=>records.find(r=>r.id===id),code=r=>(r.id==='directorate'?'FAC':r.dept==='Timeline'?'CHR':r.dept.slice(0,3).toUpperCase())+' / '+String(records.indexOf(r)+1).padStart(3,'0');
 let active,category='All records',mode='',q=$('input'),sheet=$('#sheet'),main=$('main');
 function load(k,fallback){try{return JSON.parse(localStorage.getItem('bm-arc:'+k))??fallback}catch{return fallback}}
 function save(k,data){try{localStorage.setItem('bm-arc:'+k,JSON.stringify(data));return true}catch{return false}}
@@ -423,7 +478,7 @@ $('#mobile').onclick=()=>browse(!main.classList.contains('browse'));
 function list(){
  let key=q.value.trim().toLowerCase();
  let rows=mode?(mode==='recent'?recent:saved).map(find).filter(Boolean):records;
- rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
+ rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,r.fields,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
  if(key){const rank=r=>r.title.toLowerCase()===key?0:r.title.toLowerCase().includes(key)?1:2;rows.sort((a,b)=>rank(a)-rank(b))}
  $('#count').textContent=(key?'SEARCH':mode.toUpperCase()||category.toUpperCase())+' · '+rows.length;
  $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
@@ -449,6 +504,7 @@ const hand={
 const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate archive seal" role="img"><defs><path id="orbit" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="48" stroke-width="2"/><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="32" stroke-width="2"/><path d="M24 39H41L46 47H31ZM76 39H59L54 47H69ZM32 51H44L47 56H38ZM68 51H56L53 56H62Z" fill="currentColor"/><path d="M52 24L44 50H50L47 74L57 47H51Z" fill="currentColor"/></g><text font-family="monospace" font-weight="bold" font-size="9" fill="currentColor" letter-spacing="1.2"><textPath href="#orbit" textLength="236">DIRECTORATE • RECORDS • 200 A.S. • </textPath></text></svg>';
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
 function form(r,photo){
+ if(r.fields)return grid(r.fields);
  if(r.id==='operator')return '<div class="idrow">'+grid([['SURNAME','Vale'],['GIVEN NAME','Irena'],['OCCUPATION','Radio operator'],['POSTING','Rook'],['TRANSFER','197 A.S.'],['CALL SIGN',null]])+'<div class="idpic"><img src="/vale.webp" alt="Irena Vale, radio operator"></div></div>';
  if(r.id==='nineteen')return photo+grid([['SITE','Spire VII'],['PERIOD','19 min'],['CREWS','03'],['SECOND VOICE',null]]);
  if(r.id==='carrier')return photo+grid([['TYPE','Heavy lift'],['DUTY','Recovery'],['WINCHES','02'],['EXHAUST','Twin banks']]);
@@ -636,7 +692,7 @@ function mark(){
  $('#saveHere').textContent=saved.includes(id)?'Remove bookmark':'Bookmark';list();if(!ok)$('#mark').textContent='Session only'
 }
 function annotate(){browse(false);$('#memo').showModal();$('#note').focus();$('#notes').scrollIntoView({block:'nearest'})}
-for(let name of new Set(['Timeline','All records',...records.map(r=>r.dept)])){
+for(let name of new Set(['Timeline','All records','Factions',...records.map(r=>r.dept)])){
  let button=document.createElement('button');button.dataset.cat=name;button.className='drawer';button.innerHTML='<span>'+name+'</span>';
  button.onclick=()=>openDrawer(button,name);
  $('#drawers').append(button)
