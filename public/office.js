@@ -16,7 +16,25 @@ const containers=['Combat','Backpack','Stored'],numeric=['Quantity','Units each'
 const blank=()=>({name:'',STR:'C',AGL:'C',INT:'C',EMP:'C',CUF:'D',morale:'F',status:'Active',...Object.fromEntries(Object.keys(fields).map(k=>[k,[]]))})
 const example=()=>({...blank(),sample:true,name:'Anya Vesk',call:'Switch',serial:'VR · 0378',role:'Radio operator',rank:'Corporal',age:29,unit:'3rd Recovery Section',power:powers.vardessia,home:'Bell Rock',language:'Vardic, Trade',photo:'/signal.webp',AGL:'B',INT:'B',CUF:'C',morale:'C',Tech:'B',Recon:'C',Driving:'D',Stamina:'C','Ranged Combat':'C',Survival:'D',Command:'D',special:'Communications',dream:'Hear my brother answer the evening call.',code:'Leave the frequency open for the missing.',buddy:'Eren, the recovery driver',appearance:'Patched field coat. Copper wire holds the left earpiece together.',bio:'Raised among the relay crews at Bell Rock. Anya learned her letters from the names on freight slips. During the embargo she began taking messages for families whose names had fallen off the official roll.',damage:1,stress:2,pack:true,gear:[['Field radio',1,2,'Combat','Handset repaired'],['Water ration',2,.5,'Combat'],['Spare magazine',2,.25,'Combat'],['Blanket',1,1,'Backpack'],['Brass key',1,0,'Tiny']],arms:[['Service carbine','Rifle','Ball',8,10,4,1,2,3,'—',5,0,1,'Combat','Example profile']],service:[['194 A.S.','Enlisted','Signals · Recruit','Bell Rock','Passed the night relay test.'],['198 A.S.','Embargo winter','Corporal','Return Post','Kept the field set running through the evacuation.']],journal:[['200 A.S.','Evening watch','Three clicks on the old frequency. Same time tomorrow.']],history:[['01','Recovery at Return Post',3,0]]})
 let db,roster=[],pc,tab=0,mute=false,dirty=false,revision=0
-const sound=(file='page1')=>{if(mute)return;const a=new Audio('/'+file+'.mp3');a.volume=.27;a.play().catch(()=>{})}
+let woodAudio
+function knock(){
+ if(!window.AudioContext)return
+ try{
+ const ctx=woodAudio??=new AudioContext()
+ const start=ctx.currentTime+Math.random()*.06
+ for(const [offset,level] of [[.12,.038],[.39,.019],[.65,.008]]){
+ const tone=ctx.createOscillator(),amp=ctx.createGain(),at=start+offset
+ tone.type='triangle'
+ tone.frequency.setValueAtTime(390+Math.random()*180,at)
+ tone.frequency.exponentialRampToValueAtTime(195,at+.055)
+ amp.gain.setValueAtTime(level,at)
+ amp.gain.exponentialRampToValueAtTime(.0001,at+.065)
+ tone.connect(amp).connect(ctx.destination)
+ tone.start(at);tone.stop(at+.07)
+ }
+ }catch{}
+}
+const sound=(file='page1')=>{if(mute)return;if(file==='wood')return knock();const a=new Audio('/'+file+'.mp3');a.volume=file.startsWith('key') ? .034 : .27;a.play().catch(()=>{})}
 function status(s){$('#save').textContent=s}
 const main=$('main'),api='/api/sheets',pending=new Map(),busy=new Set()
 let visitors=[],remote=false

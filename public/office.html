@@ -244,13 +244,26 @@ select option:hover,select option:focus{background:#ad8f5c;color:#241c10}
 #diceTray{width:min(740px,96vw);max-width:98vw;padding:10px;background:#36362e url(/stock.webp) center/cover;background-blend-mode:multiply;color:#e2d1a9;box-shadow:0 22px 70px #000,inset 1px 2px #9b9073;border:3px solid #151612;border-radius:6px}
 #diceTray::backdrop{background:#070603b8}#diceTray .intop{top:0;gap:4px;font-size:17px}
 #diceTray button{background:#cdac73;color:#251b10;min-width:125px}
-#diceTray .felt{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:24px 8px;background:radial-gradient(ellipse,#525545,#1b211d),url(/stock.webp);background-blend-mode:multiply;border:4px solid #141613;box-shadow:inset 0 0 24px #030402;overflow:hidden}
-.felt>div{width:clamp(83px,15vw,104px);text-align:center}
-.felt small,.felt strong{display:block;font:16px Press;letter-spacing:1px;text-transform:uppercase;color:#c8b892}
-.felt strong{color:#f2d695;font:15px Ribbon}
-#diceTray canvas{position:static;display:block;width:100%;height:auto;opacity:1;filter:drop-shadow(3px 7px 4px #080805af);margin:10px auto}
 .slip31{color:#392816;font:16px/1.55 Ribbon;white-space:pre-line;background:#e4d4b8 url(/stock.webp) center/cover;background-blend-mode:luminosity;margin:12px 6px 4px;padding:15px 20px;min-height:104px;box-shadow:0 3px 6px #100c06;transform:rotate(-.45deg);border-left:4px double #823e29}
-@media(max-width:540px){#diceTray .felt{gap:6px;padding:10px 2px}.felt small{font-size:13px}.slip31{font-size:14px}#diceTray canvas{margin:4px 0}}
+#diceTray{width:min(850px,96vw);max-height:96dvh;overflow:auto}
+#diceTray .mat{height:clamp(220px,39vh,390px);position:relative;background:radial-gradient(ellipse,#466056,#263f36 68%,#152820),url(/stock.webp) center/cover;background-blend-mode:multiply;border:9px ridge #70452d;box-shadow:inset 0 2px 27px #030807,0 0 0 2px #130e09;overflow:hidden}
+.mat:before{content:'';position:absolute;inset:10px;border:1px dashed #d6b98155;border-radius:12px}
+.mat .mark{position:absolute;top:47%;width:100%;text-align:center;color:#dec79533;font:20px Press;letter-spacing:4px}
+#diceTray .rack{display:flex;justify-content:center;gap:5px;padding:9px 1%;background:linear-gradient(#1c100b,#573725,#342216);border:2px solid #170e08}
+#diceTray .rack button{position:relative;touch-action:none;user-select:none;cursor:grab;min-width:0;width:124px;height:clamp(99px,16vh,137px);padding:2px;display:grid;grid-template-rows:20px 1fr 20px;align-items:center;justify-items:center;background:radial-gradient(#120e09,#301f16);border:1px solid #795137;box-shadow:inset 0 3px 10px #0d0805,0 1px #ad8251;color:#dac095;font:13px Ribbon}
+#diceTray .rack button:active{cursor:grabbing}
+#diceTray .rack button[aria-pressed=true]{border-color:#fbc875;background:#64442a;box-shadow:inset 0 0 12px #170b05,0 0 5px #d99844}
+#diceTray small{font:clamp(10px,2.65vw,15px) Press;letter-spacing:.5px;text-transform:uppercase}
+#diceTray canvas{position:static;display:block;width:100%;height:auto;opacity:1;filter:drop-shadow(3px 6px 4px #080805aa);margin:0;pointer-events:none}
+#diceTray .rack canvas{width:min(100%,clamp(53px,10vh,91px))}
+#diceTray .spent:after{content:'✓';grid-area:2/1;color:#97784e}
+#diceTray .piece{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+#diceTray .piece small{position:absolute;top:91%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffdfa5;text-shadow:1px 2px 2px black}
+#diceTray .rail{display:flex;justify-content:space-between;align-items:center;text-align:center;font:14px Ribbon;padding:8px 2px 0}
+#diceTray [hidden]{display:none}
+#diceTray .slip31{min-height:95px}
+@media(max-width:600px){#diceTray .rail span{font-size:11px}#diceTray button{min-width:76px;font-size:13px;padding:5px}#diceTray .rack{gap:2px}#diceTray .rack button{font-size:10px}#diceTray .slip31{font-size:13px;padding:9px}#diceTray .piece{max-width:27vw}}
+
 </style>
 <main><header><svg viewBox="0 0 84 36" fill="#d8a362"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><b>PERSONNEL OFFICE</b><span class="brand">/ THE BROKEN MERIDIAN</span><i></i><button id="switch" aria-pressed="true">Lamp</button><a href="/archives">Archives</a><a href="/chart">Chart room</a><a href="/">Radio post</a><button id="sfx">SFX ♪</button></header>
 <div class="workspace"><nav class="metal" aria-label="Character files"><div class="plate">PERSONNEL</div><div id="list"></div></nav><aside class="metal"><img id="lamp" alt="" src="/lamp.webp"><button id="new">+ Create character</button><button id="closefile">Close dossier</button><button id="refresh">↻ <span id="online">Shared register</span></button><div class="actions"><button id="export">Export</button><button id="import">Import</button><button id="print">Print</button><button id="remove">Delete</button></div><p>Public files include every tab. Edit from this browser. Imports start as local drafts.</p><span id="save" role="status"></span><button id="share">Publish full sheet</button></aside>
@@ -273,4 +286,4 @@ select option:hover,select option:focus{background:#ad8f5c;color:#241c10}
 <div class="folio"></div><div class="folder"><article></article></div><div id="msg" role="alert"></div></section></div>
 <footer>● PLAYER RECORDS <i></i> ESHARA &nbsp; / &nbsp; 200 A.S. &nbsp; · &nbsp; T2K 4E</footer></main>
 <input hidden type="file" accept="application/json,.json" id="backup"><input hidden type="file" accept="image/png,image/jpeg,image/webp" id="picture"><div id="printout"></div>
-<script src="/survey.js"></script><script src="/regions.js?v=21"></script><dialog id="intake" aria-label="Character creation"></dialog><script src="/insignia.js"></script><script src="/tray.js?v=31"></script><script src="/enlist.js?v=31"></script><script src="/office.js?v=30"></script></html>
+<script src="/survey.js"></script><script src="/regions.js?v=21"></script><dialog id="intake" aria-label="Character creation"></dialog><script src="/insignia.js"></script><script src="/tray.js?v=32"></script><script src="/enlist.js?v=32"></script><script src="/office.js?v=32"></script></html>

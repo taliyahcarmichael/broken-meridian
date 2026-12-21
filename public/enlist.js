@@ -79,11 +79,12 @@ function prepare(){
  s.two=a.find(i=>i!==s.one)??s.one;s.test=0
 }
 let batch
-function cast(label,n){
- const value=roll(n)
- batch.dice.push([label,n,value])
- return value
+function cast(label,n,allowed){
+ const value=batch.values[label]
+ if(!value)batch.dice.push([label,n,allowed])
+ return value||allowed?.[0]||1
 }
+
 function advance(){
  const j=career(),a=+s.one,b=+s.two,m=j[5]
  if(!s.war&&m&&!s.served&&s.a[4]!=='A'&&a!==4&&b!==4)return 'First military term requires Ranged Combat.'
@@ -95,9 +96,8 @@ function advance(){
  const choices=table.split('|')
  let v=''
  if(choices.some(x=>!s.specials.includes(x))){
- let face=roll(6)
- while(s.specials.includes(choices[face-1]))face=roll(6)
- batch.dice.push(['Specialty',6,face]);v=choices[face-1];batch.special=v
+ const face=cast('Specialty',6,choices.flatMap((x,i)=>s.specials.includes(x)?[]:[i+1]))
+ v=choices[face-1];batch.special=v
  }
  if(v){s.specials.push(v);msg+=' · '+v}
  }
@@ -259,10 +259,40 @@ dlg.onclick=e=>{
  if(action==='preset')preset()
  if(action==='back')s.page--
  if(action==='local')return complete(false)
- batch={dice:[]}
- if(action==='next'){
- const why=check();if(why)return warn(why)
+ if(action!=='next'){render();dlg.scrollTop=0;sound();return}
  if(s.page===5)return complete(true)
+ intakeRoll()
+}
+// Run against a copy to discover required dice. Only commit a complete throw.
+function intakeRoll(){
+ const original=s
+ const values=original.pendingRoll||{}
+ function resolve(){
+ s=structuredClone(original)
+ delete s.pendingRoll
+ batch={dice:[],values}
+ const error=applyStep()
+ if(error){s=original;warn(error);return}
+ if(batch.dice.length){
+ s=original
+ return batch
+ }
+ render();dlg.scrollTop=0
+ return batch
+ }
+ const plan=resolve()
+ if(!plan)return
+ if(!plan.dice.length){sound();return}
+ tray(plan,([key,n,allowed])=>{
+ const value=allowed?allowed[roll(allowed.length)-1]:roll(n)
+ values[key]=value
+ original.pendingRoll=values;save()
+ return value
+ },resolve,sound,values)
+}
+function applyStep(){
+ {
+ const why=check();if(why)return why
  if(s.page===3&&!s.food){
  s.food=cast('Food',6);s.water=cast('Water',6);s.perm=cast('Rads',6);s.ammo=cast('Reloads',6)
  if(life())s.cash=cast('Currency',6)
@@ -292,18 +322,18 @@ dlg.onclick=e=>{
  const a=[...s.base];a[s.loss]=grades[grades.indexOf(a[s.loss])-1];s.base=a.join('')
  s.history.at(-1)[4]+=' · '+ak[s.loss]+' reduced';s.reduce=false;prepare()
  }else{
- const msg=advance();if(msg)return warn(msg)
+ const msg=advance();if(msg)return msg
  s.loss=[...s.base].findIndex(g=>g!=='D')
  if(s.loss<0)s.reduce=false
  }
  }else s.page++
  if(s.page===3&&(!s.morale||grades.indexOf(s.morale)<grades.indexOf(s.a[9])))s.morale=s.a[9]
  }
- render();dlg.scrollTop=0;if(batch.dice.length)tray(batch.title,batch.dice,batch.report,sound);else sound()
+
 }
 return ()=>{
  if(!s)try{s=JSON.parse(localStorage.getItem(key))}catch{}
  if(!s)start()
- render();dlg.showModal();sound('drawer')
+ render();dlg.showModal();sound('drawer');if(s.pendingRoll)intakeRoll()
 }
 }
