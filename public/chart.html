@@ -100,7 +100,7 @@ footer{font-size:11px}
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
 </main>
-<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=17"></script>
+<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=19"></script>
 <script>
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
 let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
@@ -275,13 +275,13 @@ const parties={
  industrial:['Iron Republic','#486572','korel','Korel Works and the winter stockyards. Purchasing contracts confer no jurisdiction at Cinder.'],
  synod:['Ilyan Theocracy','#716080','ilyat','Ilyat and the high ward circuit. The houses travel under local agreements.'],
  'free-ports':['Free Ports','#47786E','sava','Port Sava and the harbour patrol. The League’s offshore rescue service is separate.'],
- banners:['Pirate Clans','#45413E','sava','Reported escort and raiding activity between Narim and Sava. No permanent frontier.'],
+ banners:['Pirate Clans','#45413E','sound','Hook Sound crews hold individual landings. The dotted Sava route marks reported raids and escorts.'],
  kharadi:['Kharadi','#B18A49','south','Public trade between Nine Wells and Marrow. No household routes are shown.'],
  republic:['Republic of Veskar','#617039','veskar','The six carriers and the convoy corridor. Filling rights at West Spring are contested.'],
  local:['Independent','#AE9E80','brasswell','Local households and councils. A contract with a distant power does not transfer ownership.']
 };
-const claimKeys={'Vardessian escorts':['vardessia'],Vardess:['vardessia'],'Veskar water convoys':['republic'],'Six carriers':['republic'],'Spring claims':['republic','local'],'Northern fuel contracts':['local'],'Charter quays':['free-ports'],'Harbour patrol':['free-ports'],'Ninth supply line':['local','local'],'Winter stores':['industrial'],Korel:['industrial'],Ilyat:['synod'],'Ward circuit':['synod']};
-const postKeys={4:'republic',10:'free-ports',23:'vardessia',24:'vardessia',28:'industrial',29:'synod',0:'local',2:'local',3:'local',5:'local',6:'local',11:'local',21:'local',22:'local',25:'local',26:'local',27:'local',31:'local'};
+const claimKeys={...enclaves,'Vardessian escorts':['vardessia'],Vardess:['vardessia'],'Veskar water convoys':['republic'],'Six carriers':['republic'],'Spring claims':['republic','local'],'Northern fuel contracts':['local'],'Charter quays':['free-ports'],'Harbour patrol':['free-ports'],'Ninth supply line':['local','local'],'Winter stores':['industrial'],Korel:['industrial'],Ilyat:['synod'],'Ward circuit':['synod']};
+const postKeys={...holdings,4:'republic',10:'free-ports',23:'vardessia',24:'vardessia',28:'industrial',29:'synod',0:'local',2:'local',3:'local',5:'local',6:'local',11:'local',21:'local',22:'local',25:'local',26:'local',27:'local',31:'local'};
 const devices={},stamps=[],ledger=$('#factions'),keyRows=$('#keyRows');
 let focusKey='';
 function strength(key){return !focusKey||focusKey===key?1:.2}
@@ -339,13 +339,14 @@ function stamp(c,key,x,y,size,caption,opacity=1){
 }
 function stampAt(p){return stamps.find(b=>Math.hypot(b.x-p[0],b.y-p[1])<b.r+1)}
 function drawBadges(c,used,taken){
- const groups=[[4,'republic'],[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports'],[24,'vardessia'],[11,'banners'],[22,'kharadi']];
+ const groups=[[4,'republic'],[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports'],[24,'vardessia'],[11,'banners'],[41,'banners'],[22,'kharadi']];
  for(const [i,key] of groups){
   if(!visiblePost(i)||i===24&&s<.42)continue;
   const [x,y]=screen(nodes[i]),size=s>1.6||i===24?30:40;
   if(x<0||x>W||y<0||y>H)continue;
   let caption=size===30||W<520?'':parties[key][0].toUpperCase();
   if(caption&&i===11)caption='CLAN ACTIVITY';
+  if(caption&&i===41)caption='PIRATE CLANS';
   if(caption&&i===22)caption='KHARADI TRADE';
   const w=caption?caption.length*7+12:size;
   for(const [dx,dy] of [[0,-size/2-30],[0,size/2+42],[size+20,-size],[ -size-20,-size]]){
@@ -369,13 +370,29 @@ function traceLine(pts,closed){
  }
  return out
 }
-const outlines=claims.map(([kind,title,p])=>[kind,title,traceLine(p,true)]);
+const outlines=claims.map(([kind,title,p])=>{
+ const pts=traceLine(p,true),shape=new Path2D();
+ pts.forEach(([x,y])=>shape.lineTo(x,y));shape.closePath();
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+ return [kind,title,pts,shape,Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]
+}).sort((a,b)=>Number(a[0]!=='reach')-Number(b[0]!=='reach'));
 const tracks=trails.map(r=>traceLine(r.map(p=>typeof p==='number'?nodes[p]:p),false));
 function inkClaims(c,path){
  c.save();
- for(const [type,label,pts] of outlines){
-  if(!pts.some(([x,y])=>Math.abs(x-X)<W/s/2+500&&Math.abs(y-Y)<H/s/2+500))continue;
+ const visible=outlines.filter(([,,,,l,r,t,b])=>l<X+W/s/2+3&&r>X-W/s/2-3&&t<Y+H/s/2+3&&b>Y-H/s/2-3);
+ const prior=[];
+ for(const outline of visible){
+  const [type,label,pts,shape,l,r,t,b]=outline;
   const [owner,rival]=claimKeys[label],col=parties[owner][1];
+  c.save();
+  // Cut stronger areas out of patrol ink, including the dashed perimeter.
+  if(type==='reach'){
+   for(const [kind,title,,mask,left,right,top,bottom] of visible){
+    if((kind==='reach'&&!prior.includes(title))||left>r||right<l||top>b||bottom<t)continue;
+    const outside=new Path2D(mask);outside.rect(L,T,R-L,B-T);c.clip(outside,'evenodd')
+   }
+   prior.push(label)
+  }
   c.globalAlpha=focusKey&&!claimKeys[label].includes(focusKey)?.19:1;
   c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.closePath();
   c.fillStyle=col+(type==='seat'?'aa':'55');c.fill();
@@ -389,19 +406,20 @@ function inkClaims(c,path){
    for(let x=Math.min(...xs)-(b-t);x<Math.max(...xs);x+=6/s)path([[x,b],[x+b-t,t]],stripe++%2?(rival==='local'?'#f4d693':parties[rival][1]):owner==='local'?'#70472d':col,3/s);
    c.restore()
   }
+  c.restore()
  }
  c.globalAlpha=1;
  for(const line of tracks){
   path(line,'#ebd9abbd',3.5/s);path(line,'#5e361e',1.6/s,[9/s,3/s,2/s,3/s])
  }
  c.lineCap='round';
- for(const [key,line] of [['banners',tracks[4].slice(tracks[4].findIndex(p=>p[0]===1302&&p[1]===351))],['kharadi',tracks[5].slice(tracks[5].findIndex(p=>p[0]===955&&p[1]===2320))]]){
+ for(const [key,line] of [['banners',tracks[4].slice(tracks[4].findIndex(p=>p[0]===1302&&p[1]===351))],['kharadi',tracks[12]],['kharadi',tracks[5].slice(tracks[5].findIndex(p=>p[0]===955&&p[1]===2320))]]){
   c.globalAlpha=strength(key);path(line,'#ffe6b988',5/s);
   path(line,parties[key][1],4/s,[.1/s,8/s])
  }
  c.restore()
 }
-const hubs=[3,23,4,2,7,10,21,16,17,28,29];
+const hubs=[41,3,23,4,2,7,10,21,16,17,28,29];
 function visiblePost(i){
  if(!on(political))return i>=23?s>=.8:i>=15||i===4||s>=.27;
  if(i===25||i===26||i===27||i===31)return s>=.93;
@@ -439,7 +457,7 @@ function situation(c){
  }
  for(const i of posts){
   let [x,y]=screen(nodes[i]),str=nodes[i][2].toUpperCase();
-  if(s<.16&&![23,28,29].includes(i)&&i!==selected&&i!==hover)continue;
+  if(s<.16&&![23,28,29,41].includes(i)&&i!==selected&&i!==hover)continue;
   for(let offset of [18,-18,34,-34])if(label(str,x,y+offset,s>.55?13:11,'#30261a'))break
  }
  drawBadges(c,used,taken);
