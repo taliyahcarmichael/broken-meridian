@@ -44,4 +44,68 @@ keys.forEach((key,index)=>key.onclick=()=>{
 });
 function tick(){document.querySelector('time').textContent=new Date().toTimeString().slice(0,8)}
 tick();setInterval(tick,1000);
-</script></html>
+</script>
+<style>
+body{background:radial-gradient(ellipse at 34% 0%,#54463899,transparent 68%),repeating-linear-gradient(90deg,transparent 0 319px,#080807 320px 322px,#39352f 323px, transparent 324px 640px),#171715}
+main,button,footer,article{position:relative}
+main{background:linear-gradient(115deg,#575548,#302f29 48%,#424237);border:2px solid #766d58;box-shadow:inset 0 2px #bab095,inset 0 -4px #171713,inset 0 0 19px #110f0bd9,0 0 0 4px #0e0d0b,0 14px 0 -4px #151511,0 30px 55px #000}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:inherit}
+body>canvas{position:fixed;opacity:.42;z-index:-1}
+header,section,img{position:relative}
+header:before,header:after,footer:after{content:"";width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,transparent 40%,#141310 44% 54%,#ccc1a8 57%,transparent 61%),radial-gradient(circle at 34% 27%,#cfc6ab,#69675d 46%,#272722 75%);box-shadow:0 0 0 2px #161510,0 2px 1px 2px #97856c,0 0 7px 4px #21190e}
+header:after{transform:rotate(73deg)}
+header span:first-child{color:#241f19;background:linear-gradient(110deg,#82725f,#b3a084,#8e7961);padding:5px 14px;box-shadow:0 1px 2px #000,inset 0 1px #d5c7a8}
+img{box-shadow:0 0 0 5px #141410,0 2px 0 6px #8c8169,0 -2px 4px 6px #161510}
+button{border:2px solid #1c1c18;box-shadow:0 0 0 2px #141412,0 4px 0 1px #141412,0 6px 1px #82775f,inset 1px 2px #79786a,inset 0 -4px #252521;text-shadow:0 1px #111}
+button:after{content:"";float:right;width:28px;height:13px;background:repeating-linear-gradient(90deg,#15151199 0 2px,#fff3 2px 3px,transparent 3px 5px)}
+button[aria-pressed=true]{text-shadow:0 1px #ffffff40;box-shadow:0 0 0 2px #141412,inset 0 2px 7px #653711,0 3px #151410}
+article{box-shadow:inset 0 0 24px #000,0 0 0 5px #151613,0 2px 0 7px #766e59,0 -2px 3px 7px #23231d}
+article:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(158deg,#caffee12,transparent 45%),radial-gradient(#0003 .6px,transparent .85px) 0 0/3px 3px}
+@media(max-width:600px){header span:first-child{padding:4px}header{gap:5px}section{gap:19px}nav{gap:12px}footer{font-size:10px}}
+</style>
+<script>
+// Stable paint grain and edge wear, generated once per panel size.
+function finish(panel){
+ const canvas=document.createElement('canvas');
+ canvas.setAttribute('aria-hidden','true');
+ panel.prepend(canvas);
+ const ctx=canvas.getContext('2d');
+ function render(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  canvas.width=w;canvas.height=h;
+  let seed=731+panel.offsetTop;
+  const rand=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+  const grain=ctx.createImageData(w,h),d=grain.data;
+  for(let i=0;i<d.length;i+=4){
+   const v=rand()<.62?0:240;
+   d[i]=v;d[i+1]=v*.94;d[i+2]=v*.82;d[i+3]=rand()**2*43;
+  }
+  ctx.putImageData(grain,0,0);
+  for(let i=0;i<w*h/1500;i++){
+   let x=w*rand(),y=h*rand(),r=3+rand()*65;
+   const stain=ctx.createRadialGradient(x,y,0,x,y,r);
+   stain.addColorStop(0,rand()<.6?'#120e092a':'#bd84541a');stain.addColorStop(1,'transparent');
+   ctx.fillStyle=stain;ctx.fillRect(x-r,y-r,r*2,r*2);
+   ctx.strokeStyle=rand()<.5?'#f9deb437':'#09080566';
+   ctx.lineWidth=.35+rand()*.6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()**3*55,y+rand()*13-6);ctx.stroke();
+  }
+  if(panel===document.body)return;
+  for(let side=0;side<4;side++){
+   ctx.save();ctx.translate(side===1||side===2?w:0,side>=2?h:0);ctx.rotate(side*Math.PI/2);
+   const length=side%2?h:w;
+   for(let i=0;i<length/5;i++){
+    let x=rand()*length,y=rand()**4*(h>100?19:5),size=rand()**3*4+.35;
+    for(let j=0;j<17;j++){
+     ctx.fillStyle=['#171610aa','#ac79576b','#c1b59899','#eed7ae77'][j%4];
+     ctx.fillRect(x+rand()*size*4,y+rand()*size,rand()*size*1.5,.4+rand());
+    }
+   }
+   ctx.restore();
+  }
+ }
+ new ResizeObserver(render).observe(canvas);
+}
+[document.body,document.querySelector('main'),...keys].forEach(finish);
+</script>
+</html>
