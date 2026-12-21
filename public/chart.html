@@ -141,7 +141,7 @@ const farms=[[272,414,'SIDING FARM'],[189,739,'PUMP HOUSE'],[941,2281,'NINTH WEL
 const rivers=[[[287,296],[278,350],[241,450],[217,539],[250,624],[194,702],[189,739]],[[1207,316],[1184,463],[1275,479],[1400,449],[1570,450]],[[1103,1910],[1051,2024],[949,2220],[955,2320]],[[540,-1720],[360,-1460],[390,-1090],[72,-823],[-366,-876],[-510,-662],[-1120,-610],[-1490,-129],[-1190,207]], [[-10400,-5230],[-11000,-4540],[-10920,-3970],[-11600,-3450],[-12000,-2700]],[[13400,-1750],[13050,-1090],[12680,-731],[11980,-610],[11400,90]],[[7180,-4410],[7500,-3900],[7400,-2820],[7870,-1750]]];
 const minerals=[[631,267,'FUEL STORAGE'],[-1770,590,'OIL SHALE'],[177,161,'IRON ORE'],[435,859,'SALVAGE'],[1115,682,'COPPER'],[-11300,-3000,'COAL'],[9300,2280,'IRON ORE'],[-4100,-3440,'COPPER'],[-9100,1340,'SULPHUR'],[11790,-3300,'OIL SHALE']];
 const hazards=[[936,433,'HOT DUST'],[773,557,'FALLOUT'],[1057,914,'ASH PLUME'],[-1870,791,'TAILINGS']];
-const names=[[-10800,-3880,'V A R O N'],[-9510,1800,'South Table'],[-1370,-3850,'K E S R A'],[10500,-2700,'O S T R A'],[11350,4800,'Red Steps'],[-11600,7200,'The Leewards'],[-4890,6570,'Orrel'],[4400,8030,'Pall Islands'],[8350,-8070,'North Ice'],[4070,3490,'Azur Sea',1],[-6290,2650,'Pale Strait',1],[-13500,3300,'Gulf of Glass',1],[9600,8650,'Southern Ocean',1]];
+const names=[[-10800,-3880,'V O S T A R A'],[-9510,1800,'South Table'],[-1370,-3850,'G H E R A Z A N'],[10500,-2700,'A R K H A V I A'],[11350,4800,'Red Steps'],[-11600,7200,'The Leewards'],[-4890,6570,'Orrel'],[4400,8030,'Pall Islands'],[8350,-8070,'North Ice'],[4070,3490,'Azur Sea',1],[-6290,2650,'Pale Strait',1],[-13500,3300,'Gulf of Glass',1],[9600,8650,'Southern Ocean',1]];
 function tile(x0,y0,size,N){
  const topo=layers[7].ariaPressed==="true",hazard=layers[4].ariaPressed==="true";const tile=document.createElement('canvas');tile.width=tile.height=N+2;
  const c=tile.getContext('2d'),image=c.createImageData(N+2,N+2),d=image.data,step=size/N;
@@ -412,7 +412,7 @@ function locator(){
  mini.fillStyle='#efe4c3';sectors.forEach(([x,y])=>mini.fillRect((x-L)/100-2,(y-T)/100-2,4,4));
  mini.strokeStyle='#ffb050';mini.lineWidth=3;mini.strokeRect((X-L-W/2/s)/100,(Y-T-H/2/s)/100,W/s/100,H/s/100);
  let nearest=sectors.find(([x,y])=>Math.abs(x-X)<1000&&Math.abs(y-Y)<1000);
- $('#plate span').textContent=zoom<4?'WORLD INDEX':nearest?nearest[2].toUpperCase():'SURVEY INCOMPLETE';
+ $('#plate span').textContent=zoom<4?'ESHARA · WORLD INDEX':nearest?nearest[2].toUpperCase():'SURVEY INCOMPLETE';
  $('#plate small').textContent=zoom<4?'CLICK TO EXPLORE':nearest?'FLIGHT SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
  $('#sector').value=nearest&&zoom>=4?nearest[2]:'';
 }
