@@ -72,10 +72,89 @@ nav.metal{padding:4px}nav .plate{display:none}
 footer{min-height:30px;font-size:9px}#sheet{padding:25px 16px}.meta{font-size:9px}
 }
 @media(prefers-reduced-motion:no-preference){.retrieve{animation:retrieve .23s ease-out}@keyframes retrieve{from{transform:translateY(-12px);opacity:.5}}}
+@font-face{font-family:Ribbon;src:url(/dm-mono.woff);font-display:swap}
+@font-face{font-family:Pencil;src:url(/caveat.woff);font-display:swap}
+@font-face{font-family:Press;src:url(/barlow-condensed.woff);font-display:swap}
+body{background:#101111;color:#c9b999;font:12px Ribbon,monospace;letter-spacing:.5px}
+main{isolation:isolate;position:relative;background:radial-gradient(ellipse 50% 100% at 46% 7%,#97734470,#201e1994 58%,#080b0cc2),repeating-linear-gradient(90deg,#252725 0 33%,#121412 33% 33.15%,#363630 33.15% 33.3%);gap:12px 24px;padding:0 24px;grid-template-rows:64px minmax(0,1fr) 35px}
+main>canvas{z-index:-1;opacity:.55}
+header{border-bottom:2px solid #0c0c0a;box-shadow:0 1px #493e2c}
+header strong,.plate,.drawer span,.key,.stamp,.meta,.subtitle,.links>*{font:17px Press,sans-serif;letter-spacing:1.6px}
+header strong{font-size:24px}.stripe{opacity:.65}
+.metal{background:linear-gradient(125deg,#3f4039,#212321 32%,#171918 90%);box-shadow:inset 0 2px #747268,inset 0 -4px #101110,0 0 0 3px #0d0e0d,0 16px 28px #000b}
+.plate{background:linear-gradient(130deg,#796850,#a99b7c,#7e6e58);padding:5px 7px}
+.drawer,.key{background:linear-gradient(#45463e,#252521 76%,#171917);box-shadow:inset 0 1px #69695d,0 4px 3px #090a09,0 5px #515045}
+.drawer{transition:transform .24s,box-shadow .2s;padding:6px;min-height:54px}
+.drawer span{font-size:15px;padding:2px 0;color:#191713;background:#a59677}
+.drawer:after{height:7px;width:39%;margin:5px auto 1px;border-radius:4px 4px 1px 1px;background:linear-gradient(#b4a88a,#4c493e 46%,#191916 80%);box-shadow:0 3px 2px #0a0a09}
+.drawer[aria-pressed=true]{transform:perspective(500px) rotateX(-9deg) translateY(2px);box-shadow:0 -5px #0e0f0e,0 5px 6px #080a09}
+#drawers{padding:8px 5px;gap:10px}
+.glass{position:relative;background:repeating-linear-gradient(transparent 0 2px,#0002 2px 4px),radial-gradient(ellipse,#182c23,#09100e);text-shadow:0 0 7px #86e6ab44}
+.glass:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(155deg,#bafae913,transparent 30%),linear-gradient(transparent 47%,#bcf8ce0b 50%,transparent 51%);background-size:100% 100%,100% 200%}
+#results [aria-current=true]{background:#8fb097}
+#tools button{font-size:14px;padding:9px 2px}
+#desk{padding:25px 10px 16px;filter:drop-shadow(4px 15px 13px #030301b3)}
+#desk:before{inset:20px 0 6px;background:linear-gradient(90deg,#332a1d,#907440 3%,#bea168 6%,#94774a 15%,#735531 100%);transform:rotate(-.7deg);box-shadow:3px 3px #483722,6px 5px #17170f,inset 0 0 13px #403112}
+#desk:after{top:3px;left:34%;width:32%;height:17px;pointer-events:none;box-shadow:0 -4px 16px #ffc4718a,0 6px 21px #ffe09a75,0 2px #ffdc93;background:linear-gradient(#514834,#1d1c19 41%,#0b0a0a 74%,#97805b 88%,#ffe3a5);border-radius:15px 15px 2px 2px}
+#tab{position:absolute;right:2%;top:0;background:#a08550;color:#261e12;padding:4px 16px 9px;transform:rotate(-.6deg);border-radius:4px 8px 0 0;font:14px Press;letter-spacing:1px}
+article{margin:5px;isolation:isolate;background:radial-gradient(ellipse 90% 105% at 46% 10%,#e5d3ab 0%,#c5b18a 67%,#978365 100%);box-shadow:0 2px 6px #1d160cbb,-4px 4px #a59570,3px 5px #8b7a55,-5px 8px #342612,inset 0 0 24px #6a451868;color:#282319}
+#sheet{min-height:100%;padding:clamp(22px,2.8vw,50px);background:radial-gradient(circle at 1% 36%,#120b06 0 3px,#522b16d4 4px,#80461982 6px,transparent 12px),radial-gradient(circle at 99% 85%,#261608 0 4px,#582e12 5px,#8c592677 7px,transparent 14px),linear-gradient(90deg,#42200016,transparent 4%,transparent 96%,#42200020)}
+#sheet>canvas{opacity:.73;mix-blend-mode:multiply;z-index:-1}
+#sheet:before{content:'';pointer-events:none;position:absolute;right:-35px;top:28px;border-radius:49% 50% 48% 51%;width:145px;height:140px;background:radial-gradient(ellipse,transparent 56%,#7d441427 62%,#65330b4d 64%,transparent 66%,#7544143b 68%,transparent 70%);transform:rotate(-15deg);z-index:-1}
+article{overflow-x:hidden}
+h1{font:clamp(36px,3.8vw,64px)/1 Press;letter-spacing:.5px;text-transform:uppercase;margin:15px 0 6px}
+p{font:clamp(15px,1.12vw,19px)/1.62 Ribbon,monospace;text-shadow:.35px .2px #33251370}
+.meta{font-size:14px;letter-spacing:1.5px}
+.stamp{color:#842d1c;border:3px double currentColor;font-size:16px;letter-spacing:2px;transform:rotate(-7deg);mix-blend-mode:multiply;padding:2px 11px}
+.subtitle{font-size:15px;color:#69331d}
+.photo,.idpic{filter:grayscale(1) sepia(.19) contrast(1.1);background-color:#e3dac3;border:6px solid #eeeadb;box-shadow:2px 5px 6px #23170da1;transform:rotate(-1.3deg);margin:26px 0 13px}
+.photo:before,.idpic:before{content:'';position:absolute;top:-23px;left:6%;width:16px;height:53px;border:3px solid #766f5f;border-radius:10px;box-shadow:1px 1px 1px #2b2419,inset 1px 1px #e0d3be;transform:rotate(11deg)}
+.photo:after,.idpic:after{content:'';position:absolute;top:-16px;left:calc(6% + 4px);width:9px;height:37px;border:2px solid #ada48e;border-top:0;border-radius:0 0 8px 8px;box-shadow:1px 1px 1px #100d09;transform:rotate(11deg)}
+.caption{font-size:11px;color:#4d4030;margin:16px 0}
+.scribble{font:23px/1.1 Pencil,cursive;letter-spacing:0;color:#25374a;transform:rotate(-2deg);margin:12px 0 20px;text-align:right}
+.seal{float:right;width:84px;height:84px;color:#792919;opacity:.68;transform:rotate(14deg);margin:5px 5px 0 12px;mix-blend-mode:multiply}
+.idrow{display:grid;grid-template-columns:1fr 32%;gap:5%;align-items:center;margin:16px 0}
+.idpic{margin:6px 0 0;position:relative;transform:rotate(4deg);padding-bottom:15px}
+.idpic img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.data{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid #554934;border-left:1px solid #554934}
+.cell{padding:8px;border:solid #554934;border-width:0 1px 1px 0;font:15px Ribbon;overflow-wrap:anywhere}
+.cell small{display:block;font:13px Press;letter-spacing:1.6px;margin-bottom:4px;color:#4e3929}
+.bar{display:inline-block;vertical-align:middle;background:#241f19;transform:rotate(-1deg);height:1em;width:75%;box-shadow:2px 2px #43332388}
+blockquote{font:17px/1.5 Ribbon;background:#89653923}
+.links a,.links button{font:15px Press;letter-spacing:1px;border-color:#543b24;color:#4a2c19}
+#lamp{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#lamp:before{content:'';width:33px;height:16px;border:2px solid #111;border-radius:3px;background:linear-gradient(#d6ba85,#735638) 100% 50% / 14px 100% no-repeat,#151611;box-shadow:0 1px #70695a,inset 0 2px 3px #161310;transition:background-position .22s}
+#lamp[aria-pressed=false]:before{background-position:0 50%}
+.dim #desk:after{box-shadow:none;filter:brightness(.45)}
+.dim #desk{filter:brightness(.76) sepia(.2)}
+.dim .metal{filter:brightness(.85)}
+#desk,.metal{transition:filter .35s}
+@media(max-width:960px){main{padding:0 9px;gap:4px}#desk{padding:25px 1px 8px}header{gap:8px;font-size:10px}header strong{font-size:17px}#lamp span{display:none}#lamp:before{width:25px;height:13px}.idrow{grid-template-columns:1fr 34%;gap:3%}.cell{font-size:12px;padding:5px}.data{grid-template-columns:1fr}.seal{width:62px;height:62px}.meta{font-size:12px}.stamp{font-size:12px;padding:2px 4px}#sheet{padding:20px 15px}.scribble{font-size:21px}#tab{font-size:11px;padding:6px}.metal{min-height:0}#drawers{gap:6px}.drawer{width:127px}#desk:after{left:30%;width:30%}}
+@media(max-width:400px){header strong{display:none}}
+@media(prefers-reduced-motion:no-preference){
+.retrieve{animation:paper .46s cubic-bezier(.2,.8,.25,1)}
+.retrieve .stamp{animation:stamp .34s .31s backwards}
+.retrieve h1{animation:type .43s steps(16,end) .1s backwards}
+.retrieve .photo,.retrieve .idpic{animation:settle .42s ease-out .19s backwards}
+.retrieve .scribble{animation:type .85s ease-out .48s backwards}
+.glass{animation:boot .52s ease-out}.glass:after{animation:sweep 8s linear infinite}
+#results a{animation:signal .22s both;animation-delay:calc(min(var(--i),8)*19ms)}
+.drawer:hover{transform:translateY(-2px)}.drawer[aria-pressed=true]{animation:pull .38s}
+.key:active,.drawer:active{translate:0 3px}
+@keyframes paper{from{opacity:.2;transform:translateY(-42px) rotate(-2deg)}75%{transform:translateY(3px) rotate(.25deg)}to{transform:none}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes settle{from{opacity:0;translate:14px -18px;rotate:3deg}}
+@keyframes stamp{0%{opacity:0;scale:1.9}50%{opacity:1;scale:.92}75%{scale:1.08}}
+@keyframes boot{from{clip-path:inset(49% 45%)}45%{clip-path:inset(48% 0)}to{clip-path:inset(0)}}
+@keyframes signal{from{opacity:0;translate:-5px 0}}
+@keyframes pull{45%{transform:translateY(4px) scale(1.035)}}
+@keyframes sweep{from{background-position:0 0,0 100%}to{background-position:0 0,0 0}}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
-<header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
+<header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/chart">CHART ROOM</a><a href="/">RADIO POST</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
-<div id="desk"><article tabindex="0" class="scroll"><div id="sheet"></div></article></div>
+<div id="desk"><div id="tab"></div><article tabindex="0" class="scroll"><div id="sheet"></div></article></div>
 <section class="metal terminal"><div class="plate">RECORD INDEX</div><div class="glass flex"><input type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>817 A.S. · DRAFT</span></footer>
 </main>
@@ -175,20 +254,49 @@ function list(){
  rows=rows.filter(r=>key?[r.title,r.dept,r.source,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
  if(key){const rank=r=>r.title.toLowerCase()===key?0:r.title.toLowerCase().includes(key)?1:2;rows.sort((a,b)=>rank(a)-rank(b))}
  $('#count').textContent=(key?'SEARCH':mode.toUpperCase()||category.toUpperCase())+' · '+rows.length;
- $('#results').innerHTML=rows.map(r=>'<a href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
+ $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
  all('.drawer').forEach(b=>b.setAttribute('aria-pressed',!key&&!mode&&category===b.dataset.cat));
  for(let n of ['saved','recent'])$('#'+n).setAttribute('aria-pressed',mode===n);
  $('#mark').textContent=saved.includes(active.id)?'★ Unmark':'☆ Mark';
  $('#mark').setAttribute('aria-pressed',saved.includes(active.id))
 }
+const hand={
+ severance:'Check the date against the harbour ledger.',
+ ledger:'Same hand on all four leaves. Different ink.',
+ meridian:'Which end of the line was receiving?',
+ ascendancy:'The lamp still works. Leave it on the shelf.',
+ directorate:'Return by the night train.',
+ republic:'Ask for the seventh speaker.',
+ league:'Always record both flags.',
+ operator:'Check her second clock before the next watch.',
+ carrier:'Look for daylight between the engines.',
+ corridor:'Two ships entered. Ask how many returned.',
+ nineteen:'Listen again at 19 minutes.',
+ litany:'Copied at first light, Low Cairn.'
+};
+const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate archive seal" role="img"><defs><path id="orbit" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="48" stroke-width="2"/><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="32" stroke-width="2"/><path d="M24 39H41L46 47H31ZM76 39H59L54 47H69ZM32 51H44L47 56H38ZM68 51H56L53 56H62Z" fill="currentColor"/><path d="M52 24L44 50H50L47 74L57 47H51Z" fill="currentColor"/></g><text font-family="monospace" font-weight="bold" font-size="9" fill="currentColor" letter-spacing="1.2"><textPath href="#orbit" textLength="236">DIRECTORATE • RECORDS • 817 A.S. • </textPath></text></svg>';
+function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
+function form(r,photo){
+ if(r.id==='operator')return '<div class="idrow">'+grid([['SURNAME','Vale'],['GIVEN NAME','Irena'],['OCCUPATION','Radio operator'],['POSTING','Rook'],['TRANSFER','814 A.S.'],['CALL SIGN',null]])+'<div class="idpic"><img src="/vale.webp" alt="Irena Vale, radio operator"></div></div>';
+ if(r.id==='nineteen')return photo+grid([['SITE','Spire VII'],['PERIOD','19 min'],['CREWS','03'],['SECOND VOICE',null]]);
+ if(r.id==='carrier')return photo+grid([['TYPE','Heavy lift'],['DUTY','Recovery'],['WINCHES','02'],['EXHAUST','Twin banks']]);
+ if(r.near){const [x,y]=nodes[r.station];return photo+'<br>'+grid([['EASTING',Math.abs(x)+(x<0?' W':' E')],['NORTHING',Math.abs(1000-y)+(y>1000?' S':' N')]])}
+ return photo
+}
+const lamp=$('#lamp');
+function light(dim){main.classList.toggle('dim',dim);lamp.setAttribute('aria-pressed',!dim)}
+light(load('dim',false));lamp.onclick=()=>{const dim=!main.classList.contains('dim');light(dim);save('dim',dim)};
+let texture;
 function read(){
  let r=active=find(location.hash.slice(1))||records[0];
  document.title=r.title+' · Meridian Archives';
  recent=[r.id,...recent.filter(id=>id!==r.id)].slice(0,12);save('recent',recent);
  let photo=r.art==null?'':'<div role="img" aria-label="'+captions[r.art]+'" class="photo" style="background-position:50% '+r.art*100/3+'%"></div><div class="caption">Plate 0'+(r.art+1)+' · '+captions[r.art]+'</div>';
- sheet.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">PUBLIC</span></div><h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+photo+
+ $('#tab').textContent=code(r);
+ if(texture)texture.disconnect();
+ sheet.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY')+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':'')+
+ '<div class="scribble">'+(hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near&&i===1?'<div class="subtitle">'+p+'</div>':'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':'')+
  '<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div><div id="notes" hidden><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div>';
  $('#note').value=load('note-'+r.id,'');$('#notes').hidden=!$('#note').value;
  $('#note').oninput=e=>$('#state').textContent=save('note-'+r.id,e.target.value)?'Saved on this device':'Storage unavailable';
@@ -196,7 +304,7 @@ function read(){
  $('#copy').onclick=async e=>{let b=e.currentTarget;try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+r.id);b.textContent='Link copied'}catch{b.textContent='Use address bar'}};
  $('#saveHere').textContent=saved.includes(r.id)?'Remove bookmark':'Bookmark';
  sheet.classList.remove('retrieve');void sheet.offsetWidth;sheet.classList.add('retrieve');
- $('article').scrollTop=0;browse(false);list()
+ $('article').scrollTop=0;browse(false);list();texture=finish(sheet)
 }
 function mark(){
  const id=active.id;saved=saved.includes(id)?saved.filter(v=>v!==id):[id,...saved];let ok=save('saved',saved);
@@ -253,6 +361,6 @@ function finish(panel){
    ctx.restore();
   }
  }
- new ResizeObserver(render).observe(canvas);
+ const observer=new ResizeObserver(render);observer.observe(canvas);return observer;
 }
-all('.metal,.drawer,.key').forEach(finish);</script></body></html>
+all('main,.metal,.drawer,.key').forEach(finish);</script></body></html>
