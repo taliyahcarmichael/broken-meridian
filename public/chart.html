@@ -73,7 +73,7 @@ footer{font-size:11px}
 #keyRows a:hover{outline:2px solid #fce7b8;z-index:1}
 #keyRows button,#allClaims{background:transparent;color:#281e10;box-shadow:none;text-shadow:none;font:bold 12px Georgia;border:none;flex:1;text-align:left;letter-spacing:0;padding:5px 7px;text-transform:none}
 #keyRows button:is(:hover,[aria-pressed=true]){background:#3d3027;color:#fff1cb}
-#holding{font:14px/1.25 Georgia;border-top:3px double #644e33;margin:0;padding:8px 7px}
+#outposts{width:94%;margin:0 3% 6px;font-size:11px}#outposts[hidden]{display:none} #holding{font:14px/1.25 Georgia;border-top:3px double #644e33;margin:0;padding:8px 7px}
 #allClaims{display:block;width:100%;text-align:center;text-transform:uppercase;border-top:1px solid #644e3366;font: bold 11px monospace}
 #focusTag{position:absolute;top:90px;left:14px;max-width:45%;font-size:10px;letter-spacing:0;padding:6px;z-index:1}
 #keyBox i{border-color:#523725!important}
@@ -88,7 +88,7 @@ footer{font-size:11px}
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></div>
-<details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Open a seal for its file.</p><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
+<details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Open a seal for its file.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
 <section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
@@ -100,7 +100,7 @@ footer{font-size:11px}
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
 </main>
-<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=19"></script>
+<script src="/insignia.js"></script><script src="/survey.js?v=17"></script><script src="/regions.js?v=20"></script>
 <script>
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
 let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
@@ -289,7 +289,14 @@ function chooseParty(key){
  focusKey=focusKey===key?'':key;
  for(const btn of keyRows.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.key===focusKey);
  $('#holding').textContent=focusKey?parties[key][3]:'Select a name to locate it. Open a seal for its file.';
+ const menu=$('#outposts');
+ menu.replaceChildren();menu.hidden=true;
  if(focusKey){
+  const links=districts.filter(d=>d[0]===parties[key][2]||d[5].some(i=>holdings[i]===key));
+  menu.hidden=links.length<2;
+  menu.add(new Option('Jump to district ('+links.length+')',''));
+  for(const d of links)menu.add(new Option(d[1],d[0]));
+  menu.onchange=()=>{const dest=links.find(d=>d[0]===menu.value);if(dest)fieldVisit(dest);if(W<760)ledger.open=false};
   $('#focusTag').textContent=parties[key][0]+' ×';
   fieldVisit(districts.find(d=>d[0]===parties[key][2]));
   if(W<760)ledger.open=false
@@ -339,9 +346,9 @@ function stamp(c,key,x,y,size,caption,opacity=1){
 }
 function stampAt(p){return stamps.find(b=>Math.hypot(b.x-p[0],b.y-p[1])<b.r+1)}
 function drawBadges(c,used,taken){
- const groups=[[4,'republic'],[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports'],[24,'vardessia'],[11,'banners'],[41,'banners'],[22,'kharadi']];
+ const groups=[...regionalSeals,[4,'republic'],[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports'],[24,'vardessia'],[11,'banners'],[41,'banners'],[22,'kharadi']];
  for(const [i,key] of groups){
-  if(!visiblePost(i)||i===24&&s<.42)continue;
+  if(regionalIds.includes(i)&&s<.145||!visiblePost(i)||i===24&&s<.42)continue;
   const [x,y]=screen(nodes[i]),size=s>1.6||i===24?30:40;
   if(x<0||x>W||y<0||y>H)continue;
   let caption=size===30||W<520?'':parties[key][0].toUpperCase();
@@ -419,11 +426,13 @@ function inkClaims(c,path){
  }
  c.restore()
 }
-const hubs=[41,3,23,4,2,7,10,21,16,17,28,29];
+const regionalIds=regionalSeals.map(a=>a[0]);
+const hubs=[...regionalIds,41,3,23,4,2,7,10,21,16,17,28,29];
 function visiblePost(i){
  if(!on(political))return i>=23?s>=.8:i>=15||i===4||s>=.27;
  if(i===25||i===26||i===27||i===31)return s>=.93;
  if(i===30)return s>=.72;
+ if(i>=53&&s>=.145)return true;
  if(s<.3)return hubs.includes(i)||[15,19,22].includes(i);
  return true
 }
@@ -444,7 +453,7 @@ function situation(c){
  const posts=on(layers[8])?nodes.map((n,i)=>i).filter(i=>visiblePost(i)||selected===i).sort((a,b)=>Number(b===selected||b===hover)-Number(a===selected||a===hover)):[];
  for(const i of posts){
   const [x,y]=screen(nodes[i]);taken.push([x,y,16,16]);
-  const seat=[4,10,23,28,29].includes(i),conflict=[25,26,31].includes(i),focus=i===selected||i===hover;
+  const seat=[...regionalIds,4,10,23,28,29].includes(i),conflict=[25,26,31].includes(i),focus=i===selected||i===hover;
   c.save();c.translate(x,y);
   if(focus){c.beginPath();c.arc(0,0,15,0,Math.PI*2);c.strokeStyle='#8d2719';c.lineWidth=2;c.stroke()}
   if(conflict||[8,14].includes(i))c.rotate(Math.PI/4);
@@ -457,7 +466,7 @@ function situation(c){
  }
  for(const i of posts){
   let [x,y]=screen(nodes[i]),str=nodes[i][2].toUpperCase();
-  if(s<.16&&![23,28,29,41].includes(i)&&i!==selected&&i!==hover)continue;
+  if(s<.16&&![...regionalIds,23,28,29,41].includes(i)&&i!==selected&&i!==hover)continue;
   for(let offset of [18,-18,34,-34])if(label(str,x,y+offset,s>.55?13:11,'#30261a'))break
  }
  drawBadges(c,used,taken);
@@ -470,10 +479,20 @@ function situation(c){
 }
 function fieldVisit(d){
  rule(false);political.setAttribute('aria-pressed','true');
- district=d;jump(d[2],d[3],Math.min(200,Math.max(4,Math.min(W,H*1.35)/(d[4]*base))));
+ const inset=ledger.open&&W>=1000?210:0;
+ const z=Math.min(200,Math.max(4,Math.min(W-inset,H*1.35)/(d[4]*base)));
+ district=d;jump(d[2]+inset/(2*z*base),d[3],z);
  regionMenu.value=d[0];regionMenu.blur()
 }
-for(const d of districts)regionMenu.add(new Option(d[1],d[0]));
+const byLand=new Map();
+for(const d of districts){
+ const continent=overseas.find(o=>o.id===d[0])?.continent||({korel:'Vostara',ilyat:'Arkhavia',banks:'Azur Sea',sound:'Azur Sea'})[d[0]]||'Gherazan';
+ if(!byLand.has(continent)){
+  const group=document.createElement('optgroup');group.label=continent;
+  byLand.set(continent,group);regionMenu.append(group)
+ }
+ byLand.get(continent).append(new Option(d[1],d[0]))
+}
 regionMenu.onchange=()=>{const d=districts.find(d=>d[0]===regionMenu.value);if(d)fieldVisit(d)};
 political.onclick=()=>{toggle(political);draw()};
 $('#brief').onclick=()=>{
@@ -503,6 +522,7 @@ function fit(){
  Y=Math.max(T+Math.min(H/s,B-T)/2,Math.min(B-Math.min(H/s,B-T)/2,Y));draw()
 }
 function resize(){
+ if(W>=760&&map.clientWidth<760)ledger.open=false;
  W=map.clientWidth;H=map.clientHeight;let d=Math.min(devicePixelRatio,2);map.width=W*d;map.height=H*d;fit()
 }
 const screen=([x,y])=>[(x-X)*s+W/2,(y-Y)*s+H/2],world=([x,y])=>[(x-W/2)/s+X,(y-H/2)/s+Y];
@@ -583,6 +603,11 @@ function draw(){
  if(zoom<4&&!on(political)){c.fillStyle='#8a2715';c.fillRect(800-4/s,500-4/s,8/s,8/s);if(W>530)text('CENTRAL SURVEY',800,500-10/s,11/s,ink)}
  c.restore();
  if(zoom<4&&on(political)){
+ for(const {posts,key} of overseas){
+  const [x,y]=screen(nodes[posts[0]]);
+  c.save();c.globalAlpha=strength(key);c.fillStyle=parties[key][1];c.strokeStyle='#efddb6';c.lineWidth=1.4;
+  c.beginPath();c.arc(x,y,W<560?4:6,0,Math.PI*2);c.fill();c.stroke();c.restore()
+ }
  for(const [i,k] of [[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports']]){
   let [x,y]=screen(nodes[i]);
   if(i===10)y-=Math.max(34,60-1200*s);
@@ -647,14 +672,14 @@ function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0]
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);points.set(e.pointerId,pos(e));if(points.size>1){pinch=pinchData();drag=null;return}drag=[...pos(e),X,Y]};
 map.onpointermove=e=>{
  let p=pos(e);if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
- cursor=world(p);hover=nearest(p);map.style.cursor=ruling?'crosshair':hover>=0||stampAt(p)?'pointer':drag?'grabbing':'grab';
- $('#status').textContent=hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
+ cursor=world(p);hover=nearest(p);map.style.cursor=ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
+ $('#status').textContent=overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
 };
 map.onpointercancel=()=>{points.clear();pinch=drag=null};
 map.onpointerup=e=>{points.delete(e.pointerId);if(points.size<2)pinch=null;
  let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
  if(!ruling&&stampAt(p)){location.href='/archives#'+stampAt(p).key;return}
- if(click&&!ruling&&zoom<4){const target=hitSector(p);if(target>0)return fieldVisit(districts[[0,1,9,10][target]]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
+ if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return fieldVisit(districts.find(d=>d[0]===o.id));const target=hitSector(p);if(target>0)return fieldVisit(districts[[0,1,9,10][target]]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
  cursor=i<0?world(p):nodes[i].slice(0,2);
  if(!start||end){start=cursor;end=null}else end=cursor;draw()
@@ -695,6 +720,15 @@ overview.onpointerdown=e=>{
 $('#world').onclick=()=>{rule(false);jump(800,500,1)};
 sectors.forEach(a=>$('#sector').add(new Option(a[2],a[2])));
 $('#sector').onchange=e=>{let a=sectors.find(a=>a[2]===e.target.value);if(a)jump(a[0],a[1],20)};
+function overseasAt(p){
+ if(zoom>=4||!on(political))return null;
+ let near=null,best=13;
+ for(const o of overseas){
+  const [x,y]=screen(nodes[o.posts[0]]),d=Math.hypot(p[0]-x,p[1]-y);
+  if(d<best){best=d;near=o}
+ }
+ return near
+}
 function hitSector(p){
  if(zoom>=4)return -1;
  let best=32,found=-1;

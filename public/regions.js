@@ -95,3 +95,109 @@ claims.push(['reach','Furnace rail',[[-11153,-3030],[-11017,-3325],[-10852,-3242
  ['reach','Reader circuit',[[10155,-2390],[10312,-2709],[10552,-2420],[10463,-2385],[10345,-2592],[10276,-2452],[10472,-2432],[10490,-2364]]]);
 enclaves['Furnace rail']=['industrial'];enclaves['Reader circuit']=['synod'];
 })();
+
+// Overseas register. The first station is the regional survey reference.
+const overseas=[],regionalSeals=[];
+(()=>{
+const iron='industrial',ilyan='synod',ports='free-ports',clans='banners',local='local';
+const names={[iron]:'Iron Republic',[ilyan]:'Ilyan Theocracy',[ports]:'Free Ports',[clans]:'Pirate Clans',local:'Independent'};
+function survey(continent,id,title,key,report,warning,rows,shape,road){
+ const posts=rows.map(([x,y,name,type,story,owner=key,r=42])=>{
+  const i=nodes.push([x,y,name,type,story])-1;
+  holdings[i]=owner;localRule[i]=names[owner]+' · '+type;
+  if(owner!==local){
+   enclaves[name]=[owner];
+   claims.push(['seat',name,[[-1,-.26],[-.58,-.86],[.22,-1],[.96,-.47],[.78,.55],[.05,.88],[-.78,.61]].map(([u,v])=>[x+r*u,y+r*v])]);
+  }
+  return i
+ });
+ const xs=rows.map(a=>a[0]),ys=rows.map(a=>a[1]),mid=a=>(Math.min(...a)+Math.max(...a))/2;
+ const span=Math.max(1150,(Math.max(...xs)-Math.min(...xs))*1.65,(Math.max(...ys)-Math.min(...ys))*1.95);
+ districts.push([id,title,mid(xs),mid(ys),span,posts,report,warning,key]);
+ overseas.push({continent,id,key,posts});
+ regionalSeals.push([posts[0],key]);
+ enclaves[title]=[key];claims.push(['reach',title,shape]);
+ for(const line of road)trails.push(line.map(v=>Number.isInteger(v)?posts[v]:v));
+}
+const west=survey.bind(null,'Vostara'),east=survey.bind(null,'Arkhavia');
+west('coal','The Oren Seam',iron,'Korel keeps a winter reserve here beneath a roof of spoil. The pit committees send delegates by the last train before the freeze.','The siding at Toll House belongs to the valley. A coal warrant buys no food there.',[
+ [-10860,-5360,'Oren Deep','Pit council','Miners keep a second tally in chalk under the bathhouse benches. It includes the boys who carry lamps and disappear from the official count.',iron,112],
+ [-11240,-5540,'Blue Cage','Hoist village','A snapped cable stranded thirty families below. They now send up requests by tapping the water main.'],
+ [-10640,-5630,'Lampwick','Oil press','The press renders fat from the winter catch. An extra hour of lamplight costs a household a spoonful of supper.'],
+ [-10730,-5050,'Melte','Rail head','Steam from the shunting engines thaws the communal wash trough. A missed train leaves shirts standing upright in ice.'],
+ [-11160,-5130,'Toll House','Valley assembly','A stolen weigh ticket gives the assembly a claim to three wagons of coal. The driver is asking for sanctuary.',local]
+],[[-11350,-5620],[-10580,-5790],[-10490,-5500],[-10650,-4900],[-10840,-4950],[-11050,-5320],[-11320,-5420]],[[1,0,2],[4,0,3]]);
+west('locks','The Furnace Locks',iron,'Three pumping towns keep the old ore canal wet. The Republic holds the machinery while the tow families own the banks.','At low water the lockmaster gives hospital barges first passage. A blue flag means the towpath is flooded.',[
+ [-12500,-1130,'Olt Lock','Canal headquarters','Every lock cycle costs the lower ward a cistern of water. The tally hangs over the public pump.',iron,105],
+ [-12880,-1270,'Clinker','Slag cutters','Cutters open old slag heaps for trapped nickel. Their best seam runs directly beneath the infirmary.'],
+ [-12130,-890,'Downwater','Pump barracks','Pump crews sleep beside the flywheel. Their foreman can tell which bearing needs grease through his pillow.'],
+ [-12310,-1390,'The Tins','Packing houses','Every tin carries the fingerprint of the worker who closed it. A batch of spoiled meat bears the print of a dead woman.'],
+ [-12730,-780,'Reed End','Tow families','The ferrymen carry children to school for free. Armed travellers pay double and sit facing the bank.',local]
+],[[-13000,-1390],[-12270,-1510],[-12010,-950],[-12150,-740],[-12500,-980],[-12950,-1110]],[[1,0,2],[3,0,4]]);
+west('pale','Pale Strait Customs',ports,'The charter towns buy Vostaran coal by the dry ton. Republic weighers work inland and challenge every wet shipment.','The freight road forks at Weavers. Take the upper branch when the salt pans flood.',[
+ [-7360,1000,'Port Iven','Charter harbour','The quay clock stops when fog closes the channel. A docker serving a sentence in working hours has been here eleven years.',ports,27],
+ [-7700,830,'Weavers','Net lofts','The lofts are full of new nets cut to the dimensions of stretcher beds. The harbour board denies ordering them.'],
+ [-7600,1280,'Salt Step','Brine pans','Workers wear thick wooden soles. Valuable white flakes collect on the undersides by evening.'],
+ [-8050,970,'Rivet Exchange','Coal inspectors','Coal samples are kept in sealed jars. A broker pays children to switch the labels during shift change.',iron,70],
+ [-7870,1450,'Last Lintel','Road commune','The only stone doorway left in town frames a public noticeboard of missing carters.',local]
+],[[-7840,790],[-7470,800],[-7360,980],[-7490,1210],[-7550,1380],[-7700,1290]],[[3,1,0],[1,2,4]]);
+west('table','South Table',iron,'A chain of copper towns sends cable north in guarded batches. The southern wells elect their own watch and ration outsiders by the cup.','Do not follow the poles beyond Saint Wire. The old cable runs straight over a collapsed gallery.',[
+ [-9240,2700,'Daska','Copper exchange','Wire offcuts pass for small change. A length from wrist to elbow buys one night under cover.',iron,115],
+ [-9580,2380,'Green Run','Ore washers','Blue runoff killed the last pack team. The washers now haul their drinking water uphill from a covered shaft.'],
+ [-8900,2460,'Saint Wire','Cable station','The operators whisper the names of missing men into a dead line before the noon test. Yesterday someone answered.'],
+ [-9410,2990,'Dull Hammer','Toolmakers','Metalworking stops during the afternoon heat. Quiet hours belong to apprentices learning letters on copper scraps.'],
+ [-8850,3060,'Mouthwell','Well council','Each resident owns a numbered cup. The council has just found thirty copies of the oldest number.',local]
+],[[-9720,2320],[-9550,2220],[-8820,2340],[-8780,2540],[-9250,2850],[-9350,3130],[-9530,3000]],[[1,0,2],[0,3,4]]);
+west('wreck','The Wreck Coast',clans,'Wreck crews hold two sheltered inlets. Inland families lease them a road in exchange for passage out during the winter storms.','A white oar hung across the track suspends the lease. Travellers must negotiate with each crew separately.',[
+ [-14820,-1190,'Keel Gate','Salvage court','A hull divided at auction must be marked with a line from stem to stern. Last year two crews bought different halves of the same engine.',clans,46],
+ [-14810,-1440,'Copper Beach','Diving camp','Divers share a single air pump. Their widows hold the tally of minutes owed to each household.',clans,30],
+ [-14780,-890,'Gull Stairs','Cliff landing','Children on the upper steps identify boats by the rhythm of their pumps. They ring a cracked bell for strangers.'],
+ [-14460,-1030,'Pitch House','Tar boilers','The yard seals leaking hulls on credit. Each debtor leaves a hatch cover painted with the name of a relative.'],
+ [-14200,-1310,'West Cut','Road families','A stone in every kitchen wall bears the name of a boat obliged to take that family to safety.',local]
+],[[-14850,-1520],[-14690,-1430],[-14320,-1060],[-14480,-950],[-14800,-800],[-14860,-1110]],[[1,0,2],[0,3,4]]);
+east('winter','The Winter Dial',ilyan,'Northern observatories keep the storm calendar. Their readers can order the refuge doors opened even when stores run low.','The beacon road turns south at Sleet House. Follow the low poles in blowing snow.',[
+ [11960,-5080,'Velis','Northern observatory','The junior reader has recorded a noon shadow a thumb too long for six weeks. Her predecessor left the same figures scratched beneath the sill.',ilyan,115],
+ [11630,-5390,'Sleet House','Winter refuge','Every visitor must bring in one block of clean snow. The keepers melt it over the dormitory stove.'],
+ [12260,-5350,'White Drum','Storm watch','A drum of stretched hide carries farther than a voice in the wind. Two beats mean the road is closed behind you.'],
+ [12370,-4770,'Tallow Gate','Candle works','Each lamp burns exactly one watch. A run of short candles has thrown the whole guard rotation out.'],
+ [11660,-4810,'Drift Court','Sledge families','The families have impounded a relief sledge after recognising their own missing dogs in the harness.',local]
+],[[11520,-5500],[12300,-5470],[12510,-4750],[12260,-4660],[11840,-5010],[11550,-5290]],[[4,1,0,2],[0,3]]);
+east('cedar','The Cedar Fold',ilyan,'A narrow stand of clean timber supports three saw benches. The chapter issues cutting rights. The valley families decide which logs leave.','Carters burn a shaving at the gate. A green flame sends the whole load back to the forest.',[
+ [7940,980,'Ressa','Timber chapter','A public book gives every standing tree a number. The last page lists stumps still drawing a guard ration.',ilyan,88],
+ [7590,810,'Sawpit','Mill village','The great saw runs on a tread wheel. When the teams fell sick, the mill hired men by the turn.'],
+ [8250,690,'Grey Veil','Forest quarantine','Inspectors hang a strip of white linen from every returning cart. A brown stain earns six nights outside the fence.'],
+ [8120,1270,'Six Roots','Orchard families','Six households share a sheltered orchard. They keep their seed in a locked box at the graveyard to discourage collectors.',local],
+ [7720,1350,'Char Hearth','Charcoal camp','Fine carbon from the lowest kiln goes to mask makers. The workers themselves have been waiting for filters since spring.']
+],[[7460,810],[8310,570],[8340,850],[7950,1110],[7810,1460],[7600,1370],[7720,980]],[[1,0,2],[0,4,3]]);
+east('gulf','Westward Lamps',ports,'The Free Ports maintain a timber port on the Azur Sea. The relief house above the quay answers to Ilyat.','The quarantine road uses the high saddle. The chapter can close it even while the harbour remains open.',[
+ [5020,1100,'Ossa Roads','Charter pier','The pier floats on sealed fuel tanks. A salvage claim on the tanks could leave the whole town without a landing.',ports,25],
+ [5220,820,'Long Spar','Mast yard','Carpenters cut away the outer growth of every trunk. The discarded timber heats the washhouse all winter.'],
+ [5330,1310,'Bale Court','Cargo tribunal','Two sets of weights hang from the rafters. The smaller set is used only when settling compensation for lost fingers.'],
+ [5690,1040,'Hearth of Il','Relief house','Patients surrender their papers for delousing. An army clerk has offered the washer a silver tooth for every name.',ilyan,66],
+ [5570,700,'Kesh Hollow','Cartwrights','The wheelwrights cut a second groove into every hub to carry a spare bearing through the pass.',local]
+],[[5000,1060],[5190,680],[5400,910],[5440,1380],[5170,1400],[5050,1200]],[[4,1,0,[5180,1200],2,3]]);
+east('red','The Red Steps',ilyan,'Relief houses keep a chain of covered cisterns across the southern escarpment. Armed collectors have begun following their water wagons.','The old descent at Red Mouth is closed. Take the stair through the lime yards and refill before dusk.',[
+ [11450,4550,'Arel Stair','Southern chapter','The chapter reserves one stair in seven for stretcher teams. Porters have carried an empty litter up it every morning since the levy began.',ilyan,113],
+ [11130,4240,'Red Mouth','Closed pass','A rockfall exposed an old station platform. The waiting room is full of suitcases with the locks neatly removed.'],
+ [11830,4370,'Lime Court','Mortar yards','Lime burns leave the workers with pale fingertips. The reader has waived the requirement to sign by thumbprint.'],
+ [11620,4880,'Deep Measure','Cistern house','The keeper measures depth with a knotted cord. Three knots have been moved since the last inspection.'],
+ [11020,4800,'Ash Goats','Herders’ council','The herders turn out a single animal ahead of the flock. If it refuses the scrub, the council moves camp before nightfall.',local]
+],[[11000,4180],[11910,4240],[11970,4470],[11700,5010],[11490,4930],[11310,4530]],[[1,[11540,4140],2,0,3],[4,0]]);
+east('breakers','The East Breakers',clans,'Three captains split the coast by tide. The crew on watch collects pilot fees and must recover survivors before touching the cargo.','The coast road passes through the yards. A salvage receipt is honoured only until the next change of watch.',[
+ [14980,4400,'Split Bell','Pilot crews','Half the bell hangs on shore and half aboard the watch boat. The harbour recognises a distress call only when both halves sound.',clans,49],
+ [14790,4100,'Low Teeth','Reef fishers','The reef yields fish at low water and scrap brass after a storm. A diver recently brought up an entire drawer of medals.'],
+ [14940,4690,'Strand Mill','Breaker yard','Two grounded hulls drive the winches. One still has a working galley that feeds every prisoner on the beach.'],
+ [14590,4520,'Crooked Loft','Sail loft','The cutters stitch small pockets into the hems of sails. Freed prisoners find their letters there on the voyage home.'],
+ [14310,4270,'High Run','Hill militia','The hill road is held by former convoy guards. They accept payment in lamp oil and refuse all three captains entry.',local]
+],[[14680,4040],[14800,4070],[15030,4360],[14990,4790],[14510,4570],[14600,4310]],[[1,[14770,4340],0,2],[0,3,4]]);
+survey('Leewards','assize','The Floating Assize',ports,'The harbour court is wintering off the Leewards. Its clerks hear claims from every charter port, including claims against the court itself.','A summons includes the price of the crossing. Anyone asking for a second fare is working for the brokers.',[
+ [-9860,6770,'Vey Landing','Court anchorage','The judges sleep aboard ship. Each morning a child draws lots to decide which boat will carry them ashore.',ports,45],
+ [-10130,6610,'Scale House','Weights office','A locked room contains the lead weights of seven ports. One bears teeth marks from a hearing over counterfeit metal.'],
+ [-10330,6940,'Petition Hill','Hostel families','Families rent their front steps to petitioners who need a place in the queue. Chalk numbers wash away in heavy rain.',local],
+ [-9900,7110,'Drift Dock','Floating repairs','A row of patched pontoons can lift a cutter clear of the sea. The yard keeps one empty for the hospital launch.'],
+ [-10550,7260,'Oar Bank','Boatbuilders','An oar from this yard carries the maker’s height in brass pins. A lost crew can use it to measure a hull for repairs.']
+],[[-10200,6520],[-9830,6700],[-9800,7220],[-10620,7360],[-10530,7160],[-10080,6990]],[[1,0,3,4],[1,2,4]]);
+})();
+// Long-haul corridors between district surveys. Bends are estimates.
+trails.push([56,[-10800,-4190],34],[32,[-11190,-2330],[-11800,-1840],61],[60,[-10800,-660],[-9710,240],66],[66,[-8390,1600],70],[62,[-13620,-960],77],
+ [81,[11800,-3720],[11150,-3200],39],[38,[9140,-1410],[8770,-250],85],[89,[6650,890],84],[86,[9410,2680],[10320,3840],94],[95,[13100,4000],102]);
