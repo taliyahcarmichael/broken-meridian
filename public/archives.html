@@ -318,6 +318,9 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #records::-webkit-scrollbar{width:4px}
 #records::-webkit-scrollbar-thumb{background:#dec39119}
 #records::-webkit-scrollbar-track{background:transparent}
+#leaves .xref,#leaves .links a{color:inherit;text-decoration:underline;text-decoration-color:#79432b88;text-underline-offset:.17em;text-decoration-thickness:1px;border:0;padding:0}
+#leaves .xref{font:inherit;letter-spacing:inherit;text-transform:none}
+#leaves .xref:is(:hover,:focus-visible),#leaves .links a:hover{color:#702c1b;text-decoration-color:currentColor;background:#a3824720}
 </style><style>
 #leaves .badgeRow{display:grid;grid-template-columns:52% 43%;gap:5%;align-items:center;margin:18px 4px 16px;clear:both}
 .idpic.device{filter:none;background:#090807;padding:0;transform:rotate(-3deg);border:4px solid #e5d5b4}
@@ -941,7 +944,7 @@ document.addEventListener('click',e=>{
  startAudio();
  if(e.target.closest('#sections,#tab,#pager,.photo,.idpic'))return;
  if(e.target.closest('.drawer'))sound('drawer');
- else if(e.target.closest('#mark,#saveHere'))sound('clip');
+ else if(e.target.closest('#mark'))sound('clip');
  else if(e.target.closest('button:not(#mute):not(#prev):not(#next)'))sound('switch')
 },true);
 document.addEventListener('keydown',startAudio);
@@ -981,10 +984,35 @@ function showSection(index){
 }
 $('#tab').onclick=()=>{if(page)turn(-page);showSection(-1)};
 const surveyStops={"industrial": [28, 2, 16, 3], "synod": [29, 30], "free-ports": [10, 17], "banners": [11, 2, 10], "kharadi": [22, 21], "vardessia": [23, 24, 3, 4, 7]};
-function chartLinks(r){
- const stops=surveyStops[r.id]||overseas.find(o=>o.id===r.id)?.posts;
- if(!stops)return '';
- return '<div class="meta">Related stations · chart</div><div class="links">'+stops.map(i=>'<a href="/chart#loc-'+i+'">'+nodes[i][2]+' ↗</a>').join('')+'</div>'
+function referenceProse(record){
+ const stops=surveyStops[record.id]||[];
+ const targets=new Map(),used=new Set();
+ for(const id of [...record.links,...stops.map(loc)]){
+  const target=find(id);
+  if(!target||id===record.id)continue;
+  for(const term of [target.title,target.title.replace(/^The /i,'')]){
+   if(term.length>=4)targets.set(term.toLowerCase(),target);
+  }
+ }
+ if(!targets.size)return;
+ const terms=[...targets.keys()].sort((a,b)=>b.length-a.length).map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const pattern=new RegExp('(?<![\\p{L}\\p{N}])(?:'+terms.join('|')+')(?![\\p{L}\\p{N}])','giu');
+ for(const p of leaves.querySelectorAll('p, blockquote, .dispatch')){
+  if(p.closest('a,button,.era'))continue;
+  for(const text of [...p.childNodes]){
+   if(text.nodeType!==Node.TEXT_NODE)continue;
+   const raw=text.data,frag=document.createDocumentFragment();
+   let pos=0;
+   for(const m of raw.matchAll(pattern)){
+    const target=targets.get(m[0].toLowerCase());
+    if(!target||used.has(target.id))continue;
+    const link=document.createElement('a');
+    link.className='xref';link.href='#'+target.id;link.textContent=m[0];link.title=code(target)+' · '+target.title;
+    frag.append(raw.slice(pos,m.index),link);pos=m.index+m[0].length;used.add(target.id)
+   }
+   if(pos){frag.append(raw.slice(pos));text.replaceWith(frag)}
+  }
+ }
 }
 function dossierText(part){
  if(part.startsWith('#')){
@@ -1098,20 +1126,17 @@ function read(){
  $('#tab').textContent=code(r);
  leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
  (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
- (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':(r.fields||r.profile)?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''))+
- chartLinks(r)+'<div class="meta">Attached records</div><div class="links">'+r.links.map(id=>'<a href="#'+id+'">'+find(id).title+' ↗</a>').join('')+'</div><div class="links"><button id="saveHere"></button><button id="noteHere">Field notes</button><button id="copy">Copy link</button></div>';
+ (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':(r.fields||r.profile)?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''));
+ referenceProse(r);
  indexDossier();
  $('#note').value=load('note-'+r.id,'');$('#state').textContent='';
  $('#note').oninput=e=>$('#state').textContent=save('note-'+r.id,e.target.value)?'Saved on this device':'Storage unavailable';
- $('#saveHere').onclick=mark;$('#noteHere').onclick=annotate;
- $('#copy').onclick=async e=>{let b=e.currentTarget;try{await navigator.clipboard.writeText(location.origin+location.pathname+'#'+r.id);b.textContent='Link copied'}catch{b.textContent='Use address bar'}};
- $('#saveHere').textContent=saved.includes(r.id)?'Remove bookmark':'Bookmark';
  sheet.classList.remove('retrieve');void sheet.offsetWidth;sheet.classList.add('retrieve');
  $('article').scrollTop=0;browse(false);list();fileReady()
 }
 function mark(){
  const id=active.id;saved=saved.includes(id)?saved.filter(v=>v!==id):[id,...saved];let ok=save('saved',saved);
- $('#saveHere').textContent=saved.includes(id)?'Remove bookmark':'Bookmark';list();if(!ok)$('#mark').textContent='Session only'
+ list();if(!ok)$('#mark').textContent='Session only'
 }
 function annotate(){browse(false);$('#memo').showModal();$('#note').focus();$('#notes').scrollIntoView({block:'nearest'})}
 for(let name of new Set(['Timeline','All records','Factions',...records.map(r=>r.dept)])){
