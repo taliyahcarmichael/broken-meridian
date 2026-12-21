@@ -354,7 +354,11 @@ document.addEventListener('click',e=>{
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-$('#new').onclick=()=>{if(!pc||!safeLeave())return;if(!confirm('Create a public character? All tabs including the journal will be visible to everyone. Only this browser can edit.'))return;create(blank());publish(pc);openFile();sound('drawer');book.querySelector('[data-k=name]').focus()}
+const creator=enlist({blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:(r,pub)=>{
+ if(!safeLeave())return false
+ create(r);if(pub)publish(pc);sound('drawer');return true
+}})
+$('#new').onclick=()=>{if(pc&&safeLeave())creator()}
 $('#remove').onclick=async()=>{
  if(!pc||remote||!db||busy.has(pc)||pending.has(pc))return status('Wait for filing to finish')
  const old=pc
