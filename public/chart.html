@@ -55,6 +55,8 @@ footer{font-size:11px}
 #world{margin:5px 0;width:100%;text-align:center}
 @media(max-width:760px){#file{left:4%;bottom:8%}#compass{width:73px;bottom:10px}#plate{font-size:11px;padding:5px}#locator{display:none}#world{grid-column:2;grid-row:3}#sector{grid-column:1;grid-row:3}#layers{grid-row:2}.row:last-of-type{grid-column:1/-1;grid-row:4}aside .row:nth-last-child(5){grid-column:1/-1}}
 @media(min-width:761px) and (max-height:990px){aside{padding:10px}aside button{padding:9px}aside label{margin:10px 0 6px}#layers{gap:6px}#meter{max-height:13vh;width:auto;max-width:100%}}
+#layers{grid-template-columns:1fr 1fr;gap:5px}#layers button{font-size:11px;letter-spacing:0;padding:8px 3px}#layers button:before{margin:0 5px 0 2px}
+@media(max-width:760px){#layers{grid-template-columns:repeat(5,minmax(0,1fr))}#layers button{font-size:9px;padding:7px 0}#index,#sector{min-width:0}aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
@@ -71,11 +73,11 @@ footer{font-size:11px}
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
 <label for="index">Station index</label><select id="index"><option value="">Find a station</option></select>
-<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="false">Borders</button><button aria-pressed="false">Old world</button><button aria-pressed="true">Signals</button></div>
+<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button></div>
 <label>Instruments</label><div class="row"><button id="measure" aria-pressed="false">Ruler</button><button id="light" aria-pressed="false">Night</button></div>
 <label for="sector">Survey index</label><select id="sector"><option value="">Jump to sector</option></select>
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
-<footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span>PRELIMINARY · 02</span></footer>
+<footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span>PHYSICAL · 03</span></footer>
 </main>
 <script src="/survey.js"></script>
 <script>
@@ -93,33 +95,90 @@ const sectors=[
  [800,500,'Central Survey'],[-1550,520,'Copper Basin'],[3100,430,'Outer Banks'],[690,-1770,'Northern Reach'],[840,2690,'Sable Flats']
 ];
 const scar=y=>848+Math.sin(y*.008-2)*119+noise(y/88,8)*92+noise(y/25,3)*34+noise(y/6,5)*13+Math.min(1,Math.max(0,Math.abs(y-500)-500)/900)*noise(y/2200,22)*1800;
-// Each level samples the same global fields. A one-pixel gutter keeps filtering continuous.
+// Geographic control points in km. Positive radii build land, negative carve bays.
+const shapes=[
+[-2200,-3100,3850,5200],[450,-5000,3200,3200],[-1470,300,3150,3400],[-300,3350,2670,2910],[1450,4810,2350,1820],
+[-10600,-4500,3450,4100],[-11400,-700,3100,2900],[-9450,1150,2270,3320],[-8350,3350,1580,2210],
+[10600,-1700,4930,4690],[7860,1600,2770,3760],[11700,3920,3190,3580],[14400,-3750,1770,3500],
+[-12900,6270,1460,1990],[-10900,7490,1710,1110],[-4800,6470,1540,2200],[4600,-7070,1150,1410],[5400,-4670,850,1250],
+[9100,-8010,2460,1170],[3900,7980,2380,950],[15110,1450,640,1330],
+[-8900,-2000,-1400,1350],[-12000,-2700,-680,520],[-3400,-1450,-640,1130],[11140,1180,-1370,2120],[7870,-1750,-680,910],[-900,5470,-910,1600],[1600,-3500,-850,590]];
+for(let j=0;j<23;j++)shapes.push([3200+Math.sin(j*.54)*610+j*25,440-j*177,110+j%5*44,160+j%4*48]);
+for(let j=0;j<16;j++)shapes.push([-7090+480*Math.cos(j*.67),-1830+j*315,110+j%4*60,140+j%3*95]);
+const cols=641,rows=401,field=new Float32Array(cols*rows);
+for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+ const x=L+i*50,y=T+j*50;let land=-1e5,bay=1e5;
+ for(const [u,v,w,h] of shapes){
+ const d=(1-((x-u)/w)**2-((y-v)/h)**2)*Math.min(Math.abs(w),h)*.5;
+ if(w>0)land=Math.max(land,d);else bay=Math.min(bay,-d)
+ }
+ field[j*cols+i]=Math.min(land,bay)
+}
+function relief(x,y){
+ let u=Math.max(0,Math.min(cols-1.001,(x-L)/50)),v=Math.max(0,Math.min(rows-1.001,(y-T)/50)),i=Math.floor(u),j=Math.floor(v),k=i+j*cols;
+ u-=i;v-=j;return (field[k]*(1-u)+field[k+1]*u)*(1-v)+(field[k+cols]*(1-u)+field[k+cols+1]*u)*v
+}
+const shoreShift=193,iceEdge=-6190,greenEdge=.101,grassEdge=.122,farmEdge=.38;
+function landAt(x,y,a,b,f,g){
+ let central=1454+112*Math.cos((y-810)/110)-72*Math.cos((y-351)/42)-x+a*89+b*36+f*14+g*5;
+ let blend=Math.max(0,Math.min(1,(Math.max(Math.abs(x-1250),Math.abs(y-500))-645)/820));blend*=blend*(3-2*blend);
+ let west=relief(x,y)+shoreShift+noise(x/1560,y/1420)*955+noise(x/530,y/570)*535+a*236+b*116+f*43+g*17;
+ let d=central*(1-blend)+west*blend;
+ d=Math.max(d,155-((x-3290)**2+(y-304)**2)/170+95*a);
+ return Math.min(d,((x-2640)**2+(y-605)**2)/270-269+a*90)
+}
+function zone(x,y,a,b,f){
+ if(y<iceEdge+noise(x/1200,y/950)*1510+a*490+b*137||((x-984)/184)**2+((y+2080)/290)**2<1+a)return 1;
+ if((x-538)**2+(y-546)**2<5600||(x-1302)**2+(y-225)**2<2500)return 5;
+ const wet=noise(x/1020+92,y/870)*.8+noise(x/360,y/390)*.45+a*.35+b*.18+f*.07;
+ if(wet>greenEdge+Math.max(0,Math.abs(y-530)-950)/7800)return 2;
+ const soil=noise(x/750-67,y/770)+a*.45+b*.26+f*.26-Math.max(0,y-1800)/39000;
+ return soil>farmEdge?3:soil>grassEdge?4:5
+}
+const palette=[[94,131,135],[210,212,196],[87,104,67],[143,153,82],[177,161,105],[219,183,129]];
+const springs=[[241,450,'WEST SPRING'],[641,815,'CISTERN 3'],[949,2220,'WELL IX'],[-1190,207,'BELL AQUIFER'],[1184,463,'SAVA INTAKE']];
+const farms=[[272,414,'SIDING FARM'],[189,739,'PUMP HOUSE'],[941,2281,'NINTH WELL HOLD'],[1179,487,'LOWER GARDENS']];
+const rivers=[[[287,296],[278,350],[241,450],[217,539],[250,624],[194,702],[189,739]],[[1207,316],[1184,463],[1275,479],[1400,449],[1570,450]],[[1103,1910],[1051,2024],[949,2220],[955,2320]],[[540,-1720],[360,-1460],[390,-1090],[72,-823],[-366,-876],[-510,-662],[-1120,-610],[-1490,-129],[-1190,207]], [[-10400,-5230],[-11000,-4540],[-10920,-3970],[-11600,-3450],[-12000,-2700]],[[13400,-1750],[13050,-1090],[12680,-731],[11980,-610],[11400,90]],[[7180,-4410],[7500,-3900],[7400,-2820],[7870,-1750]]];
+const minerals=[[631,267,'FUEL STORAGE'],[-1770,590,'OIL SHALE'],[177,161,'IRON ORE'],[435,859,'SALVAGE'],[1115,682,'COPPER'],[-11300,-3000,'COAL'],[9300,2280,'IRON ORE'],[-4100,-3440,'COPPER'],[-9100,1340,'SULPHUR'],[11790,-3300,'OIL SHALE']];
+const hazards=[[936,433,'HOT DUST'],[773,557,'FALLOUT'],[1057,914,'ASH PLUME'],[-1870,791,'TAILINGS']];
+const names=[[-10800,-3880,'V A R O N'],[-9510,1800,'South Table'],[-1370,-3850,'K E S R A'],[10500,-2700,'O S T R A'],[11350,4800,'Red Steps'],[-11600,7200,'The Leewards'],[-4890,6570,'Orrel'],[4400,8030,'Pall Islands'],[8350,-8070,'North Ice'],[4070,3490,'Azur Sea',1],[-6290,2650,'Pale Strait',1],[-13500,3300,'Gulf of Glass',1],[9600,8650,'Southern Ocean',1]];
 function tile(x0,y0,size,N){
- const tile=document.createElement('canvas');tile.width=tile.height=N+2;
+ const topo=layers[7].ariaPressed==="true",hazard=layers[4].ariaPressed==="true";const tile=document.createElement('canvas');tile.width=tile.height=N+2;
  const c=tile.getContext('2d'),image=c.createImageData(N+2,N+2),d=image.data,step=size/N;
  let k=0;
  for(let j=-1;j<=N;j++){
   let y=y0+(j+.5)*step,rift=scar(y),co=1420-120*Math.cos((y-500)/135);
   for(let i=-1;i<=N;i++){
    let x=x0+(i+.5)*step,a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
-   const macro=noise(x/4400,y/3700),broad=noise(x/1050,y/990);
-   let D=Math.hypot(x-800,y-500),blend=Math.min(1,Math.max(0,(D-900)/2300));blend*=blend*(3-2*blend);
-   let coast=(co-x)*(1-blend)+(macro*5200+broad*1400+150)*blend+a*310+b*133+f*52+g*17;
-   let dist=Math.abs(x-rift+f*18+g*9),ridge=Math.max(0,1-Math.abs(x-155-y*.41-a*250)/160,1-dist/132,1-Math.abs(x-1290+y*.19+b*80)/107,blend*(1-Math.abs(broad)*5));
-   let h=a*44+b*23+f*8+g*2+ridge*(70+40*b-54*Math.abs(f+b)+g*9);
-   let tint=noise(x*2,y*2)*16+noise(x/340,y/340)*16+a*9+b*6+f*5;
-   let ink=-(step<4&&(h+500)%8<1?29:0)-ridge*27+ridge*(g*32+f*29);
-   let red=208,green=177,blue=127;
-   if(coast<0){red=109;green=139;blue=138;ink=coast>-Math.max(4,step)?-47:coast>-50&&(-coast%9)<1.6?-26:a*13}
-   if(dist<Math.max(14+14*b,step*.85)){red=88;green=53;blue=37;ink=g*48+f*32}
-   else if(dist<37)ink-=25;
-   if(D>1800){let fade=Math.min(.72,(D-1800)/4500);ink*=1-fade;tint-=fade*18}
+   let coast=landAt(x,y,a,b,f,g),dist=Math.abs(x-rift+f*18+g*9);
+   const broad=noise(x/1220,y/1350),fold=broad+.24*a+.085*b;
+   let ridge=Math.max(0,1-Math.abs(fold)*8,1-dist/106);
+   if(Math.abs(x-800)<2200&&Math.abs(y-500)<2600)ridge=Math.max(ridge,Math.min(1,(2600-Math.abs(y-500))/800)*Math.max(1-Math.abs(x-155-y*.41-a*250)/160,1-Math.abs(x-1290+y*.19+b*80)/107));
+   const z=coast<0?0:zone(x,y,a,b,f),tone=palette[z];
+   let tint=noise(x*2,y*2)*17+a*15+b*11+f*10+g*8,ink=0;
+   let red=tone[0],green=tone[1],blue=tone[2];
+   if(!z){
+    ink=coast>-Math.max(3,step*1.2)?-54:Math.max(-22,32+coast*.19);
+    if(coast>-145&&(-coast%27)<Math.min(5,step+1))ink-=23
+   }else{
+    if(topo){
+     let h=ridge*(85+50*b+30*f)+a*39+b*20+f*11;
+     ink=ridge*(Math.sign(fold)*18-24+g*46+b*27)+f*13;
+     if(step<6&&Math.abs(h+100)%9<1.2)ink-=22
+    }
+    if(z===2){ink+=noise(x/4,y/4)*56;if(hazard&&((x+y)/step%10+10)%10<2){red+=63;green-=35;blue-=29}}
+    if(z===3&&step>3){red=167;green=159;blue=102}
+    if(z===5&&ridge<.28&&step<4&&Math.sin((x+y*.6)/5+a*19)> .94)ink-=13;
+    if(coast<4)ink-=26;
+   }
+   if(dist<Math.max(12+14*b,step*.88)){red=96;green=49;blue=32;ink=g*48+f*32}
+   else if(dist<34)ink-=24;
    d[k++]=red+ink+tint;d[k++]=green+ink+tint;d[k++]=blue+ink+tint;d[k++]=255
   }
  }
  c.putImageData(image,0,0);return tile
 }
-const cache=new Map(),N=256;
+const cache=new Map(),N=192;
 let tasks=[],pending=false;
 function pump(){
  pending=false;
@@ -135,7 +194,7 @@ function pump(){
  draw()
 }
 function tiles(c){
- const size=2**Math.ceil(Math.log2(Math.max(170,W/10,H/8)/s)),dx=W/(2*s),dy=H/(2*s);
+ const size=2**Math.ceil(Math.log2(Math.max(200,W/8,H/6)/s)),dx=W/(2*s),dy=H/(2*s);
  tasks=[];
  for(let y=Math.floor(Math.max(T,Y-dy)/size)*size;y<Math.min(B,Y+dy);y+=size)
  for(let x=Math.floor(Math.max(L,X-dx)/size)*size;x<Math.min(R,X+dx);x+=size){
@@ -178,7 +237,7 @@ function tiles(c){
 
 
 
-let W,H,s,base,zoom=20,X=800,Y=500,hover=-1,selected=-1,start,end,cursor=[800,500],ruling=false;
+let W,H,s,base,zoom=1,X=800,Y=500,hover=-1,selected=-1,start,end,cursor=[800,500],ruling=false;
 const on=b=>b.getAttribute('aria-pressed')==='true', toggle=b=>b.setAttribute('aria-pressed',!on(b));
 function dial(){
  const c=$('#meter').getContext('2d');c.resetTransform();c.clearRect(0,0,420,254);c.translate(210,216);
@@ -216,11 +275,46 @@ function draw(){
  path([[x-4/s,y],[x+4/s,y]],ink,1.2/s);path([[x,y-4/s],[x,y+4/s]],ink,1.2/s);
  if(zoom>=5){c.font='bold '+10/s+'px monospace';c.fillStyle='#4e361eb0';c.fillText(Math.round(x/unit)+'·'+Math.round(y/unit),x+5/s,y-5/s)}
  }}
+ const mark=(x,y,label,col,icon)=>{
+ if(x<west||x>east||y<north||y>south)return;
+ c.save();c.translate(x,y);c.scale(1/s,1/s);c.font='bold 11px monospace';c.textAlign='left';c.fillStyle=col;c.fillText(icon,-5,4);
+ if(zoom>=8&&s>.23){
+ if(label==='WEST SPRING'||label==='PUMP HOUSE')c.translate(-c.measureText(label).width-24,0);
+ const w=c.measureText(label).width;c.fillStyle='#efdcadde';c.fillRect(8,-9,w+8,16);c.fillStyle=col;c.fillText(label,12,3)}c.restore()
+ };
  if(on(layers[1])){
- let pts=Array.from({length:201},(_,i)=>[scar(i*5),i*5]);
- c.fillStyle='#9a412628';c.beginPath();c.moveTo(0,0);pts.forEach(p=>c.lineTo(...p));c.lineTo(0,1000);c.fill();
- c.fillStyle='#1848522e';c.beginPath();c.moveTo(1600,0);pts.forEach(p=>c.lineTo(...p));c.lineTo(1600,1000);c.fill();
- path(pts,red,3,[12,5]);text('VESKAR REPUBLIC',410,360,28,red);text('EASTERN LEAGUE',1195,550,27,'#234c51')
+ for(const pts of rivers){
+  const line=[];for(let j=1;j<pts.length;j++){
+   const [a,b]=pts[j-1],[u,v]=pts[j];for(let k=0;k<32;k++){let t=k/32,x=a+(u-a)*t,y=b+(v-b)*t;
+   line.push([x+Math.sin(t*Math.PI)*noise(x/34,y/31)*24,y+Math.sin(t*Math.PI)*noise(y/27,x/31)*14])}
+  }line.push(pts.at(-1));path(line,'#305c64',Math.max(1.35/s,2.1))
+ }
+ if(zoom>=4)for(const p of springs)mark(...p,'#124c62','◉')
+ }
+ if(zoom>=5&&on(layers[7])){
+ for(const [x,y,r] of [[2640,605,304],[-1650,272,124],[681,2682,95]]){
+ for(let j=0;j<4;j++){
+ const line=Array.from({length:145},(_,i)=>{let u=i*Math.PI/72,v=r*(1+j*.048+noise(Math.cos(u)*6,Math.sin(u)*6)*.049);return [x+Math.cos(u)*v,y+Math.sin(u)*v]});
+ path(line,'#532e1d66',.9/s)
+ }}
+ }
+ if(on(layers[6])&&zoom>=4){
+ for(const track of [[6,5,3,4],[4,2,1,0],[9,11,10]]){
+ const line=track.map(i=>nodes[i].slice(0,2));path(line,'#3e3026',3/s);path(line,'#e5c490',1.6/s,[4/s,4/s])
+ }
+ if(zoom>=18)for(const p of farms)mark(...p,'#3b472a','▪')
+ }
+ if(on(layers[5]))for(const p of minerals)mark(...p,'#663219','◆');
+ if(on(layers[4])&&zoom>=5)for(const p of hazards)mark(...p,'#762010','⚠');
+ if(on(layers[9])){
+ for(const [a,b] of sectors.slice(0,5)){
+ c.strokeStyle='#4d392b99';c.lineWidth=1.4/s;c.setLineDash([6/s,5/s]);c.strokeRect(a-1000,b-1000,2000,2000);c.setLineDash([])
+ }
+ }
+ if(zoom<4){
+ for(const [x,y,label,sea] of names){if(W*zoom<700&&!label.includes('   ')&&label[1]!==' ')continue;
+ c.save();c.translate(x,y);c.scale(1/s,1/s);c.textAlign='center';c.font=(sea?'italic ':'bold ')+Math.max(10,Math.min(18,W/75))+'px Georgia';c.lineWidth=3;c.strokeStyle=sea?'#99b1a480':'#dcc29598';c.strokeText(label,0,0);c.fillStyle=sea?'#223b41':'#432f20';c.fillText(label,0,0);c.restore()
+ }
  }
  if(on(layers[2])){
  let pts=Array.from({length:201},(_,i)=>[i*8,640+115*Math.sin(i/24)+noise(i/9,7)*99]);
@@ -228,26 +322,20 @@ function draw(){
  path([[835,0],[835,1000]],'#224c6d',3,[18,8]);for(let y=60;y<1000;y+=110)c.strokeRect(827,y-8,16,16)
  }
  if(zoom>=4&&on(layers[0]))routes.forEach(r=>path(r.map(i=>nodes[i]),'#493019ad',1.5/s,[6/s,3/s]));
- text('K A R S T   R A N G E',347,321,21,'#4b3824ba',1.14);
+ if(zoom>=8){text('K A R S T   R A N G E',347,321,21,'#4b3824ba',1.14);
  text('S A L T   B A S I N',360,651,26,'#564029bb',-.21);
  text('T H E   S C A R',814,337,22,'#672912',1.25);
  text('A Z U R   S E A',1369,490,22,'#263c3cbb',-1.3);
- text('E A S T E R N   S H E L F',1267,748,20,'#4e3c28bb',.17);
+ text('E A S T E R N   S H E L F',1267,748,20,'#4e3c28bb',.17);}
  if(zoom>=4&&zoom<12)sectors.forEach(([x,y,label])=>text(label.toUpperCase(),x,y-500,14/s,ink));
- if(zoom<4)sectors.forEach(([x,y,label],i)=>{
- c.fillStyle=ink;c.fillRect(x-4/s,y-4/s,8/s,8/s);
- let dx=[0,-57,57,0,0][i],dy=[-10,0,0,-18,24][i];
- if(W>580||zoom>2) {c.fillStyle='#e9d3a5ed';c.fillRect(x+(dx-49)/s,y+(dy-11)/s,98/s,15/s);text(label.toUpperCase(),x+dx/s,y+dy/s,10/s,ink)}
- });
-
-
+ if(zoom<4){c.fillStyle='#8a2715';c.fillRect(800-4/s,500-4/s,8/s,8/s);if(W>530)text('CENTRAL SURVEY',800,500-10/s,11/s,ink)}
  c.restore();
  function ring(x,y,r,stroke,fill,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
  if(zoom>=4&&on(layers[3]))for(let i of [8,13]){
  let [x,y]=screen(nodes[i]);for(let r of [29,57,86])ring(x,y,r*s,'#a13020aa','#a747200d');
  path([[x-6,y-16],[x,y-24],[x+6,y-16]],red,2)
  }
- if(zoom>=4) nodes.forEach(([a,b,name],i)=>{
+ if(zoom>=4&&on(layers[8])) nodes.forEach(([a,b,name],i)=>{
  let [x,y]=screen([a,b]),active=i===hover||selected===i,r=active?8:5;
  if(s<.27&&i!==4&&i<15&&!active)return;
  if(active)ring(x,y,16,red,'#ef9c4c55',2);
@@ -279,7 +367,7 @@ function rule(enable,point){
 }
 function station(i){
  if(i<0)return closeFile();
- rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];zoom=Math.min(50,Math.max(zoom,20,.5/base));s=zoom*base;
+ layers[8].setAttribute('aria-pressed','true');rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];zoom=Math.min(50,Math.max(zoom,20,.5/base));s=zoom*base;
  $('#index').value=i;$('#serial').textContent='SURVEY FILE  /  '+String(i+1).padStart(3,'0');$('#file h2').textContent=name;$('#file b').textContent=type.toUpperCase();$('#file p').textContent=desc;$('#fix').textContent=coord([x,y]);
  $("#read").href="/archives#loc-"+i;file.hidden=false;X=x-(W>760?155/s:0);Y=y+(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
 }
@@ -287,11 +375,11 @@ nodes.forEach((n,i)=>$('#index').add(new Option(n[2],i)));
 $('#index').onchange=e=>station(e.target.value===""?-1:Number(e.target.value));
 $('#close').onclick=closeFile;$('#from').onclick=()=>rule(true,nodes[selected].slice(0,2));
 $('#measure').onclick=()=>rule(!ruling);$('#light').onclick=e=>{toggle(e.currentTarget);document.body.classList.toggle('night')};
-layers.forEach(b=>b.onclick=()=>{toggle(b);draw()});
+layers.forEach((b,i)=>b.onclick=()=>{toggle(b);if(i===4||i===7){cache.clear();tasks=[]}if(i===8&&!on(b))closeFile();draw()});
 $('#reset').onclick=()=>{rule(false);X=800;Y=500;cursor=[X,Y];scale(20)};
 $('#plus').onclick=()=>scale(zoom*1.35);$('#minus').onclick=()=>scale(zoom/1.35);
 const pos=e=>{let r=map.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-function nearest(p){if(zoom<4)return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return !(s<.27&&i!==4&&i<15)&&Math.hypot(x-p[0],y-p[1])<18})}
+function nearest(p){if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return !(s<.27&&i!==4&&i<15)&&Math.hypot(x-p[0],y-p[1])<18})}
 map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))};
 let drag,pinch,points=new Map();
 function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]}
@@ -325,7 +413,7 @@ function locator(){
  mini.strokeStyle='#ffb050';mini.lineWidth=3;mini.strokeRect((X-L-W/2/s)/100,(Y-T-H/2/s)/100,W/s/100,H/s/100);
  let nearest=sectors.find(([x,y])=>Math.abs(x-X)<1000&&Math.abs(y-Y)<1000);
  $('#plate span').textContent=zoom<4?'WORLD INDEX':nearest?nearest[2].toUpperCase():'SURVEY INCOMPLETE';
- $('#plate small').textContent=zoom<4?'SELECT A SURVEY TO OPEN':nearest?'FLIGHT SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
+ $('#plate small').textContent=zoom<4?'CLICK TO EXPLORE':nearest?'FLIGHT SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
  $('#sector').value=nearest&&zoom>=4?nearest[2]:'';
 }
 function jump(x,y,z){closeFile();hover=-1;X=x;Y=y;cursor=[X,Y];zoom=z;fit();dial()}
@@ -333,13 +421,13 @@ overview.onpointerdown=e=>{
  const r=overview.getBoundingClientRect();
  jump(L+(e.clientX-r.left)/r.width*(R-L),T+(e.clientY-r.top)/r.height*(B-T),Math.max(zoom,10))
 };
-$('#world').onclick=()=>jump(800,500,1);
+$('#world').onclick=()=>{rule(false);jump(800,500,1)};
 sectors.forEach(a=>$('#sector').add(new Option(a[2],a[2])));
 $('#sector').onchange=e=>{let a=sectors.find(a=>a[2]===e.target.value);if(a)jump(a[0],a[1],20)};
 function hitSector(p){
  if(zoom>=4)return -1;
  let best=32,found=-1;
- sectors.forEach((a,i)=>{let [x,y]=screen(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<best){best=d;found=i}});
+ sectors.slice(0,1).forEach((a,i)=>{let [x,y]=screen(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<best){best=d;found=i}});
  return found
 }
 dial();new ResizeObserver(resize).observe(map);resize();function visit(){let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();addEventListener("hashchange",visit);
