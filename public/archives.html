@@ -210,7 +210,7 @@ article .retrieve .photo,article .retrieve .idpic{animation-name:land}@keyframes
  .drawer[aria-pressed=true]{animation:none}
 }
 body{overflow:hidden;background:#11110f}
-main{grid-template-columns:clamp(183px,16.2vw,278px) minmax(0,1fr) clamp(235px,20vw,336px);background:linear-gradient(137deg,#424238,#21231f 56%,#35352e);box-shadow:inset 0 0 26px #080905;gap:10px 21px;padding:0 19px}
+main{grid-template-columns:clamp(235px,20vw,336px) minmax(0,1fr) clamp(183px,16.2vw,278px);background:linear-gradient(137deg,#424238,#21231f 56%,#35352e);box-shadow:inset 0 0 26px #080905;gap:10px 21px;padding:0 19px}
 main:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 72% 84% at 82% 21%,#ffbc5350,transparent 63%,#0504004a);transition:opacity .34s}
 main.dim:before{opacity:0}
 header,footer{font:bold 12px 'Courier New',monospace;letter-spacing:1.4px}
@@ -274,15 +274,26 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 #viewer .idpic.portrait{max-width:56dvh;margin:8px auto}
 #viewer .portrait:before,#viewer .portrait:after{display:none}
 @media(max-height:540px){#leaves .badgeRow .idpic{max-width:24dvh}}
-#sections:not([hidden]){display:grid;position:absolute;top:38px;bottom:32px;left:calc(100% - 14px);width:32px;grid-auto-rows:minmax(0,1fr);max-height:600px;z-index:5;gap:4px}
-#sections button{position:relative;width:28px;height:100%;max-height:44px;align-self:center;background:linear-gradient(90deg,#31210eb8,transparent 24%,#55350d22),url(/stock.webp) center/cover #bca475;background-blend-mode:normal,luminosity;border-radius:0 6px 5px 0;border:1px solid #624725;box-shadow:1px 2px 3px #190e08aa,inset 0 1px #fff4cc88;color:#392614;font:16px Press;letter-spacing:1px;padding-left:3px;transition:width .15s}
+@media(min-width:961px){
+ main>.terminal{grid-area:2/1}
+ main>#desk{grid-area:2/2}
+ main>nav.metal{grid-area:2/3}
+}
+#sections:not([hidden]){display:grid;position:absolute;top:0;left:11%;right:120px;height:27px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:670px;margin-left:auto;z-index:5;gap:4px}
+#sections button{position:relative;height:24px;align-self:end;background:linear-gradient(0deg,#31210e80,transparent 24%,#55350d22),url(/stock.webp) center/cover #bca475;background-blend-mode:normal,luminosity;border-radius:6px 6px 0 0;border:1px solid #624725;box-shadow:1px -1px 3px #190e08aa,inset 0 1px #fff4cc88;color:#392614;font:16px Press;letter-spacing:1px;transition:height .15s}
 #sections button:nth-child(even){background-position:0,70% 24%;background-color:#ad9467}
-#sections button[aria-current],#sections button:is(:hover,:focus-visible){width:100%;background-color:#ead5a6;color:#702617;border-right:3px solid #893e28}
-#sections button:after{content:attr(aria-label);display:none;position:absolute;right:100%;top:50%;transform:translateY(-50%);background:#e3cfa6 url(/stock.webp) center/cover;background-blend-mode:luminosity;color:#321e11;white-space:nowrap;text-transform:uppercase;padding:6px 10px;box-shadow:-2px 3px 6px #210d0177;border-radius:3px 0 0 3px}
+#sections button[aria-current],#sections button:is(:hover,:focus-visible){height:100%;background-color:#ead5a6;color:#702617;border-top:3px solid #893e28}
+#sections button:after{content:attr(aria-label);display:none;position:absolute;left:50%;top:100%;transform:translateX(-50%);background:#e3cfa6 url(/stock.webp) center/cover;background-blend-mode:luminosity;color:#321e11;white-space:nowrap;text-transform:uppercase;padding:6px 10px;box-shadow:-2px 3px 6px #210d0177;border-radius:0 0 3px 3px;z-index:6}
+#sections button:nth-child(-n+4):after{left:0;transform:none}
+#sections button:nth-last-child(-n+4):after{left:auto;right:0;transform:none}
 #sections button:is(:focus-visible,.peek):after{display:block}
 @media(hover:hover){#sections button:hover:after{display:block}}
-@media(max-width:960px){#desk:has(#sections:not([hidden])){margin-right:28px}#sections:not([hidden]){left:calc(100% - 7px);width:35px}#sections button{width:32px}}
-@media(max-height:520px){#sections:not([hidden]){gap:1px;top:27px;bottom:15px}#sections button{font-size:13px}}
+@media(max-width:540px),(min-width:961px) and (max-width:1060px){
+ #desk:has(#sections:not([hidden])){padding-top:51px}
+ #sections:not([hidden]){top:25px;left:5px;right:5px;height:31px;gap:2px}
+ #sections button{height:28px;font-size:14px}
+ #desk:has(#sections:not([hidden])) #ribbon{height:23px}
+}
 #tab:disabled{cursor:default}
 #leaves .division{font: bold 23px Press;text-transform:uppercase;color:#683122;letter-spacing:1px;break-after:avoid;border-block:2px solid #66341b99;margin:16px 0 8px;padding:4px 0}
 #leaves .dispatch{white-space:pre-line;font:14px/1.45 Ribbon;background:#fff3cd4d;border-left:3px solid #8c4537;padding:9px 12px;margin:14px 0;overflow-wrap:anywhere}
