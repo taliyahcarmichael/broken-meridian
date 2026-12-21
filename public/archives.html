@@ -335,7 +335,18 @@ button.idpic{display:block;color:#342a21;border-radius:0}
 <section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="viewer" aria-label="PHOTOGRAPH"><form method="dialog">PHOTOGRAPH<button>Close ×</button></form><div id="print"></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><button id="mute"></button></dialog>
-<script src="/insignia.js"></script>
+<script src="/insignia.js"></script><script>
+const fieldDevices={
+ republic:['The Six Guns','The six barrels stand for the grounded carriers. The sea beneath the bow survives only on the seal.'],
+ rill:['The Common Gate','Two hooks cross below the raised gate. The upper towns can lift it together. Endwater keeps the closing wheel.'],
+ stave:['The Bound Staves','Two axes frame a cask. Each household supplies a stave and depends on its neighbours to hold water.'],
+ ninth:['The Winged Engine','Wings once promised a swift return. The battalion still wears them eight winters after the evacuation.'],
+ lanterns:['The Four Rays','Four beams recall the old watch. The blades beneath the lamp mark the soldiers who stayed behind.'],
+ kord:['The Tow Jackal','Drivers paint the jackal on a recovered vehicle until the owner has paid for the tow.'],
+ mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
+};
+for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
+</script>
 <script src="/survey.js?v=17"></script><script src="/regions.js?v=21"></script>
 <script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
@@ -856,7 +867,12 @@ const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate arch
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
 const uniforms={vardessia:'Infantry Sergeant',industrial:'Foundry Engineer',synod:'Sister of Mercy','free-ports':'Harbour Warden',banners:'Road Captain',kharadi:'Pathfinder'};
 function form(r,photo){
- if(r.profile)return grid(r.profile)+'<div class="links"><a href="/chart#region-'+r.id+'">View territory &#x2197;&#xfe0e;</a></div>';
+ if(fieldDevices[r.id]){
+  const [name,meaning]=fieldDevices[r.id];
+  const badge='<div class="badgeRow"><button type="button" class="idpic device" aria-label="Inspect '+name+'"><img alt="'+name+'" src="'+insignia[r.id]+'"></button><div><div class="subtitle">'+name+'</div><div style="font-size:.84em;line-height:1.4">'+meaning+'</div></div></div>';
+  if(r.id==='republic')return badge+photo+'<div class="links"><a href="/chart#region-veskar">View territory ↗</a></div>';
+  return badge+grid(r.profile)+'<div class="links"><a href="/chart#region-'+r.id+'">View territory &#x2197;&#xfe0e;</a></div>';
+ }
  if(r.fields){
  const name=r.fields[7][1];
  return '<div class="badgeRow"><button type="button" class="idpic portrait" aria-label="Inspect '+uniforms[r.id]+'"><img alt="'+r.title+' — '+uniforms[r.id]+'" src="/portraits/'+r.id+'.webp"><span>'+uniforms[r.id]+'</span></button><button type="button" class="idpic device" aria-label="Inspect '+name+'"><img alt="'+name+'" src="'+insignia[r.id]+'"></button></div>'+grid([r.fields[7],r.fields[0],r.fields[1]])+'</div>'+grid(r.fields.slice(2,7).concat([['Region',r.region]]))
