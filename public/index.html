@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Broken Meridian · Meridian Gazette</title>
 <link rel="stylesheet" href="/materials.css?v=60"><link rel="stylesheet" href="/table.css?v=60">
-<link rel="stylesheet" href="/glass62.css?v=64"><link rel="stylesheet" href="/kit65.css"><link rel="stylesheet" href="/gazette66.css"></head><body>
+<link rel="stylesheet" href="/glass62.css?v=64"><link rel="stylesheet" href="/kit65.css"><link rel="stylesheet" href="/news67.css"></head><body>
 <header><b><i></i>THE BROKEN MERIDIAN</b><span class="stripe"></span><button id="who">Sign in</button></header>
 <nav id="rail" aria-label="Table tools">
 <button data-open="paper">Gazette</button><button data-open="table">Tabletop</button><button data-open="chart">Chart Room</button><button data-open="archives">Archives</button><button data-open="office">Personnel</button><button data-open="post">Radio Post</button>
@@ -13,11 +13,11 @@
 <div class="mast">
 <div class="issueCode">Port Sava <span>Morning edition</span></div>
 <h1 id="masthead"><small>The</small> <em>Meridian</em> Gazette</h1>
-<div class="issueCode">200 A.S. <span>Vol. I &nbsp; № 01</span></div>
+<div class="issueCode">200 A.S. <span>Vol. I &nbsp; № <i id="issueNo">01</i></span></div>
 </div>
 <div class="pages">
 <div class="lead">
-<div class="slug">Harbour report <time>06.15</time></div>
+<div class="slug"><span>Harbour report</span><time>06.15</time></div>
 <h2>Lamps to burn until noon</h2>
 <p class="dek">Third morning of fog leaves just two berths open at Port Sava</p>
 <figure><div class="plate port" role="img" aria-label="Carriers moored along the Port Sava waterfront beneath a copper sky"></div><figcaption>Port Sava &nbsp; / &nbsp; The eastern quay before the fog rolled in.</figcaption></figure>
@@ -33,7 +33,7 @@
 <div class="plate carrier" role="img" aria-label="Armoured carrier flying low through storm clouds"></div>
 <p>Pike reports the bridge is down. The last truck across lost its rear axle on the far bank. Drivers have orders to hold at the quarry until the patrol finds a crossing.</p>
 <div class="frequency">Pike <span>34.75 MHz</span></div>
-<div class="notice"><b>Road notice</b>Leave the south approach clear for recovery vehicles.</div>
+<div class="notice"><b>Road notice</b><span>Leave the south approach clear for recovery vehicles.</span></div>
 </div>
 <div class="dispatch wire">
 <div class="slug">From the wire</div>
@@ -46,7 +46,7 @@
 </div>
 <div class="pressbar">
 <div class="bulletin"><b>Signal desk</b><span>Public channel &nbsp; 29.10 MHz</span></div>
-<button id="listen">Field Terminal</button><button id="enter">Take a seat ↗</button>
+<button id="gmLogin">GM Login</button><button id="playerLogin">Player Login</button>
 </div>
 </div>
 </section>
@@ -72,5 +72,10 @@
 <p>Share this crew code with your players.</p><input readonly id="invite" aria-label="Crew invitation code">
 <details><summary>Personal return key</summary><p>Keep this private. Anyone with it can use your seat. Save it before signing out or changing devices.</p><input readonly id="personal" aria-label="Personal return key"></details>
 <p>The tabletop is private to your crew. The other departments and radio remain shared.</p>
-<button id="logout">Sign out</button><button id="play">Enter tabletop</button></dialog>
-<script src="/table.js?v=65"></script></body></html>
+<button id="editIssue" hidden>Edit Gazette</button><button id="logout">Sign out</button><button id="play">Enter tabletop</button></dialog>
+<dialog id="editor"><form id="pressForm">
+<div class="top"><h3>Gazette · New edition</h3><button class="close" type="button">×</button></div>
+<p>Publish a new front page for your crew. The issue number advances with each publication.</p>
+<div id="stories"></div><p id="pressError" role="alert"></p>
+<button id="publish">Publish to crew</button></form></dialog>
+<script src="/table.js?v=67"></script></body></html>

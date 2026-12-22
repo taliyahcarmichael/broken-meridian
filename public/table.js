@@ -33,6 +33,8 @@ function openView(room,hash=''){
  if(!$(room))$('desk').append(frame(room,hash))
  else if(hash&&$(room).contentWindow)$(room).contentWindow.location.hash=hash
  active=room;$(room).hidden=false
+ document.body.classList.toggle('reading',room==='paper')
+ if(room==='paper'&&user)loadNews()
  document.body.classList.toggle('atTable',room==='table'&&!!toolButton)
  tabs.forEach(t=>t.setAttribute('aria-pressed',t.dataset.open===active))
  if(room==='table'&&!$('table').hasAttribute('src'))$('table').src=user.role==='GM'?'/gm':'/play'
@@ -46,7 +48,7 @@ function terminal(on){
  toolButton?.classList.toggle('lit',on)
  if(!on&&active==='table')toolButton?.focus({preventScroll:true})
 }
-$('listen').onclick=()=>terminal(true)
+
 $('radio').onclick=()=>terminal(device.hidden)
 $('hide').onclick=()=>terminal(false)
 $('expand').onclick=()=>{
@@ -77,14 +79,30 @@ action.onchange=()=>{
  $('code').type=resume?'password':'text';$('code').value=''
  $('help').textContent=resume?'Use your own key on a new browser.':join?'Ask the table creator for the invitation code.':'You’ll receive a crew code to share and a personal key to keep.'
 }
-function login(){$('error').textContent='';$('login').showModal()}
+let requestedRole
+function login(role){
+ requestedRole=role
+ $('login').querySelector('h3').textContent=role?role+' login':'Table access'
+ for(const option of action.options)option.hidden=!!role&&option.value===(role==='GM'?'join':'create')
+ action.value=role==='GM'?'create':'join'
+ action.onchange()
+ $('error').textContent=''
+ $('login').showModal()
+}
 function account(){
  $('callsign').textContent=user.role+" · "+user.name
  $('invite').value=user.crew;$('personal').value=key
  $('seat').querySelector('details').open=false;$('seat').showModal()
 }
 $('who').onclick=()=>user?account():login()
-$('enter').onclick=()=>openView('table')
+for(const role of ['GM','Player']){
+ $(role==='GM'?'gmLogin':'playerLogin').onclick=async()=>{
+  if(key&&!user)await restore()
+  if(user?.role===role)openView('table')
+  else if(user)account()
+  else login(role)
+ }
+}
 $('play').onclick=()=>{$('seat').close();openView('table')}
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close()
 for(const id of ['invite','personal'])$(id).onclick=()=>$(id).select()
@@ -103,6 +121,7 @@ $('access').onsubmit=async e=>{
   const crew=$('code').value.trim()
   const token=action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
   const row=await api(null,token)
+  if(requestedRole&&row.role!==requestedRole)throw Error('That key belongs to a '+row.role+' seat. Use '+row.role+' login.')
   key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';render(row);account()
  }catch(e){$('error').textContent=e.message}finally{$('submit').disabled=false}
 }
@@ -110,8 +129,11 @@ $('access').onsubmit=async e=>{
 function render(row){
  user=row
  $('who').textContent=row.role+' · '+row.name
- $('enter').textContent=row.role==='GM'?'Open GM desk ↗':'Join tabletop ↗'
- $('play').textContent=$('enter').textContent; $('seat').querySelector('p').textContent=row.role==='GM'?'Share the crew code below. In the GM desk, select Open session, then Open table.':'Your GM opens the live session. Use this crew code to invite fellow players.'
+ $('gmLogin').textContent=row.role==='GM'?'Open GM desk':'My account'
+ $('playerLogin').textContent=row.role==='Player'?'Enter tabletop':'My account'
+ $('editIssue').hidden=row.role!=='GM'
+ loadNews()
+ $('play').textContent=row.role==='GM'?'Open GM desk':'Enter tabletop'; $('seat').querySelector('p').textContent=row.role==='GM'?'Share the crew code below. Choose Edit Gazette to publish news, or open the GM desk to start play.':'Your GM opens the live session. Use this crew code to invite fellow players.'
 }
 async function restore(enter=false){
  const token=key
@@ -205,4 +227,72 @@ function floatCase(frame,doc){
  })
  frame.style.visibility='visible'
 }
+const sections=[
+ ['Lead story','.lead .slug span','.lead h2','.dek','.lead figcaption','.copy'],
+ ['Left column','.patrol .slug','.patrol h3','.patrol p','.notice b','.notice span'],
+ ['Right column','.wire .slug','.wire h3','.wire p:first-of-type','.wire p:last-of-type']
+]
+const names=['Section','Headline','Subheading','Photo caption','Report','Section','Headline','Report','Notice title','Notice','Section','Headline','Report','Closing line']
+const limits=[28,72,130,110,800,28,65,400,30,130,28,65,400,120]
+const fields=sections.flatMap(([, ...selectors])=>selectors.map(sel=>document.querySelector('#paper '+sel)))
+let revision=1,newsRequest=0
+async function news(body){
+ const response=await fetch('/api/gazette',{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},cache:'no-store',body:body&&JSON.stringify(body)})
+ const result=await response.json()
+ if(!response.ok)throw Error(result.error||'Edition unavailable')
+ return result
+}
+function edition(data){
+ if(!data.fields||data.rev<revision)return
+ revision=data.rev
+ $('issueNo').textContent=String(revision).padStart(2,'0')
+ fields.forEach((field,i)=>{
+  if(field.matches('.copy')){
+   field.replaceChildren(...data.fields[i].split(/\n+/).map(line=>{
+    const p=document.createElement('p');p.textContent=line;return p
+   }))
+  }else field.textContent=data.fields[i]
+ })
+}
+async function loadNews(){
+ const n=++newsRequest
+ try{const data=await news();if(n===newsRequest)edition(data);return true}
+ catch{return false}
+}
+let editing
+$('editIssue').onclick=async()=>{
+ if(user?.role!=='GM')return
+ $('editIssue').disabled=true
+ const ok=await loadNews()
+ $('editIssue').disabled=false
+ if(!$('seat').open)return
+ $('seat').close()
+ $('stories').replaceChildren()
+ $('pressError').textContent=ok?'':'Could not load the current edition. Please reopen the editor.'
+ $('publish').disabled=!ok
+ editing=revision
+ let i=0
+ for(const [title,...selectors] of sections){
+  const head=document.createElement('h4');head.textContent=title;$('stories').append(head)
+  for(const sel of selectors){
+   const label=document.createElement('label'),el=document.createElement(limits[i]>110?'textarea':'input')
+   label.textContent=names[i];el.required=true;el.maxLength=limits[i]
+   el.value=sel==='.copy'?Array.from(fields[i].children,p=>p.textContent).join('\n\n'):fields[i].textContent
+   if(el.tagName==='TEXTAREA')el.rows=limits[i]>400?7:3
+   label.append(el);$('stories').append(label);i++
+  }
+ }
+ $('editor').showModal();$('editor').scrollTop=0
+}
+$('pressForm').onsubmit=async e=>{
+ e.preventDefault();$('publish').disabled=true
+ try{
+  const fields=Array.from($('stories').querySelectorAll('input,textarea'),el=>el.value.trim())
+  const data=await news({fields,rev:editing})
+  edition(data);$('editor').close();openView('paper');$('paper').scrollTop=0
+ }catch(err){$('pressError').textContent=err.message}
+ finally{$('publish').disabled=false}
+}
+window.addEventListener('focus',()=>{if(user&&active==='paper'&&!$('editor').open)loadNews()})
+
 action.onchange();openView('paper');if(key)restore()
