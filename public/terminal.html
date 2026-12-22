@@ -317,14 +317,51 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 #card button{color:#ebd8a8;float:right;font-size:16px}
 @media(max-width:900px){footer{flex-wrap:wrap;justify-content:center;gap:5px}footer button{font-size:14px;padding:5px}#state{width:100%;text-align:center}#dialInfo{display:none}}
 </style>
+<style>
+main:not(.open) #base>.front{height:16cqw;transform:translate3d(0,.15cqw,5cqw) rotateX(-90deg)}
+main:not(.open) #deck,main:not(.open) #bank,main:not(.open) #inside{visibility:hidden;transition:visibility 0s 1.05s}
+#base>.front>.handle{display:none}
+#bank #radio{top:8%;height:98%;width:9.5%;left:6.2%;opacity:1;filter:none}
+#bank #radio:before,#bank #radio:after{display:none}
+#radio .plate{position:absolute;inset:2% 12% 5%;background:radial-gradient(ellipse,#110b06 0 26%,#bb9250 28%,#5c3715 32%,transparent 35%),linear-gradient(115deg,#36200c,#d8b36b 23%,#83622e 50%,#b1934b 68%,#39210f);border:1px solid #311c12;border-radius:25%;box-shadow:0 .4cqw .5cqw #100904,inset 0 .24cqw .2cqw #ffe59a}
+#radio .lever{position:absolute;bottom:44%;left:36%;width:28%;height:51%;transform-origin:50% 100%;background:linear-gradient(90deg,#402610,#f9d797 28%,#ac763b 55%,#41270f);border-radius:30%;box-shadow:.4cqw 0 .55cqw #150a03b0;transition:transform .26s cubic-bezier(.45,0,.22,1.18);transform:perspective(40cqw) rotateX(25deg)}
+#radio .lever:before{content:'';position:absolute;inset:-12% -25% 64%;border-radius:45%;background:radial-gradient(ellipse at 33% 20%,#ffe0a0,#ad7a3d 48%,#3a200b 83%);box-shadow:0 .3cqw .3cqw #180c05}
+#radio[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(-128deg)}
+#radio b{position:absolute;top:95%;left:-8%;width:116%;font:1.84cqw/1.2 press;letter-spacing:.12em;color:#231507;background:linear-gradient(106deg,#725128,#c8aa71 33%,#aa844f 70%,#664425);border:1px solid #251504;box-shadow:inset 0 .16cqw #e2bc7a,0 .3cqw .26cqw #140b05;text-shadow:0 .09cqw #f3dba6}
+#radio b:before,#radio b:after{content:'•';position:absolute;left:5%}
+#radio b:after{left:auto;right:5%}
+#radio[aria-pressed=true] b:before{color:#fff6a2;text-shadow:0 0 .65cqw #ff8a00}
+#cone{position:absolute;pointer-events:none;left:79.2%;top:9.8%;width:14.2%;height:29.7%;border-radius:50%;background:url(/terminal-iv.webp) 92.3% 5.85%/704.23% auto;overflow:hidden}
+#rig #pivot{width:6cqw;height:6cqw;left:-5.2%;top:11cqw;transform:translateX(86%);clip-path:inset(-60cqw 86% -4cqw -60cqw);transition:transform .35s .62s,clip-path .35s .62s,visibility 0s .98s;visibility:hidden}
+.air #rig #pivot{visibility:visible;transform:none;clip-path:inset(-60cqw -3cqw -4cqw -60cqw);transition:transform .35s,clip-path .35s}
+#rig #pivot #rod{height:var(--len,44cqw);width:max(34px,5cqw);animation:none;transform:translateX(-50%) rotate(var(--angle));transition:height .64s cubic-bezier(.4,0,.3,1);overflow:hidden}
+#rig:not(.unused) #pivot #rod svg{width:max(18px,4.8cqw);height:100%}
+main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
+.air #rig #pivot #rod{transition-delay:.33s}
+#rig #pivot.managed #rod{transition:none}
+#extend{position:absolute;inset:0 0 auto;height:max(32px,5cqw);cursor:ns-resize;touch-action:none}
+#bank .wheel i{transition:transform .09s ease-out}
+#bank .wheel:active i{transition:none}
+@media(prefers-reduced-motion:reduce){#rig #pivot,#rig #pivot #rod,#radio .lever,#bank .wheel i{transition:none!important}}
+</style>
+<style>
+#bank #radio{z-index:4;height:84%;top:15%}
+#radio .plate{inset:3% 25% 6%;background:radial-gradient(ellipse,#140c04 0 36%,#6f4925 39%,#c09b63 45%,#573b1c 52%,transparent 55%),linear-gradient(100deg,#241405,#926333 22%,#c9aa6b 44%,#624420 89%,#150b03);border-radius:40%;box-shadow:inset 0 .2cqw .4cqw #241607}
+#radio .plate:before{content:'';position:absolute;inset:0;background:var(--static);opacity:.2}
+#radio .lever{bottom:42%;left:39%;width:22%;height:55%;background:linear-gradient(90deg,#291708,#9e7430 22%,#e8c375 35%,#815223 56%,#2c1909);box-shadow:.2cqw .3cqw .5cqw #0e0601}
+#radio .lever:before{inset:-10% -28% 61%;background:radial-gradient(ellipse at 38% 31%,#fff0a9,#a87d3a 32%,#56340d 59%,#211205 86%)}
+#radio[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(128deg)}
+#radio b{top:94%;font-size:2cqw;line-height:1.12}
+#cone{left:79.86%;width:12.8%;height:26.71%;top:11.85%;background-size:781.25% auto;background-position:91.6% 6.52%;mask-image:radial-gradient(ellipse,black 52%,transparent 71%)}
+</style>
 <main>
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><div id="rig"><div id="base">
-<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled></button><span class="bulb"></span></div>
+<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled><i class="plate"></i><i class="lever"></i><b>RADIO</b></button><span class="bulb"></span></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="48.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="49.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -340,7 +377,7 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 </article>
 <div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
 </div></div></div>
-<div id="controls"><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
+<div id="cone"></div><div id="controls"><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
 <div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
@@ -352,12 +389,12 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 <g fill="url(#nickel)"><rect x="15" y="9" width="6" height="112"/><rect x="13.5" y="116" width="9" height="103"/><rect x="12" y="212" width="12" height="120"/></g>
 <g fill="url(#metal48)" stroke="#20130b"><circle cx="18" cy="8" r="8"/><rect x="13" y="15" width="10" height="22"/><rect x="11" y="109" width="14" height="12"/><rect x="9" y="207" width="18" height="14"/><rect x="7" y="300" width="22" height="91" rx="4"/><rect x="5" y="365" width="26" height="28" rx="4"/></g>
 <path stroke="#582416" stroke-width="5" d="M13 22h10M13 30h10M11 117h14M9 217h18"/>
-<rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg>
+<rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg><span id="extend" role="slider" aria-label="Antenna length" tabindex="0" aria-valuemin="23" aria-valuemax="49" title="Pull to extend"></span>
 </div></div></div></div>
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND selects a range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Angle the aerial for the strongest reading.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND selects a range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag the shaft to aim. Pull the tip or scroll over it to adjust length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -601,7 +638,17 @@ function mixer(){
  if(!enabled)return;
  readyAudio();if(!ctx||bus)return;
  const gain=()=>{const g=ctx.createGain();g.gain.value=0;return g};
- bus=gain();bus.connect(ctx.destination);hiss=gain();hiss.connect(bus);speech=gain();speech.connect(bus);
+ bus=gain();const meter=ctx.createAnalyser();meter.fftSize=256;bus.connect(meter);meter.connect(ctx.destination);
+ const samples=new Float32Array(256),cone=$('#cone');
+ function beat(){
+ meter.getFloatTimeDomainData(samples);
+ let energy=0;for(const n of samples)energy+=n*n;
+ const level=Math.min(1,Math.sqrt(energy/256)*33);
+ cone.style.transform='scale('+(1+level*.085)+')';cone.style.filter='brightness('+(1+level*.38)+')';
+ if(air&&enabled&&!document.hidden&&volume&&!reduced.matches)requestAnimationFrame(beat);else{cone.style.transform='';cone.style.filter='';beat.active=false}
+ }
+ bus.animate=()=>{if(!beat.active){beat.active=true;requestAnimationFrame(beat)}};
+ hiss=gain();hiss.connect(bus);speech=gain();speech.connect(bus);
  filter=ctx.createBiquadFilter();filter.type='lowpass';filter.connect(speech);
  const buf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buf.getChannelData(0);
  let v=0;for(let i=0;i<data.length;i++){v=v*.88+(Math.random()-.5)*.3;data[i]=v+(Math.random()-.5)*.4}
@@ -612,7 +659,7 @@ function mixer(){
 function mix(){
  if(air&&enabled)mixer();if(!bus)return;
  const live=air&&enabled&&!document.hidden&&volume>0;
- const id=live&&distance<65?station.id:0;
+ if(live)bus.animate();const id=live&&distance<65?station.id:0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
  if(id){
@@ -645,24 +692,31 @@ const wheels=['Band','Tune','Fine','Vol'].map((name,i)=>{
  el.tabIndex=-1;el.setAttribute('role','slider');el.setAttribute('aria-label',name);
  el.title=name+' · Drag up or right, scroll or use arrows';el.innerHTML='<i></i><b>'+name.toUpperCase()+'</b>';
  $('#bank').append(el);
- let y,x,start,prev,spin,mode,scale;
+ let dragging=null;
+ const degrees=v=>{
+ const [lo,hi]=limits()[i];return i===1?v*12:-140+280*(v-lo)/(hi-lo)
+ };
  el.onpointerdown=e=>{
  if(!online||e.button!==0)return;
  if(!air)connect(true);
- el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});x=e.clientX;y=e.clientY;start=vals()[i];mode='';spin=0;
- const r=el.getBoundingClientRect();scale=Math.max(32,r.width);
- prev=Math.atan2(y-r.top-r.height/2,x-r.left-r.width/2);hint(i)
+ el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});
+ const r=el.querySelector('i').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const x=e.clientX-cx,y=(e.clientY-cy)*1.8;
+ dragging={cx,cy,x:e.clientX,y:e.clientY,size:Math.max(44,el.getBoundingClientRect().width),prev:Math.atan2(y,x),v:vals()[i],arc:Math.hypot(x,y)>el.getBoundingClientRect().width*.25};
+ hint(i)
  };
  el.onpointermove=e=>{
- if(!el.hasPointerCapture(e.pointerId))return;
- const dx=e.clientX-x,dy=y-e.clientY,r=el.getBoundingClientRect();
- if(!mode&&Math.hypot(dx,dy)<3)return;
- const a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);
- if(!mode)mode=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>scale*.32?'arc':Math.abs(dx)>Math.abs(dy)?'x':'y';
- spin+=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));prev=a;
- const movement=mode==='arc'?spin/Math.PI:(mode==='x'?dx:dy)/scale;
- turn(i,start+Math.round(movement*[2,15,7,34][i]))
+ if(!dragging||!el.hasPointerCapture(e.pointerId))return;
+ const d=dragging,x=e.clientX-d.cx,y=(e.clientY-d.cy)*1.8,dx=e.clientX-d.x,dy=d.y-e.clientY;
+ const a=Math.atan2(y,x),da=Math.atan2(Math.sin(a-d.prev),Math.cos(a-d.prev));
+ d.prev=a;d.x=e.clientX;d.y=e.clientY;
+ const [lo,hi]=limits()[i],per=i===1?12:280/(hi-lo);
+ const delta=d.arc?(Math.hypot(x,y)<6?0:da*180/Math.PI):(dx+dy)*100/d.size;
+ d.v=Math.min(hi,Math.max(lo,d.v+delta*(e.shiftKey?.25:1)/per));
+ turn(i,Math.round(d.v));
+ el.style.setProperty('--turn',degrees(d.v)+'deg')
  };
+ el.onlostpointercapture=()=>{dragging=null;el.style.setProperty('--turn',degrees(vals()[i])+'deg')};
  el.onwheel=e=>{if(!online)return;e.preventDefault();turn(i,vals()[i]-Math.sign(e.deltaY)*(e.shiftKey&&i===1?10:i===3?3:1))};
  el.onkeydown=e=>{
  const steps={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10,Home:-1000,End:1000};
@@ -692,10 +746,10 @@ function refresh(max){
  const f=coarse+fine;
  station=bandIndex===1&&Math.abs(f-pub.f)<Math.abs(f-channels[1].f)?pub:channels[bandIndex];
  distance=Math.abs(station.f-f);
- const alignment=1-Math.min(1,Math.abs(-angle/max-station.target)*1.35);
+ const alignment=(1-Math.min(1,Math.abs(-angle/max-station.target)*1.35))*(1-Math.abs(length49-[42,48,44,39,34,27][station.id])*.023);
  const quality=Math.max(0,1-distance/65)**1.6;
  strength=air?Math.round(quality*(.38+.62*alignment)*100):0;
- rod.setAttribute('aria-valuetext',angle+' degrees, signal '+strength+'%');
+ rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
  $('#hand').style.transform='rotate('+(-60+strength*1.2)+'deg)';
  const was=canRX;canRX=air&&station===pub&&strength>=65;
  wheels.forEach((el,i)=>{
@@ -708,7 +762,7 @@ function refresh(max){
  if(!air)return;
  title.textContent='RX '+(bandIndex+1)+' / '+(strength>20?station.name:'SEARCH');
  title.nextElementSibling.textContent=hz(f);
- dateLine.textContent=strength+'% · VOL '+volume;
+ dateLine.textContent=strength+'% · '+Math.round(length49*100/49)+'% EXT · V'+volume;
  if(canRX){
  if(!was){showLog([{heading:'Signal lock',body:'Listening…'}]);receive()}
  return
@@ -726,29 +780,43 @@ for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
  const li=document.createElement('li'),freq=document.createElement('strong');
  li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);$('#card ul').append(li)
 }
+let length49=43,reach=0.52;
+const pivot=$('#pivot'),tip=$('#extend');
+function range49(){
+ const rect=$('#rig').getBoundingClientRect();
+ return Math.max(2,Math.min(40,Math.floor(Math.asin(Math.min(1,Math.max(0,(rect.left-rect.width*.022-10)/(rect.width*length49/100))))*180/Math.PI)))
+}
 function aim(value){
- const before=strength;
- const max=Math.max(2,Math.min(35,Math.floor(Math.asin(Math.min(1,Math.max(0,($('#rig').getBoundingClientRect().left-11)/rod.offsetHeight)))*180/Math.PI)));
- angle=Math.max(-max,Math.min(0,Math.round(value)));
- rod.style.setProperty('--angle',angle+'deg');rod.setAttribute('aria-valuemin',-max);rod.setAttribute('aria-valuenow',angle);
+ const max=range49();
+ angle=Math.max(-max,Math.min(0,value));reach=-angle/max;
+ rod.style.setProperty('--angle',angle+'deg');rod.setAttribute('aria-valuemin',-max);rod.setAttribute('aria-valuenow',Math.round(angle));
  refresh(max)
 }
+function lengthen(n){
+ length49=Math.min(49,Math.max(23,n));
+ rod.style.setProperty('--len',length49+'cqw');
+ tip.setAttribute('aria-valuenow',Math.round(length49));tip.setAttribute('aria-valuetext',Math.round(length49*100/49)+'% extended');
+ aim(-range49()*reach)
+}
 function connect(on){
- air=on;clearInterval(poll);request++;
+ air=on;if(!on)pivot.classList.remove("managed");clearInterval(poll);request++;
  main.classList.toggle('air',air);radio.setAttribute('aria-pressed',air);
  title.textContent=air?'RX / PUBLIC':'LOG / BELL ROCK';dateLine.textContent=air?'SHARED BAND':'200 A.S. / 03.24';
- aim(angle);
+ lengthen(length49);
  if(!air){title.nextElementSibling.textContent=hz(2910);showLog(null)}else poll=setInterval(receive,4500)
 }
 radio.onclick=()=>{if(online){clickSound('key2');connect(!air)}};
+let stretch=false;
 function drag(e){
- const r=$('#pivot').getBoundingClientRect();
- aim(Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI)
+ const r=pivot.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=r.top+r.height/2-e.clientY;
+ if(stretch)lengthen(Math.hypot(x,y)*100/$('#rig').getBoundingClientRect().width);
+ else aim(Math.atan2(x,y)*180/Math.PI)
 }
-rod.onpointerdown=e=>{rod.setPointerCapture(e.pointerId);drag(e)};
+rod.onpointerdown=e=>{if(!air)return;stretch=e.target===tip;rod.setPointerCapture(e.pointerId);drag(e)};
 rod.onpointermove=e=>{if(rod.hasPointerCapture(e.pointerId))drag(e)};
-rod.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();aim(angle+(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1))}};
-window.addEventListener('resize',()=>{if(air)aim(angle)});
+rod.onwheel=e=>{if(air){e.preventDefault();lengthen(length49-Math.sign(e.deltaY)*1.5)}};
+rod.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();const n=['ArrowLeft','ArrowDown'].includes(e.key)?-1:1;if(e.target===tip||['ArrowDown','ArrowUp'].includes(e.key))lengthen(length49+n);else aim(angle+n)}};
+window.addEventListener('resize',()=>{if(air)aim(-range49()*reach)});
 function shutdown(){leave();
  clearTimeout(timer);boot.hidden=true;online=false;connect(false);power(false);
  radio.disabled=true;$('#write').hidden=true;
@@ -787,5 +855,5 @@ send.onclick=async()=>{
  sending=false;draft.readOnly=false;notice();$('#tx').textContent=result;if(!writer.hidden)draft.focus()
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send.click()}};
-shutdown()
+$('#rod').addEventListener('transitionend',e=>{if(e.propertyName==='height')pivot.classList.toggle('managed',air)});shutdown()
 </script></html>
