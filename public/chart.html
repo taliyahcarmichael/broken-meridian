@@ -176,10 +176,20 @@ footer{font-size:11px}
 #plotters button{font-size:10px;letter-spacing:0;padding:9px 1px}
 #plotters button:disabled{opacity:.53;cursor:default}
 @media(max-width:760px){#plotters,aside .row:has(#measure){grid-column:1/-1;margin:0}#plotters{grid-row:6}aside .row:has(#measure){grid-row:5}}
+#pinTray{display:flex;align-items:center;justify-content:space-evenly;margin-top:9px;border:2px groove #74684e;background:#191a15 url(/stock.webp);background-blend-mode:multiply;box-shadow:inset 0 4px 7px #000,0 1px #ffffff30;border-radius:5px}
+#pinTray button{padding:0;min-width:0;flex:1;display:grid;place-items:center;height:34px;touch-action:none;cursor:grab;background:none;border:none;box-shadow:none}
+#pinTray button:before{content:'';display:block;margin:0;width:18px;height:18px;border-radius:100%;background:radial-gradient(circle at 34% 24%,#fffde7,var(--tone) 23% 38%,#140d09 80%);box-shadow:0 3px 3px #000,0 0 0 2px #645336;transition:transform .14s}
+#pinTray button:is(:hover,:active,[aria-pressed=true]):before{transform:translateY(-3px) scale(1.15);box-shadow:0 6px 4px black,0 0 0 1px #ffe6a2}
+#ticket:not([hidden]){display:flex;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:6;gap:5px;padding:8px;max-width:96%;width:435px;border:2px ridge #857455;border-left:6px solid var(--tone);background:#34332b url(/stock.webp);background-blend-mode:multiply;box-shadow:2px 7px 14px #130b06ac}
+#ticket input{background:#e0c89a;color:#241b14;font:13px monospace;padding:5px;min-width:0;flex:1}
+#ticket button{font:12px Press;color:#efd9ac;padding:7px}
+#ticket #takePin{color:#ffae85}
+#bay:has(#ticket:not([hidden])) #note{visibility:hidden}
+@media(max-width:760px){#pinTray{grid-column:1/-1;margin:0}#pinTray button{height:29px}}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
-<div id="bay"><div id="wall"><button class="rack" data-tool="measure" title="Drag ruler onto chart">Ruler</button><button class="rack" data-tool="bearing" aria-label="Drag compass onto chart" title="Drag compass onto chart"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
+<div id="bay"><form id="ticket" hidden><input id="pinName" maxlength="24" placeholder="Pin label" aria-label="Pin label" autocomplete="off"><button type="button" id="joinPin">Link</button><button type="button" id="takePin" title="Remove pin and its links">Remove</button><button>Done</button></form><div id="wall"><button class="rack" data-tool="measure" title="Drag ruler onto chart">Ruler</button><button class="rack" data-tool="bearing" aria-label="Drag compass onto chart" title="Drag compass onto chart"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
 <circle cx="60" cy="60" r="45" stroke="#d7bd88" stroke-width="5" stroke-dasharray="1 2.927" fill="none"/>
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
@@ -194,7 +204,7 @@ footer{font-size:11px}
 <label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button></div>
 <label>Instruments</label><div class="row"><button id="measure" data-tool="measure" aria-pressed="false">Ruler</button><button id="bearing" data-tool="bearing" aria-pressed="false">Compass</button><button id="light" aria-pressed="false">Night</button></div>
 <div class="row" id="plotters"><button id="pencil" aria-pressed="false" title="Select two points to draw a line">Draw line</button><button id="ink" disabled title="Trace the selected instrument onto the chart">Ink line</button><button id="undoInk" title="Remove last line">Undo</button></div><small hidden id="inkWarning">Lines only saved for this session</small>
-<label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
+<div id="pinTray" role="group" aria-label="Chart pins"></div><label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
 </main>
@@ -671,6 +681,7 @@ function buildBench(){
  new ResizeObserver(frame).observe(rim)
 }
 buildBench()
+let lampAxis=.5;
 function mountLamp(){
  const bay=$('#bay'),head=$('#worklamp'),arm=$('#armature')
  let x=.5,y=.072,drag=null,lit=true
@@ -678,7 +689,7 @@ function mountLamp(){
   const w=bay.clientWidth,h=bay.clientHeight
   if(!w||!h)return
   head.style.left=x*100+'%';head.style.top=y*100+'%'
-  bay.style.setProperty('--beamX',100*x+'%');bay.style.setProperty('--beamY',(y+.26)*100+'%')
+  lampAxis=x;bay.style.setProperty('--beamX',100*x+'%');bay.style.setProperty('--beamY',(y+.26)*100+'%')
   arm.width=2*w;arm.height=2*h
   const g=arm.getContext('2d');g.scale(2,2)
   const X=w*x,Y=h*y,A=w*.5,B=-4
@@ -698,7 +709,7 @@ function mountLamp(){
  }
  function move(a,b){
   const mx=(head.offsetWidth/2+6)/bay.clientWidth
-  x=Math.max(mx,Math.min(1-mx,a));y=Math.max((head.offsetHeight/2+5)/bay.clientHeight,Math.min(.76,b));position()
+  x=Math.max(mx,Math.min(1-mx,a));y=Math.max((head.offsetHeight/2+5)/bay.clientHeight,Math.min(.76,b));position();draw()
  }
  function toggleLamp(){lit=!lit;head.setAttribute('aria-pressed',lit);bay.classList.toggle('unlit',!lit)}
  head.onpointerdown=e=>{
@@ -874,10 +885,126 @@ function scale(z,p=[W/2,H/2]){
 function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
 // All coordinates are chart kilometres. Last instrument touched draws on top.
 const kit=new Map(),inkKey='eshara.chart.lines.1';
+const pigments={Red:'#d14832',Blue:'#3685ba',Green:'#529561',Gold:'#e9b344',Ivory:'#f2e3be',Violet:'#a77fbe'};
+const pins=new Map(),ticket=$('#ticket'),tag=$('#pinName'),tray=$('#pinTray');
+let joining=false,chosen=null,pulling=null,armed='',pressTool=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let landing=null;
+function settle(item){
+ if(reduced.matches)return draw();
+ const event=landing={item,time:performance.now()};
+ function frame(){
+  if(landing!==event)return;
+  if(performance.now()-event.time>220)landing=null;
+  else requestAnimationFrame(frame);
+  draw()
+ }
+ frame()
+}
+function heightOf(item){
+ if(item===pressTool||held?.tool===item||pulling?.pin===item)return 1;
+ if(landing?.item!==item)return 0;
+ const t=(performance.now()-landing.time)/220;
+ return Math.max(0,1-t*3.6)+.17*Math.max(0,Math.sin((t-.28)*6))*(1-t)
+}
+function cast(c,x,lift){
+ c.shadowColor='#170b05a8';c.shadowBlur=4+10*lift;
+ c.shadowOffsetX=(x/W-lampAxis)*(10+22*lift);c.shadowOffsetY=4+11*lift
+}
+function locate(pt){return pins.get(pt[2])?.at||pt}
+function pinAt(p){
+ return Array.from(pins.values()).reverse().find(pin=>{
+  const [x,y]=screen(pin.at);
+  return Math.hypot(p[0]-x,p[1]-y+7)<17
+ })
+}
+function paintPin(c,pin){
+ const [x,y]=screen(pin.at),h=heightOf(pin);
+ if(x<-220||x>W+220||y<-50||y>H+50)return;
+ const color=pigments[pin.color];
+ c.save();c.translate(x,y);
+ c.fillStyle='#2d1c12';c.fillRect(-1,-2,2,4);
+ if(chosen===pin||anchor?.[2]===pin.id||h){
+  c.strokeStyle='#fff0ac';c.lineWidth=1.5;c.beginPath();c.arc(0,0,12,0,7);c.stroke()
+ }
+ c.lineWidth=2;c.strokeStyle='#46351f';c.beginPath();c.moveTo(0,0);c.lineTo(-2,-11-h*8);c.stroke();
+ c.strokeStyle='#eedab1';c.lineWidth=.9;c.stroke();
+ c.save();c.translate(-2,-10-h*8);c.scale(1+.14*h,1+.14*h);
+ cast(c,x,h);c.shadowOffsetY+=5;
+ const g=c.createRadialGradient(-3,-4,0,0,0,10);
+ g.addColorStop(0,'#fffce0');g.addColorStop(.24,color);g.addColorStop(.6,color);g.addColorStop(1,'#180e0a');
+ c.fillStyle=g;c.beginPath();c.arc(0,0,9,0,7);c.fill();
+ c.shadowColor='transparent';c.strokeStyle='#291907';c.stroke();
+ c.fillStyle='#fff9';c.beginPath();c.ellipse(-3,-4,2.6,1.3,-.56,0,7);c.fill();c.restore();
+ if(pin.name){
+  c.font='bold 12px monospace';c.textBaseline='middle';c.textAlign='center';
+  const w=c.measureText(pin.name).width+18;
+  c.translate(Math.max(w/2+3-x,Math.min(0,W-x-w/2-3)),y>H-30?-36:16);
+  c.shadowColor='#15090088';c.shadowBlur=3;c.shadowOffsetY=2;
+  c.fillStyle='#29251ff2';c.fillRect(-w/2,-10,w,20);c.shadowColor='transparent';
+  c.fillStyle=color;c.fillRect(-w/2,-10,4,20);c.fillStyle='#ffedc7';c.fillText(pin.name,1,0)
+ }
+ c.restore()
+}
+function showTag(pin){
+ chosen=pin;ticket.hidden=!pin;
+ if(pin){tag.value=pin.name;ticket.style.setProperty('--tone',pigments[pin.color]);file.hidden=true}
+ draw()
+}
+tag.oninput=()=>{if(chosen){chosen.name=tag.value;saveInk()}};
+ticket.onsubmit=e=>{e.preventDefault();showTag(null)};
+$('#takePin').onclick=()=>{
+ lines=lines.filter(pair=>!pair.some(pt=>pt[2]===chosen.id));
+ pins.delete(chosen.id);showTag(null);saveInk()
+};
+$('#joinPin').onclick=()=>{
+ const pin=chosen;showTag(null);joining=true;pencil=true;anchor=[...pin.at,pin.id];syncTools()
+};
+function arm(color){
+ armed=color;for(const b of tray.children)b.setAttribute('aria-pressed',b.dataset.color===color);
+ tray.title=color?'Click chart to place '+color+' pin':'Drag a pin onto the chart';
+ map.style.cursor=color?'crosshair':'grab'
+}
+function dropPin(pin){
+ if(pencil){joining=pencil=false;anchor=null;syncTools()}
+ arm('');pins.set(pin.id,pin);showTag(pin);saveInk();settle(pin)
+}
+function fresh(color,p){return {id:crypto.randomUUID(),color,at:world(p),name:''}}
+function inside([x,y]){return x>=0&&x<W&&y>=0&&y<H}
+for(const [color,tone] of Object.entries(pigments)){
+ const b=document.createElement('button');
+ b.dataset.color=color;b.title=color+' pin · Drag or click to place';b.setAttribute('aria-label',color+' pin');
+ b.style.setProperty('--tone',tone);tray.append(b);
+ let down;
+ b.onpointerdown=e=>{
+  if(e.button!==0||pulling||held)return;
+  b.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY]
+ };
+ b.onpointermove=e=>{
+  if(!down||!b.hasPointerCapture(e.pointerId)||Math.hypot(e.clientX-down[0],e.clientY-down[1])<4)return;
+  const p=pos(e);
+  pulling??={pin:fresh(color,p),newPin:true,id:e.pointerId};
+  pulling.pin.at=world(p);draw()
+ };
+ b.onpointerup=e=>{
+  if(!pulling&&down){arm(armed===color?'':color);showTag(null)}
+  down=null;
+  if(pulling?.id!==e.pointerId)return;
+  const pin=pulling.pin;pulling=null;
+  const p=pos(e);pin.at=world(p);
+  if(inside(p))dropPin(pin);else draw()
+ };
+ b.onpointercancel=()=>{down=pulling=null;draw()};
+ b.onclick=e=>{if(!e.detail){arm(armed===color?'':color);showTag(null)}};
+
+}
+
 let active,held=null,pencil=false,anchor=null,lines=[];
 try{
- const data=JSON.parse(localStorage.getItem(inkKey));
- if(Array.isArray(data))lines=data.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)))
+ const saved=JSON.parse(localStorage.getItem(inkKey));
+ const data=Array.isArray(saved)?saved:saved?.lines;
+ for(const pin of saved?.pins||[])if(Object.hasOwn(pigments,pin.color)&&typeof pin.name==='string'&&Array.isArray(pin.at)&&pin.at.length===2&&pin.at.every(Number.isFinite))pins.set(pin.id,pin);
+ if(Array.isArray(data))lines=data.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(pt=>Array.isArray(pt)&&(pt.length===2||pt.length===3&&pins.has(pt[2]))&&pt.slice(0,2).every(Number.isFinite)))
 }catch{}
 function updateInk(){
  $('#undoInk').disabled=!lines.length;
@@ -885,7 +1012,7 @@ function updateInk(){
 }
 updateInk()
 function saveInk(){
- try{localStorage.setItem(inkKey,JSON.stringify(lines))}
+ try{localStorage.setItem(inkKey,JSON.stringify({lines,pins:[...pins.values()]}))}
  catch{$('#inkWarning').hidden=false}
  updateInk();draw()
 }
@@ -895,7 +1022,7 @@ function mark(a,b){
 }
 $('#undoInk').onclick=()=>{lines.pop();saveInk()};
 $('#ink').onclick=()=>mark(active?.start,active?.end);
-$('#pencil').onclick=()=>{pencil=!pencil;anchor=null;syncTools()};
+$('#pencil').onclick=()=>{joining=false;pencil=!pencil;anchor=null;syncTools()};
 function reading(a,b){
  const dx=b[0]-a[0],dy=a[1]-b[1],dist=Math.hypot(dx,dy);
  const deg=Math.round(Math.atan2(dx,dy)*1800/Math.PI+3600)%3600;
@@ -909,7 +1036,7 @@ function traceInk(c,a,b,preview=false){
  c.fillStyle='#862b1b';c.strokeStyle='#f3d89199';c.lineWidth=3.4;
  c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.lineWidth=1.65;c.strokeStyle='#922815';c.stroke();
  for(const t of [0,len]){c.beginPath();c.arc(t,0,3,0,Math.PI*2);c.fill()}
- if(len>135){
+ if(len>172){
   c.translate(len/2,-10);if(u<x)c.rotate(Math.PI);
   c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';
   const label=reading(a,b);c.strokeStyle='#f6e7bdde';c.lineWidth=3;c.strokeText(label,0,0);c.fillText(label,0,0)
@@ -917,9 +1044,11 @@ function traceInk(c,a,b,preview=false){
  c.restore()
 }
 function renderTools(c){
- for(const pair of lines)traceInk(c,...pair);
+ for(const pair of lines)traceInk(c,locate(pair[0]),locate(pair[1]));
  for(const tool of kit.values())plot(c,tool);
- if(anchor)traceInk(c,anchor,cursor,true);
+ if(anchor)traceInk(c,locate(anchor),cursor,true);
+ for(const pin of pins.values())if(pin!==pulling?.pin)paintPin(c,pin);
+ if(pulling)paintPin(c,pulling.pin);
  if(!ruling)return;
  const a=active?.start,b=active?.end;
  note.textContent=pencil?(anchor?'SET END · '+reading(anchor,cursor):'DRAW LINE · SELECT TWO POINTS'):
@@ -927,6 +1056,7 @@ function renderTools(c){
  $('#ink').disabled=pencil||!b||a.every((v,i)=>v===b[i])||lines.some(([p,q])=>a.every((v,i)=>p[i]===v&&q[i]===b[i]))
 }
 function syncTools(){
+ chosen=null;ticket.hidden=true;arm("");
  active=Array.from(kit.values()).pop();held=null;
  ruling=pencil||!!active;
  document.querySelectorAll('[data-tool]').forEach(el=>el.setAttribute('aria-pressed',kit.has(el.dataset.tool)));
@@ -934,11 +1064,11 @@ function syncTools(){
  $('#ink').disabled=true;note.hidden=!ruling;closeFile()
 }
 function place(instrument,start,end){
- pencil=false;anchor=null;kit.delete(instrument);kit.set(instrument,{instrument,start,end});syncTools()
+ joining=pencil=false;anchor=null;kit.delete(instrument);kit.set(instrument,{instrument,start,end});syncTools()
 }
 function rule(enable,point){
  if(enable)return place('measure',point);
- kit.clear();pencil=false;anchor=null;syncTools()
+ kit.clear();joining=pencil=false;anchor=null;syncTools()
 }
 function deploy(kind,p=[W*.35,H*(kind==='measure'?.35:.67)]){
  const len=Math.min(W*.3,260);
@@ -962,9 +1092,9 @@ for(const button of document.querySelectorAll('[data-tool]')){
   const p=pos(e);
   if(p[1]<0||Math.hypot(e.clientX-pickup.x,e.clientY-pickup.y)<5)return;
   pickup.moved=true;
-  deploy(kind,[Math.max(10,Math.min(W-10,p[0])),Math.max(12,Math.min(H-30,p[1]))])
+  deploy(kind,[Math.max(10,Math.min(W-10,p[0])),Math.max(12,Math.min(H-30,p[1]))]);pressTool=active;draw()
  };
- button.onpointercancel=()=>pickup=null
+ button.onpointerup=button.onpointercancel=()=>{if(pressTool){const item=pressTool;pressTool=null;settle(item)}}
 }
 function toolHit(p){
  if(pencil)return;
@@ -997,14 +1127,15 @@ function moveTool(p){
  }
  draw()
 }
-function plot(c,{start,end,instrument}){
+function plot(c,tool){
+ const {start,end,instrument}=tool,h=heightOf(tool);
  const [x,y]=screen(start),[u,v]=screen(end||cursor),theta=Math.atan2(v-y,u-x),len=Math.hypot(u-x,v-y);
  const straight=instrument==="measure";
- c.save();c.translate(x,y);c.textAlign='center';c.textBaseline='middle';c.lineWidth=1;
+ c.save();c.translate(x,y-h*4);c.textAlign='center';c.textBaseline='middle';c.lineWidth=1;
  function disk(r,fill,stroke){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.stroke()}
  function brass(h){const g=c.createLinearGradient(0,0,0,h);['#ffe8b0','#b49255','#dec187','#94703e','#473217'].forEach((color,i)=>g.addColorStop(i/4,color));return g}
  if(!straight){
-  c.save();c.shadowColor='#180d06aa';c.shadowBlur=6;c.shadowOffsetY=4;
+  c.save();cast(c,x,h);
   c.beginPath();c.arc(0,0,77,0,Math.PI*2);c.arc(0,0,48,0,Math.PI*2,true);c.fillStyle=brass(85);c.fill();c.restore();
   c.lineWidth=24;disk(62,'#faf0b51a','#242820');c.lineWidth=1;
   disk(77,'transparent','#291a0e');disk(48,'transparent','#563812');
@@ -1017,7 +1148,7 @@ function plot(c,{start,end,instrument}){
  }
  c.save();c.rotate(theta);
  if(straight&&len>1){
-  c.shadowColor='#190b04ad';c.shadowBlur=5;c.shadowOffsetY=4;
+  cast(c,x,h);
   c.fillStyle=brass(34);c.fillRect(-9,0,len+18,34);c.shadowColor='transparent';c.strokeStyle='#492d14';c.strokeRect(-9,0,len+18,34);
   const unit=10**Math.floor(Math.log10(48/s)),step=[1,2,5,10].find(n=>n*unit*s>=48)*unit;
   c.fillStyle='#281b0e';c.font='bold 11px monospace';
@@ -1066,34 +1197,62 @@ map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))}
 let drag,pinch,points=new Map();
 function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]}
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);
- const hit=toolHit(pos(e));
+ if(pulling||held)return;
+ const at=pos(e),pin=pinAt(at);
+ if(pin&&!armed&&!pencil&&!points.size){
+  pulling={pin,id:e.pointerId,at,origin:pin.at};map.style.cursor='grabbing';draw();return
+ }
+ if(chosen)showTag(null);
+ const hit=!armed&&toolHit(at);
  if(hit&&!points.size&&!held){
   const {part,tool}=hit;
   place(tool.instrument,tool.start,tool.end);
-  held={part,a:tool.start,b:tool.end,at:pos(e),id:e.pointerId};return
+  held={part,tool:active,a:tool.start,b:tool.end,at,id:e.pointerId};map.style.cursor="grabbing";draw();return
  }
  if(held)return;
  points.set(e.pointerId,pos(e));if(points.size>1){pinch=pinchData();drag=null;return}drag=[...pos(e),X,Y]};
 map.onpointermove=e=>{
- let p=pos(e);if(held){if(held.id===e.pointerId)moveTool(p);return}if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
- cursor=world(p);hover=stampAt(p)?.post??nearest(p);map.style.cursor=toolHit(p)?'grab':ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
+ let p=pos(e);
+ if(pulling){
+  if(pulling.id===e.pointerId){
+   const {pin,at,origin}=pulling;
+   pin.at=origin.map((v,i)=>v+(p[i]-at[i])/s);draw()
+  }
+  return
+ }
+ if(held){if(held.id===e.pointerId)moveTool(p);return}if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
+ cursor=world(p);if(pencil&&pinAt(p))cursor=pinAt(p).at;hover=stampAt(p)?.post??nearest(p);map.style.cursor=armed||pencil?'crosshair':pinAt(p)||toolHit(p)?'grab':ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
  $('#status').textContent=overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
 };
-map.onpointercancel=()=>{held=null;points.clear();pinch=drag=null};
-map.onpointerup=e=>{if(held){if(held.id===e.pointerId)held=null;return}points.delete(e.pointerId);if(points.size<2)pinch=null;
+map.onpointercancel=()=>{
+ if(pulling?.origin)pulling.pin.at=pulling.origin;
+ pulling=held=null;points.clear();pinch=drag=null;draw()
+};
+map.onpointerup=e=>{
+ if(pulling){
+  if(pulling.id!==e.pointerId)return;
+  const {pin,origin}=pulling;pulling=null;
+  if(!inside(pos(e))||!inside(screen(pin.at)))pin.at=origin;
+  showTag(pin);saveInk();settle(pin);map.style.cursor='grab';return
+ }
+ if(held){if(held.id===e.pointerId){const item=held.tool;held=null;map.style.cursor='grab';settle(item)}return}points.delete(e.pointerId);if(points.size<2)pinch=null;
  let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
+ if(armed)return dropPin(fresh(armed,p));
  if(!ruling&&stampAt(p))return station(stampAt(p).post)
  if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);if(target>0)return station([0,23,28,29][target]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
  cursor=i<0?world(p):nodes[i].slice(0,2);
  if(pencil){
+  const pin=pinAt(p);if(pin)cursor=[...pin.at,pin.id];
   if(!anchor)anchor=cursor;
-  else{const a=anchor;anchor=null;mark(a,cursor)}
+  else{const a=anchor;anchor=null;mark(a,cursor);if(joining){joining=pencil=false;syncTools()}}
  }else if(active.end){active.start=cursor;active.end=null}
  else active.end=cursor;
  draw()
 };
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&chosen){showTag(null);return}
+ if(e.target===tag)return;
  if(e.key==='Escape'){rule(false);closeFile()}
  if(e.target.tagName==='SELECT')return;
  if(e.key==='+'||e.key==='=')scale(zoom*1.25);if(e.key==='-')scale(zoom/1.25);
