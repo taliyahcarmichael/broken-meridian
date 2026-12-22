@@ -123,13 +123,48 @@ footer{font-size:11px}
 @media(max-width:900px){#rest{display:none}#keyBox{left:8px;max-width:calc(100% - 100px)}#file{left:10px;bottom:10px;width:min(330px,95%);max-height:94%;transform:none}}
 #wall canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.8}
 #wall i:after{content:'';display:block;width:28%;height:7%;background:#2e2116;transform:translate(125%,900%);opacity:.7}
-#wall:before,#wall:after{filter:brightness(.8)}
+#wall:before,#wall:after{filter:brightness(.8);width:18%}
 #file #crest{margin-top:22px}
 @media(max-width:760px){#file{padding:27px 14px 12px 24px}#file p{font-size:13px;line-height:1.45;margin:9px 0}#file h2{font-size:27px;margin:6px 0;padding-top:8px}#file:before{margin-bottom:12px}#file #fix{padding:5px 0}#file #crest{width:41px;height:41px}}
+/* The wall patina stays behind the table. */
+#wall{isolation:isolate;overflow:hidden;z-index:0}
+#bay{background:#271910}
+#window{z-index:1;background:radial-gradient(ellipse,#48352555,#110a0680),var(--timber);overflow:visible}
+#bay:not(.flat) #window{outline:0}
+#rim{position:absolute;inset:-18px;width:calc(100% + 36px);height:calc(100% + 36px);pointer-events:none;z-index:2}
+#armature,#worklamp,#pool,#rim{display:none}
+#keyBox{left:14px;max-width:calc(100% - 160px)}
+#rest,#rest:hover{transform:none;left:0;top:41%;bottom:auto;width:36px;height:150px;max-height:50%;padding:6px 0;border:2px outset #775534;border-radius:0 6px 6px 0;background:linear-gradient(90deg,#845d37,#c89d61 38%,#b18a54 85%,#70502d);box-shadow:1px 4px 6px #140d06aa;display:grid;place-items:center}
+#rest:hover{filter:brightness(1.2)}
+#rest strong{font:16px Press;writing-mode:vertical-rl;letter-spacing:1.4px;margin:0;border:0;padding:0}
+#rest small,#rest em{display:none}
+#rest:before,#rest:after{content:'';margin:0;width:7px;height:7px;border:1px solid #382b1b;border-radius:50%;background:linear-gradient(45deg,#7b6c4d,#bcac86 41%,#231b14 43% 57%,#7b6748 59%,#473523);box-shadow:0 1px 2px #35200c}
+#file{transform-origin:left center!important}
+@keyframes raiseBoard{from{transform:translateX(-95%) rotate(-6deg);opacity:.3}}
+#bay.flat #rest,#bay.flat #pool{display:none}main:has(.flat) #lampHome{display:none}@media(max-width:1180px){header .wide{display:none}header{gap:8px}}
+@media(min-width:761px) and (min-height:550px){
+ #bay{background:linear-gradient(#120a04 6%,#130a03a1 17%,#28130616 42%,#10090444),var(--timber)}
+ #bay:not(.flat) #window{inset:4% max(28px,3%) 28px;box-shadow:0 8px 15px 19px #0c0705}
+ #bay:not(.flat) :is(#rim,#armature,#worklamp,#pool){display:block}
+ #wall{background-color:#26241e}
+ #wall i:nth-of-type(2){margin-right:23%}#wall i{width:min(7vh,6%)}
+ #armature{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:3;filter:drop-shadow(3px 6px 4px #0a060575)}
+ #worklamp{position:absolute;left:50%;top:7%;transform:translate(-50%,-50%);padding:0;z-index:3;cursor:grab;touch-action:none;width:clamp(98px,11vw,188px);height:clamp(38px,5.7vh,68px);border-radius:16px 16px 7px 7px;border:2px solid #17100a;background:linear-gradient(#847458,#2c2c24 8%,#605844 13%,#161610 24%,transparent 26% 83%,#14120e 84%,#806741 92%,#221709),#211a0d url(/lamp.webp) center 49%/100% auto;box-shadow:0 6px 14px #241204b0,0 10px 30px #ffac4377,inset 0 1px #d2b985}
+ #worklamp:after{content:'';position:absolute;bottom:-4px;left:10%;width:80%;height:3px;border-radius:50%;background:#ffe6a6;box-shadow:0 4px 16px 4px #ffad48}
+ #worklamp:active{cursor:grabbing}
+ #worklamp[aria-pressed=false]{filter:brightness(.38) grayscale(.95);box-shadow:0 6px 12px #110b07}
+ #worklamp[aria-pressed=false]:after{display:none}
+ #pool{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 55% 59% at var(--beamX,50%) var(--beamY,35%),#ffde8b40,#ffbb4f11 40%,#170e0644 82%,#0d09066b)}
+ #bay.unlit #pool{background:#100e0a61}
+ .night #pool{opacity:.65}
+ #lampHome{display:block}
+}
+@media(max-width:900px){#rest{display:none}#keyBox{left:8px;max-width:calc(100% - 100px)}}
+@media(max-width:760px),(max-height:549px){#lampHome{display:none}}
 </style></head>
 <body><main>
-<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
-<div id="bay"><div id="wall"><i></i><i></i><button id="worklamp" aria-label="Toggle chart lighting"></button><i></i><i></i></div><div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
+<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
+<div id="bay"><div id="wall"><i></i><i></i><i></i><i></i></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
 <div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small></div>
 <div id="compass" role="button" tabindex="0" title="Measure distance and bearing" aria-label="Measure distance and bearing"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
 <circle cx="60" cy="60" r="45" stroke="#d7bd88" stroke-width="5" stroke-dasharray="1 2.927" fill="none"/>
@@ -137,7 +172,7 @@ footer{font-size:11px}
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></div>
 <details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Select a seal for a field report.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
-</div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
+</div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard" title="Open field notes"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
@@ -568,7 +603,113 @@ regionMenu.onchange=()=>{const d=districts.find(d=>d[0]===regionMenu.value);if(d
 political.onclick=()=>{toggle(political);draw()};
 let lastPost=-1
 $('#view').onclick=()=>{const flat=$('#bay').classList.toggle('flat');$('#view').textContent=flat?'Table view':'Flat view'}
-$('#worklamp').onclick=()=>$('#light').click()
+// Generate end-to-end grain with independent boards and knots once per page.
+function buildBench(){
+ const c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=1024;c.height=1024
+ let seed=187
+ const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
+ const img=g.createImageData(1024,1024)
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+  const i=4*(y*1024+x),board=x>>7,u=x%128,v=y-((board*347+134)%1024)
+  const knot=Math.hypot((u-64)*1.5,v*.64)
+  const phase=x*1.7+5*Math.sin(y*.009+board)+3*Math.sin(y*.004+x*.09)+16*Math.exp(-knot/47)
+  const tone=(u<2?-.62:u===2?.34:0)+.07*Math.sin(phase)+.1*Math.sin(phase*.27)+.06*Math.cos(phase*3)+.2*(rand()-.5)+.12*Math.cos(board*7)+Math.exp(-knot/25)*(.39*Math.cos(knot)-.3)
+  img.data[i]=108*(1+tone);img.data[i+1]=66*(1+tone);img.data[i+2]=38*(1+tone);img.data[i+3]=255
+ }
+ g.putImageData(img,0,0)
+ for(let i=0;i<550;i++){
+  const x=rand()*1024,y=rand()*1024
+  g.strokeStyle=rand()>.5?'#fce4be23':'#210b0566';g.lineWidth=rand()
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*18-9,y+rand()*80);g.stroke()
+ }
+ $('#bay').style.setProperty('--timber','url('+c.toDataURL('image/jpeg',.93)+')')
+ const rim=$('#rim')
+ function frame(){
+  const w=rim.clientWidth,h=rim.clientHeight
+  if(!w||!h)return
+  rim.width=w*2;rim.height=h*2
+  const pen=rim.getContext('2d');pen.scale(2,2)
+  for(let k=0;k<4;k++){
+   const len=k%2?h:w
+   pen.save();pen.translate(k===1||k===2?w:0,k>1?h:0);pen.rotate(k*Math.PI/2)
+   const grad=pen.createLinearGradient(0,0,0,18)
+   ;['#15150f','#9a937a','#575646','#4b4c40','#414235','#595748','#181911'].forEach((col,i)=>grad.addColorStop(i/6,col))
+   pen.fillStyle=grad;pen.fillRect(0,0,len,18)
+   for(let j=0;j<len*3;j++){
+    pen.fillStyle=rand()<.54?'#0d090561':'#d1c5a840';pen.fillRect(rand()*len,rand()*18,rand()*3,rand()*1.7)
+   }
+   const count=Math.max(2,Math.round((len-18)/100))
+   for(let i=0;i<=count;i++){
+    pen.save();pen.translate(9+i*(len-18)/count,9)
+    pen.fillStyle='#171611';pen.beginPath();pen.arc(0,0,6.6,0,7);pen.fill()
+    pen.rotate(rand());pen.beginPath()
+    for(let j=0;j<6;j++)pen.lineTo(5.8*Math.cos(j*Math.PI/3),5.8*Math.sin(j*Math.PI/3))
+    pen.closePath()
+    const metal=pen.createLinearGradient(-4,-4,3,5)
+    metal.addColorStop(0,'#efe0b7');metal.addColorStop(.36,'#887e66');metal.addColorStop(1,'#37342a')
+    pen.fillStyle=metal;pen.fill();pen.fillStyle='#29261d';pen.fillRect(-3.5,-.8,7,1.6);pen.restore()
+   }
+   pen.restore()
+  }
+ }
+ new ResizeObserver(frame).observe(rim)
+}
+buildBench()
+function mountLamp(){
+ const bay=$('#bay'),head=$('#worklamp'),arm=$('#armature')
+ let x=.5,y=.072,drag=null,lit=true
+ function position(){
+  const w=bay.clientWidth,h=bay.clientHeight
+  if(!w||!h)return
+  head.style.left=x*100+'%';head.style.top=y*100+'%'
+  bay.style.setProperty('--beamX',100*x+'%');bay.style.setProperty('--beamY',(y+.26)*100+'%')
+  arm.width=2*w;arm.height=2*h
+  const g=arm.getContext('2d');g.scale(2,2)
+  const X=w*x,Y=h*y,A=w*.5,B=-4
+  const midX=(X+A)/2-Math.min(80,Math.abs(Y-B)*.38),midY=(Y+B)*.42
+  for(const [a,b,c,d] of [[A,B,midX,midY],[midX,midY,X,Y]]){
+   g.save();g.translate(a,b);g.rotate(Math.atan2(d-b,c-a))
+   for(const offset of [-6,6]){
+    const m=g.createLinearGradient(0,offset-4,0,offset+4)
+    ;['#100f0a','#938065','#544735','#33271a','#0b0805'].forEach((col,i)=>m.addColorStop(i/4,col))
+    g.fillStyle=m;g.fillRect(0,offset-4,Math.hypot(d-b,c-a),8)
+   }
+   g.restore()
+  }
+  for(const [u,v] of [[A,B],[midX,midY]])for(const [r,color] of [[15,'#15120c'],[13,'#8c7653'],[11,'#3b3425'],[5,'#15130e'],[4,'#998568']]){
+   g.beginPath();g.arc(u,v,r,0,7);g.fillStyle=color;g.fill()
+  }
+ }
+ function move(a,b){
+  const mx=(head.offsetWidth/2+6)/bay.clientWidth
+  x=Math.max(mx,Math.min(1-mx,a));y=Math.max((head.offsetHeight/2+5)/bay.clientHeight,Math.min(.76,b));position()
+ }
+ function toggleLamp(){lit=!lit;head.setAttribute('aria-pressed',lit);bay.classList.toggle('unlit',!lit)}
+ head.onpointerdown=e=>{
+  if(e.button||drag)return
+  head.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,a:e.clientX,b:e.clientY,x,y,moved:false}
+ }
+ head.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return
+  const du=e.clientX-drag.a,dv=e.clientY-drag.b
+  if(Math.hypot(du,dv)>4)drag.moved=true
+  if(drag.moved)move(drag.x+du/bay.clientWidth,drag.y+dv/bay.clientHeight)
+ }
+ head.onpointerup=e=>{if(drag?.id===e.pointerId){if(!drag.moved)toggleLamp();drag=null}}
+ head.onlostpointercapture=head.onpointercancel=()=>drag=null
+ head.onclick=e=>{if(!e.detail)toggleLamp()}
+ head.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return
+  e.stopPropagation();e.preventDefault()
+  move(x+.04*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),y+.04*((e.key==='ArrowDown')-(e.key==='ArrowUp')))
+ }
+ $('#lampHome').onclick=()=>{move(.5,.072);if(!lit)toggleLamp()}
+ new ResizeObserver(position).observe(bay)
+}
+mountLamp()
+
 $('#compass').onclick=()=>$('#measure').click()
 $('#compass').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#measure').click()}}
 $('#rest').onclick=()=>lastPost<0?$('#brief').click():station(lastPost)
@@ -609,7 +750,7 @@ const coord=([x,y])=>Math.abs(Math.round(x))+(x<0?' W':' E')+' / '+Math.abs(Math
 function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
  const paper='#e1c799',ink='#372e22',red='#8d311d';
- c.fillStyle='#302e26';c.fillRect(0,0,W,H);c.save();c.translate(...screen([0,0]));c.scale(s,s);
+ c.clearRect(0,0,W,H);c.save();c.translate(...screen([0,0]));c.scale(s,s);
  c.beginPath();c.rect(L,T,R-L,B-T);c.clip();tiles(c)
  function path(pts,color,w,dash=[]){c.beginPath();pts.forEach(p=>c.lineTo(...p));c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke();c.setLineDash([])}
  function text(str,x,y,size,color,angle=0){c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=color;c.textAlign='center';c.font='bold '+size+'px Georgia';c.fillText(str,0,0);c.restore()}
