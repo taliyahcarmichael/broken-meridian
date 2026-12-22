@@ -8,3 +8,6 @@ MP3 previews. Clips selected, mixed and speed adjusted in browser.
 
 Station loops rx1–rx5 · Kokoro 82M v1.0 (ONNX Community quantized, Apache 2.0)
 Low Cairn bm_george, Port Sava af_bella, Pike am_fenrir, Tern bm_daniel, Orsa bf_emma.
+Studio speech · Kokoro-82M v1.0, https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+ONNX Runtime Web 1.20.1, Phonemizer 1.2.1, Kokoro-js 1.2.1 voice files.
+MP3 encoding uses LAME https://lame.sourceforge.net via @breezystack/lamejs 1.2.7.

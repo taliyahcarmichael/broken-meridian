@@ -399,6 +399,25 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #controls #batt:before,#controls #batt:after{content:"•";margin:0 .45cqw}
 #controls #batt[aria-pressed=true]{transform:translateY(.18cqw);background:#ffda85;box-shadow:inset 0 .16cqw .35cqw #502506}
 #batt[aria-pressed=true]+.meter{background:radial-gradient(#ffdf8980,transparent 69%)}
+</style><style>
+@font-face{font-family:field;src:url(/caveat.woff)}
+#list48,#card{color:#412e1a;background:linear-gradient(167deg,#c4a463 0%,#eed99b 21%,#ddc184 96%,#b99d67),url(/stock.webp);background-blend-mode:soft-light;border:0;border-radius:1px;box-shadow:0 2px 3px #130a05aa,2px 12px 14px #10090288,inset 0 0 25px #84552733}
+#list48{position:absolute;z-index:4;left:calc(50% + min(39.5vw,41.5dvh,50dvh - 74.5px) - 12px);top:23%;width:clamp(112px,10vw,155px);transform:rotate(6deg);font:700 clamp(23px,2vw,31px) field;text-transform:none;letter-spacing:0;padding:14px 6px 15px;transition:transform .2s}
+#list48 span{display:block;border-top:1px solid #75552c77;font:15px/1.25 field;color:#243649}
+#list48:hover{transform:rotate(2deg) translateY(-5px);filter:brightness(1.04)}
+#list48:before,#card:before{content:"";position:absolute;top:-9px;left:20%;width:60%;height:20px;background:repeating-linear-gradient(90deg,#e5d7ae40 0 2px,#998a5a22 2px 3px),#d2c49a99;box-shadow:0 1px 2px #46281044;transform:rotate(-4deg)}
+#card[open]{height:fit-content;display:block}
+#card{padding:36px 24px 22px;transform:rotate(-1deg);background:repeating-linear-gradient(transparent 0 24px,#73573120 24px 25px),linear-gradient(165deg,#d1b377,#ecd8a1 30%,#d9bb80),url(/stock.webp);background-blend-mode:normal,soft-light;max-height:91dvh}
+#card:before{top:5px;left:33%;width:34%;transform:rotate(2deg)}
+#card::backdrop{background:#170e075c}
+#card li button,#card #shut48{background:none;color:#243649;font:700 21px field;text-transform:none;box-shadow:none;border:0;letter-spacing:0;padding:0 4px}
+#card li button:hover,#card li button[aria-pressed=true]{color:#92341d;text-decoration:underline}
+#card #shut48{color:#84331c;border:2px solid;font:18px press;text-transform:uppercase;transform:rotate(-3deg)}
+#card p{margin:9px 0;font:18px/1.25 field;color:#283b4b}
+#card h2{margin-bottom:8px}
+@media(max-aspect-ratio:5/4),(max-width:780px){#list48{left:auto;right:0;top:7%;width:auto;padding:6px 8px;font-size:19px}#list48 span{display:none}#list48:before{height:12px;top:-6px}}
+@media(max-width:500px){#card{padding:30px 12px 16px;font-size:12px}#card li button{min-width:68px;font-size:17px}}
+@media(prefers-reduced-motion:no-preference){#card[open]{animation:unfold .24s ease-out}@keyframes unfold{from{transform:translate(28vw,-12vh) rotate(6deg) scale(.3);opacity:.3}}}
 </style><main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="gold50" x2=".85" y2=".75"><stop stop-color="#3b210f"/><stop offset=".22" stop-color="#efcb80"/><stop offset=".37" stop-color="#ac8148"/><stop offset=".68" stop-color="#594022"/><stop offset=".88" stop-color="#cc9f60"/><stop offset="1" stop-color="#452510"/></linearGradient>
@@ -416,12 +435,12 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 </g></defs></svg>
 
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
-<div id="desk"><div id="rig"><div id="base">
+<div id="desk"><button id="list48" aria-label="Stations" aria-haspopup="dialog">Stations<span>Public<br>29.10 MHz</span></button><div id="rig"><div id="base">
 <div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>RADIO</b></button><span aria-hidden="true" class="spare50" style="--x:15.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:24.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:33.7%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span class="bulb"></span></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="54.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="55.0"" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -451,7 +470,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <path stroke="#582416" stroke-width="5" d="M13 22h10M13 30h10M11 117h14M9 217h18"/>
 <rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg><span id="extend" role="slider" aria-label="Antenna length" tabindex="0" aria-valuemin="23" aria-valuemax="49" title="Pull to extend"></span>
 </div></div></div></div>
-<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
 <dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><small>Press a voice name for a clean recording. Tune the radio to hear it over the air.</small><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
@@ -870,7 +889,7 @@ for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
  li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);
  if(s.id){
   const play=document.createElement('button'),name=['','George','Bella','Fenrir','Daniel','Emma'][s.id];
-  play.textContent='▶ '+name;play.setAttribute('aria-pressed','false');
+  play.textContent='▷ '+name;play.setAttribute('aria-pressed','false');
   play.onclick=()=>{
    const active=play.getAttribute('aria-pressed')==='true';
    stopPreview();if(active)return;

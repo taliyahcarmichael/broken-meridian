@@ -13,38 +13,59 @@ output{display:block;background:repeating-linear-gradient(#112420 0 2px,#10201d 
 @media(max-width:720px){section{grid-template-columns:1fr}article,aside{padding:13px}}
 </style>
 <main><header><h1>Broadcast Studio</h1><a href="/terminal">Field terminal ↗</a></header>
-<output id="status" role="status">GM desk · Enter your access key to load the voice roster.</output>
+<output id="status" role="status">Kokoro · Record locally. Connect with a GM key for shared casting and broadcasts.</output>
 <div class="row"><input type="password" id="key" autocomplete="off" aria-label="GM key" placeholder="GM access key"><button id="unlock">Connect desk</button></div>
 <section><article><h2>01 / Dispatch copy</h2>
 <div class="row"><img id="photo" alt=""><div><label for="npc">Operator</label><select id="npc"></select><small id="role"></small></div></div>
-<label for="voice">ElevenLabs voice</label><input id="voice" list="voices" placeholder="Select or paste voice ID"><datalist id="voices"></datalist>
+<label for="voice">Kokoro · English</label><select id="voice"></select>
+<label for="speed">Delivery</label><div class="row"><select id="speed"><option value="0.88">Measured</option><option value="1" selected>Natural</option><option value="1.14">Brisk</option></select><button id="assign">Assign voice</button></div>
 <label for="script">Transmission · 900 characters</label><textarea id="script" rows="6" maxlength="900" placeholder="Rook calling Bell Rock. Can you hear me?"></textarea>
-<small>Generate sends this script to ElevenLabs and uses voice credits. The desk remembers the voice for this operator.</small>
-<button id="generate">Generate take</button>
+<small>First take downloads about 105 MB. Your script stays on this device until you go on air.</small>
+<button id="generate">Generate take</button> <button id="cancel" hidden>Cancel</button>
 <label for="file">Or load a recording · MP3 up to 1.4 MB</label><input type="file" accept="audio/mpeg,.mp3" id="file">
 </article><aside><h2>02 / Transmitter</h2>
 <label for="station">Station</label><select id="station"><option value="842">B1 / Low Cairn</option><option value="2476">B2 / Port Sava</option><option value="3475">B3 / Pike</option><option value="6243">B4 / Tern</option><option value="9140">B5 / Orsa</option><option value="">Custom carrier</option></select>
 <label for="freq">Carrier · MHz</label><input type="number" id="freq" min="1" max="100" step=".01" value="8.42" required>
 <small>28.46–29.74 MHz reserved for Public.</small>
 <label for="duration">Repeat for</label><select id="duration"><option value="1">1 minute</option><option selected value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 hour</option></select>
-<label for="deck">Private preview</label><audio id="deck" controls></audio>
+<label for="deck">Private preview</label><audio id="deck" controls></audio><a id="save" hidden>Save MP3 ↓</a>
 <small>On air, the recording replaces the station loop. Audio and text are public. Anyone with the site link can access them.</small>
 <button id="send" disabled>Go on air</button></aside></section>
-<h2 style="margin-top:22px">03 / On air</h2><div id="active"></div></main>
+<h2 style="margin-top:22px">03 / On air</h2><div id="active"></div><small>MP3 encoding by <a href="https://lame.sourceforge.net">LAME</a> · <a href="/recordings.txt">Credits</a></small></main>
 <script>
 const $=id=>document.getElementById(id),say=s=>$('status').textContent=s;
 const roster=[["operator", "Irena Vale", "Radio operator \u00b7 Rook"], ["irina", "Irina III", "Empress"], ["drenn", "Olek Drenn", "Chair of the Nine Works"], ["venn", "Sera Venn", "First Reader"], ["ossen", "Mara Ossen", "Harbour convener"], ["kest", "Tovan Kest", "Muster caller"], ["ari", "Ari of the Cord", "Guide and filter mender"], ["lena", "Lena Vos", "Seventh speaker"], ["noll", "Ada Noll", "Canal speaker"], ["isen", "Isen Ar", "Union convenor"], ["vol", "Tesa Vol", "Major \u00b7 acting commander"], ["sen", "Orel Sen", "Captain \u00b7 beacon watch"], ["vek", "Vek Kord", "Self-styled marshal"], ["dask", "Mira Dask", "Weir commander"], ["boro", "Boro Tal", "Senior lamp keeper"], ["pela", "Pela Ust", "Lay engineer"], ["orrek", "Little Orrek", "Coastal captain"]];
-let casting={},take,url,busy=false;
+const codes=["af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky", "am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa", "bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george", "bm_lewis"]
+const defaults=['bf_emma','bf_isabella','bm_george','af_sarah','af_bella','am_fenrir','bm_daniel','bf_lily','af_kore','bm_lewis','af_nova','am_michael','am_onyx','bf_alice','bm_fable','af_heart','am_liam']
+for(const code of codes){
+ const name=code.slice(3)
+ $('voice').add(new Option(name[0].toUpperCase()+name.slice(1)+' · '+(code[0]==='b'?'British':'American')+' · '+(code[1]==='f'?'F':'M'),code))
+}
+let casting=JSON.parse(localStorage.getItem('bm.kokoro')||'{}'),take,url,busy=false,engine,linked=false
+function recall(){
+ const [voice,pace]=(casting[$('npc').value]||'').split('/')
+ $('voice').value=codes.includes(voice)?voice:defaults[$('npc').selectedIndex]
+ $('speed').value=pace||'1'
+}
+$('key').oninput=()=>linked=false
+$('assign').onclick=()=>work(async()=>{
+ const npc=$('npc').value,voice=$('voice').value+'/'+$('speed').value
+ if(linked)await api('cast',{npc,voice})
+ casting[npc]=voice;localStorage.setItem('bm.kokoro',JSON.stringify(casting))
+ say('Voice assigned to '+roster[$('npc').selectedIndex][1]+(linked?' · Shared roster':' · This browser'))
+})
+
 for(const [id,name] of roster)$('npc').add(new Option(name,id))
 function clearTake(){
+ $('save').hidden=true;
  $('deck').pause();$('deck').removeAttribute('src');$('deck').load();URL.revokeObjectURL(url);take=null;$('send').disabled=true;$('file').value=''
 }
 function select(){
  clearTake();const [id,name,role]=roster[$('npc').selectedIndex];
- $('photo').src=id==='operator'?'/vale.webp':'/personnel/'+id+'.webp';$('role').textContent=role;$('voice').value=casting[id]||''
+ $('photo').src=id==='operator'?'/vale.webp':'/personnel/'+id+'.webp';$('role').textContent=role;recall()
 }
 $('npc').onchange=select;select()
-$('script').oninput=$('voice').oninput=clearTake;
+$('script').oninput=$('voice').oninput=$('speed').oninput=clearTake;
 $('station').onchange=()=>{$('freq').value=$('station').value?(Number($('station').value)/100).toFixed(2):''}
 $('freq').oninput=()=>{$('station').value=''}
 async function api(path,data={}){
@@ -61,25 +82,38 @@ async function work(fn){
  finally{busy=false;controls.forEach(c=>c.disabled=false);$('send').disabled=!take}
 }
 $('unlock').onclick=()=>work(async()=>{
- say('Contacting voice roster…')
- const {voices,casting:rows}=await api('desk')
- casting=Object.fromEntries(rows.map(r=>[r.npc,r.voice]))
- $('voices').replaceChildren(...voices.map(([id,name])=>new Option(name,id)))
- if(!take)$('voice').value=casting[$('npc').value]||''
- say(voices.length?'Connected · Select an operator and voice.':'Connected · No voices returned. Check ElevenLabs settings or load an MP3.')
+ linked=false
+ const {casting:rows}=await api('desk')
+ linked=true
+ Object.assign(casting,Object.fromEntries(rows.filter(r=>codes.includes(r.voice.split('/')[0])).map(r=>[r.npc,r.voice])))
+ localStorage.setItem('bm.kokoro',JSON.stringify(casting))
+ if(!take)recall()
+ say('Connected · Assign voice saves to the shared roster.')
 })
 function load(blob){
  clearTake()
  if(!blob||blob.size>1400000||!blob.size)return say('Use an MP3 up to 1.4 MB.')
- $('deck').src=url=URL.createObjectURL(blob);take=blob;$('send').disabled=false;say('Take ready · Preview before broadcasting.')
+ $('deck').src=url=URL.createObjectURL(blob);take=blob;$('save').hidden=false;$('save').href=url;$('save').download=$('npc').value+'-dispatch.mp3';$('send').disabled=false;say('Take ready · Preview before broadcasting.')
 }
 $('deck').onerror=()=>{if(take){clearTake();say('Unable to play this recording.')}}
 $('file').onchange=()=>load($('file').files[0])
 $('generate').onclick=()=>work(async()=>{
- const npc=$('npc').value,voice=$('voice').value.trim(),text=$('script').value.trim()
- if(!voice||!text)return say('Select a voice and enter the transmission.')
- say('Recording…')
- load(await api('generate',{npc,voice,text}));casting[npc]=voice
+ const text=$('script').value.trim()
+ if(!text)return say('Enter the transmission first.')
+ clearTake()
+ say('Preparing Kokoro…')
+ try{
+  const blob=await new Promise((resolve,reject)=>{
+   engine??=new Worker('/synth.js',{type:'module'})
+   const fail=msg=>{engine.terminate();engine=null;reject(Error(msg))}
+   $('cancel').hidden=false;$('cancel').disabled=false
+   $('cancel').onclick=()=>fail('Recording cancelled.')
+   engine.onerror=e=>fail(e.message||'Unable to load Kokoro. Check your connection.')
+   engine.onmessage=({data})=>data.error?fail(data.error):data.blob?resolve(data.blob):say(data.message)
+   engine.postMessage({voice:$('voice').value,speed:Number($('speed').value),text})
+  })
+  load(blob)
+ }finally{$('cancel').hidden=true}
 })
 $('send').onclick=()=>work(async()=>{
  if(!$('freq').checkValidity()||!$('script').value.trim())return say('Enter a valid frequency and script.')

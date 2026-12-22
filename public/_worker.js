@@ -124,15 +124,15 @@ async function studio(req,env,path,origin){
  }
  if(req.method!=='POST'||req.headers.get('Origin')!==origin||req.headers.get('Authorization')!=='Bearer '+env.GM_STUDIO_KEY)return fail('Invalid GM key',403)
  await db.prepare('CREATE TABLE IF NOT EXISTS casting(npc TEXT PRIMARY KEY,voice TEXT)').run()
- const headers={'xi-api-key':env.ELEVENLABS_API_KEY,'content-type':'application/json'}
  if(path==='desk'){
   await sql('DELETE FROM transmissions WHERE expires<=?',now).run()
-  let voices=[]
-  if(env.ELEVENLABS_API_KEY){
-   const r=await fetch('https://api.elevenlabs.io/v2/voices?page_size=100',{headers}).catch(()=>null)
-   if(r?.ok)voices=(await r.json()).voices.map(v=>[v.voice_id,v.name])
-  }
-  return reply({voices,casting:(await db.prepare('SELECT * FROM casting').all()).results})
+  return reply({casting:(await db.prepare('SELECT * FROM casting').all()).results})
+ }
+ if(path==='cast'){
+  const {npc,voice}=await req.json()
+  if(typeof npc!=='string'||!/^[a-z]{1,30}$/.test(npc)||typeof voice!=='string'||!/^([ab][fm]_[a-z]+)\/(0\.88|1|1\.14)$/.test(voice)||voice.length>40)return fail('Invalid casting')
+  await sql('INSERT OR REPLACE INTO casting VALUES(?,?)',npc,voice).run()
+  return reply({})
  }
  if(path==='air'){
   if(+req.headers.get('content-length')>1500000)return fail('Maximum 1.4 MB')
@@ -146,10 +146,5 @@ async function studio(req,env,path,origin){
  }
  const {id,npc,voice,text}=await req.json()
  if(path==='stop'){await sql('DELETE FROM transmissions WHERE id=?',id).run();return reply({})}
- if(path!=='generate'||!env.ELEVENLABS_API_KEY)return fail('Set ELEVENLABS_API_KEY in Pages production secrets.')
- if(typeof text!=='string'||!text.trim()||text.length>900||typeof npc!=='string'||npc.length>50||typeof voice!=='string'||!/^\w{6,64}$/.test(voice))return fail('Select a voice and enter a script.')
- const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_128',{method:'POST',headers,body:JSON.stringify({text,model_id:'eleven_multilingual_v2'})})
- if(!r.ok)return fail('Voice provider error '+r.status+' · Check key, permissions and credits.',502)
- await sql('INSERT OR REPLACE INTO casting VALUES(?,?)',npc,voice).run()
- return audio(r.body)
+ return fail('Unknown action',404)
 }
