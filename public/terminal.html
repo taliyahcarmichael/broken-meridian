@@ -354,14 +354,55 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #radio b{top:94%;font-size:2cqw;line-height:1.12}
 #cone{left:79.86%;width:12.8%;height:26.71%;top:11.85%;background-size:781.25% auto;background-position:91.6% 6.52%;mask-image:radial-gradient(ellipse,black 52%,transparent 71%)}
 </style>
-<main>
+<style>
+#bank #radio,#bank .spare50{position:absolute;top:9%;left:6.75%;height:86%;width:8.4%;background:none;display:block;border:0;padding:0;box-shadow:none;z-index:5}
+#bank .spare50{left:var(--x);pointer-events:none}
+#bank .seat50{display:block;position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(.16cqw .36cqw .23cqw #000c)}
+#bank .seat50:after{content:'';position:absolute;inset:5%;background:var(--static);opacity:.14}
+#bank .post50{position:absolute;left:39%;width:22%;bottom:48%;height:48%;transform-origin:center bottom;transform:perspective(45cqw) rotateX(34deg);transition:transform .24s cubic-bezier(.44,.05,.19,1.3);background:linear-gradient(90deg,#53321a,#e4bd7c 22%,#ffdf99 36%,#a07541 60%,#392312 94%);box-shadow:.45cqw .3cqw .38cqw #0009;border-radius:18%}
+#bank .post50:before{content:'';position:absolute;inset:-7% -32% 43%;background:repeating-linear-gradient(#0005 0 1px,transparent 1px 3px),linear-gradient(90deg,#29170a,#d8ab62 26%,#71451c 66%,#170903);border-radius:28%;border:1px solid #281306}
+#bank .post50:after{content:'';position:absolute;inset:-12% -30% 76%;background:radial-gradient(ellipse at 30% 30%,#fff1c3,#b38647 45%,#371c0b 85%);border-radius:50%;box-shadow:0 .15cqw .2cqw #160c05}
+#bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(132deg)}
+#bank #radio b{top:100%;left:-14%;width:128%}
+.air #rig #pivot{clip-path:inset(-62cqw -14cqw -6cqw -58cqw);z-index:4}
+#rig #pivot #rod{cursor:grab;pointer-events:auto}
+#rod svg{pointer-events:none}
+#rig #pivot #rod:active{cursor:grabbing}
+#extend{cursor:move}
+</style>
+<style>
+.open #base>.front{height:12cqw;background:url(/unlatched.webp) center 85%/100% 159% no-repeat;clip-path:polygon(0 0,100% 0,100% 57%,87.8% 57%,87.8% 100%,81.4% 100%,81.4% 57%,18.6% 57%,18.6% 100%,12.3% 100%,12.3% 57%,0 57%);box-shadow:none}
+@media(min-width:721px){#rig{width:min(79vw,84dvh,calc(100dvh - 135px))}}
+</style>
+<style>
+#deck{box-shadow:inset 0 -.8cqw 1.1cqw #0d0704}
+#bank .post50{width:18%;left:41%;height:53%}
+#bank .post50:before{inset:-7% -32% 55%}
+#bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(127deg)}
+</style>
+<main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gold50" x2=".85" y2=".75"><stop stop-color="#3b210f"/><stop offset=".22" stop-color="#efcb80"/><stop offset=".37" stop-color="#ac8148"/><stop offset=".68" stop-color="#594022"/><stop offset=".88" stop-color="#cc9f60"/><stop offset="1" stop-color="#452510"/></linearGradient>
+<linearGradient id="pin50"><stop stop-color="#392214"/><stop offset=".18" stop-color="#b98d56"/><stop offset=".34" stop-color="#ffe4a5"/><stop offset=".51" stop-color="#bc904e"/><stop offset=".8" stop-color="#57351d"/><stop offset="1" stop-color="#1a1009"/></linearGradient>
+<radialGradient id="cap50" cx=".3" cy=".22" r=".76"><stop stop-color="#ffe7ae"/><stop offset=".29" stop-color="#b78645"/><stop offset=".78" stop-color="#553018"/><stop offset="1" stop-color="#211309"/></radialGradient>
+<g id="bolt50"><circle r="5" fill="url(#gold50)" stroke="#190f07" stroke-width="2"/><path d="M-3 2L3 -2" stroke="#251308" stroke-width="2"/></g>
+<g id="seat50">
+<path d="M10 4H58L65 11V95L58 102H10L3 95V11Z" fill="url(#gold50)" stroke="#190e06" stroke-width="3"/>
+<path d="M12 8H56L60 13V92L55 97H12L8 92V13Z" fill="#342319" stroke="#f7d398" stroke-opacity=".5"/>
+<use href="#bolt50" x="16" y="17"/><use href="#bolt50" x="52" y="17"/><use href="#bolt50" x="16" y="88"/><use href="#bolt50" x="52" y="88"/>
+<path d="M22 25H46L60 53L46 81H22L8 53Z" fill="url(#gold50)" stroke="#100b07" stroke-width="2"/>
+<ellipse cx="34" cy="53" rx="20" ry="23" fill="#191008" stroke="#c59754"/>
+<ellipse cx="34" cy="53" rx="17" ry="19" fill="url(#cap50)"/>
+<ellipse cx="34" cy="53" rx="12" ry="15" fill="#100c09"/>
+</g></defs></svg>
+
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><div id="rig"><div id="base">
-<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled><i class="plate"></i><i class="lever"></i><b>RADIO</b></button><span class="bulb"></span></div>
+<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>RADIO</b></button><span aria-hidden="true" class="spare50" style="--x:15.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:24.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:33.7%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span class="bulb"></span></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="49.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="50.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -381,7 +422,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
-</div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="0"><svg viewBox="0 0 36 400" preserveAspectRatio="none" aria-hidden="true">
+</div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="9"><svg viewBox="0 0 36 400" preserveAspectRatio="none" aria-hidden="true">
 <defs>
 <linearGradient id="metal48"><stop stop-color="#140d09"/><stop offset=".18" stop-color="#916034"/><stop offset=".32" stop-color="#ffe2a3"/><stop offset=".47" stop-color="#b78347"/><stop offset=".8" stop-color="#402616"/><stop offset="1" stop-color="#b6935a"/></linearGradient>
 <linearGradient id="nickel"><stop stop-color="#241c18"/><stop offset=".3" stop-color="#fbe8c6"/><stop offset=".65" stop-color="#7d766c"/><stop offset="1" stop-color="#34261d"/></linearGradient>
@@ -394,7 +435,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND selects a range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag the shaft to aim. Pull the tip or scroll over it to adjust length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -682,6 +723,7 @@ const bands=[[100,1499,842,'Low Cairn',.35],[1500,2999,2476,'Port Sava',.8],[300
 const scripts=["Low Cairn weather desk. Fog across the sound until noon. Keep the eastern lamps burning. Repeat. Keep the eastern lamps burning.", "Port Sava exchange. Two berths available on the morning tide. Payment in clean water. Ask for the man with the yellow scarf.", "Northern patrol, this is Pike. Bridge is out. Hold the convoy at the quarry until dawn. Acknowledge.", "Airship Tern to Bell Rock. We have lost the upper beacon. Request a light on the western mast. Over.", "Orsa evacuation service. Train seven is now boarding. Please leave all clocks on the platform. The time is still midnight."];
 const channels=bands.map(([low,high,f,name,target],i)=>({f,name,target,id:i+1,body:scripts[i]}));
 const pub={f:2910,name:'Public',id:0,target:.76,body:'Shared relay. Adjust for signal lock.'};
+const presets=[[810,0],[2440,0],[3440,0],[6210,0],[9110,0]];let tuneOffset=0;
 let bandIndex=1,coarse=2440,fine=0,volume=37,station=pub,distance=0,canRX=false,turnInfo;
 const hz=f=>(f/100).toFixed(2).padStart(6,'0')+' MHz';
 const limits=()=>[[0,4],[bands[bandIndex][0]/10,Math.floor(bands[bandIndex][1]/10)],[-9,9],[0,100]];
@@ -694,7 +736,7 @@ const wheels=['Band','Tune','Fine','Vol'].map((name,i)=>{
  $('#bank').append(el);
  let dragging=null;
  const degrees=v=>{
- const [lo,hi]=limits()[i];return i===1?v*12:-140+280*(v-lo)/(hi-lo)
+ const [lo,hi]=limits()[i];return i===1?v*12+tuneOffset:-140+280*(v-lo)/(hi-lo)
  };
  el.onpointerdown=e=>{
  if(!online||e.button!==0)return;
@@ -733,7 +775,7 @@ function turn(i,n){
  const [lo,hi]=limits()[i],v=Math.min(hi,Math.max(lo,n));
  if(v!==vals()[i]){
  detent();
- if(i===0){bandIndex=v;coarse=Math.floor(bands[v][2]/10)*10-30;fine=0}
+ if(i===0){presets[bandIndex]=[coarse,fine];tuneOffset+=(coarse-presets[v][0])*1.2;bandIndex=v;[coarse,fine]=presets[v]}
  if(i===1)coarse=v*10;
  if(i===2)fine=v;
  if(i===3)volume=v;
@@ -755,7 +797,7 @@ function refresh(max){
  wheels.forEach((el,i)=>{
  const [lo,hi]=limits()[i],v=vals()[i];
  el.tabIndex=online?0:-1;
- el.style.setProperty('--turn',(i===1?v*12:-140+280*(v-lo)/(hi-lo))+'deg');
+ el.style.setProperty('--turn',(i===1?v*12+tuneOffset:-140+280*(v-lo)/(hi-lo))+'deg');
  for(const [k,val] of Object.entries({min:lo,max:hi,now:v,text:readings()[i]}))el.setAttribute('aria-value'+k,val)
  });
  mix();notice();
@@ -788,7 +830,7 @@ function range49(){
 }
 function aim(value){
  const max=range49();
- angle=Math.max(-max,Math.min(0,value));reach=-angle/max;
+ angle=Math.max(-max,Math.min(9,value));reach=-angle/max;
  rod.style.setProperty('--angle',angle+'deg');rod.setAttribute('aria-valuemin',-max);rod.setAttribute('aria-valuenow',Math.round(angle));
  refresh(max)
 }
@@ -806,14 +848,21 @@ function connect(on){
  if(!air){title.nextElementSibling.textContent=hz(2910);showLog(null)}else poll=setInterval(receive,4500)
 }
 radio.onclick=()=>{if(online){clickSound('key2');connect(!air)}};
-let stretch=false;
-function drag(e){
- const r=pivot.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=r.top+r.height/2-e.clientY;
- if(stretch)lengthen(Math.hypot(x,y)*100/$('#rig').getBoundingClientRect().width);
- else aim(Math.atan2(x,y)*180/Math.PI)
-}
-rod.onpointerdown=e=>{if(!air)return;stretch=e.target===tip;rod.setPointerCapture(e.pointerId);drag(e)};
-rod.onpointermove=e=>{if(rod.hasPointerCapture(e.pointerId))drag(e)};
+let aerialDrag;
+rod.onpointerdown=e=>{
+ if(!air||e.button!==0)return;
+ const r=pivot.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+ aerialDrag={x,y,angle,length49,tip:e.target===tip,phase:Math.atan2(e.clientX-x,y-e.clientY),radius:Math.hypot(e.clientX-x,y-e.clientY)};
+ rod.setPointerCapture(e.pointerId);e.preventDefault()
+};
+rod.onpointermove=e=>{
+ if(!air||!rod.hasPointerCapture(e.pointerId)||!aerialDrag)return;
+ const d=aerialDrag,x=e.clientX-d.x,y=d.y-e.clientY;
+ const delta=Math.atan2(x,Math.max(1,y))-d.phase;
+ if(d.tip)lengthen(d.length49+(Math.hypot(x,y)-d.radius)*100/$('#rig').getBoundingClientRect().width);
+ aim(d.angle+delta*180/Math.PI)
+};
+rod.onlostpointercapture=()=>{aerialDrag=null};
 rod.onwheel=e=>{if(air){e.preventDefault();lengthen(length49-Math.sign(e.deltaY)*1.5)}};
 rod.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();const n=['ArrowLeft','ArrowDown'].includes(e.key)?-1:1;if(e.target===tip||['ArrowDown','ArrowUp'].includes(e.key))lengthen(length49+n);else aim(angle+n)}};
 window.addEventListener('resize',()=>{if(air)aim(-range49()*reach)});
