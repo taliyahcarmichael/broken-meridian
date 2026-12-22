@@ -149,10 +149,20 @@ footer{font-size:11px}
  #wall{background-color:#26241e}
  #wall i:nth-of-type(2){margin-right:23%}#wall i{width:min(7vh,6%)}
  #armature{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;z-index:3;filter:drop-shadow(3px 6px 4px #0a060575)}
- #worklamp{position:absolute;left:50%;top:7%;transform:translate(-50%,-50%);padding:0;z-index:3;cursor:grab;touch-action:none;width:clamp(98px,11vw,188px);height:clamp(38px,5.7vh,68px);border-radius:16px 16px 7px 7px;border:2px solid #17100a;background:linear-gradient(#847458,#2c2c24 8%,#605844 13%,#161610 24%,transparent 26% 83%,#14120e 84%,#806741 92%,#221709),#211a0d url(/lamp.webp) center 49%/100% auto;box-shadow:0 6px 14px #241204b0,0 10px 30px #ffac4377,inset 0 1px #d2b985}
- #worklamp:after{content:'';position:absolute;bottom:-4px;left:10%;width:80%;height:3px;border-radius:50%;background:#ffe6a6;box-shadow:0 4px 16px 4px #ffad48}
+ #worklamp{position:absolute;left:50%;top:7%;transform:translate(-50%,-50%);padding:0;z-index:3;cursor:grab;touch-action:none;width:clamp(98px,11vw,188px);height:clamp(38px,5.7vh,68px);border-radius:19px 19px 6px 6px;border:2px solid #15130e;
+ --stud:radial-gradient(circle,#312b1e 1px,#b8a47d 2px,#504532 3px,#18150e 4px,transparent 5px);
+ background:var(--stud) left 4% center/12% 100% no-repeat,var(--stud) right 4% center/12% 100% no-repeat,
+ linear-gradient(90deg,#100d09aa,transparent 8%,transparent 14%,#100e0a 15%,#b39b6980 16%,transparent 17% 83%,#100e0a 84%,#baa47977 85%,transparent 86% 92%,#100d09aa),
+ linear-gradient(#827866,#39382e 6%,#686654 17%,#525042 33%,#34352c 61%,#22231c 78%,#0f110e 81%,#625947 84%,#383327 91%,#16120d 94%,#855f34 100%),url(/stock.webp) center/cover;
+ background-blend-mode:normal,normal,normal,multiply,normal;
+ box-shadow:inset 0 1px #c7b589,0 5px 8px #160d08b3,0 15px 20px -7px #ffaf4380}
+ #worklamp>*{pointer-events:none;position:absolute}
+ #worklamp i{top:37%;height:28%;width:21%;left:21%;background:repeating-linear-gradient(90deg,#100e09 0 3px,#998465 3px 4px,transparent 4px 7px);transform:skew(-9deg)}
+ #worklamp i:last-child{left:58%;transform:scaleX(-1) skew(-9deg)}
+ #worklamp:before{content:'';position:absolute;left:50%;top:-12%;transform:translateX(-50%);width:14%;height:71%;border-radius:5px 5px 50% 50%;border:1px solid #120f0c;background:radial-gradient(circle at 50% 65%,#352919 2px,#b49c6d 3px,#715938 5px,#130e08 6px,transparent 7px),linear-gradient(90deg,#201c13,#78674b 13%,#39372a 33%,#49402e 82%,#18150e);box-shadow:1px 3px 4px #0d0907aa}
+ #worklamp:after{content:'';position:absolute;bottom:-3px;left:8%;width:84%;height:2px;border-radius:50%;background:#ffe5a6;box-shadow:0 2px 6px 1px #ffb44e,0 11px 22px 5px #f99d3277}
  #worklamp:active{cursor:grabbing}
- #worklamp[aria-pressed=false]{filter:brightness(.38) grayscale(.95);box-shadow:0 6px 12px #110b07}
+ #worklamp[aria-pressed=false]{filter:brightness(.82) grayscale(.75);box-shadow:0 6px 12px #110b07}
  #worklamp[aria-pressed=false]:after{display:none}
  #pool{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 55% 59% at var(--beamX,50%) var(--beamY,35%),#ffde8b40,#ffbb4f11 40%,#170e0644 82%,#0d09066b)}
  #bay.unlit #pool{background:#100e0a61}
@@ -164,7 +174,7 @@ footer{font-size:11px}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
-<div id="bay"><div id="wall"><i></i><i></i><i></i><i></i></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
+<div id="bay"><div id="wall"><i></i><i></i><i></i><i></i></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"><i></i><i></i></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
 <div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small></div>
 <div id="compass" role="button" tabindex="0" title="Measure distance and bearing" aria-label="Measure distance and bearing"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
 <circle cx="60" cy="60" r="45" stroke="#d7bd88" stroke-width="5" stroke-dasharray="1 2.927" fill="none"/>
