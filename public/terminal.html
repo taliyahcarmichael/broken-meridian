@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field terminal · The Broken Meridian</title>
+<style>
+@font-face{font-family:press;src:url(/barlow-condensed.woff)}
+@font-face{font-family:mono;src:url(/dm-mono.woff)}
+*{box-sizing:border-box}
+:root{--metal:linear-gradient(125deg,#696856,#393b30 55%,#454437),url(/stock.webp);--brass:linear-gradient(#38291b,#d6b988 10%,#77654a 38%,#443828 70%,#948368 93%,#241e13);--edge:inset 0 2px 2px #faf1cf85,inset 0 -4px 4px #000c,0 4px 5px #000d}
+body{margin:0;background:#171310;color:#d6c9a6;font:13px mono,monospace}
+main{height:100dvh;min-height:360px;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 38% 16%,#ffc57525,#120d0a66 52%,#090807ec 98%),linear-gradient(#3726135c,#160e0880),var(--timber,#392719) center/860px}
+header,footer{position:relative;z-index:5;display:flex;align-items:center;gap:1.2em;padding:10px 2vw;background:var(--metal);background-blend-mode:multiply;box-shadow:0 3px 10px #000,inset 0 1px #958872;font-size:12px;letter-spacing:1px}
+header:before,footer:after,.screw{content:'';width:13px;height:13px;display:block;border-radius:50%;background:linear-gradient(130deg,transparent 40%,#17150f 43% 54%,#dbcc9c 56%,transparent 62%),radial-gradient(circle at 32% 24%,#eadfb7,#736851 50%,#19150f 76%);box-shadow:0 1px 2px #000,0 -1px #130f09}
+header strong,button{font:18px press;text-transform:uppercase;letter-spacing:1.5px}
+header strong{font-size:22px}
+header i,footer i{height:7px;flex:1;background:repeating-linear-gradient(-55deg,#b0864c 0 9px,#161615 9px 18px);opacity:.75}
+button,a{touch-action:manipulation;cursor:pointer;color:inherit;text-decoration:none}
+button{border:1px solid #151411;background:var(--metal);background-blend-mode:multiply;box-shadow:var(--edge);padding:6px 12px}
+button:hover,a:hover{color:#ffdb87;filter:brightness(1.16)}
+button:focus-visible,a:focus-visible,article:focus-visible{outline:2px solid #ffd58c;outline-offset:3px}
+[hidden]{display:none!important}
+footer{font-size:11px;box-shadow:0 -3px 8px #0007,inset 0 1px #857963}
+#state:before,.bulb{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#493524;box-shadow:0 0 0 3px #171510;margin-right:10px}
+.on #state:before,.on .bulb{background:#ffcc72;box-shadow:0 0 10px #ff8c25,0 0 0 3px #211e15}
+#desk{position:relative;display:grid;place-items:center;min-height:0}
+#rig{width:min(79vw,90dvh);container-type:inline-size;perspective:250cqw;position:absolute;top:50%;height:0;perspective-origin:center 0}
+#base,#lid{position:absolute;transform-origin:50% 0;transform-style:preserve-3d;width:100%;height:54cqw;transition:transform 1.12s cubic-bezier(.42,0,.18,1)}
+#base{transform:translateY(-22cqw) rotateX(36deg)}
+.open #base{transform:translateY(10cqw) rotateX(60deg)}
+#lid{transform:rotateX(0deg)}
+.open #lid{transform:rotateX(120deg)}
+.panel,.front{position:absolute;inset:0;background:var(--metal);background-blend-mode:multiply;background-size:cover;border:.5cqw ridge #655d4c;border-radius:1.5cqw;box-shadow:inset 0 0 4cqw #0a0908aa,inset 0 0 0 .32cqw #17150f;color:#d0bc8e}
+#deck{transform:translateZ(-.3cqw);box-shadow:0 9cqw 7cqw 1cqw #000b,inset 0 0 4cqw #080703}
+.front{top:100%;height:7cqw;transform-origin:top;transform:rotateX(-90deg);border-radius:.6cqw;background:linear-gradient(#181510,#473e2e 12%,#342e22 77%,#130f0c),url(/stock.webp);background-blend-mode:multiply}
+#lip{height:4cqw;transform:translateZ(4cqw) rotateX(-90deg)}
+#cover{transform:translateZ(4cqw);backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;width:100%;height:100%;background:radial-gradient(ellipse at 30% 0,#79795c,#464938 65%,#383c32),url(/stock.webp);background-blend-mode:multiply;box-shadow:inset 0 0 4cqw #110e08,inset 0 0 0 .4cqw #211f18,inset 0 0 0 .6cqw #b19b6f55}
+#cover:before{content:'';position:absolute;inset:4cqw 6cqw;border-radius:2cqw;box-shadow:0 .3cqw .3cqw #000a,0 -.2cqw .2cqw #f7e8b34a,inset 0 0 3cqw #0005;border:.35cqw solid #29291e}
+#cover svg{width:19cqw;filter:drop-shadow(0 2px 2px #161109);margin:1.6cqw}
+#cover b{font:6.8cqw press;letter-spacing:.6cqw}
+#cover small{font:1.6cqw mono;letter-spacing:.35cqw}
+#cover em{font:1.4cqw mono;border:.2cqw solid;padding:.5cqw 2cqw;transform:rotate(-4deg);color:#bd9671;margin-top:2cqw}
+.cap{position:absolute;width:13cqw;height:10cqw;background:linear-gradient(145deg,#a19474,#433f35 52%,#15130f),url(/stock.webp);background-blend-mode:multiply;clip-path:polygon(0 0,100% 0,100% 34%,32% 44%,26% 100%,0 100%)}
+.screw{position:absolute;width:1.4cqw;height:1.4cqw}
+.latch{position:absolute;top:-.6cqw;width:7cqw;height:6.5cqw;border:.5cqw ridge #89785e;background:var(--brass);box-shadow:var(--edge)}
+.latch:after{content:'';position:absolute;inset:15% 12% 35%;background:#241f19;border:.4cqw ridge #867051}
+.handle{position:absolute;inset:35% 34% -86%;border:2cqw solid #15140f;border-top:0;border-radius:1cqw 1cqw 4cqw 4cqw;box-shadow:0 .6cqw .5cqw #0009,inset 0 -.4cqw .3cqw #000a}
+.handle:after{content:'';position:absolute;inset:auto 8% -2.5cqw;height:3.4cqw;border-radius:1cqw;background:repeating-linear-gradient(90deg,#0005 0 .15cqw,transparent .2cqw .65cqw),linear-gradient(#1d1913,#604838 30%,#130f0b)}
+#inside{transform:rotateX(180deg);backface-visibility:hidden;display:grid;grid-template-columns:1fr 19%;padding:3cqw;gap:2.5cqw}
+#tube{position:relative;border:1.2cqw ridge #403b2f;border-radius:5cqw;background:#090c0a;box-shadow:0 .4cqw 1cqw #000,0 -.2cqw .4cqw #faeac152,inset 0 0 1cqw #000;min-height:0;padding:1.3cqw}
+#glass{position:relative;height:100%;border-radius:3.3cqw;overflow:hidden;background:#0d1411;box-shadow:inset 0 0 3cqw #000}
+#glass:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,#fff1,transparent 22% 80%,#ffffff08),repeating-linear-gradient(#0001 0 1px,transparent 1px 4px);box-shadow:inset 0 0 2cqw #0009;border-radius:inherit}
+#display{height:100%;display:flex;flex-direction:column;padding:3cqw 3.6cqw;gap:1.5cqw;opacity:0;color:#b5eed1;background:radial-gradient(ellipse,#1b4236,#0c241e);font:2.05cqw/1.55 mono,monospace;text-shadow:0 0 .65em #8affbe45}
+.on #display{opacity:1;animation:warm .45s ease-out}
+@keyframes warm{0%{transform:scaleY(.01);filter:brightness(5)}40%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
+#display div{font-size:1.55cqw;display:flex;justify-content:space-between;color:#91c8a8;letter-spacing:.08em}
+article{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#669c83 transparent;padding-right:1cqw}
+article h2{font:inherit;font-size:1.32em;letter-spacing:.04em;color:#dcffcc;margin:0 0 .4em;border-top:1px solid #8ab79980;padding-top:.4em}
+article p{margin:0 0 .85em}
+#controls{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;font:1.4cqw mono;letter-spacing:.1em}
+.grille{width:16cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,transparent 38%,#090908 63%),radial-gradient(#090908 47%,#46433a 50%) 0 0/.9cqw .9cqw;border:.9cqw ridge #76664b;box-shadow:0 .4cqw 1cqw #000,inset 0 0 1cqw black}
+#controls button{font-size:1.85cqw;width:94%;height:5cqw;padding:0;letter-spacing:.06em;background:linear-gradient(#555247,#262620)}
+#controls button[aria-pressed=true]{color:#ffd887;border-color:#a58246}
+#deck{padding:4cqw 7cqw 2cqw}
+#bank{display:flex;align-items:center;justify-content:space-between;margin:0 auto 2cqw;width:94%;font:1.65cqw mono}
+.knob{width:6cqw;height:6cqw;border-radius:50%;background:radial-gradient(circle,#37342b 52%,#13120f 55% 61%,transparent 62%),repeating-conic-gradient(#968161 0 4deg,#201912 4deg 12deg);box-shadow:0 .8cqw 0 #12110e,0 1.5cqw 1cqw #000c}
+.knob:after{content:'';display:block;margin:6% auto;width:.48cqw;height:32%;background:#dec997;transform-origin:center 140%;transform:rotate(-30deg)}
+#keys{border:1cqw ridge #49453a;border-radius:1.4cqw;background:#110f0c;box-shadow:inset 0 1cqw 2cqw #000;padding:1cqw}
+#keys div{display:flex;justify-content:center;gap:1cqw;margin:.85cqw 0}
+kbd{display:grid;place-items:center;width:6cqw;height:6cqw;font:2.2cqw mono;border-radius:50%;color:#d7c8a8;border:.4cqw ridge #978465;background:radial-gradient(#292720,#141411);box-shadow:0 .6cqw #514532,0 1cqw .6cqw #000,inset 0 .4cqw .4cqw #0008}
+kbd.space{width:34cqw;border-radius:1cqw;height:4cqw}
+kbd:active,kbd.pressed{transform:translateY(.5cqw);box-shadow:none;background:#5c503c}
+.hinge{position:absolute;top:-1.2cqw;width:16cqw;height:2.6cqw;background:repeating-linear-gradient(90deg,#17130d 0 2%,transparent 2% 32%),var(--brass);border-radius:.4cqw;box-shadow:var(--edge);transform:translateZ(.6cqw)}
+dialog{padding:0;border:8px ridge #615947;background:#101e17;border-radius:20px;width:min(92vw,850px);height:min(84dvh,760px);color:#cfecd4;box-shadow:0 25px 90px #000}
+dialog::backdrop{background:#090803cf}
+dialog[open]{display:flex;flex-direction:column}
+dialog #display{gap:16px;padding:clamp(14px,4vw,42px);font-size:clamp(17px,2vw,21px);min-height:0}
+dialog #display div{font-size:clamp(11px,1.6vw,15px)}
+dialog button{padding:12px}
+@media(max-width:720px){header,footer{gap:8px;font-size:10px;letter-spacing:0;padding:9px}header strong{font-size:16px}header:before,footer:after,header i{display:none}header button,footer button{font-size:14px;letter-spacing:0;padding:7px}header a{margin-left:auto}#rig{width:min(84vw,88dvh)}footer{flex-wrap:wrap;justify-content:center}footer i{display:none}#state{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){#base,#lid{transition:none}#display{animation:none!important}}
+.panel:after{content:'';position:absolute;inset:0;background:var(--wear) center/100% 100%;pointer-events:none;border-radius:inherit}
+#tube,#keys,#controls,#bank{position:relative;z-index:1}
+#cover:hover{color:#e4ce97;filter:brightness(1.05)}
+#deck{background:linear-gradient(180deg,#15140fc9,transparent 24%),var(--metal);background-blend-mode:normal,multiply}
+@media(max-width:720px){#glass{cursor:pointer}#read{font-size:16px;padding:10px 18px}}
+</style>
+<main>
+<header><strong>FIELD TERMINAL</strong><i></i><a href="/">↩ RADIO POST</a><button id="sound" aria-pressed="true">SFX ♪</button></header>
+<div id="desk"><div id="rig"><div id="base">
+<div id="deck" class="panel" aria-hidden="true"><div id="bank"><span class="knob"></span>RX &nbsp; ◈ &nbsp; 029.10 <span class="bulb"></span> FIELD SIGNALS &nbsp; / &nbsp; MK. IV <span class="knob"></span><span class="knob"></span></div><div id="keys"></div></div>
+<div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
+<div id="lid">
+<div id="lip" class="front"></div>
+<button class="panel" id="cover" aria-label="Open field terminal">
+<small>DIRECTORATE OF RECORDS</small>
+<svg viewBox="0 0 84 36" fill="currentColor"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg>
+<b>FIELD SIGNALS</b><small>TYPE IV &nbsp; / &nbsp; PORTABLE RECEIVER</small><em>ISSUE NO. 0378</em>
+</button>
+<div id="inside" class="panel" inert>
+<div id="tube"><div id="glass"><div id="display">
+<div><span>RX / BELL ROCK</span><span>029.10 MHz</span></div>
+<article tabindex="0" aria-label="Received dispatch">
+<h2>Last watch at Orsa</h2>
+<p>Switch, this is Bell Rock. We picked up the Orsa beacon again at 03.17. Same three notes, same long pause.</p>
+<p>This time someone answered.</p>
+<p>It was a woman reading out the names of the night shift. I knew the first two. My father was the third.</p>
+<p>He left that tower thirty years ago. I still have his keys.</p>
+<p>Keep the receiver warm. I want a second pair of ears on this before I put it in the register.</p>
+<p>— Eren<br>End of transmission ■</p>
+</article>
+<div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
+</div></div></div>
+<div id="controls"><div class="grille"></div>FT – 04<button id="power">Power</button><button id="up">▲ Back</button><button id="down">▼ Next</button><button id="focus">Read</button></div>
+</div></div>
+<div class="hinge" style="left:9%"></div><div class="hinge" style="right:9%"></div>
+</div></div></div>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+</main>
+<dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
+<script>
+const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
+document.addEventListener('contextmenu',e=>e.preventDefault());
+function buildBench(){
+ const c=document.createElement('canvas'),g=c.getContext('2d')
+ c.width=1024;c.height=1024
+ let seed=187
+ const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296
+ const img=g.createImageData(1024,1024)
+ for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
+  const i=4*(y*1024+x),board=x>>7,u=x%128,v=y-((board*347+134)%1024)
+  const knot=Math.hypot((u-64)*1.5,v*.64)
+  const phase=x*1.7+5*Math.sin(y*.009+board)+3*Math.sin(y*.004+x*.09)+16*Math.exp(-knot/47)
+  const tone=(u<2?-.62:u===2?.34:0)+.07*Math.sin(phase)+.1*Math.sin(phase*.27)+.06*Math.cos(phase*3)+.2*(rand()-.5)+.12*Math.cos(board*7)+Math.exp(-knot/25)*(.39*Math.cos(knot)-.3)
+  img.data[i]=108*(1+tone);img.data[i+1]=66*(1+tone);img.data[i+2]=38*(1+tone);img.data[i+3]=255
+ }
+ g.putImageData(img,0,0)
+ for(let i=0;i<550;i++){
+  const x=rand()*1024,y=rand()*1024
+  g.strokeStyle=rand()>.5?'#fce4be23':'#210b0566';g.lineWidth=rand()
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*18-9,y+rand()*80);g.stroke()
+ }
+ main.style.setProperty('--timber','url('+c.toDataURL('image/jpeg',.93)+')')
+}
+buildBench()
+// Pitted paint along the folded edges of the steel panels.
+function wear(){
+ const sheet=document.createElement('canvas'),g=sheet.getContext('2d');
+ sheet.width=1600;sheet.height=864;
+ let seed=241;
+ const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+ for(let side=0;side<4;side++){
+  const len=side%2?864:1600;
+  for(let i=0;i<len*.13;i++){
+   const x=rand()*len,y=6+Math.pow(rand(),3)*23;
+   for(let j=0;j<10;j++){
+    const a=x+rand()*24,b=y+rand()*6,w=rand()*6;
+    g.fillStyle='#100c0999';g.fillRect(a,b-1,w,2);
+    g.fillStyle=rand()>.45?'#d1c6a390':'#b4956999';g.fillRect(a,b,w,rand()*2)
+   }
+  }
+  g.translate(len,0);g.rotate(Math.PI/2)
+ }
+ for(let i=0;i<18000;i++){
+  const x=rand()*1600,y=rand()*864;
+  g.fillStyle=i%2?'#cec5a528':'#0f09093b';g.fillRect(x,y,rand()*3,rand()*2);
+  if(i%75===0){g.strokeStyle='#e6d8a521';g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*68-34,y+rand()*27);g.stroke()}
+ }
+ document.body.style.setProperty('--wear','url('+sheet.toDataURL()+')')
+}
+wear()
+for(const panel of document.querySelectorAll('.panel')){
+ for(let i=0;i<4;i++){
+  const x=i%2,y=i>>1;
+  const corner=document.createElement('span');
+  corner.style.cssText=(x?'right':'left')+':0;'+(y?'bottom':'top')+':0;transform:scale('+(x?-1:1)+','+(y?-1:1)+')';
+  if(panel.id==='cover')corner.className='cap';
+  for(const [l,t] of (panel.id==='cover'?[[1,1],[1,7],[10,1]]:[[1,1]])){
+   const screw=document.createElement('i');screw.className='screw';screw.style.left=l+'cqw';screw.style.top=t+'cqw';corner.append(screw)
+  }
+  corner.style.position='absolute';panel.append(corner)
+ }
+}
+let opened=false,enabled=true,timer;
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+function clickSound(file){
+ if(!enabled)return;
+ const a=new Audio('/'+file+'.mp3');a.volume=file==='drawer'?.15:.085;a.play().catch(()=>{})
+}
+for(const row of ['1234567890−','QWERTYUIOP','ASDFGHJKL','ZXCVBNM,.',' ']){
+ const line=document.createElement('div');$('#keys').append(line);
+ for(const char of row){
+  const k=document.createElement('kbd');k.textContent=char;k.dataset.key=char;
+  if(char===' ')k.className='space';
+  k.onpointerdown=()=>{if(opened)clickSound('key1')};line.append(k)
+ }
+}
+$('#sound').onclick=()=>{enabled=!enabled;$('#sound').textContent=enabled?'SFX ♪':'SFX OFF';$('#sound').setAttribute('aria-pressed',enabled);clickSound('key2')}
+function progress(){
+ const gap=article.scrollHeight-article.clientHeight;
+ $('#progress').textContent=gap-article.scrollTop<2?'END ■':'SCROLL ▼ '+Math.round(100*(article.scrollTop+article.clientHeight)/article.scrollHeight)+'%'
+}
+article.onscroll=progress;new ResizeObserver(progress).observe(article)
+function power(on){
+ main.classList.toggle('on',on);document.body.classList.toggle('on',on);
+ $('#power').setAttribute('aria-pressed',on);display.inert=!on;
+ for(const id of ['up','down','focus'])$('#'+id).disabled=!on;
+ $('#read').hidden=!on;
+ $('#state').textContent=on?'RECEIVING · BELL ROCK':opened?'STANDBY':'CASE SECURED · 0378'
+}
+function toggle(){
+ clearTimeout(timer);clickSound('drawer');opened=!opened;main.classList.toggle('open',opened);
+ $('#cover').inert=opened;$('#inside').inert=true;
+ $('#toggle').textContent=opened?'Close case':'Open case';power(false);
+ if(opened){
+  $('#state').textContent='WARMING RECEIVER…';
+  timer=setTimeout(()=>{$('#inside').inert=false;power(true);clickSound('key2');progress()},reduced.matches?0:1100)
+ }
+}
+$('#toggle').onclick=$('#cover').onclick=toggle;
+$('#power').onclick=()=>{clickSound('key2');power(!main.classList.contains('on'))};
+function scrollByPage(sign){clickSound('key1');article.scrollBy({top:sign*article.clientHeight*.83,behavior:reduced.matches?'instant':'smooth'})}
+$('#up').onclick=()=>scrollByPage(-1);$('#down').onclick=()=>scrollByPage(1);
+let lastScroll=0;
+function moveDisplay(parent){
+ const percent=article.scrollTop/Math.max(1,article.scrollHeight);
+ const fitted=article.scrollHeight<=article.clientHeight;
+ if(parent===reader)lastScroll=article.scrollTop;
+ parent.prepend(display);
+ article.scrollTop=parent!==reader&&fitted?lastScroll:percent*article.scrollHeight;
+ progress()
+}
+$('#focus').onclick=$('#read').onclick=()=>{reader.showModal();moveDisplay(reader);article.focus()};
+$('#glass').onclick=()=>{if(innerWidth<=720&&main.classList.contains('on'))$('#read').click()};
+$('#return').onclick=()=>reader.close();
+reader.onclose=()=>moveDisplay($('#glass'));
+document.onkeydown=e=>{
+ if(reader.open||!opened)return;
+ if(e.key==='Escape')toggle();
+ if(main.classList.contains('on')&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
+}
+</script></html>
