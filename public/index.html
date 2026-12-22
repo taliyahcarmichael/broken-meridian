@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Broken Meridian · Operations Table</title>
 <link rel="stylesheet" href="/materials.css?v=60"><link rel="stylesheet" href="/table.css?v=60">
-<link rel="stylesheet" href="/glass62.css?v=64"></head><body>
+<link rel="stylesheet" href="/glass62.css?v=64"><link rel="stylesheet" href="/kit65.css"></head><body>
 <header><b><i></i>THE BROKEN MERIDIAN</b><span class="stripe"></span><button id="who">Sign in</button></header>
 <nav id="rail" aria-label="Table tools">
 <button data-open="paper">Gazette</button><button data-open="table">Tabletop</button><button data-open="chart">Chart Room</button><button data-open="archives">Archives</button><button data-open="office">Personnel</button><button data-open="post">Radio Post</button>
@@ -23,7 +23,17 @@
 </article></section>
 <iframe title="Campaign table" hidden id="table"></iframe>
 </main>
-<section hidden id="device"><div id="grip"><b>FIELD TERMINAL · 0378</b><button id="expand">Expand</button><button id="hide">Stow ↓</button></div></section>
+<div id="kit" popover aria-label="Tabletop toolbox">
+<button id="deploy">Field Terminal</button>
+<button data-view="chart">Chart Room</button><button data-view="archives">Archives</button>
+<button data-view="office">Personnel</button><button data-view="post">Radio Post</button>
+<button data-view="paper">Gazette</button><button id="crewAccess">Crew &amp; account</button>
+</div>
+<section hidden id="device" aria-label="Field terminal"><div id="grip">
+<span title="Drag to move" aria-label="Drag to move">⠿</span>
+<button id="audio65" aria-label="Toggle sound effects" title="Sound effects">♪</button>
+<button id="expand" aria-label="Expand" title="Expand">⛶</button>
+<button id="hide" title="Stow terminal" aria-label="Stow terminal">×</button></div></section>
 <dialog id="login"><form id="access"><div class="top"><h3>Table access</h3><button type="button" class="close">×</button></div>
 <label>Access<select id="action"><option value="join">Join a crew · Player</option><option value="create">Create a table · GM</option><option value="resume">Use personal return key</option></select></label>
 <label id="nameRow">Callsign<input id="name" maxlength="28" autocomplete="nickname" required></label>
@@ -34,4 +44,4 @@
 <details><summary>Personal return key</summary><p>Keep this private. Anyone with it can use your seat. Save it before signing out or changing devices.</p><input readonly id="personal" aria-label="Personal return key"></details>
 <p>The tabletop is private to your crew. The other departments and radio remain shared.</p>
 <button id="logout">Sign out</button><button id="play">Enter tabletop</button></dialog>
-<script src="/table.js?v=60"></script></body></html>
+<script src="/table.js?v=65"></script></body></html>

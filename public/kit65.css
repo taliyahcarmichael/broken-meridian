@@ -1,0 +1,21 @@
+body.atTable{display:block}
+body.atTable>header,body.atTable>nav{display:none}
+body.atTable>#desk{height:100dvh}
+#kit{position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(212px,96vw);max-height:calc(100dvh - 72px);padding:6px;background:var(--pane);backdrop-filter:var(--frost);border:var(--line);border-radius:11px;box-shadow:var(--depth);color:var(--ivory)}
+#kit button{display:block;width:100%;padding:10px 12px;text-align:left;background:transparent;box-shadow:none;color:inherit;border:0;border-radius:6px;font:16px var(--label);letter-spacing:.055em}
+#kit button:is(:hover,:focus-visible){outline:0;background:#dca25826;color:#ffdb9c}
+#kit #deploy{color:var(--accent);margin-bottom:4px;border-bottom:1px solid #e5c98c30}
+#kit #crewAccess{color:var(--signal);border-top:1px solid #e5c98c30}
+body #device{--height:min(77dvh,81vw,810px);height:var(--height);width:calc(var(--height)*1.185);max-width:100vw;left:0;right:0;margin-inline:auto;top:calc(50% - var(--height)/2);background:transparent;border:0;box-shadow:none;overflow:visible;pointer-events:none}
+body #device.full{width:calc(var(--height)*1.185);height:var(--height);--height:min(90dvh,84vw);inset:auto 0;top:calc(48% - var(--height)/2)}
+body #device iframe{height:100%;width:100%;visibility:hidden;pointer-events:auto;border:none;background:transparent;filter:drop-shadow(0 9px 10px #0008)}
+body #device:not(.unfolded) iframe{clip-path:inset(17% 1% 14% round 12px);transition:clip-path .3s .98s}
+body #device #grip{position:absolute;z-index:2;left:50%;transform:translateX(-50%);top:82%;pointer-events:auto;width:max-content;gap:0;padding:2px 5px;background:#111610b8;backdrop-filter:blur(12px);border:1px solid #ffdead38;border-radius:18px;box-shadow:0 4px 9px #0004;transition:top .75s ease}
+body #device.unfolded #grip{top:99%}
+#device #grip span,#device #grip button{display:grid;place-items:center;width:35px;height:29px;padding:0;color:#ebdaba;font:19px system-ui;border-radius:15px}
+#device #grip span{cursor:grab;color:#c8b995}
+#device #grip button:hover{background:#fff2}
+#device #grip span:active{cursor:grabbing}
+@media(max-height:560px){body #device.full{--height:min(82dvh,84vw);top:4dvh}}
+@media(prefers-reduced-motion:reduce){body #device #grip,body #device:not(.unfolded) iframe{transition:none}}
+body #device iframe{color-scheme:light}
