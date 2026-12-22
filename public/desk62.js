@@ -12,3 +12,21 @@ for(const strip of document.querySelectorAll('.vdesk .bar,body>section>header'))
   strip.scrollLeft+=e.deltaY
  },{passive:false})
 }
+// Keep the scene visible on phones and allow each drawer to be reopened normally.
+const narrow=matchMedia('(max-width: 970px)')
+function compactDesk(){
+ if(!narrow.matches)return
+ const chat=document.querySelector('.conversation')
+ if(!chat?.shadowRoot||chat.hidden)return
+ if(!chat.classList.contains('mini'))chat.shadowRoot.querySelector('[aria-label="Minimise chat"]')?.click()
+ const rail=document.querySelector('.libraryPanel')
+ if(rail&&!rail.hidden)document.querySelector('.vdesk .bar > button')?.click()
+ document.querySelector('.table-social.showing')?.shadowRoot?.querySelector('.tabs button.on')?.click()
+ return true
+}
+narrow.addEventListener('change',compactDesk)
+if(narrow.matches&&!compactDesk()){
+ const onReady=new MutationObserver(()=>{if(compactDesk())onReady.disconnect()})
+ onReady.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden'],childList:true})
+ setTimeout(()=>onReady.disconnect(),15000)
+}
