@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Play · The Broken Meridian</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d12;color:#eee5d7;font:14px system-ui}button,input,a{font:inherit;color:inherit}
+button,a,input{border:1px solid #ffffff25;border-radius:6px;padding:10px 14px;background:#14171dee;text-decoration:none}
+button,a{cursor:pointer}button:hover,a:hover{border-color:#d5a567}
+[hidden]{display:none!important}
+main{height:100dvh;display:grid;place-items:center;background:linear-gradient(#06091566,#07090ef5),url(/walnut.webp) center/cover}
+form{width:min(430px,94vw);background:#14161bef;border:1px solid #c8a57966;padding:34px;border-radius:12px;text-align:center;box-shadow:0 12px 60px #0009}
+h1{font:34px Georgia;margin:14px 0 22px}small{color:#d4b17e;text-transform:uppercase;letter-spacing:.17em;font-size:11px}input{width:100%;margin:14px 0}form button{background:#873c34;width:100%;margin-bottom:25px}form a{background:none;border:0;color:#dbbe95}
+section{height:100dvh;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#14161c;border-bottom:1px solid #ffffff16}
+header strong,footer strong{font:19px Georgia;color:#edd2a8;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+header i{color:#90cfa8;font:12px system-ui}header img{width:32px}footer{border-top:1px solid #ffffff16;border-bottom:none}
+#board{flex:1;position:relative;overflow:hidden;overflow:clip;overscroll-behavior:none;background:#090d12;display:grid;place-items:center;min-height:0}
+#canvas{position:absolute}
+#canvas>img,#canvas>video,.piece img,.piece video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;pointer-events:none}
+.piece{position:absolute;transform:translate(-50%,-50%);padding:0;aspect-ratio:1;border:0;background:none;user-select:none;filter:drop-shadow(0 4px 5px #0009);display:grid;place-items:center}
+.piece:not(.mine){pointer-events:none}.piece.mine{z-index:1;touch-action:none;cursor:grab}.piece.mine:active{z-index:4;cursor:grabbing}
+.piece b{width:68%;aspect-ratio:1;display:grid;place-items:center;text-shadow:0 1px 4px black;color:var(--team)}
+.piece span{position:absolute;top:96%;padding:3px 8px;background:#080b10ed;border-bottom:2px solid var(--team);font:clamp(10px,1.1vw,15px) Georgia;white-space:nowrap;max-width:180px;text-overflow:ellipsis;overflow:hidden;pointer-events:none}
+#notice{text-align:center;font:22px Georgia;color:#e9cb9f}#hint{font-size:12px;color:#c6c5c4}#error{color:#fdb5a0}
+@media(max-width:650px){header,footer{flex-wrap:wrap;padding:8px;gap:6px}header img{display:none}header strong{max-width:55vw}footer strong{font-size:16px}#hint{width:100%}}
+#aim{background:#1b1e25;color:#edce9e;border:1px solid #927451;padding:7px;border-radius:5px;max-width:170px}
+.piece .life{display:block;text-align:center;color:#a5e0c4;font:11px system-ui}
+.piece.marked{outline:2px solid #f2bc64;border-radius:50%}
+section>.deck{--foot:60px}#board>div.camera:not([hidden]){bottom:auto;top:10px}@media(max-width:650px){section>.deck{--foot:94px}}
+
+</style></head>
+<body>
+<style>
+main{overflow:auto;padding:24px 0}main form{background:linear-gradient(145deg,#192331f7,#090e17f7);padding:26px}
+#roster{display:grid;gap:7px;max-height:36dvh;overflow:auto}
+#roster button,main .gmEntry{display:block;margin:0;padding:13px 15px;background:#ffffff06;border:1px solid #ad966348;text-align:left;border-radius:6px;font:18px Georgia;overflow-wrap:anywhere}
+#roster button:before{content:'◆';color:#be9d69;margin-right:12px;font-size:12px}
+#roster button:hover,main .gmEntry:hover{border-color:#e7c68a;background:#c896501c}
+main .gmEntry{margin:16px 0;color:#f6dab0;background:#6d302a59;text-align:center}
+#refreshUsers{margin:0;width:auto;background:none;color:#d9c6a9;border:0}#tableState{color:#d4c5ad}
+#remember{width:auto}#error{color:#edaf94}#accessCode{padding-top:16px}
+</style>
+<main><form><small>Eshara · Tabletop</small><h1>The Broken Meridian</h1>
+<p id="tableState" role="status"></p><div id="roster"></div>
+<div id="accessCode" hidden><label><span id="codeTitle"></span><input type="password" autocomplete="off" placeholder="Private setup code"></label><label><input id="remember" type="checkbox" checked> Remember this browser</label><button>Join table</button></div>
+<p id="error" role="alert"></p><a class="gmEntry" href="/campaign.html?gm=1">Game Master</a>
+<button type="button" id="refreshUsers">Refresh</button><button type="button" onclick="parent.postMessage('exit',location.origin)">Leave</button></form></main>
+<section hidden><header><img  alt=""><strong></strong><i role="status"></i><button>Leave</button><button id="focus">Focus</button><button id="actors">Actors</button><button id="items" hidden>Items</button><button id="spells" hidden>Spells</button></header>
+<div id="board"><div id="canvas"></div><div id="notice"></div></div><footer><strong></strong><small></small><select id="aim" aria-label="Target"></select><span id="hint"></span></footer></section>
+<style>@font-face{font-family:press;src:url(/barlow-condensed.woff)}
+body,main,#gmTable{background:linear-gradient(#120f09aa,#0e0906a8),url(/walnut.webp) center/cover;color:#f1dfb7;margin:0}
+#gmTable .bar,section>header,#gmTable .rail,#gmTable .tools,section>footer{background:linear-gradient(#1c1915aa,#171512d9),url(/steel.webp) center/cover!important;border-color:#8e7549!important}
+#gmTable .bar strong:before,section>header img,.addUser,.gmEntry{display:none!important}
+#gmTable .bar button,#gmTable .tools button,section>header button,main button,#gmTable:not(.wide) button{font:15px press!important;text-transform:uppercase;letter-spacing:.05em;color:#f4deb3!important;background:linear-gradient(#534a37,#211d16)!important;border:1px solid #89714a!important;box-shadow:0 2px 4px #0009}
+#gmTable .bar button:hover,#gmTable .tools .gold,section>header button:hover{background:#87552a!important}
+#gmTable .bar strong,main h1,section>header strong{font-family:press!important;text-transform:uppercase;color:#f7d599}
+#gmTable .frame,#board{background-color:#16150f!important}
+</style><script type=module src="/engine60.js"></script></body></html>

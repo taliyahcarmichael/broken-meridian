@@ -26,14 +26,14 @@ function frame(room,hash=''){
  return f
 }
 function openView(room,hash=''){
- if(room==='table'&&!user){login();return}
+ if(room==='table'&&!user){if(key){restore(true);return}login();return}
  if(!['paper','table',...tools].includes(room))return
  $(active).hidden=true
  if(!$(room))$('desk').append(frame(room,hash))
  else if(hash&&$(room).contentWindow)$(room).contentWindow.location.hash=hash
  active=room;$(room).hidden=false
  tabs.forEach(t=>t.setAttribute('aria-pressed',t.dataset.open===active))
- if(user&&room==='table')sync()
+ if(room==='table'&&!$('table').hasAttribute('src'))$('table').src=user.role==='GM'?'/gm':'/play'
 }
 tabs.forEach(t=>t.onclick=()=>openView(t.dataset.open))
 const device=$('device')
@@ -71,7 +71,7 @@ action.onchange=()=>{
 }
 function login(){$('error').textContent='';$('login').showModal()}
 function account(){
- $('callsign').textContent=user.name
+ $('callsign').textContent=user.role+" · "+user.name
  $('invite').value=user.crew;$('personal').value=key
  $('seat').querySelector('details').open=false;$('seat').showModal()
 }
@@ -98,81 +98,23 @@ $('access').onsubmit=async e=>{
   key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';render(row);account()
  }catch(e){$('error').textContent=e.message}finally{$('submit').disabled=false}
 }
-const grid=$('field'),cell=(x,y)=>String.fromCharCode(65+x)+(y+1)
-function draw(){
- if(drag)return
- $('roster').replaceChildren();$('counters').replaceChildren()
- for(const [i,s] of user.seats.entries()){
-  const own=s.id===user.id,color=['#91482b','#315864','#555f36','#61405a','#9a681f','#463e37'][i%6]
-  const item=document.createElement('span'),marker=document.createElement('span')
-  item.style.borderColor=color;item.textContent=(user.now-s.seen<65000?'● ':'○ ')+s.name+' · '+cell(s.x,s.y)+(own?' · You':'')
-  $('roster').append(item)
-  marker.className='token'+(own?' mine':'');marker.title=s.name;marker.textContent=s.name.slice(0,2).toUpperCase()
-  marker.style.background=color;place(marker,s.x,s.y)
-  $('counters').append(marker)
-  if(own)$('pos').textContent=cell(s.x,s.y)
- }
-}
-function place(el,x,y){el.style.left=(x+.5)*6.25+'%';el.style.top=(y+.5)*10+'%'}
+
 function render(row){
- user=row;$('who').textContent=row.name;$('enter').textContent='Enter tabletop ↗';$('sync').textContent='● Live'
- draw()
- const list=$('events'),last=row.events.at(-1)?.id
- if(last===previous)return
- previous=last
- const atEnd=list.scrollHeight-list.scrollTop-list.clientHeight<40
- list.replaceChildren()
- for(const ev of row.events){
-  const line=document.createElement('p'),by=document.createElement('b')
-  by.textContent=ev.name+' · '+new Date(ev.stamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
-  line.className=ev.kind;line.append(by,ev.body);list.append(line)
- }
- if(atEnd)list.scrollTop=list.scrollHeight
+ user=row
+ $('who').textContent=row.role+' · '+row.name
+ $('enter').textContent=row.role==='GM'?'Open GM desk ↗':'Join tabletop ↗'
+ $('play').textContent=$('enter').textContent; $('seat').querySelector('p').textContent=row.role==='GM'?'Share the crew code below. In the GM desk, select Open session, then Open table.':'Your GM opens the live session. Use this crew code to invite fellow players.'
 }
-async function sync(body){
- if(!key||(!body&&pending))return
- const n=++seq
- if(body)pending=true
- try{
-  const data=await api(body)
-  if(seq===n)render(data)
-  return true
- }catch(e){$('sync').textContent='Offline · '+e.message;if(!user)$('who').textContent='Reconnect';if(user)draw();return false}
- finally{if(body)pending=false}
+async function restore(enter=false){
+ const token=key
+ try{const row=await api(null,token);if(token!==key)return;render(row);if(enter)openView('table')}
+ catch(e){if(token!==key)return;key='';$('error').textContent=e.message;$('login').showModal()}
 }
-function cursor(e){
- const r=grid.getBoundingClientRect()
- return {x:Math.min(15,Math.max(0,Math.floor((e.clientX-r.left)/r.width*16))),y:Math.min(9,Math.max(0,Math.floor((e.clientY-r.top)/r.height*10)))}
-}
-grid.onpointerdown=e=>{
- if(pending||drag||e.button!==0||!user)return
- grid.setPointerCapture(e.pointerId);drag=document.querySelector('.mine');drag.classList.add('drag')
-}
-grid.onpointermove=e=>{
- if(!drag||!grid.hasPointerCapture(e.pointerId))return
- const {x,y}=cursor(e);place(drag,x,y)
-}
-grid.onpointerup=e=>{
- if(!drag||!grid.hasPointerCapture(e.pointerId))return
- const {x,y}=cursor(e);place(drag,x,y);drag=false;sync({action:'move',x,y})
-}
-grid.onlostpointercapture=()=>{if(drag){drag=false;draw()}}
-grid.onkeydown=e=>{
- if(!e.key.startsWith('Arrow')||pending)return
- e.preventDefault()
- const me=user.seats.find(s=>s.id===user.id)
- const x=me.x+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=me.y+(e.key==='ArrowDown')-(e.key==='ArrowUp')
- if(x>=0&&x<16&&y>=0&&y<10)sync({action:'move',x,y})
-}
-$('chat').onsubmit=async e=>{
- e.preventDefault();if(pending||!$('msg').value.trim())return
- const body=$('msg').value
- if(await sync({action:'say',body})&&$('msg').value===body)$('msg').value=''
-}
-$('roll').onsubmit=e=>{
- e.preventDefault();if(!pending)sync({action:'roll',dice:[$('attribute').value,$('skill').value].filter(v=>v!=='Solo').map(v=>Number(v.slice(1)))})
-}
-action.onchange()
-openView('paper')
-if(key)sync()
-setInterval(()=>{if(key&&!document.hidden&&active==='table')sync()},3000)
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==$('table').contentWindow)return
+ if(e.data==='exit'){openView('paper');$('table').removeAttribute('src')}
+ if(e.data==='crew')account()
+ if(e.data==='office')openView('office')
+})
+window.addEventListener('storage',e=>{if(e.key===seatKey&&e.newValue!==key)location.reload()})
+action.onchange();openView('paper');if(key)restore()
