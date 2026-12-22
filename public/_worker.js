@@ -1,6 +1,7 @@
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
 export default {async fetch(req,env){
  const {pathname,origin}=new URL(req.url)
+ if(pathname==="/api/table"){try{return await tabletop(req,env.DB,origin)}catch{return reply({error:"Table unavailable"},503)}}
  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
  if(pathname.startsWith("/api/studio/")){try{return await studio(req,env,pathname.slice(12),origin)}catch{return reply({error:"Studio unavailable"},503)}}
  if(pathname==="/api/radio"){try{return await radio(req,env.DB,origin)}catch{return reply({},503)}}
@@ -161,4 +162,61 @@ async function studio(req,env,path,origin){
  const {id,npc,voice,text}=await req.json()
  if(path==='stop'){await sql('DELETE FROM transmissions WHERE id=?',id).run();return reply({})}
  return fail('Unknown action',404)
+}
+
+// A player key grants one seat. A crew invitation only creates new seats.
+async function tabletop(req,db,origin){
+ const fail=(error,status=400)=>reply({error},status)
+ if(!['GET','POST'].includes(req.method))return fail('Invalid method',405)
+ if(req.method==='POST'&&req.headers.get('Origin')!==origin)return fail('Invalid origin',403)
+ const data=req.method==='POST'?await req.json().catch(()=>null):{}
+ if(!data||typeof data!=='object')return fail('Invalid request')
+ const q=(sql,...args)=>db.prepare(sql).bind(...args)
+ const hash=async key=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key)))).join('-')
+ const code=()=>crypto.randomUUID().replaceAll('-','')
+ const now=Date.now()
+ if(data.action==='join'||data.action==='create'){
+  const name=String(data.name||'').trim()
+  if(!name||name.length>28)return fail('Enter a callsign up to 28 characters.')
+  await db.batch([
+   db.prepare('CREATE TABLE IF NOT EXISTS seats (id TEXT PRIMARY KEY,token TEXT UNIQUE,crew TEXT,name TEXT COLLATE NOCASE,x REAL,y REAL,seen INTEGER, UNIQUE(crew,name))'),
+   db.prepare('CREATE TABLE IF NOT EXISTS traffic (id INTEGER PRIMARY KEY,crew TEXT,name TEXT,body TEXT,stamp INTEGER,kind TEXT)'),
+  ])
+  await db.prepare('CREATE INDEX IF NOT EXISTS traffic_by_crew ON traffic(crew,id DESC)').run()
+  const crew=data.action==='create'?code().slice(0,16):String(data.crew).toLowerCase().trim()
+  const {n}=await q('SELECT count(*) n FROM seats WHERE crew=?',crew).first()
+  if(!n&&data.action==='join')return fail('Check the crew code.',404)
+  if(n>=24)return fail('This table is full.')
+  const key=code()
+  const row=await q('INSERT OR IGNORE INTO seats VALUES(?,?,?,?,?,?,?) RETURNING id',code(),await hash(key),crew,name,2+n%8,3+Math.floor(n/8),now).first()
+  return row?reply({key}):fail('Callsign taken. Use your return key or another name.',409)
+ }
+ const key=req.headers.get('Authorization')?.slice(7)
+ if(!/^[a-f0-9]{32}$/.test(key||''))return fail('Enter your personal return key.',401)
+ const me=await q('SELECT id,crew,name,seen FROM seats WHERE token=?',await hash(key)).first()
+ if(!me)return fail('Unknown return key.',401)
+ const {crew,id,name}=me
+ if(data.action==='move'){
+  const {x,y}=data
+  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=16||y<0||y>=10)return fail('Outside board')
+  await q('UPDATE seats SET x=?,y=?,seen=? WHERE id=?',x,y,now,id).run()
+ }else if(['say','roll'].includes(data.action)){
+  let body=String(data.body||'').trim()
+  if(data.action==='roll'){
+   const dice=data.dice
+   if(!Array.isArray(dice)||!dice.length||dice.length>2||!dice.every(n=>[6,8,10,12].includes(n)))return fail('Invalid dice')
+   let hits=0
+   body=dice.map(n=>{
+    const value=1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
+    hits+=value>=10?2:value>=6?1:0
+    return 'D'+n+' → '+value
+   }).join('  +  ')+' · '+hits+(hits===1?' success':' successes')
+  }
+  if(!body||body.length>600)return fail('Enter 1–600 characters.')
+  await db.batch([q('INSERT INTO traffic(crew,name,body,stamp,kind) VALUES(?,?,?,?,?)',crew,name,body,now,data.action),
+   q('DELETE FROM traffic WHERE crew=? AND id < (SELECT id FROM traffic WHERE crew=? ORDER BY id DESC LIMIT 1 OFFSET 99)',crew,crew)])
+ }
+ if(now-me.seen>30000)await q('UPDATE seats SET seen=? WHERE id=?',now,id).run()
+ const [seats,events]=await db.batch([q('SELECT id,name,x,y,seen FROM seats WHERE crew=? ORDER BY rowid',crew),q('SELECT id,name,body,kind,stamp FROM traffic WHERE crew=? ORDER BY id',crew)])
+ return reply({crew,id,name,seats:seats.results,events:events.results,now})
 }

@@ -427,6 +427,13 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 .txReady #lamp56{color:#ffb397;text-shadow:0 0 .5cqw red}
 .txReady #lamp56:before{content:"";position:absolute;left:19%;width:62%;height:170%;bottom:160%;border-radius:50%;background:radial-gradient(#ffbb93,#c42e12 50%,#611108);box-shadow:0 0 1cqw #fa3219}
 .sending #lamp56:before{filter:brightness(2);box-shadow:0 0 2cqw red}
+</style><style>
+#inside #list48{display:block;position:absolute;z-index:5;left:85%;top:33.6%;right:auto;width:13.9%;height:12.4%;padding:.6cqw .25cqw .25cqw;transform:rotate(-5deg);background-color:#c9ad6d;background-blend-mode:multiply;box-shadow:0 .12cqw .15cqw #130904ba,-.2cqw .5cqw .6cqw #1007039c,inset 0 -.4cqw .7cqw #86582942;font:700 2.35cqw/1 field;text-transform:none;color:#342416}
+#inside #list48 span{display:block;font:700 1.7cqw/1.1 field;color:#263940}
+#inside #list48:before{top:-.65cqw;left:17%;width:64%;height:1.38cqw;transform:rotate(3deg)}
+#inside #list48:hover{transform:rotate(-3deg) translateY(-.15cqw)}
+#card li em{font:18px field;color:#4a3526;min-width:92px}
+#card p{font-size:20px}
 </style><main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="gold50" x2=".85" y2=".75"><stop stop-color="#3b210f"/><stop offset=".22" stop-color="#efcb80"/><stop offset=".37" stop-color="#ac8148"/><stop offset=".68" stop-color="#594022"/><stop offset=".88" stop-color="#cc9f60"/><stop offset="1" stop-color="#452510"/></linearGradient>
@@ -444,14 +451,14 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 </g></defs></svg>
 
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
-<div id="desk"><button id="list48" aria-label="Stations" aria-haspopup="dialog">Stations<span>Public<br>29.10 MHz</span></button><div id="rig"><div id="base">
+<div id="desk"><div id="rig"><div id="base">
 <div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Listen" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>Listen</b></button><button id="broadcast" aria-label="Broadcast" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>Broadcast</b></button><span id="lamp56">ON AIR</span><span aria-hidden="true" class="spare50" style="--x:24.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:33.7%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span class="bulb"></span></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="56.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="58.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
-<div id="inside" class="panel" inert>
+<div id="inside" class="panel" inert><button id="list48" aria-label="Station frequencies and field instructions" aria-haspopup="dialog">Frequencies<span>Public · 29.10</span></button>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
 <div><span>RX / BELL ROCK</span><span>029.10 MHz</span></div>
 <article tabindex="0" aria-label="Received dispatch">
@@ -482,7 +489,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><small>Press a voice name for a clean recording. Tune the radio to hear it over the air.</small><ul></ul><p>Flip LISTEN to receive. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>BROADCAST arms Send on the tuned frequency. Match both dials exactly. All messages are public.</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>FIELD FREQUENCIES · 0378</h2><small>Bell Rock signal office · Receiver copy</small><ul></ul><p>1. Power up. Flip LISTEN, choose the band, then turn TUNE for tenths and FINE for hundredths of a MHz.</p><p>2. Swing the aerial sideways. Pull its tip to extend it. Watch the needle and listen for the static to fade.</p><p>3. Match the other operator’s exact frequency. Flip BROADCAST, type, then press Send or Ctrl + Enter. Leave LISTEN on for replies.</p><p>All channels are public. Hold BATT TEST to read the inner scale.</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -727,15 +734,6 @@ async function receive(){
  }catch{if(id===request&&station===pub)showLog([{heading:'Relay offline',body:'Retrying…'}])}
 }
 const recording=id=>'/rx'+id+'.mp3?v=kokoro1';
-let preview=null;
-function stopPreview(){
- if(!preview)return;
- preview.pause();preview=null;
- $('#card [aria-pressed=true]')?.setAttribute('aria-pressed','false');
- mix()
-}
-$('#card').addEventListener('close',stopPreview);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()});
 let bus,hiss,speech,filter,playing=0,voices=[],tickTime=0;
 function mixer(){
  if(!enabled)return;
@@ -761,7 +759,7 @@ function mixer(){
 }
 function mix(){
  if(listening&&enabled)mixer();if(!bus)return;
- const live=!preview&&listening&&!sending&&enabled&&!document.hidden&&volume>0;
+ const live=listening&&!sending&&enabled&&!document.hidden&&volume>0;
  if(live)bus.animate();const id=live&&distance<65?(station.clip||station.id):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
@@ -910,19 +908,8 @@ $('#shut48').onclick=()=>$('#card').close();
 for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
  const li=document.createElement('li'),freq=document.createElement('strong');
  li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);
- if(s.id){
-  const play=document.createElement('button'),name=['','George','Bella','Fenrir','Daniel','Emma'][s.id];
-  play.textContent='▷ '+name;play.setAttribute('aria-pressed','false');
-  play.onclick=()=>{
-   const active=play.getAttribute('aria-pressed')==='true';
-   stopPreview();if(active)return;
-   const audio=preview=new Audio(recording(s.id));audio.volume=volume/100;
-   mix();play.setAttribute('aria-pressed','true');
-   audio.onended=()=>{if(preview===audio)stopPreview()};
-   audio.play().catch(audio.onended)
-  };
-  li.append(play)
- }
+ const duty=document.createElement('em');
+ duty.textContent=['Open traffic','Weather','Harbour','Patrol','Airship','Evacuation'][s.id];li.append(duty)
  $('#card ul').append(li)
 }
 let length49=43,reach=0.52;
