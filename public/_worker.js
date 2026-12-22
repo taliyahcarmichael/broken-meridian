@@ -96,10 +96,24 @@ async function orders(req,db,origin){
 async function radio(req,db,origin){
  if(req.method!=='GET'&&req.method!=='POST')return reply({},405)
  if(req.method==='POST'&&(req.headers.get('Origin')!==origin||!req.headers.get('Content-Type')?.startsWith('application/json')))return reply({},403)
+ if(Number(req.headers.get('Content-Length'))>16000)return reply({},413)
+ const data=req.method==='POST'?await req.json().catch(()=>null):null
+ const f=req.method==='GET'?Number(new URL(req.url).searchParams.get('f')??2910):data?.f??2910
+ if(!Number.isInteger(f)||f<100||f>10000)return reply({},400)
+ if(f!==2910){
+  await db.prepare('CREATE TABLE IF NOT EXISTS radio_channels(id TEXT PRIMARY KEY,f INTEGER,stamp INTEGER,body TEXT)').run()
+  await db.prepare('CREATE INDEX IF NOT EXISTS channel_stamp ON radio_channels(f,stamp DESC)').run()
+  if(req.method==='GET')return reply((await db.prepare('SELECT stamp,body FROM radio_channels WHERE f=? ORDER BY stamp DESC LIMIT 40').bind(f).all()).results)
+  if(typeof data?.body!=='string'||!data.body.trim()||data.body.length>1200||!/^[-0-9a-f]{36}$/.test(data.id))return reply({},400)
+  await db.batch([
+   db.prepare('INSERT OR IGNORE INTO radio_channels VALUES (?,?,?,?)').bind(data.id,f,Date.now(),data.body.trim()),
+   db.prepare('DELETE FROM radio_channels WHERE id IN (SELECT id FROM radio_channels WHERE f=? ORDER BY stamp DESC LIMIT -1 OFFSET 40)').bind(f)
+  ])
+  return reply({sent:true})
+ }
  await db.prepare('CREATE TABLE IF NOT EXISTS radio_log(id TEXT PRIMARY KEY, stamp INTEGER, body TEXT)').run()
  if(req.method==='GET')return reply((await db.prepare('SELECT stamp,body FROM radio_log ORDER BY stamp DESC LIMIT 40').all()).results)
- if(Number(req.headers.get('Content-Length'))>16000)return reply({},413)
- const data=await req.json().catch(()=>null)
+
  if(typeof data?.body!=='string'||!data.body.trim()||data.body.length>1200||!/^[-0-9a-f]{36}$/.test(data.id))return reply({},400)
  await db.batch([
  db.prepare('INSERT OR IGNORE INTO radio_log VALUES (?,?,?)').bind(data.id,Date.now(),data.body.trim()),

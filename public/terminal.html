@@ -245,10 +245,10 @@ nav{display:flex;gap:1.4em;font:17px press;color:#dac493}
 #send{color:#ffc671}
 button:disabled{opacity:.58;cursor:default}
 #boot{position:absolute;inset:0;display:grid;align-content:center;white-space:pre-line;font:2.2cqw/1.8 Relay;color:#eee892;text-shadow:0 0 10px #edff70;padding:10%;background:repeating-linear-gradient(#16190655 0 1px,transparent 1px 4px),radial-gradient(#44491e,#121401);animation:warm .65s}
-#radio{pointer-events:auto;position:absolute;left:6.3%;width:9%;top:15%;height:82%;background:none;border:0;box-shadow:none;padding:0}
-#radio:after{content:'RADIO';position:absolute;left:0;right:0;bottom:0;background:#251808;color:#ecc57c;font:1.7cqw press;letter-spacing:.08em;border:1px solid #977445}
-#radio[aria-pressed=true]:after{background:#ffc765;color:#2b1608;box-shadow:0 0 1cqw orange}
-#radio[aria-pressed=true]:before{content:'';position:absolute;inset:0 10% 18%;background:url(/terminal-iv.webp) 8% 57.8%/1390% auto;transform:scaleY(-1);border-radius:30%}
+:is(#radio,#broadcast){pointer-events:auto;position:absolute;left:6.3%;width:9%;top:15%;height:82%;background:none;border:0;box-shadow:none;padding:0}
+:is(#radio,#broadcast):after{content:'RADIO';position:absolute;left:0;right:0;bottom:0;background:#251808;color:#ecc57c;font:1.7cqw press;letter-spacing:.08em;border:1px solid #977445}
+:is(#radio,#broadcast)[aria-pressed=true]:after{background:#ffc765;color:#2b1608;box-shadow:0 0 1cqw orange}
+:is(#radio,#broadcast)[aria-pressed=true]:before{content:'';position:absolute;inset:0 10% 18%;background:url(/terminal-iv.webp) 8% 57.8%/1390% auto;transform:scaleY(-1);border-radius:30%}
 #pivot{position:absolute;left:-2%;top:10cqw;width:3.8cqw;height:3.8cqw;background:radial-gradient(circle at 40% 40%,#fbda91,#56381a 27%,#21170f 33%,#ba8c50 46%,#221408 67%);border-radius:50%;filter:drop-shadow(.5cqw .6cqw .45cqw #000b);visibility:hidden;transition:visibility .42s}
 .air #pivot{visibility:visible}
 #rod{position:absolute;bottom:50%;left:50%;width:max(34px,4cqw);height:36cqw;transform-origin:center bottom;transform:translateX(-50%) rotate(var(--angle,0deg)) scaleY(0);transition:transform .42s;touch-action:none;cursor:grab;outline-offset:0}
@@ -326,16 +326,16 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 main:not(.open) #base>.front{height:16cqw;transform:translate3d(0,.15cqw,5cqw) rotateX(-90deg)}
 main:not(.open) #deck,main:not(.open) #bank,main:not(.open) #inside{visibility:hidden;transition:visibility 0s 1.05s}
 #base>.front>.handle{display:none}
-#bank #radio{top:8%;height:98%;width:9.5%;left:6.2%;opacity:1;filter:none}
-#bank #radio:before,#bank #radio:after{display:none}
-#radio .plate{position:absolute;inset:2% 12% 5%;background:radial-gradient(ellipse,#110b06 0 26%,#bb9250 28%,#5c3715 32%,transparent 35%),linear-gradient(115deg,#36200c,#d8b36b 23%,#83622e 50%,#b1934b 68%,#39210f);border:1px solid #311c12;border-radius:25%;box-shadow:0 .4cqw .5cqw #100904,inset 0 .24cqw .2cqw #ffe59a}
-#radio .lever{position:absolute;bottom:44%;left:36%;width:28%;height:51%;transform-origin:50% 100%;background:linear-gradient(90deg,#402610,#f9d797 28%,#ac763b 55%,#41270f);border-radius:30%;box-shadow:.4cqw 0 .55cqw #150a03b0;transition:transform .26s cubic-bezier(.45,0,.22,1.18);transform:perspective(40cqw) rotateX(25deg)}
-#radio .lever:before{content:'';position:absolute;inset:-12% -25% 64%;border-radius:45%;background:radial-gradient(ellipse at 33% 20%,#ffe0a0,#ad7a3d 48%,#3a200b 83%);box-shadow:0 .3cqw .3cqw #180c05}
-#radio[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(-128deg)}
-#radio b{position:absolute;top:95%;left:-8%;width:116%;font:1.84cqw/1.2 press;letter-spacing:.12em;color:#231507;background:linear-gradient(106deg,#725128,#c8aa71 33%,#aa844f 70%,#664425);border:1px solid #251504;box-shadow:inset 0 .16cqw #e2bc7a,0 .3cqw .26cqw #140b05;text-shadow:0 .09cqw #f3dba6}
-#radio b:before,#radio b:after{content:'•';position:absolute;left:5%}
-#radio b:after{left:auto;right:5%}
-#radio[aria-pressed=true] b:before{color:#fff6a2;text-shadow:0 0 .65cqw #ff8a00}
+#bank :is(#radio,#broadcast){top:8%;height:98%;width:9.5%;left:6.2%;opacity:1;filter:none}
+#bank :is(#radio,#broadcast):before,#bank :is(#radio,#broadcast):after{display:none}
+:is(#radio,#broadcast) .plate{position:absolute;inset:2% 12% 5%;background:radial-gradient(ellipse,#110b06 0 26%,#bb9250 28%,#5c3715 32%,transparent 35%),linear-gradient(115deg,#36200c,#d8b36b 23%,#83622e 50%,#b1934b 68%,#39210f);border:1px solid #311c12;border-radius:25%;box-shadow:0 .4cqw .5cqw #100904,inset 0 .24cqw .2cqw #ffe59a}
+:is(#radio,#broadcast) .lever{position:absolute;bottom:44%;left:36%;width:28%;height:51%;transform-origin:50% 100%;background:linear-gradient(90deg,#402610,#f9d797 28%,#ac763b 55%,#41270f);border-radius:30%;box-shadow:.4cqw 0 .55cqw #150a03b0;transition:transform .26s cubic-bezier(.45,0,.22,1.18);transform:perspective(40cqw) rotateX(25deg)}
+:is(#radio,#broadcast) .lever:before{content:'';position:absolute;inset:-12% -25% 64%;border-radius:45%;background:radial-gradient(ellipse at 33% 20%,#ffe0a0,#ad7a3d 48%,#3a200b 83%);box-shadow:0 .3cqw .3cqw #180c05}
+:is(#radio,#broadcast)[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(-128deg)}
+:is(#radio,#broadcast) b{position:absolute;top:95%;left:-8%;width:116%;font:1.84cqw/1.2 press;letter-spacing:.12em;color:#231507;background:linear-gradient(106deg,#725128,#c8aa71 33%,#aa844f 70%,#664425);border:1px solid #251504;box-shadow:inset 0 .16cqw #e2bc7a,0 .3cqw .26cqw #140b05;text-shadow:0 .09cqw #f3dba6}
+:is(#radio,#broadcast) b:before,:is(#radio,#broadcast) b:after{content:'•';position:absolute;left:5%}
+:is(#radio,#broadcast) b:after{left:auto;right:5%}
+:is(#radio,#broadcast)[aria-pressed=true] b:before{color:#fff6a2;text-shadow:0 0 .65cqw #ff8a00}
 #cone{position:absolute;pointer-events:none;left:79.2%;top:9.8%;width:14.2%;height:29.7%;border-radius:50%;background:url(/terminal-iv.webp) 92.3% 5.85%/704.23% auto;overflow:hidden}
 #rig #pivot{width:6cqw;height:6cqw;left:-5.2%;top:11cqw;transform:translateX(86%);clip-path:inset(-60cqw 86% -4cqw -60cqw);transition:transform .35s .62s,clip-path .35s .62s,visibility 0s .98s;visibility:hidden}
 .air #rig #pivot{visibility:visible;transform:none;clip-path:inset(-60cqw -3cqw -4cqw -60cqw);transition:transform .35s,clip-path .35s}
@@ -347,28 +347,28 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #extend{position:absolute;inset:0 0 auto;height:max(32px,5cqw);cursor:ns-resize;touch-action:none}
 #bank .wheel i{transition:transform .09s ease-out}
 #bank .wheel:active i{transition:none}
-@media(prefers-reduced-motion:reduce){#rig #pivot,#rig #pivot #rod,#radio .lever,#bank .wheel i{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#rig #pivot,#rig #pivot #rod,:is(#radio,#broadcast) .lever,#bank .wheel i{transition:none!important}}
 </style>
 <style>
-#bank #radio{z-index:4;height:84%;top:15%}
-#radio .plate{inset:3% 25% 6%;background:radial-gradient(ellipse,#140c04 0 36%,#6f4925 39%,#c09b63 45%,#573b1c 52%,transparent 55%),linear-gradient(100deg,#241405,#926333 22%,#c9aa6b 44%,#624420 89%,#150b03);border-radius:40%;box-shadow:inset 0 .2cqw .4cqw #241607}
-#radio .plate:before{content:'';position:absolute;inset:0;background:var(--static);opacity:.2}
-#radio .lever{bottom:42%;left:39%;width:22%;height:55%;background:linear-gradient(90deg,#291708,#9e7430 22%,#e8c375 35%,#815223 56%,#2c1909);box-shadow:.2cqw .3cqw .5cqw #0e0601}
-#radio .lever:before{inset:-10% -28% 61%;background:radial-gradient(ellipse at 38% 31%,#fff0a9,#a87d3a 32%,#56340d 59%,#211205 86%)}
-#radio[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(128deg)}
-#radio b{top:94%;font-size:2cqw;line-height:1.12}
+#bank :is(#radio,#broadcast){z-index:4;height:84%;top:15%}
+:is(#radio,#broadcast) .plate{inset:3% 25% 6%;background:radial-gradient(ellipse,#140c04 0 36%,#6f4925 39%,#c09b63 45%,#573b1c 52%,transparent 55%),linear-gradient(100deg,#241405,#926333 22%,#c9aa6b 44%,#624420 89%,#150b03);border-radius:40%;box-shadow:inset 0 .2cqw .4cqw #241607}
+:is(#radio,#broadcast) .plate:before{content:'';position:absolute;inset:0;background:var(--static);opacity:.2}
+:is(#radio,#broadcast) .lever{bottom:42%;left:39%;width:22%;height:55%;background:linear-gradient(90deg,#291708,#9e7430 22%,#e8c375 35%,#815223 56%,#2c1909);box-shadow:.2cqw .3cqw .5cqw #0e0601}
+:is(#radio,#broadcast) .lever:before{inset:-10% -28% 61%;background:radial-gradient(ellipse at 38% 31%,#fff0a9,#a87d3a 32%,#56340d 59%,#211205 86%)}
+:is(#radio,#broadcast)[aria-pressed=true] .lever{transform:perspective(40cqw) rotateX(128deg)}
+:is(#radio,#broadcast) b{top:94%;font-size:2cqw;line-height:1.12}
 #cone{left:79.86%;width:12.8%;height:26.71%;top:11.85%;background-size:781.25% auto;background-position:91.6% 6.52%;mask-image:radial-gradient(ellipse,black 52%,transparent 71%)}
 </style>
 <style>
-#bank #radio,#bank .spare50{position:absolute;top:9%;left:6.75%;height:86%;width:8.4%;background:none;display:block;border:0;padding:0;box-shadow:none;z-index:5}
+#bank :is(#radio,#broadcast),#bank .spare50{position:absolute;top:9%;left:6.75%;height:86%;width:8.4%;background:none;display:block;border:0;padding:0;box-shadow:none;z-index:5}
 #bank .spare50{left:var(--x);pointer-events:none}
 #bank .seat50{display:block;position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(.16cqw .36cqw .23cqw #000c)}
 #bank .seat50:after{content:'';position:absolute;inset:5%;background:var(--static);opacity:.14}
 #bank .post50{position:absolute;left:39%;width:22%;bottom:48%;height:48%;transform-origin:center bottom;transform:perspective(45cqw) rotateX(34deg);transition:transform .24s cubic-bezier(.44,.05,.19,1.3);background:linear-gradient(90deg,#53321a,#e4bd7c 22%,#ffdf99 36%,#a07541 60%,#392312 94%);box-shadow:.45cqw .3cqw .38cqw #0009;border-radius:18%}
 #bank .post50:before{content:'';position:absolute;inset:-7% -32% 43%;background:repeating-linear-gradient(#0005 0 1px,transparent 1px 3px),linear-gradient(90deg,#29170a,#d8ab62 26%,#71451c 66%,#170903);border-radius:28%;border:1px solid #281306}
 #bank .post50:after{content:'';position:absolute;inset:-12% -30% 76%;background:radial-gradient(ellipse at 30% 30%,#fff1c3,#b38647 45%,#371c0b 85%);border-radius:50%;box-shadow:0 .15cqw .2cqw #160c05}
-#bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(132deg)}
-#bank #radio b{top:100%;left:-14%;width:128%}
+#bank :is(#radio,#broadcast)[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(132deg)}
+#bank :is(#radio,#broadcast) b{top:100%;left:-14%;width:128%}
 .air #rig #pivot{clip-path:inset(-62cqw -14cqw -6cqw -58cqw);z-index:4}
 #rig #pivot #rod{cursor:grab;pointer-events:auto}
 #rod svg{pointer-events:none}
@@ -383,7 +383,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #deck{box-shadow:inset 0 -.8cqw 1.1cqw #0d0704}
 #bank .post50{width:18%;left:41%;height:53%}
 #bank .post50:before{inset:-7% -32% 55%}
-#bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(127deg)}
+#bank :is(#radio,#broadcast)[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(127deg)}
 </style>
 <style>
 /* Keep the hanging hardware at its original scale below the deeper fascia. */
@@ -418,6 +418,15 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 @media(max-aspect-ratio:5/4),(max-width:780px){#list48{left:auto;right:0;top:7%;width:auto;padding:6px 8px;font-size:19px}#list48 span{display:none}#list48:before{height:12px;top:-6px}}
 @media(max-width:500px){#card{padding:30px 12px 16px;font-size:12px}#card li button{min-width:68px;font-size:17px}}
 @media(prefers-reduced-motion:no-preference){#card[open]{animation:unfold .24s ease-out}@keyframes unfold{from{transform:translate(28vw,-12vh) rotate(6deg) scale(.3);opacity:.3}}}
+</style><style>
+#bank #broadcast{left:15.6%}
+#bank :is(#radio,#broadcast) b{left:-1%;width:102%;font-size:1.64cqw;line-height:1.35;letter-spacing:.045em}
+#bank #broadcast b{font-size:1.34cqw;line-height:1.65}
+#bank #broadcast b:before,#bank #broadcast b:after{display:none}
+#lamp56{position:absolute;left:42.9%;width:5%;top:78%;text-align:center;font:1.24cqw press;color:#bba27a;background:#26190e;pointer-events:none}
+.txReady #lamp56{color:#ffb397;text-shadow:0 0 .5cqw red}
+.txReady #lamp56:before{content:"";position:absolute;left:19%;width:62%;height:170%;bottom:160%;border-radius:50%;background:radial-gradient(#ffbb93,#c42e12 50%,#611108);box-shadow:0 0 1cqw #fa3219}
+.sending #lamp56:before{filter:brightness(2);box-shadow:0 0 2cqw red}
 </style><main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="gold50" x2=".85" y2=".75"><stop stop-color="#3b210f"/><stop offset=".22" stop-color="#efcb80"/><stop offset=".37" stop-color="#ac8148"/><stop offset=".68" stop-color="#594022"/><stop offset=".88" stop-color="#cc9f60"/><stop offset="1" stop-color="#452510"/></linearGradient>
@@ -436,11 +445,11 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><button id="list48" aria-label="Stations" aria-haspopup="dialog">Stations<span>Public<br>29.10 MHz</span></button><div id="rig"><div id="base">
-<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Radio" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>RADIO</b></button><span aria-hidden="true" class="spare50" style="--x:15.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:24.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:33.7%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span class="bulb"></span></div>
+<div id="deck" aria-hidden="true"><div id="keys"></div></div><div id="bank"><button id="radio" aria-label="Listen" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>Listen</b></button><button id="broadcast" aria-label="Broadcast" aria-pressed="false" disabled><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i><b>Broadcast</b></button><span id="lamp56">ON AIR</span><span aria-hidden="true" class="spare50" style="--x:24.6%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span aria-hidden="true" class="spare50" style="--x:33.7%"><svg class="seat50" viewBox="0 0 68 106" preserveAspectRatio="none" aria-hidden="true"><use href="#seat50"/></svg><i class="post50"></i></span><span class="bulb"></span></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="55.0"" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="56.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -473,7 +482,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><small>Press a voice name for a clean recording. Tune the radio to hear it over the air.</small><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><small>Press a voice name for a clean recording. Tune the radio to hear it over the air.</small><ul></ul><p>Flip LISTEN to receive. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>BROADCAST arms Send on the tuned frequency. Match both dials exactly. All messages are public.</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -682,13 +691,17 @@ document.addEventListener('keydown',e=>{
 });
 $('#base>.front').onclick=$('#lip').onclick=toggle;
 const boot=$('#boot'),radio=$('#radio'),rod=$('#rod'),send=$('#send'),state=$('#state'),saved=article.innerHTML;
+const broadcast=$('#broadcast');
+let listening=false,transmitting=false,rxFreq=0,rxTimer,traffic=[];
 let online=false,air=false,angle=-16,strength=0,poll,request=0,last='',sending=false,packet;
 const title=display.querySelector('span'),dateLine=$('#progress').previousElementSibling;
 function notice(){
  if(!online)return;
- state.textContent=air?'B'+(bandIndex+1)+' · '+hz(coarse+fine)+' · '+strength+'% · '+(strength<65?'SEARCH':'LOCK'):'LOCAL LOG · FIRST SWITCH FOR RADIO';
- $('#tx').textContent=sending?'Transmitting…':!air?'Radio off · Flip switch 1':station!==pub?'Transmit on B2 · 29.10 MHz':strength<65?'Reach 65% signal to send.':'Public · Everyone can read this';
- send.disabled=sending||!canRX||!draft.value.trim()
+ const mode=listening?(transmitting?'RX + TX':'RX'):'TX';
+ state.textContent=air?mode+' · B'+(bandIndex+1)+' · '+hz(coarse+fine)+(listening?' · '+strength+'%':''):'LOCAL LOG · LISTEN / BROADCAST';
+ $('#writer span').textContent=hz(coarse+fine);
+ $('#tx').textContent=sending?'Transmitting…':!transmitting?'Draft only · Flip BROADCAST to send':'Public · Anyone can tune in';
+ send.disabled=sending||!transmitting||!draft.value.trim()
 }
 function showLog(rows){
  const key=JSON.stringify(rows);
@@ -703,14 +716,15 @@ function showLog(rows){
  article.scrollTop=0;wholeRows()
 }
 async function receive(){
- if(!canRX||document.hidden)return;
- const id=++request;
+ if(!listening||document.hidden||!rxFreq)return;
+ const id=++request,f=rxFreq;
  try{
- const res=await fetch('/api/radio',{cache:'no-store'});
+ const res=await fetch('/api/radio?f='+f,{cache:'no-store'});
  if(!res.ok)throw Error();
  const rows=await res.json();
- if(id===request)showLog(rows.length?rows:[{heading:'Open channel',body:'No traffic. Tap the keyboard to transmit.'}])
- }catch{if(id===request)showLog([{heading:'Relay offline',body:'Retrying…'}])}
+ if(id!==request)return;
+ traffic=rows;refresh(range49())
+ }catch{if(id===request&&station===pub)showLog([{heading:'Relay offline',body:'Retrying…'}])}
 }
 const recording=id=>'/rx'+id+'.mp3?v=kokoro1';
 let preview=null;
@@ -734,7 +748,7 @@ function mixer(){
  let energy=0;for(const n of samples)energy+=n*n;
  const level=Math.min(1,Math.sqrt(energy/256)*33);
  cone.style.transform='scale('+(1+level*.085)+')';cone.style.filter='brightness('+(1+level*.38)+')';
- if(air&&enabled&&!document.hidden&&volume&&!reduced.matches)requestAnimationFrame(beat);else{cone.style.transform='';cone.style.filter='';beat.active=false}
+ if(listening&&enabled&&!document.hidden&&volume&&!reduced.matches)requestAnimationFrame(beat);else{cone.style.transform='';cone.style.filter='';beat.active=false}
  }
  bus.animate=()=>{if(!beat.active){beat.active=true;requestAnimationFrame(beat)}};
  hiss=gain();hiss.connect(bus);speech=gain();speech.connect(bus);
@@ -746,8 +760,8 @@ function mixer(){
  src.connect(band).connect(hiss);src.start()
 }
 function mix(){
- if(air&&enabled)mixer();if(!bus)return;
- const live=!preview&&air&&enabled&&!document.hidden&&volume>0;
+ if(listening&&enabled)mixer();if(!bus)return;
+ const live=!preview&&listening&&!sending&&enabled&&!document.hidden&&volume>0;
  if(live)bus.animate();const id=live&&distance<65?(station.clip||station.id):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
@@ -788,7 +802,7 @@ const wheels=['Band','Tune','Fine','Vol'].map((name,i)=>{
  };
  el.onpointerdown=e=>{
  if(!online||e.button!==0)return;
- if(!air)connect(true);
+ 
  el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});
  const r=el.querySelector('i').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  const x=e.clientX-cx,y=(e.clientY-cy)*1.8;
@@ -819,7 +833,7 @@ function hint(i){
 }
 function turn(i,n){
  if(!online)return;
- if(!air)connect(true);
+ 
  const [lo,hi]=limits()[i],v=Math.min(hi,Math.max(lo,n));
  if(v!==vals()[i]){
  detent();
@@ -839,7 +853,7 @@ async function scanAir(){
   const r=await fetch('/api/studio/live',{cache:'no-store'});
   if(!r.ok)return;
   const rows=await r.json();
-  if(seq!==scanRequest||!air)return;
+  if(seq!==scanRequest||!listening)return;
   for(const old of broadcasts)if(!rows.some(row=>row.id===old.clip)){
    voices[old.clip]?.pause();delete voices[old.clip]
   }
@@ -856,10 +870,13 @@ function refresh(max){
  distance=Math.abs(station.f-f);
  const alignment=(1-Math.min(1,Math.abs(-angle/max-station.target)*1.35))*(1-Math.abs(length49-[42,48,44,39,34,27][station.id])*.023);
  const quality=Math.max(0,1-distance/65)**1.6;
- strength=air?Math.round(quality*(.38+.62*alignment)*100):0;
+ strength=listening?Math.round(quality*(.38+.62*alignment)*100):0;
  rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
  drawMeter();
- const was=canRX;canRX=air&&station===pub&&strength>=65;
+ canRX=listening&&station===pub&&strength>=65;
+ if(listening&&rxFreq!==f){
+  rxFreq=f;request++;traffic=[];clearTimeout(rxTimer);rxTimer=setTimeout(receive,220)
+ }
  wheels.forEach((el,i)=>{
  const [lo,hi]=limits()[i],v=vals()[i];
  el.tabIndex=online?0:-1;
@@ -868,14 +885,20 @@ function refresh(max){
  });
  mix();notice();
  if(!air)return;
+ if(!listening){
+  title.textContent='TX / READY';title.nextElementSibling.textContent=hz(f);dateLine.textContent='RECEIVER OFF';
+  showLog([{heading:'Transmit only',body:'Tap the keyboard to compose. Switch LISTEN on to receive.'}]);return
+ }
  title.textContent='RX '+(bandIndex+1)+' / '+(strength>20?station.name:'SEARCH');
  title.nextElementSibling.textContent=hz(f);
  dateLine.textContent=strength+'% · '+Math.round(length49*100/49)+'% EXT · V'+volume;
- if(canRX){
- if(!was){showLog([{heading:'Signal lock',body:'Listening…'}]);receive()}
- return
+ if(traffic.length){
+  title.textContent='RX / TRAFFIC';
+  const rows=traffic.slice();
+  if(station.id&&strength>=65)rows.splice(1,0,{heading:station.name,body:station.body});
+  showLog(rows);return
  }
- request++;
+ if(canRX){showLog([{heading:'Open channel',body:'No traffic. Flip BROADCAST to send.'}]);return}
  if(!strength){showLog([{heading:'Carrier search',body:'Band '+(bandIndex+1)+'   '+hz(bands[bandIndex][0])+' – '+hz(bands[bandIndex][1])+'\nSweep TUNE or change BAND.'}]);return}
  const text=station.body.replace(/[a-z0-9]/gi,(c,i)=>((i*47+13)%100)<strength+10?c:'▒');
  showLog([{heading:distance>6?'Tune '+(f<station.f?'up':'down'):distance?'Fine '+(f<station.f?'up':'down'):strength<90?'Adjust antenna':station.name,body:text}])
@@ -920,18 +943,27 @@ function lengthen(n){
  tip.setAttribute('aria-valuenow',Math.round(length49));tip.setAttribute('aria-valuetext',Math.round(length49*100/49)+'% extended');
  aim(-range49()*reach)
 }
-function connect(on){
- clearInterval(scanTimer);scanRequest++;
- air=on;
- if(on){scanAir();scanTimer=setInterval(scanAir,4000)}
- else {for(const tx of broadcasts){voices[tx.clip]?.pause();delete voices[tx.clip]}broadcasts=[]}
- if(!on)pivot.classList.remove("managed");clearInterval(poll);request++;
- main.classList.toggle('air',air);radio.setAttribute('aria-pressed',air);
- title.textContent=air?'RX / PUBLIC':'LOG / BELL ROCK';dateLine.textContent=air?'SHARED BAND':'200 A.S. / 03.24';
+function connect(rx,tx=false){
+ const changed=rx!==listening;
+ listening=rx;transmitting=tx;air=rx||tx;
+ if(changed){
+  clearInterval(scanTimer);clearInterval(poll);clearTimeout(rxTimer);
+  scanRequest++;request++;rxFreq=0;traffic=[];
+  if(rx){scanAir();scanTimer=setInterval(scanAir,4000);poll=setInterval(receive,4500)}
+  else {for(const item of broadcasts){voices[item.clip]?.pause();delete voices[item.clip]}broadcasts=[]}
+ }
+ if(!air)pivot.classList.remove('managed');
+ main.classList.toggle('air',air);main.classList.toggle('txReady',tx);
+ radio.setAttribute('aria-pressed',rx);broadcast.setAttribute('aria-pressed',tx);
  lengthen(length49);
- if(!air){title.nextElementSibling.textContent=hz(2910);showLog(null)}else poll=setInterval(receive,4500)
+ if(!air){title.textContent='LOG / BELL ROCK';dateLine.textContent='200 A.S. / 03.24';title.nextElementSibling.textContent=hz(2910);showLog(null)}
 }
-radio.onclick=()=>{if(online){clickSound('key2');connect(!air)}};
+radio.onclick=()=>{if(online){clickSound('key2');connect(!listening,transmitting)}};
+broadcast.onclick=()=>{
+ if(!online||sending)return;
+ clickSound('key1');connect(listening,!transmitting);
+ if(transmitting)compose();else leave()
+};
 let aerialDrag;
 rod.onpointerdown=e=>{
  if(!air||e.button!==0)return;
@@ -976,12 +1008,12 @@ document.addEventListener('visibilitychange',releaseCell);
 // Local display simulation until inventory supplies the cell.
 setInterval(()=>{
  if(!online||document.hidden)return;
- charge=Math.max(0,charge-(air?2:1)/144);
+ charge=Math.max(0,charge-(1+Number(listening)+2*Number(transmitting))/144);
  if(testing)drawMeter()
 },1000);
 function shutdown(){releaseCell();leave();
  clearTimeout(timer);boot.hidden=true;online=false;connect(false);power(false);
- radio.disabled=true;$('#write').hidden=true;
+ broadcast.disabled=radio.disabled=true;$('#write').hidden=true;
  state.textContent=opened?'STANDBY · PRESS POWER':'CASE SECURED · 0378'
 }
 function toggle(){
@@ -998,23 +1030,23 @@ $('#power').onclick=()=>{
  boot.textContent='';
  function step(){
  if(steps.length){boot.textContent+=steps.shift()+'\n';timer=setTimeout(step,1100);return}
- boot.hidden=true;online=true;power(true);radio.disabled=false;$('#write').hidden=false;connect(false);clickSound('key2');wholeRows()
+ boot.hidden=true;online=true;power(true);broadcast.disabled=radio.disabled=false;$('#write').hidden=false;connect(false);clickSound('key2');wholeRows()
  }
  step()
 };
 draft.addEventListener('input',notice);
 send.onclick=async()=>{
- if(send.disabled||!online)return;
- const body=draft.value;
- if(packet?.body!==body)packet={body,id:crypto.randomUUID()};
- sending=true;draft.readOnly=true;notice();strike('Enter');
+ if(send.disabled||!online||!transmitting)return;
+ const body=draft.value,f=coarse+fine;
+ if(packet?.body!==body||packet.f!==f)packet={body,f,id:crypto.randomUUID()};
+ sending=true;main.classList.add('sending');mix();draft.readOnly=true;notice();strike('Enter');
  let result;
  try{
  const res=await fetch('/api/radio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(packet),signal:AbortSignal.timeout(12000)});
  if(!res.ok||!(await res.json()).sent)throw Error();
- draft.value='';packet=null;countDraft();result='Sent on public channel · 029.10 MHz';receive()
+ draft.value='';packet=null;countDraft();result='Sent · '+hz(f);receive()
  }catch{result='Delivery unconfirmed · Draft kept. Retry Send.'}
- sending=false;draft.readOnly=false;notice();$('#tx').textContent=result;if(!writer.hidden)draft.focus()
+ sending=false;main.classList.remove("sending");mix();draft.readOnly=false;notice();$('#tx').textContent=result;if(!writer.hidden)draft.focus()
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send.click()}};
 $('#rod').addEventListener('transitionend',e=>{if(e.propertyName==='height')pivot.classList.toggle('managed',air)});shutdown()
