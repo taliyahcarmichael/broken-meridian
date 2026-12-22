@@ -1,26 +1,55 @@
 <!doctype html><html lang="en" data-room="table"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Broken Meridian · Operations Table</title>
+<title>The Broken Meridian · Meridian Gazette</title>
 <link rel="stylesheet" href="/materials.css?v=60"><link rel="stylesheet" href="/table.css?v=60">
-<link rel="stylesheet" href="/glass62.css?v=64"><link rel="stylesheet" href="/kit65.css"></head><body>
+<link rel="stylesheet" href="/glass62.css?v=64"><link rel="stylesheet" href="/kit65.css"><link rel="stylesheet" href="/gazette66.css"></head><body>
 <header><b><i></i>THE BROKEN MERIDIAN</b><span class="stripe"></span><button id="who">Sign in</button></header>
 <nav id="rail" aria-label="Table tools">
 <button data-open="paper">Gazette</button><button data-open="table">Tabletop</button><button data-open="chart">Chart Room</button><button data-open="archives">Archives</button><button data-open="office">Personnel</button><button data-open="post">Radio Post</button>
 <button id="radio" aria-pressed="false">◉ Field Terminal</button></nav>
 <main id="desk">
-<section id="paper">
-<article>
-<div class="edition"><span>PORT SAVA &nbsp; / &nbsp; MORNING EDITION</span><span>200 A.S. &nbsp; ✦ &nbsp; VOL. I &nbsp; № 01</span></div>
-<h1>The Meridian Gazette</h1>
-<div class="strap">SHIPPING &nbsp; ◆ &nbsp; WEATHER &nbsp; ◆ &nbsp; DISPATCHES FROM THE BASIN</div>
-<div class="columns"><div>
-<h2>Eastern lamps to burn until noon</h2>
-<figure><div class="pressphoto"></div><figcaption>Port Sava &nbsp; / &nbsp; A carrier waits for the morning tide.</figcaption></figure>
-<div class="story"><p><strong>LOW CAIRN.</strong> Heavy fog has swallowed the sound for the third morning running. The weather desk has asked keepers to leave the eastern lamps burning until noon.</p><p>Two berths remain open at Port Sava. The harbour office will take payment in clean water. Crews should ask for the man in the yellow scarf.</p></div>
-</div><aside><h3>From the wire</h3><small>NORTHERN PATROL · 34.75 MHz</small><h4>Convoy held at quarry</h4><p>Pike reports the bridge is out. Drivers have orders to hold their position until dawn.</p>
-<small>ORSA · 91.40 MHz</small><h4>Clocks left behind</h4><p>Passengers boarding Train Seven have been asked to leave all clocks on the platform. The station clock still reads midnight.</p>
-<button id="enter">Take a seat ↗</button><button id="listen">Open field terminal</button></aside></div>
-</article></section>
+<section id="paper" aria-labelledby="masthead">
+<div class="issue">
+<div class="mast">
+<div class="issueCode">Port Sava <span>Morning edition</span></div>
+<h1 id="masthead"><small>The</small> <em>Meridian</em> Gazette</h1>
+<div class="issueCode">200 A.S. <span>Vol. I &nbsp; № 01</span></div>
+</div>
+<div class="pages">
+<div class="lead">
+<div class="slug">Harbour report <time>06.15</time></div>
+<h2>Lamps to burn until noon</h2>
+<p class="dek">Third morning of fog leaves just two berths open at Port Sava</p>
+<figure><div class="plate port" role="img" aria-label="Carriers moored along the Port Sava waterfront beneath a copper sky"></div><figcaption>Port Sava &nbsp; / &nbsp; The eastern quay before the fog rolled in.</figcaption></figure>
+<div class="copy">
+<p><b>Low Cairn</b> — The keepers had their hands on the switches at first light when the order came through. For the third day running, the lamps are to stay lit until noon.</p>
+<p>We heard a ship’s bell a hundred yards from the harbour wall. We could see nothing of the ship.</p>
+<p>The harbour office is taking payment in clean water. Ask for the man in the yellow scarf.</p>
+</div>
+</div>
+<div class="dispatch patrol">
+<div class="slug">Northern patrol</div>
+<h3>Convoy held at the quarry</h3>
+<div class="plate carrier" role="img" aria-label="Armoured carrier flying low through storm clouds"></div>
+<p>Pike reports the bridge is down. The last truck across lost its rear axle on the far bank. Drivers have orders to hold at the quarry until the patrol finds a crossing.</p>
+<div class="frequency">Pike <span>34.75 MHz</span></div>
+<div class="notice"><b>Road notice</b>Leave the south approach clear for recovery vehicles.</div>
+</div>
+<div class="dispatch wire">
+<div class="slug">From the wire</div>
+<h3>Leave your clocks on the platform</h3>
+<div class="plate operator" role="img" aria-label="A headset operator at the radio desk"></div>
+<p>At Orsa, passengers boarding Train Seven have been asked to leave all clocks on the platform. One passenger counted forty watches on the bench beneath the timetable.</p>
+<p>The station clock still reads midnight.</p>
+<div class="frequency">Orsa <span>91.40 MHz</span></div>
+</div>
+</div>
+<div class="pressbar">
+<div class="bulletin"><b>Signal desk</b><span>Public channel &nbsp; 29.10 MHz</span></div>
+<button id="listen">Field Terminal</button><button id="enter">Take a seat ↗</button>
+</div>
+</div>
+</section>
 <iframe title="Campaign table" hidden id="table"></iframe>
 </main>
 <div id="kit" popover aria-label="Tabletop toolbox">
