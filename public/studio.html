@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Broadcast Studio · The Broken Meridian</title>
+<style>
+@font-face{font-family:press;src:url(/barlow-condensed.woff)}@font-face{font-family:mono;src:url(/dm-mono.woff)}
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#533623,#130e0a 80%) fixed;color:#dfceac;margin:4vh auto;padding:0 3vw;max-width:1060px;font:14px/1.55 mono,monospace}
+main{background:linear-gradient(115deg,#413e32,#201e19);padding:clamp(12px,3vw,32px);box-shadow:inset 0 0 0 3px #15120d,0 20px 45px #0009;border:1px solid #8c7755;border-radius:8px}
+header,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header:after{content:'';flex:1;height:8px;background:repeating-linear-gradient(120deg,#ad8247 0 9px,#191816 9px 18px)}
+h1,h2,button,label,a{font:20px press,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin:0}h1{font-size:32px}a{color:inherit;font-size:16px}
+section{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:18px}article,aside{min-width:0;padding:20px;border:1px solid #100c08;box-shadow:0 4px 10px #0006}article{background:linear-gradient(115deg,#d0ba92,#efdfbd 58%,#c7b38e);color:#332419}aside{background:#171714}
+label{display:block;font-size:16px;margin:12px 0 4px}input,select,textarea,button{max-width:100%;font:inherit;color:inherit;border:1px solid #695639;padding:9px;width:100%;background:#2917080d;border-radius:2px}aside input,aside select{background:#282620}textarea{line-height:26px;background:repeating-linear-gradient(transparent 0 25px,#49321845 25px 26px) 0 7px;resize:vertical}
+button{width:auto;font:18px press;background:linear-gradient(#e1b575,#986733);color:#21160f;box-shadow:0 3px 0 #100b07;cursor:pointer}button:hover{filter:brightness(1.12)}button:disabled{opacity:.55;cursor:default}
+.row>*{flex:1;min-width:0}#photo{flex:none;width:80px;height:94px;object-fit:cover;border:5px solid #eee2c6;transform:rotate(-3deg);box-shadow:1px 3px 6px #0006}
+output{display:block;background:repeating-linear-gradient(#112420 0 2px,#10201d 2px 4px);color:#b4dfca;padding:14px;box-shadow:inset 0 0 12px #000;border:2px solid #605847;margin:16px 0;overflow-wrap:anywhere}audio,#send{width:100%;margin-top:14px}small{display:block;margin:8px 0}#active div{padding:12px 0;border-bottom:1px solid #856942}#active button{margin-left:12px}
+@media(max-width:720px){section{grid-template-columns:1fr}article,aside{padding:13px}}
+</style>
+<main><header><h1>Broadcast Studio</h1><a href="/terminal">Field terminal ↗</a></header>
+<output id="status" role="status">GM desk · Enter your access key to load the voice roster.</output>
+<div class="row"><input type="password" id="key" autocomplete="off" aria-label="GM key" placeholder="GM access key"><button id="unlock">Connect desk</button></div>
+<section><article><h2>01 / Dispatch copy</h2>
+<div class="row"><img id="photo" alt=""><div><label for="npc">Operator</label><select id="npc"></select><small id="role"></small></div></div>
+<label for="voice">ElevenLabs voice</label><input id="voice" list="voices" placeholder="Select or paste voice ID"><datalist id="voices"></datalist>
+<label for="script">Transmission · 900 characters</label><textarea id="script" rows="6" maxlength="900" placeholder="Rook calling Bell Rock. Can you hear me?"></textarea>
+<small>Generate sends this script to ElevenLabs and uses voice credits. The desk remembers the voice for this operator.</small>
+<button id="generate">Generate take</button>
+<label for="file">Or load a recording · MP3 up to 1.4 MB</label><input type="file" accept="audio/mpeg,.mp3" id="file">
+</article><aside><h2>02 / Transmitter</h2>
+<label for="station">Station</label><select id="station"><option value="842">B1 / Low Cairn</option><option value="2476">B2 / Port Sava</option><option value="3475">B3 / Pike</option><option value="6243">B4 / Tern</option><option value="9140">B5 / Orsa</option><option value="">Custom carrier</option></select>
+<label for="freq">Carrier · MHz</label><input type="number" id="freq" min="1" max="100" step=".01" value="8.42" required>
+<small>28.46–29.74 MHz reserved for Public.</small>
+<label for="duration">Repeat for</label><select id="duration"><option value="1">1 minute</option><option selected value="5">5 minutes</option><option value="15">15 minutes</option><option value="60">1 hour</option></select>
+<label for="deck">Private preview</label><audio id="deck" controls></audio>
+<small>On air, the recording replaces the station loop. Audio and text are public. Anyone with the site link can access them.</small>
+<button id="send" disabled>Go on air</button></aside></section>
+<h2 style="margin-top:22px">03 / On air</h2><div id="active"></div></main>
+<script>
+const $=id=>document.getElementById(id),say=s=>$('status').textContent=s;
+const roster=[["operator", "Irena Vale", "Radio operator \u00b7 Rook"], ["irina", "Irina III", "Empress"], ["drenn", "Olek Drenn", "Chair of the Nine Works"], ["venn", "Sera Venn", "First Reader"], ["ossen", "Mara Ossen", "Harbour convener"], ["kest", "Tovan Kest", "Muster caller"], ["ari", "Ari of the Cord", "Guide and filter mender"], ["lena", "Lena Vos", "Seventh speaker"], ["noll", "Ada Noll", "Canal speaker"], ["isen", "Isen Ar", "Union convenor"], ["vol", "Tesa Vol", "Major \u00b7 acting commander"], ["sen", "Orel Sen", "Captain \u00b7 beacon watch"], ["vek", "Vek Kord", "Self-styled marshal"], ["dask", "Mira Dask", "Weir commander"], ["boro", "Boro Tal", "Senior lamp keeper"], ["pela", "Pela Ust", "Lay engineer"], ["orrek", "Little Orrek", "Coastal captain"]];
+let casting={},take,url,busy=false;
+for(const [id,name] of roster)$('npc').add(new Option(name,id))
+function clearTake(){
+ $('deck').pause();$('deck').removeAttribute('src');$('deck').load();URL.revokeObjectURL(url);take=null;$('send').disabled=true;$('file').value=''
+}
+function select(){
+ clearTake();const [id,name,role]=roster[$('npc').selectedIndex];
+ $('photo').src=id==='operator'?'/vale.webp':'/personnel/'+id+'.webp';$('role').textContent=role;$('voice').value=casting[id]||''
+}
+$('npc').onchange=select;select()
+$('script').oninput=$('voice').oninput=clearTake;
+$('station').onchange=()=>{$('freq').value=$('station').value?(Number($('station').value)/100).toFixed(2):''}
+$('freq').oninput=()=>{$('station').value=''}
+async function api(path,data={}){
+ const form=data instanceof FormData;
+ const r=await fetch('/api/studio/'+path,{method:'POST',headers:{Authorization:'Bearer '+$('key').value.trim(),...form?{}:{'Content-Type':'application/json'}},body:form?data:JSON.stringify(data)});
+ if(!r.ok)throw Error((await r.json()).error||'Unable to reach the desk')
+ return path==='generate'?r.blob():r.json()
+}
+async function work(fn){
+ if(busy)return;busy=true
+ const controls=document.querySelectorAll('input,select,textarea,button')
+ controls.forEach(c=>c.disabled=true)
+ try{await fn()}catch(e){say(e.message)}
+ finally{busy=false;controls.forEach(c=>c.disabled=false);$('send').disabled=!take}
+}
+$('unlock').onclick=()=>work(async()=>{
+ say('Contacting voice roster…')
+ const {voices,casting:rows}=await api('desk')
+ casting=Object.fromEntries(rows.map(r=>[r.npc,r.voice]))
+ $('voices').replaceChildren(...voices.map(([id,name])=>new Option(name,id)))
+ if(!take)$('voice').value=casting[$('npc').value]||''
+ say(voices.length?'Connected · Select an operator and voice.':'Connected · No voices returned. Check ElevenLabs settings or load an MP3.')
+})
+function load(blob){
+ clearTake()
+ if(!blob||blob.size>1400000||!blob.size)return say('Use an MP3 up to 1.4 MB.')
+ $('deck').src=url=URL.createObjectURL(blob);take=blob;$('send').disabled=false;say('Take ready · Preview before broadcasting.')
+}
+$('deck').onerror=()=>{if(take){clearTake();say('Unable to play this recording.')}}
+$('file').onchange=()=>load($('file').files[0])
+$('generate').onclick=()=>work(async()=>{
+ const npc=$('npc').value,voice=$('voice').value.trim(),text=$('script').value.trim()
+ if(!voice||!text)return say('Select a voice and enter the transmission.')
+ say('Recording…')
+ load(await api('generate',{npc,voice,text}));casting[npc]=voice
+})
+$('send').onclick=()=>work(async()=>{
+ if(!$('freq').checkValidity()||!$('script').value.trim())return say('Enter a valid frequency and script.')
+ const form=new FormData()
+ form.append('clip',take,'take.mp3')
+ for(const [k,v] of Object.entries({name:roster[$('npc').selectedIndex][1],body:$('script').value.trim(),minutes:$('duration').value,f:Math.round($('freq').value*100)}))form.append(k,v)
+ await api('air',form);$('deck').pause();say('On air · '+$('freq').value+' MHz');await list()
+})
+async function list(){
+ try{
+ const r=await fetch('/api/studio/live');if(!r.ok)throw Error()
+ const rows=await r.json()
+ $('active').replaceChildren(...rows.map(row=>{
+ const div=document.createElement('div'),stop=document.createElement('button')
+ div.textContent=(row.f/100).toFixed(2)+' MHz · '+row.name+' · until '+new Date(row.expires).toLocaleTimeString()
+ stop.textContent='Stop';stop.onclick=()=>work(async()=>{await api('stop',{id:row.id});say('Off air');await list()})
+ div.append(stop);return div
+ }))
+ if(!rows.length)$('active').textContent='No GM transmissions'
+ }catch{$('active').textContent='Relay unavailable'}
+}
+list();setInterval(list,8000)
+</script></html>

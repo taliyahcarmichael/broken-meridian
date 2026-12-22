@@ -2,6 +2,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 export default {async fetch(req,env){
  const {pathname,origin}=new URL(req.url)
  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
+ if(pathname.startsWith("/api/studio/")){try{return await studio(req,env,pathname.slice(12),origin)}catch{return reply({error:"Studio unavailable"},503)}}
  if(pathname==="/api/radio"){try{return await radio(req,env.DB,origin)}catch{return reply({},503)}}
  if(pathname==='/api/orders'){try{return await orders(req,env.DB,origin)}catch{return reply({},503)}}
  if(pathname==='/api/charts'){try{return await charts(req,env.DB,origin)}catch{return reply({},503)}}
@@ -105,4 +106,50 @@ async function radio(req,db,origin){
  db.prepare('DELETE FROM radio_log WHERE id IN (SELECT id FROM radio_log ORDER BY stamp DESC LIMIT -1 OFFSET 40)')
  ])
  return reply({sent:true})
+}
+
+async function studio(req,env,path,origin){
+ const db=env.DB,now=Date.now()
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ const fail=(error,status=400)=>reply({error},status)
+ const audio=bytes=>new Response(bytes,{headers:{'content-type':'audio/mpeg','cache-control':'no-store','x-content-type-options':'nosniff'}})
+ if(!env.GM_STUDIO_KEY)return path==='live'?reply([]):fail('Set GM_STUDIO_KEY in Pages production secrets.',503)
+ await db.prepare('CREATE TABLE IF NOT EXISTS transmissions(f INTEGER PRIMARY KEY,id TEXT UNIQUE,name TEXT,body TEXT,expires INTEGER,clip BLOB)').run()
+ if(req.method==='GET'&&path==='live'){
+  return reply((await sql('SELECT id,f,name,body,expires FROM transmissions WHERE expires>?',now).all()).results)
+ }
+ if(req.method==='GET'&&/^clip\/[a-f0-9-]{36}$/.test(path)){
+  const row=await sql('SELECT clip FROM transmissions WHERE id=? AND expires>?',path.slice(5),now).first()
+  return row?audio(new Uint8Array(row.clip)):fail('Off air',404)
+ }
+ if(req.method!=='POST'||req.headers.get('Origin')!==origin||req.headers.get('Authorization')!=='Bearer '+env.GM_STUDIO_KEY)return fail('Invalid GM key',403)
+ await db.prepare('CREATE TABLE IF NOT EXISTS casting(npc TEXT PRIMARY KEY,voice TEXT)').run()
+ const headers={'xi-api-key':env.ELEVENLABS_API_KEY,'content-type':'application/json'}
+ if(path==='desk'){
+  await sql('DELETE FROM transmissions WHERE expires<=?',now).run()
+  let voices=[]
+  if(env.ELEVENLABS_API_KEY){
+   const r=await fetch('https://api.elevenlabs.io/v2/voices?page_size=100',{headers}).catch(()=>null)
+   if(r?.ok)voices=(await r.json()).voices.map(v=>[v.voice_id,v.name])
+  }
+  return reply({voices,casting:(await db.prepare('SELECT * FROM casting').all()).results})
+ }
+ if(path==='air'){
+  if(+req.headers.get('content-length')>1500000)return fail('Maximum 1.4 MB')
+  const form=await req.formData(),clip=form.get('clip'),f=Number(form.get('f')),minutes=Number(form.get('minutes'))
+  const name=form.get('name'),body=form.get('body')
+  if(!Number.isInteger(f)||f<100||f>10000||Math.abs(f-2910)<65||![1,5,15,60].includes(minutes)||typeof name!=='string'||!name.trim()||name.length>50||typeof body!=='string'||!body.trim()||body.length>900||!clip?.size||clip.size>1400000)return fail('Check frequency, script and MP3 size. Keep 28.46–29.74 clear for Public.')
+  const bytes=await clip.arrayBuffer(),b=new Uint8Array(bytes)
+  if(!(b[0]===255&&(b[1]&224)===224||b[0]===73&&b[1]===68&&b[2]===51))return fail('Use MP3 audio')
+  const row=await sql('INSERT INTO transmissions(f,id,name,body,expires,clip) SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM transmissions WHERE expires>?)<12 ON CONFLICT(f) DO UPDATE SET id=excluded.id,name=excluded.name,body=excluded.body,expires=excluded.expires,clip=excluded.clip WHERE transmissions.expires<=? RETURNING id',f,crypto.randomUUID(),name,body,now+minutes*60000,bytes,now,now).first()
+  return row?reply(row):fail('Frequency occupied or 12 channels active. Stop a broadcast first.',409)
+ }
+ const {id,npc,voice,text}=await req.json()
+ if(path==='stop'){await sql('DELETE FROM transmissions WHERE id=?',id).run();return reply({})}
+ if(path!=='generate'||!env.ELEVENLABS_API_KEY)return fail('Set ELEVENLABS_API_KEY in Pages production secrets.')
+ if(typeof text!=='string'||!text.trim()||text.length>900||typeof npc!=='string'||npc.length>50||typeof voice!=='string'||!/^\w{6,64}$/.test(voice))return fail('Select a voice and enter a script.')
+ const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+voice+'?output_format=mp3_44100_128',{method:'POST',headers,body:JSON.stringify({text,model_id:'eleven_multilingual_v2'})})
+ if(!r.ok)return fail('Voice provider error '+r.status+' · Check key, permissions and credits.',502)
+ await sql('INSERT OR REPLACE INTO casting VALUES(?,?)',npc,voice).run()
+ return audio(r.body)
 }

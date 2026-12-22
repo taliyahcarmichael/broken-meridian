@@ -410,7 +410,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="51.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="52.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -440,7 +440,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <path stroke="#582416" stroke-width="5" d="M13 22h10M13 30h10M11 117h14M9 217h18"/>
 <rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg><span id="extend" role="slider" aria-label="Antenna length" tabindex="0" aria-valuemin="23" aria-valuemax="49" title="Pull to extend"></span>
 </div></div></div></div>
-<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
 <dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
@@ -708,11 +708,11 @@ function mixer(){
 function mix(){
  if(air&&enabled)mixer();if(!bus)return;
  const live=air&&enabled&&!document.hidden&&volume>0;
- if(live)bus.animate();const id=live&&distance<65?station.id:0;
+ if(live)bus.animate();const id=live&&distance<65?(station.clip||station.id):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
  if(id){
- if(!voices[id]){const a=new Audio('/rx'+id+'.mp3');a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
+ if(!voices[id]){const a=new Audio(station.clip?'/api/studio/clip/'+id:'/rx'+id+'.mp3');a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
  voices[id].play().catch(()=>{if(playing===id)playing=0})
  }}
  const q=strength/100,t=ctx.currentTime;
@@ -792,9 +792,27 @@ function turn(i,n){
  }
  hint(i)
 }
+let broadcasts=[],scanTimer,scanRequest=0;
+async function scanAir(){
+ const seq=++scanRequest;
+ try{
+  const r=await fetch('/api/studio/live',{cache:'no-store'});
+  if(!r.ok)return;
+  const rows=await r.json();
+  if(seq!==scanRequest||!air)return;
+  for(const old of broadcasts)if(!rows.some(row=>row.id===old.clip)){
+   voices[old.clip]?.pause();delete voices[old.clip]
+  }
+  broadcasts=rows.map(row=>({...row,clip:row.id,id:bands.findIndex(([lo,hi])=>row.f>=lo&&row.f<=hi)+1,target:.52}));
+  refresh(range49())
+ }catch{}
+}
 function refresh(max){
  const f=coarse+fine;
  station=bandIndex===1&&Math.abs(f-pub.f)<Math.abs(f-channels[1].f)?pub:channels[bandIndex];
+ for(const tx of broadcasts){
+  if(tx.id===bandIndex+1&&Math.abs(f-tx.f)<=Math.abs(f-station.f))station=tx
+ }
  distance=Math.abs(station.f-f);
  const alignment=(1-Math.min(1,Math.abs(-angle/max-station.target)*1.35))*(1-Math.abs(length49-[42,48,44,39,34,27][station.id])*.023);
  const quality=Math.max(0,1-distance/65)**1.6;
@@ -849,7 +867,11 @@ function lengthen(n){
  aim(-range49()*reach)
 }
 function connect(on){
- air=on;if(!on)pivot.classList.remove("managed");clearInterval(poll);request++;
+ clearInterval(scanTimer);scanRequest++;
+ air=on;
+ if(on){scanAir();scanTimer=setInterval(scanAir,4000)}
+ else {for(const tx of broadcasts){voices[tx.clip]?.pause();delete voices[tx.clip]}broadcasts=[]}
+ if(!on)pivot.classList.remove("managed");clearInterval(poll);request++;
  main.classList.toggle('air',air);radio.setAttribute('aria-pressed',air);
  title.textContent=air?'RX / PUBLIC':'LOG / BELL ROCK';dateLine.textContent=air?'SHARED BAND':'200 A.S. / 03.24';
  lengthen(length49);
