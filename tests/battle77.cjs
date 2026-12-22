@@ -25,7 +25,7 @@ const run=(cmd,who='player',extra={})=>battle.act({batch:items=>items.map(i=>i.a
  const seq=read().ops.seq
  assert.equal(await run('move','other',{row:0,col:13}),403)
  assert.equal(await run('move','player',{row:0,col:16}),400)
- rolls=[2600000000,0,0]
+ rolls=[2600000000,0,0,4000000000]
  assert.equal(await run('aim','player',{target:'b'}),200)
  assert.equal(read().ops.units[1].damage,2)
  assert.equal(file().arms[0][3],0)
@@ -33,7 +33,7 @@ const run=(cmd,who='player',extra={})=>battle.act({batch:items=>items.map(i=>i.a
  assert.equal(await run('fast'),400)
  assert.equal(await run('end'),200)
  assert.equal(await run('end'),403)
- rolls=[3500000000,0,0]
+ rolls=[3500000000,0,0,4000000000]
  assert.equal(await run('aim','gm',{target:'a'}),200)
  assert.equal(file().damage,2)
  assert.equal(await run('end','gm'),200)

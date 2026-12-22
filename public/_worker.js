@@ -481,13 +481,15 @@ function sight(s,a,b){
  return evaluate76(cells,{sight:true,face:def?.face,cover:def?.cover,prone:def?.prone}).at<0&&(!s.sight?.enabled||!me(s.sight.walls,a,b))
 }
 function allowed(s,owns){
- const eyes=s.tokens.filter(t=>owns(t)&&!s.ops.units.find(u=>u.id===t.id)?.down)
+ const eyes=s.tokens.filter(t=>(owns(t)||s.drill78&&t.kind==='Ally'&&!t.hidden)&&!s.ops.units.find(u=>u.id===t.id)?.down)
  return t=>t.kind!=='Enemy'||eyes.some(a=>sight(s,a,t))
 }
 function view(s,tokens){
  const {round,seq,units,index,log}=s.ops
  const visible=new Set(tokens.map(t=>t.id))
- return {seq,round,index,units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
+ const pending=s.ops.pending
+ const interrupt=pending&&{ready:pending.ready,watcher:tokens.find(t=>t.id===pending.watcher)?.own?pending.watcher:null,action:{cmd:visible.has(units[index].id)?pending.action.cmd:'action'}}
+ return {seq,round,index,pending:interrupt,units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
 }
 const die=n=>1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 const grade=k=>({A:12,B:10,C:8,D:6}[k]||0)
@@ -504,14 +506,22 @@ function test(f,k,mod){
  const rolls=dice.map(die)
  return {hits:rolls.reduce((n,v)=>n+(v>=10?2:v>=6?1:0),0),text:dice.map((d,i)=>'D'+d+' ['+rolls[i]+']').join(' + ')}
 }
-const base=()=>({STR:'C',AGL:'C','Ranged Combat':'C',arms:[['Service rifle','Rifle','Ball',20,20,4,1,2,3,'',5,0]]})
+function base(t){
+ const [weapon,AGL,skill,CUF,rof,mag,range,STR]=({
+  scout:['Scout carbine','B','C','C',3,30,4,'C'],
+  gunner:['Light machine gun','C','B','B',5,60,6,'B'],
+  rifle:['Service rifle','C','C','C',3,30,5,'C'],
+  recruit:['Patrol SMG','C','D','D',4,32,2,'D']
+ })[t?.profile78]||['Service rifle','C','C','C',3,20,5,'C']
+ return {STR,AGL,CUF,'Ranged Combat':skill,arms:[[weapon,'Rifle','Ball',mag,mag,4,rof,2,3,'',range,0]]}
+}
 function gun(f){
  const w=f.arms?.find(w=>+w[10]>0&&+w[7]>0)
- return w&&{name:String(w[0]).slice(0,40),ammo:Math.max(0,parseInt(w[3])||0),damage:+w[7],crit:+w[8]||99,range:+w[10],mod:parseInt(w[11])||0,quick:/pistol|carbine|smg/i.test(w[0]+' '+w[1])?1:2,w}
+ return w&&{rof:Math.min(6,Math.max(0,parseInt(w[6])||0)),name:String(w[0]).slice(0,40),ammo:Math.max(0,parseInt(w[3])||0),damage:+w[7],crit:+w[8]||99,range:+w[10],mod:parseInt(w[11])||0,quick:/pistol|carbine|smg/i.test(w[0]+' '+w[1])?1:2,w}
 }
 function refresh(u,f){
  const g=gun(f)
- u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
+ u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
  u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=Number(f.gear?.find(item=>/spare mag/i.test(item[0]))?.[1]||0)
 }
 async function act(db,q,table,user,b,send,fail){
@@ -533,31 +543,67 @@ async function act(db,q,table,user,b,send,fail){
   if(typeof b.grid!=='string'||b.grid.length!==cols*(Math.ceil(width/1.5/Math.sqrt(75))+1)||b.grid.length>20000||[...b.grid].some(x=>!/[#-b]/.test(x)||((x.charCodeAt(0)-35)&15)>12)||b.terrain!==JSON.stringify(s.terrain||[]))return fail('Refresh the terrain before starting.')
   const deck=Array.from({length:10},(_,i)=>i+1)
   const units=tokens.map(t=>{
-   const f=sheet(t)?.f||base()
+   const f=sheet(t)?.f||base(t)
    const u={id:t.id,name:t.name,card:deck.splice(die(deck.length)-1,1)[0],slow:true,fast:true,cover:0,face:0,prone:!!f.prone}
    refresh(u,f);if(!sheet(t))u.spares=2;return u
   }).sort((a,b)=>a.card-b.card)
   s.ops=c={units,grid:b.grid,cols,round:1,index:Math.max(0,units.findIndex(u=>!u.down)),seq:crypto.randomUUID(),log:[]}
  }else{
   if(!c||b.seq!==c.seq)return fail('Turn changed. Refresh and retry.',409)
-  const u=c.units[c.index],a=token(u.id)
+  const resume=b.cmd==='resolve'&&c.pending?.ready
+  if(resume)b={...c.pending.action,seq:c.seq}
+  const reaction=['react','pass'].includes(b.cmd)
+  const u=reaction?c.units.find(d=>d.id===b.watcher):c.units[c.index]
+  if(!u)return fail('No watcher.')
+  const a=token(u.id)
+  if(reaction&&(!u.watch||!u.slow||u.suppressed||!token(b.target)||distance76(u.watch,snap(s,token(b.target)))))return fail('No contact in watched hex.')
   if(!user.gm&&(!a||a.kind!=='Ally'||sheet(a)?.seat!==user.id))return fail('Wait for your turn.',403)
   const note=(text,ids=[u.id])=>{c.log.unshift({event:crypto.randomUUID(),text:u.name+' · '+text,ids});c.log.length=Math.min(c.log.length,12)}
   const spend=()=>{if(u.fast)u.fast=false;else u.slow=false}
+  const guard=!reaction&&!resume&&a&&!u.down&&c.units.find(d=>{
+   const t=token(d.id)
+   return d.watch&&t&&d.slow&&!d.down&&!d.suppressed&&t.kind!==a.kind&&!distance76(d.watch,snap(s,a))&&sight(s,t,a)
+  })
+  if(c.pending?.ready&&b.cmd==='void'&&user.gm){delete c.pending;b.cmd='voided'}
+  if(c.pending&&!resume&&b.cmd!=='stop'&&(!reaction||c.pending.ready||b.watcher!==c.pending.watcher||b.target!==c.units[c.index].id))return fail('Resolve overwatch first.')
+  if(resume){delete c.pending;if(u.down)b.cmd='end'}
   if(b.cmd==='stop'&&user.gm)delete s.ops
+  else if(b.cmd==='voided'&&user.gm){note('Declaration cancelled by GM')}
+  else if(b.cmd==='pass'&&c.pending){c.pending.ready=true}
+  else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload'].includes(b.cmd)){
+   const {cmd,col,row,face,target,dice,split,secondary}=b
+   if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
+   c.pending={watcher:guard.id,action:{cmd,col,row,face,target,dice,split,secondary}}
+  }
   else if(b.cmd==='end'){
-   for(let n=0;n<c.units.length;n++){
+   for(let n=0;n<=2*c.units.length;n++){
     if(++c.index===c.units.length){c.index=0;c.round++;for(const v of c.units)v.fast=v.slow=true}
     const v=c.units[c.index]
-    if(token(v.id)&&!v.down)break
+    delete v.watch
+    if(token(v.id)&&!v.down){
+     if(v.suppressed){
+      v.fast=v.slow=false;v.suppressed=false
+      const row=sheet(token(v.id))
+      if(row){row.f.suppressed=false;changes.add(row)}
+      c.log.unshift({ids:[v.id],text:v.name+' · Suppressed · Turn lost'})
+      continue
+     }
+     break
+    }
    }
   }else{
    if(!a||u.down)return fail('No active combatant.')
-   const f=sheet(a)?.f||base()
+   const f=sheet(a)?.f||base(a)
    if(!sheet(a)){f.arms[0][3]=u.ammo;f.gear=[['Spare magazine',u.spares]]}
    if(!u.fast&&!u.slow&&b.cmd!=='prone'&&b.cmd!=='duck')return fail('No actions remaining.')
    const from=cell(s,snap(s,a)),w=s.feetWide*.3048
-   if(b.cmd==='move'){
+   delete u.watch
+   if(b.cmd==='watch'){
+    if(!u.fast||!u.slow||!u.ammo||u.cover===2||!Number.isInteger(b.col)||!Number.isInteger(b.row))return fail('Reserve fast and slow actions with a loaded firearm.')
+    const h=hex76(b.col,b.row)
+    if(h.x<0||h.x>w||h.y<0||h.y>w/1.5||distance76(from,h)>u.range*8||!sight(s,a,{x:h.x*100/w,y:h.y*150/w}))return fail('Choose a visible hex within range.')
+    spend();u.watch=h;note('Overwatch set')
+   }else if(b.cmd==='move'){
     if(!Number.isInteger(b.col)||!Number.isInteger(b.row))return fail('Choose a hex.')
     if(tokens.some(t=>t.kind!==a.kind&&!c.units.find(v=>v.id===t.id)?.down&&!distance76(from,snap(s,t))&&sight(s,t,a)))return fail('Engaged. GM must adjudicate retreat.')
     const dest=hex76(b.col,b.row)
@@ -568,7 +614,7 @@ async function act(db,q,table,user,b,send,fail){
     Object.assign(a,to);spend();u.cover=0;note('Moved '+(path.length-1)*10+' m')
    }else if(b.cmd==='prone'){
     if(u.prone)spend()
-    u.prone=!u.prone;u.cover=0;note(u.prone?'Dropped prone':'Stood up')
+    u.prone=!u.prone;u.cover=0;if(sheet(a)){f.prone=u.prone;changes.add(sheet(a))}note(u.prone?'Dropped prone':'Stood up')
    }else if(b.cmd==='duck'&&u.cover===1){
     u.cover=2;note('Ducked into full cover')
    }else if(['partial','full'].includes(b.cmd)){
@@ -585,7 +631,7 @@ async function act(db,q,table,user,b,send,fail){
     if(roll.hits||!u.slow)spend();else u.slow=false
     if(loaded){g.w[3]=+g.w[4];spare[1]=Number(spare[1])-1;refresh(u,f);if(sheet(a))changes.add(sheet(a))}
     note('Reload · '+roll.text+(roll.hits?' · Fast':loaded?' · Slow':' · Failed'))
-   }else if(['aim','fire'].includes(b.cmd)){
+   }else if(['aim','fire','react'].includes(b.cmd)){
     const target=token(b.target),v=c.units.find(h=>h.id===b.target),g=gun(f)
     if(!u.slow||b.cmd==='aim'&&!u.fast||u.cover===2||!g?.ammo)return fail('Check actions, full cover and loaded weapon.')
     if(!v||!target||target.kind===a.kind||v.down||!sight(s,a,target)||!user.gm&&s.sight?.enabled&&!pt(s,a,stage.portableLights).allows(target))return fail('No visible target.')
@@ -593,24 +639,67 @@ async function act(db,q,table,user,b,send,fail){
     const band=[1,2,4,8].findIndex(n=>dist<=g.range*n)
     if(band<0)return fail('Beyond extreme range.')
     const mod=(b.cmd==='fire'?-g.quick:0)-band+(dist?end.type[2]-Number(v.prone):-g.quick)+Number(from.high&&!end.high)
+    const dice=b.dice??0
+    if(!Number.isInteger(dice)||dice<0||dice>Math.min(g.ammo,g.rof))return fail('Invalid ammo dice.')
     const roll=test(f,'Ranged Combat',mod)
+    const burst=Array.from({length:dice},()=>die(6)),bonus=burst.filter(n=>n===6).length
+    const spent=Math.min(g.ammo,Math.max(1,burst.reduce((x,y)=>x+y,0)))
     u.slow=false;if(b.cmd==='aim')u.fast=false
-    u.ammo=g.w[3]=g.ammo-1
+    u.ammo=g.w[3]=g.ammo-spent
     if(sheet(a))changes.add(sheet(a))
     let detail='Miss'
-    if(roll.hits){
-     const loc=['Legs','Torso','Torso','Torso','Arms','Head'][die(6)-1]
-     const tf=sheet(target)?.f||{...base(),damage:v.damage}
-     const arc=Math.cos(Math.atan2(from.y-end.y,from.x-end.x)-v.face*Math.PI/3)>=.499999
-     const armor=Number(String(tf['arm'+loc]||'').match(/[0-9]+/)?.[0]||0)+(dist&&v.cover&&arc&&['Torso','Legs'].includes(loc)?end.type[3]:0)
-     const protection=armor?Math.max(0,armor+g.mod):0
-     const harm=protection>=g.damage+2?0:Math.max(0,g.damage+roll.hits-1-protection)
-     tf.damage=Math.min(v.cap,(+tf.damage||0)+harm)
-     v.damage=tf.damage;v.down=v.damage>=v.cap
-     if(sheet(target)&&harm)changes.add(sheet(target))
-     detail=loc+' · armor '+protection+' · '+harm+' damage'+(harm>=g.crit?' · Critical D10 '+die(10):'')+(v.down?' · Down':'')
+    const checks=new Set()
+    function check(t,d){
+     if(d.down||checks.has(d.id))return ''
+     checks.add(d.id)
+     const file=sheet(t),stats=file?.f||base(t)
+     const morale=file&&tokens.some(other=>other.kind===t.kind&&other!==t&&!c.units.find(x=>x.id===other.id)?.down&&sight(s,t,other))
+     const values=[die(grade(stats.CUF)||8)]
+     if(morale&&grade(stats.morale))values.push(die(grade(stats.morale)))
+     const label=' · CUF ['+values.join(', ')+']'
+     if(values.some(n=>n>=6))return label+' held'
+     d.suppressed=true;d.prone=true;d.cover=0;delete d.watch
+     d.stress=Math.min(6,(d.stress||0)+1)
+     if(file){stats.stress=d.stress;stats.prone=true;stats.suppressed=true;changes.add(file)}
+     return label+' suppressed +1 stress'
     }
-    note(g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+' · '+detail,[u.id,v.id])
+    const affected=new Set([v])
+    const extra=token(b.secondary)
+    const alt=c.units.find(h=>h.id===extra?.id)
+    if(b.secondary&&(!extra||!alt||alt.down||extra.kind!==target.kind||extra===target||distance76(end,snap(s,extra))||!sight(s,a,extra)||dist&&alt.prone&&!v.prone))return fail('Secondary target must be equally easy to hit in the same hex.')
+    if(roll.hits){
+     const split=b.split?Math.min(g.ammo-1,bonus):0
+     const hits=[]
+     for(let k=0;k<=split;k++){
+      const t=k&&extra?extra:target,d=k&&extra?alt:v
+      if(d.down)continue
+      affected.add(d)
+      const loc=['Legs','Torso','Torso','Torso','Arms','Head'][die(6)-1]
+      const tf=sheet(t)?.f||{...base(t),damage:d.damage}
+      const arc=Math.cos(Math.atan2(from.y-end.y,from.x-end.x)-d.face*Math.PI/3)>=.499999
+      const armor=Number(String(tf['arm'+loc]||'').match(/[0-9]+/)?.[0]||0)+(dist&&d.cover&&arc&&['Torso','Legs'].includes(loc)?end.type[3]:0)
+      const protection=armor?Math.max(0,armor+g.mod):0
+      const harm=protection>=g.damage+2?0:Math.max(0,g.damage+(k?0:roll.hits-1+bonus-split)-protection)
+      tf.damage=Math.min(d.cap,(+tf.damage||0)+harm)
+      d.damage=tf.damage;d.down=d.damage>=d.cap
+      if(harm){delete d.watch;if(sheet(t))changes.add(sheet(t))}
+      hits.push((t!==target?d.name+' ':'')+loc+' · armor '+protection+' · '+harm+' damage'+(harm>=g.crit?' · Critical D10 '+die(10):'')+(d.down?' · Down':''))
+     }
+     detail=hits.join(' / ')
+    }
+    if(roll.hits||bonus){
+     for(const d of affected)detail+=check(token(d.id),d)
+     if([...affected].some(d=>d.suppressed&&checks.has(d.id))){
+      for(const d of c.units){
+       const t=token(d.id)
+       if(!t||t.kind!==target.kind||checks.has(d.id)||distance76(end,snap(s,t)))continue
+       const result=check(t,d)
+       if(result){affected.add(d);detail+=' · '+d.name+result}
+      }
+     }
+    }
+    note((reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
+    c.log[0].shots=spent;if(reaction&&c.pending)c.pending.ready=true
    }else return fail('Action unavailable.')
   }
   c.seq=crypto.randomUUID()
