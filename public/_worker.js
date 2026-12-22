@@ -2,6 +2,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 export default {async fetch(req,env){
  const {pathname,origin}=new URL(req.url)
  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
+ if(pathname==='/api/charts'){try{return await charts(req,env.DB,origin)}catch{return reply({},503)}}
  const match=pathname.match(/^\/api\/sheets(?:\/([a-f0-9-]{36}))?$/)
  if(!match)return reply({},404)
  const id=match[1],db=env.DB
@@ -29,3 +30,35 @@ export default {async fetch(req,env){
  return changed?reply(changed):reply({},409)
  }catch{return reply({},503)}
 }}
+async function charts(req,db,origin){
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ await db.prepare('CREATE TABLE IF NOT EXISTS charts(id TEXT PRIMARY KEY,owner TEXT,data TEXT,expires INTEGER)').run()
+ const now=Date.now()
+ if(req.method==='GET'){
+  const rows=await sql('SELECT id,data FROM charts WHERE expires>? ORDER BY id LIMIT 40',now).all()
+  return reply(rows.results.map(row=>({id:row.id,...JSON.parse(row.data)})))
+ }
+ const auth=req.headers.get('Authorization')
+ if(req.headers.get('Origin')!==origin||!/^Bearer [a-f0-9]{64}$/.test(auth))return reply({},403)
+ const owner=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(auth)))).join('-')
+ const raw=await req.text()
+ if(raw.length>60000)return reply({},413)
+ const {id,pins,lines,route}=JSON.parse(raw)
+ const uuid=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v)
+ if(!uuid(id))return reply({},400)
+ if(req.method==='DELETE'){
+  await sql('DELETE FROM charts WHERE id=? AND owner=?',id,owner).run()
+  return reply({})
+ }
+ if(req.method!=='PUT')return reply({},405)
+ const pair=v=>Array.isArray(v)&&v.length===2
+ const pt=v=>pair(v)&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<100000)
+ const list=(v,n,test)=>Array.isArray(v)&&v.length<=n&&v.every(test)
+ const label=s=>typeof s==='string'&&s.length<=48
+ if(!list(pins,200,p=>p&&uuid(p.id)&&pt(p.at)&&label(p.name)&&['Red','Blue','Green','Gold','Ivory','Violet'].includes(p.color))||
+ !list(lines,400,l=>pair(l)&&l.every(pt))||
+ !(route===null||route&&label(route.name)&&list(route.steps,80,a=>a&&pt(a.at)&&label(a.name))))return reply({},400)
+ const changed=await sql('INSERT INTO charts(id,owner,data,expires) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,expires=excluded.expires WHERE charts.owner=excluded.owner RETURNING id',id,owner,JSON.stringify({pins,lines,route}),now+90000).first()
+ if(Math.random()<.03)await sql('DELETE FROM charts WHERE expires<?',now).run()
+ return changed?reply({}):reply({},403)
+}
