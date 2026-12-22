@@ -7,7 +7,7 @@ sql.exec(`CREATE TABLE bm_${crew}_vtt_live(id,status,round TEXT);
  INSERT INTO bm_${crew}_vtt_seats VALUES('file1','one');
  CREATE TABLE bm_links(file,seat,crew);
  INSERT INTO bm_links VALUES('file1','p','${crew}');
- CREATE TABLE files(id,name,data);
+ CREATE TABLE orsa117_access(crew TEXT PRIMARY KEY); CREATE TABLE orsa117_pack(part INTEGER PRIMARY KEY,bytes BLOB); INSERT INTO orsa117_pack VALUES(0,x'010203'); CREATE TABLE files(id,name,data);
  INSERT INTO files VALUES('file1','Kestrel','{"damage":1,"stress":2}');`)
 const db={prepare(s){
  const st=sql.prepare(s);let args=[]
@@ -19,6 +19,13 @@ const scope=crew+'/one',key=crypto.randomUUID()
 const request=(id,action,data={})=>handler(db,(s,...a)=>db.prepare(s).bind(...a),{crew,id,gm:id==='gm'}, {scope,key,action,...data},r=>r,(_,status)=>status)
 ;(async()=>{
  assert.equal(await request('other','enter'),403)
+ assert.equal(await request('gm','pack',{part:0}),403)
+ assert.equal(await request('p','enter'),403)
+ sql.prepare('INSERT INTO orsa117_access VALUES(?)').run(crew)
+ assert.equal(await request('other','pack',{part:0}),403)
+ assert.equal(await request('p','pack',{part:0,scope:'old'}),403)
+ const chunk=await request('p','pack',{part:0})
+ assert.deepEqual([...new Uint8Array(await chunk.arrayBuffer())],[1,2,3])
  assert.equal((await request('p','enter')).actor.name,'Kestrel')
  assert.equal(await request('p','answer',{sdp:'v=0 test'}),403)
  await request('p','offer',{sdp:'v=0 test'})
