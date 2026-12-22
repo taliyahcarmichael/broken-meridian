@@ -1,0 +1,56 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+;(async()=>{
+const {room}=await import('data:text/javascript;base64,'+fs.readFileSync('public/room127.js').toString('base64'))
+let now=1500,raw,g,ack=0
+Object.defineProperty(performance,'now',{value:()=>now})
+const store={read:()=>raw,write:v=>raw=v}
+let w=room(store),host=w.join(d=>g=structuredClone(d),true)
+const cmd=(cmd,o={})=>host.receive({cmd,epoch:g.epoch,a:0,...o})
+const desk=(op,o={})=>cmd('desk',{op,...o})
+const me=()=>g.players.find(t=>t.id===g.id)
+const tick=(ms=100)=>{now+=ms;w.broadcast()}
+function advance(id){
+ for(let j=0;j<18&&g.turn!==id;j++)cmd('end')
+ assert.equal(g.turn,id)
+}
+for(const t of g.desk.units)if(t.npc)desk('remove',{n:t.id})
+desk('place',{type:'Rifle',x:700,y:448,mode:'Manual',side:'Enemy'})
+const id=g.desk.units.at(-1).id
+assert(id>0)
+desk('select',{n:0});cmd('mode');advance(0)
+Math.random=()=>0.13
+cmd('fire',{distance:60})
+assert.equal(me().ammo,29);assert(me().push);assert.equal(me().slow,false)
+Math.random=()=>0
+cmd('push')
+assert.equal(me().stress,1);assert(me().jam);assert(!me().push)
+cmd('clear');assert.equal(me().fast,false);assert(!me().jam)
+cmd('end');advance(0)
+cmd('watch');assert(me().watch)
+cmd('end');assert.equal(g.turn,id)
+desk('select',{n:id})
+cmd('input',{steps:[[0,1,88,++ack]]})
+tick()
+assert.equal(g.desk.units.find(t=>t.id===0).ammo,28)
+cmd('input',{steps:[[0,1,88,++ack]]});tick()
+assert.equal(g.desk.units.find(t=>t.id===0).ammo,28)
+desk('paint',{x:700,y:448,type:'mud'})
+const left=me().left,start=me().distance
+cmd('input',{steps:Array.from({length:10},()=>[0,1,88,++ack])});tick()
+assert(Math.abs((left-me().left)-(me().distance-start)*1.6)<.01)
+cmd('mode');desk('select',{n:0,top:true})
+desk('point',{n:id,x:725,y:448});tick(100)
+assert(g.desk.units.find(t=>t.id===id).x>700)
+tick(1400)
+const old=JSON.parse(raw)
+assert.equal(old.layout.length,1)
+w=room(store);host=w.join(d=>g=structuredClone(d),true)
+assert.equal(g.desk.units.length,2)
+assert.equal(g.layout[0].type,'mud')
+assert.equal(g.desk.units.at(-1).route.length,1)
+desk('restore',{data:{layout:[],units:[{type:'Medic',name:'Doc',x:750,y:448,mode:'Passive'}]}})
+assert.equal(g.layout.length,0)
+assert.equal(g.calls[g.desk.units.at(-1).id],'Doc')
+console.log('Push, jam, action economy, overwatch, terrain, patrol, restore and reload passed')
+})().catch(e=>{console.error(e.stack.slice(0,290));process.exitCode=1})
