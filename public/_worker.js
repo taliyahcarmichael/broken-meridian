@@ -2,6 +2,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 export default {async fetch(req,env){
  const {pathname,origin}=new URL(req.url)
  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
+ if(pathname==='/api/orders'){try{return await orders(req,env.DB,origin)}catch{return reply({},503)}}
  if(pathname==='/api/charts'){try{return await charts(req,env.DB,origin)}catch{return reply({},503)}}
  const match=pathname.match(/^\/api\/sheets(?:\/([a-f0-9-]{36}))?$/)
  if(!match)return reply({},404)
@@ -61,4 +62,31 @@ async function charts(req,db,origin){
  const changed=await sql('INSERT INTO charts(id,owner,data,expires) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,expires=excluded.expires WHERE charts.owner=excluded.owner RETURNING id',id,owner,JSON.stringify({pins,lines,route}),now+90000).first()
  if(Math.random()<.03)await sql('DELETE FROM charts WHERE expires<?',now).run()
  return changed?reply({}):reply({},403)
+}
+async function orders(req,db,origin){
+ const room=req.headers.get('X-Room'),who=req.headers.get('Authorization')
+ if(!/^[a-f0-9]{64}$/.test(room)||!/^Bearer [a-f0-9-]{36}$/.test(who)||req.method!=='GET'&&req.headers.get('Origin')!==origin)return reply({},403)
+ const owner=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(who)))).join('-')
+ const sql=(q,...args)=>db.prepare(q).bind(...args)
+ await db.prepare('CREATE TABLE IF NOT EXISTS orders_log(room TEXT,id TEXT PRIMARY KEY,owner TEXT,report TEXT,created INTEGER)').run()
+ if(req.method==='POST'){
+  const raw=await req.text()
+  if(raw.length>60000)return reply({},413)
+  const r=JSON.parse(raw)
+  const str=(v,n)=>typeof v==='string'&&v.length<=n
+  const num=(v,min=0,max=999999)=>Number.isFinite(v)&&v>=min&&v<=max
+  const stops=s=>s&&str(s.name,48)&&Array.isArray(s.at)&&s.at.length===2&&s.at.every(n=>num(n,-100000,100000))&&
+   Object.keys(s).every(k=>['name','at','memo','mode','km','halt','wait','meals','drinks','gas'].includes(k))&&
+   str(s.memo??'',140)&&['km','gas','drinks','meals','wait','mode','halt'].every(k=>s[k]===undefined||num(s[k])&&(['km','gas'].includes(k)||Number.isInteger(s[k])))&&(s.mode??0)<=3&&(s.halt??0)<=5
+  const m=r.stores
+  if(!str(r.name,48)||!str(r.source,40)||!str(r.trust,40)||!str(r.evidence,600)||!Array.isArray(r.steps)||r.steps.length<2||r.steps.length>80||!r.steps.every(stops)||!m||!num(m.party,1,500)||!num(m.road,1)||!num(m.rough,1)||!['food','water','fuel','burn'].every(k=>num(m[k])))return reply({},400)
+  const data={name:r.name,source:r.source,trust:r.trust,evidence:r.evidence,steps:r.steps,stores:{party:m.party,road:m.road,rough:m.rough,food:m.food,water:m.water,burn:m.burn,fuel:m.fuel}}
+  const inserted=await sql('INSERT INTO orders_log SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM orders_log WHERE room=?)<100 RETURNING id',room,crypto.randomUUID(),owner,JSON.stringify(data),Date.now(),room).first()
+  if(!inserted)return reply({},409)
+ }else if(req.method==='DELETE'){
+  const {id}=await req.json()
+  if(!await sql('DELETE FROM orders_log WHERE room=? AND id=? AND owner=? RETURNING id',room,id,owner).first())return reply({},403)
+ }else if(req.method!=='GET')return reply({},405)
+ const rows=await sql('SELECT id,report,owner FROM orders_log WHERE room=? ORDER BY created DESC LIMIT 100',room).all()
+ return reply(rows.results.map(row=>({id:row.id,report:JSON.parse(row.report),mine:row.owner===owner})))
 }

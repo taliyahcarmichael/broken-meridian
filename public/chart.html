@@ -203,6 +203,22 @@ footer{font-size:11px}
 #legs{padding:0;margin:5px 0;list-style:none;max-height:22vh;overflow:auto}
 #legs button{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #785e3766;font:12px Ribbon;overflow-wrap:anywhere}
 @media(max-width:760px){#logbook{max-height:46%;bottom:48px}#plans{font-size:12px;padding:6px}#bay:has(#ticket:not([hidden])) #plans{display:none}}
+#logbook{width:min(365px,96%);max-height:calc(100% - 66px)}
+#logbook details{border-top:1px solid #795738;padding:4px 0}
+#logbook summary{cursor:pointer;font:17px Press;letter-spacing:.6px;text-transform:uppercase;padding:3px;color:#542b19}
+#logbook summary:hover{background:#6d45221a}
+#logbook details section{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+#logbook details label{display:block;margin:2px 0;font:13px Press;color:#412b17;min-width:0;letter-spacing:.3px}
+#logbook textarea{font:12px Ribbon;width:100%;background:#fff1c555;color:#23190f;min-height:58px}
+#logbook #forecast{display:block;white-space:pre-line;font:12px/1.5 Ribbon;background:#fff2cb52;padding:6px;border-left:3px solid #625039}
+#logbook #forecast:empty{display:none}
+#forecast b{display:block;color:#802811}
+#logbook #legs{max-height:17vh}
+#logbook #legs button{width:78%;white-space:pre-line;text-transform:none}
+#logbook #legs .amend{width:22%;font:14px Press;text-align:center;color:#76381d}
+#logbook #legs li{display:flex}
+#orders label:last-child{grid-column:1/-1}
+@media(max-width:760px){#logbook{max-height:calc(100% - 58px)}}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
@@ -215,8 +231,29 @@ footer{font-size:11px}
 <div><button id="addLeg">Plot route</button><button id="backLeg">Undo leg</button><button id="filePlan">File copy</button></div>
 <small id="planTip"></small><ol id="legs"></ol>
 <div><button id="framePlan">Fit route</button><button id="clearPlan">New</button><button id="discard">Delete copy</button></div>
+<div id="forecast"></div>
+<details id="storesPlan"><summary>Party &amp; supplies</summary>
+<small>Estimates use four shifts per day. Each started day budgets one food and one water ration per person. Starts at morning. Travel rounds up per leg. Adjust distances for roads and detours. No inventory is spent.</small>
+<section id="manifest"></section>
+<small>Vehicle figures are editable examples. Off-road driving doubles fuel use. Set pace for the terrain and your vehicle.</small></details>
+<details id="halts"><summary>Stops &amp; field notes</summary>
+<select id="waypoint" aria-label="Choose stop"></select>
+<section id="orders"></section></details>
+<details id="briefing"><summary>Source &amp; intelligence</summary>
+<select id="source" aria-label="Report source"><option>Party orders</option><option>Captured scout report</option><option>Intercepted transmission</option><option>Witness account</option></select>
+<select id="trust" aria-label="Reliability"><option>Unverified</option><option>Corroborated</option><option>Suspected decoy</option></select>
+<textarea id="evidence" maxlength="600" placeholder="Found on, date, markings, missing pages…" aria-label="Intelligence notes"></textarea>
+<button id="derive">Draft party orders from this copy</button>
+<small>File the original first. Drafting clears enemy stores and scheduled stops, keeping coordinates and notes.</small></details>
+<details id="depot"><summary>Group reports</summary>
+<small>Use the same group code. Anyone with it can read and file copies. Only the posting browser can withdraw its reports.</small>
+<input id="roomKey" aria-label="Group code" maxlength="64" placeholder="Group code · 12+ characters" autocomplete="off">
+<div><button id="makeKey">New code</button><button id="refreshList">Load group</button></div>
+<select id="dispatches" aria-label="Group reports"></select>
+<div><button id="publishOrder">File to group</button><button id="withdraw">Withdraw</button></div>
+<small id="dispatchMsg" role="status"></small></details>
 <h3>Chart radio</h3>
-<small>Broadcast all your pins, labels, lines and open route to everyone on this site. Filed copies stay in this browser.</small>
+<small>Broadcast all your pins, labels, lines and open route to everyone on this site. Local copies stay in this browser. Group reports are filed separately.</small>
 <div><button id="transmit">Start sharing</button><button id="receive" aria-pressed="true">Receive</button></div>
 <small id="radioState" role="status"></small>
 <div id="feeds"></div>
@@ -1054,18 +1091,168 @@ function framePoints(pts){
  jump(Math.min(...xs)+dx/2,Math.min(...ys)+dy/2,Math.max(1,Math.min(32,.72*W/base/(dx||1),.7*H/base/(dy||1))));
  book.hidden=true
 }
-function plan(){return steps.length?{name:planTitle.value.trim()||'Field route',steps}:null}
+const defaults={party:4,food:12,water:12,fuel:40,road:60,rough:30,burn:2};
+let kitPlan={...defaults},stopIndex=0;
+const modeList=['March · road','March · rough','Drive · road','Drive · rough'];
+const haltList=['Pass through','Supply stop','Camp & sleep','Scout ahead','Repair','Lay low'];
+const waypoint=$('#waypoint'),source=$('#source'),trust=$('#trust'),evidence=$('#evidence');
+function fields(target,obj,defs){
+ target.replaceChildren();
+ for(const [key,title,type,min=0,max=999999] of defs){
+  const label=document.createElement('label'),el=document.createElement(Array.isArray(type)?'select':'input');
+  label.textContent=title;
+  if(Array.isArray(type))type.forEach((v,i)=>el.add(new Option(v,i)));
+  else if(type==='text'){el.maxLength=max}
+  else{el.type='number';el.min=min;el.max=max;el.step=type==='decimal'?.1:1}
+  el.value=obj[key]??(type==='text'?'':min);
+  el.oninput=()=>{
+   obj[key]=type==='text'?el.value:Math.max(min,Math.min(max,type==='decimal'?+el.value:Math.floor(+el.value)));
+   if(key==='halt'&&obj.halt&&!obj.wait){obj.wait=1;target.querySelector('[data-key=wait]').value=1}
+   forecast();
+   if(key==='name'){waypoint.options[stopIndex].textContent=(stopIndex+1)+' · '+obj.name;changedChart()}
+  };
+  el.onchange=()=>{el.value=obj[key]??min;if(key==='name')routeUI()};
+  el.dataset.key=key;label.append(el);target.append(label)
+ }
+}
+function manifest(){
+ fields($('#manifest'),kitPlan,[['party','People',null,1,500],['food','Food rations'],['water','Water rations'],['fuel','Fuel · litres','decimal'],['road','Road km / shift','decimal',1],['rough','Rough km / shift','decimal',1],['burn','Litres / 10 km','decimal']])
+}
+function editStop(){
+ const stop=steps[stopIndex];
+ $('#orders').replaceChildren();
+ if(!stop)return;
+ const defs=[['name','Stop name','text',0,44],['halt','Activity',haltList],['wait','Shifts stopped'],['gas','Fuel gained · L','decimal'],['meals','Food gained'],['drinks','Water gained']];
+ if(stopIndex)defs.push(['mode','Travel to here',modeList],['km','Actual km · 0 auto','decimal']);
+ defs.push(['memo','Watch, hazards or orders','text',0,140]);
+ fields($('#orders'),stop,defs)
+}
+waypoint.onchange=()=>{stopIndex=+waypoint.value;editStop()};
+function forecast(){
+ const out=$('#forecast');out.replaceChildren();
+ if(!steps.length)return;
+ let {food,water,fuel,party,road,rough,burn}=kitPlan;
+ let time=0,days=0,distance=0,spent=0,march=0,slept=false;
+ const alerts=new Map();
+ function warn(key,i,msg){if(!alerts.has(key))alerts.set(key,'#'+(i+1)+' · '+msg)}
+ function advance(count,activity,i){
+  // Aggregate whole days on very long journeys.
+  while(count>0){
+   const offset=time%4,chunk=offset===0&&count>=4?4*Math.floor(count/4):Math.min(count,4-offset);
+   if(!offset){
+    const n=Math.ceil(chunk/4);days+=n;food-=party*n;water-=party*n;
+    if(food<0)warn('food',i,'Food short before this stop');
+    if(water<0)warn('water',i,'Water short before this stop')
+   }
+   if(activity==='march'){
+    march+=Math.min(4,chunk);
+    if(march>=3)warn('push',i,'Forced march · Stamina on shift 3, −2 on 4')
+   }
+   if(activity==='sleep')slept=true;
+   time+=chunk;count-=chunk;
+   if(time%4===0){
+    if(!slept)warn('sleep',i,'Full day without sleep');
+    slept=false;march=0
+   }
+  }
+ }
+ steps.forEach((stop,i)=>{
+  if(i){
+   const km=stop.km||range(steps[i-1].at,stop.at),mode=stop.mode||0;
+   distance+=km;
+   if(mode>=2){
+    const used=km/10*burn*(mode===3?2:1);
+    fuel-=used;spent+=used;
+    if(fuel<-.00001)warn('fuel',i,'Fuel short en route')
+   }
+   advance(Math.ceil(km/[20,10,road,rough][mode]),mode<2?'march':'drive',i)
+  }
+  const entry=$('#legs').children[i]?.firstElementChild;
+  if(entry){
+   const arrive='D'+(Math.floor(time/4)+1)+' '+['AM','Day','Eve','Night'][time%4];
+   entry.textContent=(i+1)+' · '+stop.name+' / '+arrive+'\n'+(i?((stop.km||range(steps[i-1].at,stop.at)).toFixed(1)+' km · '+reading(steps[i-1].at,stop.at).split(' / ')[1]):coord(stop.at))+(stop.halt?' · '+haltList[stop.halt]+' ×'+(stop.wait||0):'')
+  }
+  if(stop.halt&&!stop.wait)warn('empty',i,'No shifts assigned to activity');
+  food+=stop.meals||0;water+=stop.drinks||0;fuel+=stop.gas||0;
+  advance(stop.wait||0,stop.halt===2?'sleep':'halt',i)
+ });
+ out.textContent=distance.toFixed(1)+' km · '+time+' shifts · '+days+(days===1?' travel day':' travel days')+'\n'+(days*party)+' food + '+(days*party)+' water · '+spent.toFixed(1)+' L used\nBalance  '+food+' food · '+water+' water · '+fuel.toFixed(1)+' L';
+ for(const msg of alerts.values()){const b=document.createElement('b');b.textContent=msg;out.append(b)}
+}
+function dossier(){
+ return {name:planTitle.value.trim()||'Field route',steps,stores:kitPlan,source:source.value,trust:trust.value,evidence:evidence.value}
+}
+function restoreDetails(r){
+ kitPlan={...defaults,...r.stores};manifest();stopIndex=0;
+ source.value=r.source||'Party orders';trust.value=r.trust||'Unverified';evidence.value=r.evidence||''
+}
+$('#derive').onclick=()=>{
+ const original=planTitle.value,notes=evidence.value;
+ steps=steps.map(({name,at,memo})=>({name,at,memo:memo||''}));
+ restoreDetails({evidence:('Based on '+original+' · '+trust.value+'\n'+notes).slice(0,600)});
+ planTitle.value=('Orders · '+original).slice(0,44);shelf.value='';routeUI()
+};
+manifest();
+const groupKey=$('#roomKey'),dispatches=$('#dispatches'),msg=$('#dispatchMsg');
+let filed=[];
+try{groupKey.value=localStorage.getItem('chart.group')||''}catch{}
+function forgetList(){
+ filed=[];dispatches.replaceChildren(new Option('Select a filed report',''));$('#withdraw').disabled=true;msg.textContent=''
+}
+groupKey.oninput=forgetList;
+$('#makeKey').onclick=()=>{groupKey.value=crypto.randomUUID();forgetList();groupKey.select();msg.textContent='Copy the code for your group. Load group to remember it here.'};
+dispatches.onchange=()=>{
+ const row=filed[+dispatches.value];
+ $('#withdraw').disabled=dispatches.value===''||!row?.mine;
+ $('#withdraw').textContent='Withdraw';if(dispatches.value==='')return;if(sending){msg.textContent='Stop public sharing before opening group orders.';dispatches.value='';$('#withdraw').disabled=true;return}
+ shelf.value='';loadRoute(row.report);book.hidden=false;
+ msg.textContent='Working copy opened. The original stays on file.'
+};
+async function groupAction(method){
+ const key=groupKey.value.trim();
+ if(key.length<12){msg.textContent='Enter a group code of at least 12 characters.';return}
+ if(method==='POST'&&(steps.length<2||!planTitle.value.trim())){msg.textContent='Name a route with at least two stops first.';return}
+ if(method!=='GET'&&sending){msg.textContent='Stop live sharing first.';return}
+ const btns=$('#depot').querySelectorAll('button,select,input');
+ btns.forEach(b=>b.disabled=true);msg.textContent='Contacting records office…';
+ try{
+  localStorage.setItem('chart.group',key);
+  const author=localStorage.getItem('chart.author')||crypto.randomUUID();
+  localStorage.setItem('chart.author',author);
+  const room=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),n=>n.toString(16).padStart(2,'0')).join('');
+  const res=await fetch('/api/orders',{method,headers:{'X-Room':room,'Authorization':'Bearer '+author,'Content-Type':'application/json'},body:method==='GET'?undefined:JSON.stringify(method==='POST'?dossier():{id:filed[+dispatches.value].id}),signal:AbortSignal.timeout(10000)});
+  if(!res.ok)throw Error();
+  const result=await res.json();forgetList();filed=result;
+  filed.forEach(({report},i)=>dispatches.add(new Option(report.source+' · '+report.name,i)));
+  msg.textContent=(method==='POST'?'Filed. ':method==='DELETE'?'Withdrawn. ':'')+filed.length+' group reports'
+ }catch{msg.textContent='Request failed. Reload the group before retrying.'}
+ finally{btns.forEach(b=>b.disabled=false);$('#withdraw').disabled=dispatches.value===''||!filed[+dispatches.value]?.mine;$('#withdraw').textContent='Withdraw'}
+}
+$('#refreshList').onclick=()=>groupAction('GET');
+$('#publishOrder').onclick=()=>groupAction('POST');
+$('#withdraw').onclick=()=>{
+ if($('#withdraw').textContent==='Withdraw')$('#withdraw').textContent='Confirm withdrawal';
+ else groupAction('DELETE')
+};
+forgetList();
+
+function plan(){return steps.length?{name:planTitle.value.trim()||'Field route',steps:steps.map(({name,at})=>({name,at}))}:null}
 function routeUI(){
  let total=0;
+ waypoint.replaceChildren();
  $('#legs').replaceChildren();
  steps.forEach(({name,at},i)=>{
   const row=document.createElement('li'),btn=document.createElement('button');
   if(i)total+=range(steps[i-1].at,at);
   btn.textContent=(i+1)+' · '+name+'  /  '+(i?reading(steps[i-1].at,at):coord(at));
   btn.onclick=()=>{book.hidden=true;jump(...at,Math.max(zoom,20))};
-  row.append(btn);$('#legs').append(row)
+  waypoint.add(new Option((i+1)+' · '+name,i));
+  const amend=document.createElement('button');amend.className='amend';amend.textContent='Edit';
+  amend.onclick=()=>{stopIndex=i;waypoint.value=String(i);$('#halts').open=true;editStop();$('#halts').scrollIntoView({block:'nearest'})};
+  row.append(btn,amend);$('#legs').append(row)
  });
- tip.textContent=(plotting?'Click pins, stations or chart points. ':'')+(steps.length?steps.length+' stops · '+total.toFixed(2)+' km':'Plot stops in travel order.');
+ stopIndex=Math.max(0,Math.min(stopIndex,steps.length-1));waypoint.value=String(stopIndex);editStop();forecast();
+ tip.textContent=(plotting?'Click pins, stations or chart points. ':'')+(steps.length?steps.length+' stops · '+total.toFixed(2)+' km direct':'Plot stops in travel order.');
  $('#addLeg').textContent=plotting?'Finish':'Plot route';
  $('#addLeg').setAttribute('aria-pressed',plotting);
  $('#plans').textContent=plotting?'Finish · '+steps.length+' stops':'Routes · Share';
@@ -1080,7 +1267,7 @@ function addStop(p){
  const pin=pinAt(p),i=stampAt(p)?.post??nearest(p);
  const at=pin?pin.at.slice():i>=0?nodes[i].slice(0,2):world(p);
  if(steps.length&&range(steps.at(-1).at,at)<.001)return;
- steps.push({at,name:pin?.name||(i>=0?nodes[i][2]:'Point '+(steps.length+1))});
+ steps.push({at,name:pin?.name||(i>=0?nodes[i][2]:'Point '+(steps.length+1)),mode:steps.at(-1)?.mode||0});
  if(steps.length>=80){plotting=false;book.hidden=false}
  routeUI()
 }
@@ -1092,14 +1279,14 @@ $('#plans').onclick=()=>{
 $('#fold').onclick=()=>book.hidden=true;
 $('#addLeg').onclick=()=>{rule(false);plotting=true;book.hidden=true;routeUI()};
 $('#backLeg').onclick=()=>{steps.pop();routeUI()};
-$('#clearPlan').onclick=()=>{steps=[];planTitle.value=shelf.value='';routeUI()};
+$('#clearPlan').onclick=()=>{steps=[];restoreDetails({});planTitle.value=shelf.value='';routeUI()};
 $('#framePlan').onclick=()=>framePoints(steps.map(s=>s.at));
 function storeReports(next){
  try{localStorage.setItem('chart.reports',JSON.stringify(next));reports=next;menu();return true}
  catch{tip.textContent='Browser storage full. Could not file copy.';return false}
 }
 $('#filePlan').onclick=()=>{
- const copy=plan();if(!copy)return;
+ const copy=dossier();if(!copy)return;
  copy.name=planTitle.value.trim()||'Route '+(reports.length+1);
  if(storeReports([structuredClone(copy),...reports])){
   shelf.value='0';planTitle.value=copy.name;routeUI();tip.textContent='Filed in this browser · '+tip.textContent
@@ -1111,7 +1298,7 @@ $('#discard').onclick=()=>{
  if(storeReports(reports.filter((r,i)=>i!==Number(shelf.value))))routeUI()
 };
 function loadRoute(r){
- steps=structuredClone(r.steps);planTitle.value=r.name;routeUI();framePoints(steps.map(a=>a.at))
+ restoreDetails(r);steps=structuredClone(r.steps);planTitle.value=r.name;routeUI();framePoints(steps.map(a=>a.at))
 }
 shelf.onchange=()=>{if(shelf.value!=='')loadRoute(reports[+shelf.value]);else routeUI()};
 planTitle.oninput=()=>changedChart();
@@ -1178,7 +1365,7 @@ function showFeeds(next){
   }
   btn.textContent=feed.route?'Copy · '+feed.route.name:'Locate · '+feed.id.slice(0,5)+' · '+feed.pins.length+' pins';
   btn.onclick=()=>{
-   if(feed.route){shelf.value='';loadRoute(feed.route)}
+   if(feed.route){shelf.value='';loadRoute({name:feed.route.name,steps:feed.route.steps.map(({at,name})=>({at,name}))})}
    else framePoints([...feed.pins.map(p=>p.at),...feed.lines.flat()])
   };
   $('#feeds').append(btn)
@@ -1451,7 +1638,7 @@ map.onpointerup=e=>{
  draw()
 };
 document.addEventListener('keydown',e=>{
- if(e.target===planTitle)return;
+ if(e.target.closest('#logbook')&&e.key!=='Escape')return;
  if(e.key==='Escape'&&plotting){$('#plans').click();return}
  if(e.key==='Escape'&&!book.hidden){book.hidden=true;return}
  if(e.key==='Escape'&&chosen){showTag(null);return}
