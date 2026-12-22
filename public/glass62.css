@@ -1,43 +1,43 @@
 :root{
- --pane:linear-gradient(135deg,rgba(30,36,48,.79),rgba(10,14,22,.81));
+ --pane:linear-gradient(135deg,rgba(39,39,32,.78),rgba(16,18,15,.81));
  --line:1px solid #ecd9b432;
  --depth:inset 0 1px #ffffff0b,0 12px 34px #0005;
  --frost:blur(19px) saturate(115%);
- --accent:#ebc58d;
+ --accent:#e9b879;
  color-scheme:dark;accent-color:#d4af78
 }
 *{scrollbar-width:thin;scrollbar-color:#baa68470 transparent}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-body.station{margin:0;background:#090d12;color:#ece7dd;font:14px system-ui}
-[data-room=table] body{background:#0a0e15;color:#e5e4e2;font:14px/1.5 system-ui}
+body.station{margin:0;background:#10110f;color:#ece7dd;font:14px system-ui}
+[data-room=table] body{background:#10110f;color:#e5e4e2;font:14px/1.5 system-ui}
 body>header,body>nav,#device>#grip,body.station>section>header,body.station>section>footer,.station #gmTable .vdesk .bar{
- background:linear-gradient(115deg,#1a202cbd,#0c1019b8);backdrop-filter:var(--frost);border:0;border-bottom:1px solid #dfecff17;box-shadow:none
+ background:linear-gradient(115deg,#282923ba,#131510c4);backdrop-filter:var(--frost);border:0;border-bottom:1px solid #ddcc9f22;box-shadow:none
 }
 body>header b,#grip b{font:17px Georgia,serif;color:#f1d5a8;letter-spacing:.045em;text-transform:none;white-space:nowrap}
 body>header i,.stripe{display:none}
 body>header{justify-content:space-between}
 body>nav{gap:3px;padding:6px 12px}
 body>nav button,body>header button,#device button,body>dialog:not(#gmTable) button,body.station>section>header button,.station #gmTable .bar button{
- font:500 13px system-ui;letter-spacing:.015em;text-transform:none;background:#e6ecff06;color:#d7dbe4;border:1px solid transparent;border-radius:7px;box-shadow:none;transition:background .16s,color .16s;padding:8px 12px
+ font:16px var(--label);letter-spacing:.05em;text-transform:uppercase;background:#fff1cd05;color:#dfdacb;border:1px solid transparent;border-radius:7px;box-shadow:none;transition:background .16s,color .16s;padding:8px 12px
 }
 body>nav button:hover,body>header button:hover,#device button:hover,body>dialog:not(#gmTable) button:hover,.station button:enabled:hover{background-color:#ffffff14;color:#fff1d8;filter:none}
 body>nav button[aria-pressed=true],body>nav #radio[aria-pressed=true],body>dialog:not(#gmTable) #play,body>dialog:not(#gmTable) #submit,.station #gmTable .vdesk .bar .modes button[aria-pressed=true],.station #gmTable .vdesk .bar>button[aria-pressed=true],.station #gmTable .vdesk .bar>button:nth-of-type(3){
- color:#f6d6a3!important;background:#ddb27218!important;border-color:#ebc89044;box-shadow:none
+ color:#ffd093!important;background:#d9943e21!important;border-color:#dca45862;box-shadow:none
 }
 body>nav #radio{color:var(--accent)}
 body>dialog:not(#gmTable,#device),.station #gmTable .vdesk :is(.rail,.edit,.folio,.actorDialog,.scenePopup),.station #gmTable:not(.wide),.station main form{
- background:var(--pane)!important;backdrop-filter:var(--frost);border:var(--line)!important;box-shadow:var(--depth)!important;border-radius:13px!important;color:#eee8df!important
+ background:var(--pane)!important;backdrop-filter:var(--frost);border:var(--line)!important;box-shadow:var(--depth)!important;border-radius:13px!important;color:#e8e2d3!important
 }
 body>dialog:not(#gmTable) h3{font:23px Georgia;color:var(--accent);text-transform:none;letter-spacing:0}
-body>dialog:not(#gmTable) :is(input,select){border-radius:7px;color:#ede5d7;background:#080d1696;border:1px solid #fff2}
+body>dialog:not(#gmTable) :is(input,select){border-radius:7px;color:#ede5d7;background:#11120f96;border:1px solid #fff2}
 body>dialog:not(#gmTable)::backdrop,.station #gmTable dialog:not(.tokenMenu)::backdrop{background:#03060b61;backdrop-filter:blur(4px)}
-#device{background:#0c111ae8;box-shadow:var(--depth);border:var(--line);border-radius:12px;overflow:hidden}
+#device{background:#151711e8;box-shadow:var(--depth);border:var(--line);border-radius:12px;overflow:hidden}
 .station .addUser,.station .gmEntry,.station section>header img,.station #gmTable .bar strong:before{display:none!important}
-.station main{background:radial-gradient(ellipse at 50% 40%,#222c39,#080b11)}
+.station main{background:radial-gradient(ellipse at 50% 40%,#34342b,#10120f)}
 .station #gmTable .vdesk .bar{gap:4px;padding:7px 12px}
-.station #gmTable .vdesk .bar button,.station #gmTable .vdesk .bar .modes button{font:500 clamp(11px,.87vw,13px) system-ui!important;padding:7px .48vw;letter-spacing:0;text-transform:none}
+.station #gmTable .vdesk .bar button,.station #gmTable .vdesk .bar .modes button{font:clamp(13px,1.02vw,16px) var(--label)!important;padding:7px .45vw;letter-spacing:.035em;text-transform:uppercase}
 .station #gmTable .bar .modes{background:none;border:0;box-shadow:none;backdrop-filter:none;gap:2px}
-.station #gmTable .vdesk .libraryPanel .tools,.station #gmTable .vdesk .session{background:#080d162e;border:1px solid #ffffff14;backdrop-filter:none;box-shadow:none}
+.station #gmTable .vdesk .libraryPanel .tools,.station #gmTable .vdesk .session{background:#11120f2e;border:1px solid #ffffff14;backdrop-filter:none;box-shadow:none}
 .station #gmTable .vdesk .rail button:not(.entry,.sceneDelete),.station #gmTable .vdesk .seats button{border-radius:6px}
 .station #gmTable .vdesk .seats h3{font:22px Georgia;color:var(--accent)}
 .station>section>header{padding:8px 16px;gap:5px}
@@ -52,8 +52,8 @@ body>dialog:not(#gmTable)::backdrop,.station #gmTable dialog:not(.tokenMenu)::ba
  #who{max-width:176px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #desk{grid-area:2/1}
 }
-@media(max-width:1179px){body>nav button{padding:6px 4px;font-size:12px}.station>section>header{overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}.station>section>header>*{flex-shrink:0}.station>section>header strong{display:none}.station #gmTable .vdesk .bar button{padding:7px}}
-@media(max-width:820px){body>header b{font-size:14px}body>nav{padding:3px 5px}body>nav button{font-size:11px;letter-spacing:0}}
+@media(max-width:1179px){body>nav button{padding:6px 4px;font-size:14px}.station>section>header{overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}.station>section>header>*{flex-shrink:0}.station>section>header strong{display:none}.station #gmTable .vdesk .bar button{padding:7px}}
+@media(max-width:820px){body>header b{font-size:14px}body>nav{padding:3px 5px}body>nav button{font-size:13px;letter-spacing:.02em}}
 @media(min-width:971px) and (max-height:820px){
  .station #gmTable .vdesk.talking .libraryPanel{top:auto;max-height:46dvh;bottom:10px}
  .station #gmTable .vdesk.talking:has(.libraryPanel:not([hidden])) .conversation{--fill:calc(54dvh - 90px)}
@@ -61,7 +61,45 @@ body>dialog:not(#gmTable)::backdrop,.station #gmTable dialog:not(.tokenMenu)::ba
 .station>dialog:not(#gmTable):has(>h2){height:fit-content!important;min-height:175px;padding:22px!important}
 .station>dialog:not(#gmTable)>button:first-child{float:right;width:fit-content!important;margin:0!important}
 .station>dialog:not(#gmTable)>h2:first-of-type{width:calc(100% - 86px)!important;margin:4px 0 20px!important;font:22px Georgia;color:var(--accent)}
-.station>dialog:not(#gmTable)>p{color:#cbcdd4}
-.station #gmTable .vdesk .bar .modes button{color:#e2e3e7}
+.station>dialog:not(#gmTable)>p{color:#d9d5c8}
+.station #gmTable .vdesk .bar .modes button{color:#e2dbcb}
 [data-room=table] body>header button{background:#ffffff08;border:1px solid #ffffff14}
 @media(max-width:550px){.station>section>footer #hint{display:none}}
+@font-face{font-family:Meridian;src:url(/barlow-condensed.woff);font-display:swap}
+@font-face{font-family:Wire;src:url(/dm-mono.woff);font-display:swap}
+:root{--label:Meridian,'Arial Narrow',sans-serif;--readout:Wire,monospace;--signal:#a7ceb1;--ivory:#e9e3d3}
+body>header b,#grip b,.station>section>header strong,.station>section>footer strong,.station #gmTable .vdesk .seats h3,body>dialog:not(#gmTable) h3,.station>dialog:not(#gmTable)>h2:first-of-type,.station main h1{
+ font:21px var(--label);letter-spacing:.075em;text-transform:uppercase;color:var(--ivory)
+}
+body>header b{color:var(--accent)}
+body>header button,.station>section>header i,.station>section>footer small,#callsign,.station #gmTable .vdesk .session p,.station #gmTable .gmCamera button,.station #board .camera button{
+ font:12px var(--readout);letter-spacing:.025em;text-transform:none;color:var(--signal)
+}
+.station>section>footer strong{font-size:17px;color:var(--accent)}
+.station>section>footer #hint{color:#c6c4b4;font:12px var(--readout)}
+.station #gmTable .vdesk .frame,.station #board,.station #gmTable .vdesk{background-color:#10110f}
+.station #gmTable .vdesk .rail>b,.station #gmTable .vdesk :is(.folio,.edit,.rail) :is(h2,h3,.caption),.station #gmTable .vdesk .libraryPanel .tools strong{
+ color:var(--accent);font:17px var(--label);letter-spacing:.08em;text-transform:uppercase
+}
+.station #gmTable .vdesk :is(.rail,.tools,.edit,.seats,.folio) button:not(.entry,.sceneDelete,.sceneGrip){
+ font:15px var(--label);letter-spacing:.035em;color:var(--ivory);background-color:#ede9d409;border-color:#e1ce9d29
+}
+.station #gmTable .vdesk :is(.rail,.tools,.edit,.seats,.folio) button:enabled:hover{color:#ffe3b2;background-color:#e5b26824}
+.station #gmTable .vdesk .seats button[type=submit],.station #gmTable .vdesk .tools button.gold:enabled{background:#cb91472e;color:#ffd494;border-color:#dea65878}
+.station #gmTable .vdesk .seats button[type=button]{color:#f2b19e}
+.station #gmTable .vdesk .bar button[aria-pressed=true],body>nav button[aria-pressed=true]{box-shadow:inset 0 -2px #d79b50}
+.station #gmTable .vdesk .bar .modes button[aria-pressed=true]{color:#ffd494!important}
+.station #gmTable .vdesk :is(.rail,.folio,.edit) :is(select,textarea,input[type=text]),body>dialog:not(#gmTable) :is(input,select){font:13px var(--readout);color:var(--ivory);background-color:#10120edb}
+.station #gmTable .vdesk .gmCamera,.station #board .camera{background:#15161099;border-color:#cfb98736}
+@media(max-width:550px){body>header b{font-size:16px}body>header button{font-size:11px}.station>section>footer strong{font-size:14px}}
+@media(min-width:821px){
+ body>nav button,body>nav #radio{flex:1 0 auto;min-width:max-content}
+}
+@media(min-width:1180px) and (max-width:1360px){
+ body>nav{margin-inline:228px 176px}
+ body>nav button{font-size:15px;letter-spacing:.035em}
+ body>header b{font-size:19px}
+}
+@media(max-width:820px){body>nav button{white-space:normal;line-height:1.15}}
+.station #gmTable .vdesk .libraryPanel .tools button{padding-inline:2px;font-size:14px;letter-spacing:.02em}
+.station #gmTable .vdesk .libraryPanel .entry span{font-family:var(--label);font-size:16px}
