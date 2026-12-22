@@ -381,7 +381,13 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(127deg)}
 </style>
 <style>
-.open #base>.front{clip-path:none;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%20142%201350%20283%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M0%20143H1350V280Q1350%20301%201330%20301H1161v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H231v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H20Q0%20301%200%20280ZM187%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9ZM1117%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9Z%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
+/* Keep the hanging hardware at its original scale below the deeper fascia. */
+.open #base>.front{height:10.4cqw;clip-path:none;overflow:visible;background-position:center 48.9%;background-size:100% 283%;border-radius:0 0 1.6cqw 1.6cqw}
+.open #base>.front:before{display:block;content:"";position:absolute;inset:auto 0 -5.25cqw;width:100%;height:12cqw;background:url(/unlatched.webp) center 85%/100% 159% no-repeat;border:0;clip-path:inset(56% 0 0);mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%20142%201350%20283%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M0%20143H1350V280Q1350%20301%201330%20301H1161v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H231v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H20Q0%20301%200%20280ZM187%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9ZM1117%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9Z%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
+#rig{width:min(79vw,83dvh,calc(100dvh - 149px))}
+.open #rig{top:45.7%}
+@media(prefers-reduced-motion:no-preference){#rig{transition:top 1.12s cubic-bezier(.42,0,.18,1)}}
+
 #inside{box-shadow:none;clip-path:inset(.08cqw .12cqw .1cqw round 1.65cqw)}
 #lid #cover,#deck,#bank{border-radius:1.25cqw}
 #controls #batt{pointer-events:auto;touch-action:none;position:absolute;left:80%;width:12.9%;top:91%;height:4.85%;font:1.22cqw press;letter-spacing:.13em;color:#291608;background:linear-gradient(#e5bf80,#977040 52%,#cba364);border:.16cqw solid #573518;box-shadow:0 0 0 .22cqw #100903,0 .32cqw .42cqw #000,inset 0 .1cqw #f9d89a;cursor:pointer}
@@ -410,7 +416,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="52.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="53.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
