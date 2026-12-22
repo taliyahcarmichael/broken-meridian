@@ -489,7 +489,9 @@ function view(s,tokens){
  const visible=new Set(tokens.map(t=>t.id))
  const pending=s.ops.pending
  const interrupt=pending&&{ready:pending.ready,watcher:tokens.find(t=>t.id===pending.watcher)?.own?pending.watcher:null,action:{cmd:visible.has(units[index].id)?pending.action.cmd:'action'}}
- return {seq,round,index,pending:interrupt,units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
+ const own=id=>tokens.some(t=>t.id===id&&t.own)
+ const redacted=x=>x&&(own(x.owner)?x:{waiting:true})
+ return {seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
 }
 const die=n=>1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 const grade=k=>({A:12,B:10,C:8,D:6}[k]||0)
@@ -504,7 +506,10 @@ function test(f,k,mod){
   else if(dice.length>1)dice.pop()
  }
  const rolls=dice.map(die)
- return {hits:rolls.reduce((n,v)=>n+(v>=10?2:v>=6?1:0),0),text:dice.map((d,i)=>'D'+d+' ['+rolls[i]+']').join(' + ')}
+ return score(dice,rolls)
+}
+function score(dice,rolls){
+ return {dice,rolls,hits:rolls.reduce((n,v)=>n+(v>=10?2:v>=6?1:0),0),text:dice.map((d,i)=>'D'+d+' ['+rolls[i]+']').join(' + ')}
 }
 function base(t){
  const [weapon,AGL,skill,CUF,rof,mag,range,STR]=({
@@ -521,12 +526,12 @@ function gun(f){
 }
 function refresh(u,f){
  const g=gun(f)
- u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
+ u.rel=g?Math.max(0,parseInt(g.w[5]||'4')):0;u.jam=!!f.jam79;u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
  u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=Number(f.gear?.find(item=>/spare mag/i.test(item[0]))?.[1]||0)
 }
 async function act(db,q,table,user,b,send,fail){
  const result=await q('SELECT s.data,s.version,l.round FROM '+table+'stage s JOIN '+table+"live l ON l.id=1 WHERE s.id=1 AND l.status='Live'").first()
- if(!result)return fail('Open a live session first.')
+ if(!result)return fail('Open Session → Open table, then choose Start combat.')
  const stage=JSON.parse(result.data),s=stage.scenes.find(x=>x.id===stage.active)
  if(!s||s.id!==b.scene||stage.mode!=='Tactical'||s.fight)return fail('Select a tactical map and end legacy initiative first.')
  let c=s.ops
@@ -550,6 +555,35 @@ async function act(db,q,table,user,b,send,fail){
   s.ops=c={units,grid:b.grid,cols,round:1,index:Math.max(0,units.findIndex(u=>!u.down)),seq:crypto.randomUUID(),log:[]}
  }else{
   if(!c||b.seq!==c.seq)return fail('Turn changed. Refresh and retry.',409)
+  const resolving=c.shot
+  const duel=c.duel
+  const controller=id=>user.gm||token(id)?.kind==='Ally'&&sheet(token(id))?.seat===user.id
+  const abort=user.gm&&['stop','cancel79'].includes(b.cmd)
+  let push=false,ordered=false
+  if(!abort&&resolving){
+   if(!controller(resolving.owner)||!['keep','push'].includes(b.cmd))return fail('Resolve the attack roll first.',409)
+   push=b.cmd==='push'
+   if(push&&!resolving.canPush)return fail('No dice to push.')
+   b=resolving.action;delete c.shot
+   ordered=!!duel
+  }else if(!abort&&duel){
+   if(!controller(duel.owner))return fail('Waiting for opposing fire.',403)
+   if(duel.ask){
+    if(!['contest','yield79'].includes(b.cmd))return fail('Resolve opposing overwatch.')
+    const [first,second]=duel.order
+    if(b.cmd==='contest'){
+     const checks=duel.order.map(id=>test(sheet(token(id))?.f||base(token(id)),'Ranged Combat',0))
+     if(checks[0].hits<=checks[1].hits)duel.order.reverse()
+     c.log.unshift({ids:[first,second],text:'Opposed · '+token(first).name+' '+checks[0].text+' vs '+token(second).name+' '+checks[1].text+' · '+token(duel.order[0]).name+' first'})
+    }else duel.order.pop()
+    duel.ask=false;duel.owner=duel.order[0]
+    b={cmd:'ordered79'}
+   }else{
+    if(b.cmd!=='duelFire')return fail('Resolve the next shot.')
+    b={cmd:'react',watcher:duel.owner,target:duel.ids.find(id=>id!==duel.owner),preview:true}
+    ordered=true
+   }
+  }
   const resume=b.cmd==='resolve'&&c.pending?.ready
   if(resume)b={...c.pending.action,seq:c.seq}
   const reaction=['react','pass'].includes(b.cmd)
@@ -557,23 +591,28 @@ async function act(db,q,table,user,b,send,fail){
   if(!u)return fail('No watcher.')
   const a=token(u.id)
   if(reaction&&(!u.watch||!u.slow||u.suppressed||!token(b.target)||distance76(u.watch,snap(s,token(b.target)))))return fail('No contact in watched hex.')
-  if(!user.gm&&(!a||a.kind!=='Ally'||sheet(a)?.seat!==user.id))return fail('Wait for your turn.',403)
+  if(b.cmd!=='ordered79'&&!user.gm&&(!a||a.kind!=='Ally'||sheet(a)?.seat!==user.id))return fail('Wait for your turn.',403)
   const note=(text,ids=[u.id])=>{c.log.unshift({event:crypto.randomUUID(),text:u.name+' · '+text,ids});c.log.length=Math.min(c.log.length,12)}
   const spend=()=>{if(u.fast)u.fast=false;else u.slow=false}
-  const guard=!reaction&&!resume&&a&&!u.down&&c.units.find(d=>{
+  const guard=!resolving&&!reaction&&!resume&&a&&!u.down&&c.units.find(d=>{
    const t=token(d.id)
    return d.watch&&t&&d.slow&&!d.down&&!d.suppressed&&t.kind!==a.kind&&!distance76(d.watch,snap(s,a))&&sight(s,t,a)
   })
   if(c.pending?.ready&&b.cmd==='void'&&user.gm){delete c.pending;b.cmd='voided'}
-  if(c.pending&&!resume&&b.cmd!=='stop'&&(!reaction||c.pending.ready||b.watcher!==c.pending.watcher||b.target!==c.units[c.index].id))return fail('Resolve overwatch first.')
+  if(c.pending&&!resume&&!resolving&&!abort&&b.cmd!=='stop'&&(!reaction||c.pending.ready||b.watcher!==c.pending.watcher||b.target!==c.units[c.index].id))return fail('Resolve overwatch first.')
   if(resume){delete c.pending;if(u.down)b.cmd='end'}
   if(b.cmd==='stop'&&user.gm)delete s.ops
+  else if(b.cmd==='cancel79'&&user.gm){delete c.shot;delete c.duel;delete c.pending}
+  else if(b.cmd==='ordered79'&&duel){}
+  else if(b.cmd==='react'&&!ordered&&!resolving&&!c.pending&&c.units.some(v=>v.id===b.target&&v.watch&&v.slow&&!v.down&&!v.suppressed&&token(v.id).kind!==a.kind&&!distance76(v.watch,snap(s,a))&&sight(s,a,token(v.id))&&sight(s,token(v.id),a))){
+   c.duel={ask:true,ids:[u.id,b.target],order:[u.id,b.target],owner:b.target}
+  }
   else if(b.cmd==='voided'&&user.gm){note('Declaration cancelled by GM')}
   else if(b.cmd==='pass'&&c.pending){c.pending.ready=true}
   else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload'].includes(b.cmd)){
-   const {cmd,col,row,face,target,dice,split,secondary}=b
+   const {cmd,col,row,face,target,dice,split,secondary,preview}=b
    if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
-   c.pending={watcher:guard.id,action:{cmd,col,row,face,target,dice,split,secondary}}
+   c.pending={watcher:guard.id,action:{cmd,col,row,face,target,dice,split,secondary,preview}}
   }
   else if(b.cmd==='end'){
    for(let n=0;n<=2*c.units.length;n++){
@@ -597,8 +636,16 @@ async function act(db,q,table,user,b,send,fail){
    if(!sheet(a)){f.arms[0][3]=u.ammo;f.gear=[['Spare magazine',u.spares]]}
    if(!u.fast&&!u.slow&&b.cmd!=='prone'&&b.cmd!=='duck')return fail('No actions remaining.')
    const from=cell(s,snap(s,a)),w=s.feetWide*.3048
+   const watch=u.watch
    delete u.watch
-   if(b.cmd==='watch'){
+   if(b.cmd==='clearJam'){
+    if(!u.slow||!u.jam||!u.rel)return fail('Need a slow action and a working weapon.')
+    const result=test(f,'Ranged Combat',0)
+    u.slow=false
+    if(result.hits){u.jam=false;delete f.jam79;if(sheet(a))changes.add(sheet(a))}
+    note('Clear jam · '+result.text+(result.hits?' · Ready':' · Still jammed'))
+   }else if(b.cmd==='watch'){
+    if(u.jam||u.rel===0)return fail('Weapon unavailable.')
     if(!u.fast||!u.slow||!u.ammo||u.cover===2||!Number.isInteger(b.col)||!Number.isInteger(b.row))return fail('Reserve fast and slow actions with a loaded firearm.')
     const h=hex76(b.col,b.row)
     if(h.x<0||h.x>w||h.y<0||h.y>w/1.5||distance76(from,h)>u.range*8||!sight(s,a,{x:h.x*100/w,y:h.y*150/w}))return fail('Choose a visible hex within range.')
@@ -633,6 +680,7 @@ async function act(db,q,table,user,b,send,fail){
     note('Reload · '+roll.text+(roll.hits?' · Fast':loaded?' · Slow':' · Failed'))
    }else if(['aim','fire','react'].includes(b.cmd)){
     const target=token(b.target),v=c.units.find(h=>h.id===b.target),g=gun(f)
+    if(u.jam||u.rel===0)return fail('Weapon jammed or broken.')
     if(!u.slow||b.cmd==='aim'&&!u.fast||u.cover===2||!g?.ammo)return fail('Check actions, full cover and loaded weapon.')
     if(!v||!target||target.kind===a.kind||v.down||!sight(s,a,target)||!user.gm&&s.sight?.enabled&&!pt(s,a,stage.portableLights).allows(target))return fail('No visible target.')
     const end=cell(s,snap(s,target)),dist=distance76(from,end)
@@ -641,8 +689,20 @@ async function act(db,q,table,user,b,send,fail){
     const mod=(b.cmd==='fire'?-g.quick:0)-band+(dist?end.type[2]-Number(v.prone):-g.quick)+Number(from.high&&!end.high)
     const dice=b.dice??0
     if(!Number.isInteger(dice)||dice<0||dice>Math.min(g.ammo,g.rof))return fail('Invalid ammo dice.')
-    const roll=test(f,'Ranged Combat',mod)
-    const burst=Array.from({length:dice},()=>die(6)),bonus=burst.filter(n=>n===6).length
+    let roll=resolving?.roll||test(f,'Ranged Combat',mod)
+    let burst=resolving?.burst||Array.from({length:dice},()=>die(6))
+    const eligible=n=>n>1&&n<6
+    if(!resolving&&b.preview){
+     if(watch)u.watch=watch
+     const {cmd,watcher,target,dice,split,secondary}=b
+     c.shot={owner:u.id,name:u.name,victim:v.name,roll,burst,canPush:[...roll.rolls,...burst].some(eligible),action:{cmd,watcher,target,dice,split,secondary}}
+    }else{
+    if(push){
+     roll=score(roll.dice,roll.rolls.map((n,i)=>eligible(n)?die(roll.dice[i]):n))
+     burst=burst.map(n=>eligible(n)?die(6):n)
+    }
+    const ones=push?[...burst,...roll.rolls].filter(x=>x===1).length:0
+    const bonus=burst.filter(n=>n===6).length
     const spent=Math.min(g.ammo,Math.max(1,burst.reduce((x,y)=>x+y,0)))
     u.slow=false;if(b.cmd==='aim')u.fast=false
     u.ammo=g.w[3]=g.ammo-spent
@@ -698,8 +758,20 @@ async function act(db,q,table,user,b,send,fail){
       }
      }
     }
-    note((reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
+    if(ones){
+     u.rel=g.w[5]=Math.max(0,(u.rel??4)-ones)
+     if(ones>=2)u.jam=f.jam79=true
+     detail+=' · Reliability '+u.rel+(!u.rel?' · Broken':u.jam?' · JAMMED':'')
+    }
+    note((push?'Pushed · ':'')+(reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
     c.log[0].shots=spent;if(reaction&&c.pending)c.pending.ready=true
+    if(ordered){
+     duel.order.shift()
+     const next=c.units.find(d=>d.id===duel.order[0])
+     if(!next?.watch||next.down||next.suppressed)delete c.duel
+     else duel.owner=next.id
+    }
+    }
    }else return fail('Action unavailable.')
   }
   c.seq=crypto.randomUUID()
