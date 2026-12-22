@@ -172,6 +172,10 @@ footer{font-size:11px}
 #measure,#bearing,#light{padding-inline:1px;letter-spacing:0;font-size:11px}
 #bearing{flex:1.35}
 #note{border:1px solid #c1a572;box-shadow:1px 3px 6px #0008;line-height:1.6;white-space:pre-line}
+#plotters{gap:4px}
+#plotters button{font-size:10px;letter-spacing:0;padding:9px 1px}
+#plotters button:disabled{opacity:.53;cursor:default}
+@media(max-width:760px){#plotters,aside .row:has(#measure){grid-column:1/-1;margin:0}#plotters{grid-row:6}aside .row:has(#measure){grid-row:5}}
 </style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
@@ -189,6 +193,7 @@ footer{font-size:11px}
 <label for="region">Regional survey</label><div class="row"><button id="political" aria-pressed="true">Territory</button><button id="brief">Report</button></div><select id="region" aria-label="Regional survey"><option value="">Choose region</option></select><label for="index">Station index</label><select aria-label="Station index" id="index"><option value="">Find a station</option></select>
 <label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button></div>
 <label>Instruments</label><div class="row"><button id="measure" data-tool="measure" aria-pressed="false">Ruler</button><button id="bearing" data-tool="bearing" aria-pressed="false">Compass</button><button id="light" aria-pressed="false">Night</button></div>
+<div class="row" id="plotters"><button id="pencil" aria-pressed="false" title="Select two points to draw a line">Draw line</button><button id="ink" disabled title="Trace the selected instrument onto the chart">Ink line</button><button id="undoInk" title="Remove last line">Undo</button></div><small hidden id="inkWarning">Lines only saved for this session</small>
 <label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
@@ -362,7 +367,7 @@ function tiles(c){
 
 
 
-let W,H,s,base,zoom=22,X=420,Y=475,hover=-1,selected=-1,start,end,cursor=[420,475],ruling=false;
+let W,H,s,base,zoom=22,X=420,Y=475,hover=-1,selected=-1,cursor=[420,475],ruling=false;
 const on=b=>b.getAttribute('aria-pressed')==='true', toggle=b=>b.setAttribute('aria-pressed',!on(b));
 const political=$('#political'),regionMenu=$('#region'),keyBox=$('#keyBox');
 let district=null;
@@ -857,7 +862,7 @@ function draw(){
  if(s<.12&&!active)return;
  let size=Math.max(10,Math.min(16,13*s+.8));c.font='bold '+size+'px monospace';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#dec599df';let label=name.toUpperCase();c.strokeText(label,x,y+25);c.fillStyle=active?red:ink;c.fillText(label,x,y+25)
  });
- if(start)plot(c);
+ renderTools(c);
  let n=[5000,2000,1000,500,200,100,50,25,10,5,1].find(v=>v*s<103)||1;
  c.fillStyle='#231f19df';c.fillRect(W-124,10,114,28);c.fillStyle='#fae5b9';c.font='11px monospace';c.textAlign='center';c.fillText(n+' KM',W-67,24);c.fillRect(W-67-n*s/2,29,n*s,2);
  locator();
@@ -867,24 +872,84 @@ function scale(z,p=[W/2,H/2]){
  let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit();dial()
 }
 function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
-// Both instruments share surveyed points in kilometres, including across zoom changes.
-let instrument='measure',held=null;
-function rule(enable,point,kind='measure'){
- ruling=enable;instrument=kind;start=point;end=null;held=null;
- document.querySelectorAll('[data-tool]').forEach(el=>el.setAttribute('aria-pressed',enable&&el.dataset.tool===kind));
- note.hidden=!enable;note.textContent='SET START POINT';closeFile()
+// All coordinates are chart kilometres. Last instrument touched draws on top.
+const kit=new Map(),inkKey='eshara.chart.lines.1';
+let active,held=null,pencil=false,anchor=null,lines=[];
+try{
+ const data=JSON.parse(localStorage.getItem(inkKey));
+ if(Array.isArray(data))lines=data.filter(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)))
+}catch{}
+function updateInk(){
+ $('#undoInk').disabled=!lines.length;
+ $('#undoInk').textContent='Undo · '+lines.length
 }
-function deploy(kind,p=[W*.35,H*.5]){
- const a=world(p),len=Math.min(W*.3,260);
- rule(true,a,kind);end=world([p[0]+(p[0]>W*.63?-len:len),p[1]]);draw()
+updateInk()
+function saveInk(){
+ try{localStorage.setItem(inkKey,JSON.stringify(lines))}
+ catch{$('#inkWarning').hidden=false}
+ updateInk();draw()
+}
+function mark(a,b){
+ if(!a||!b||Math.hypot(a[0]-b[0],a[1]-b[1])<.00001)return;
+ lines.push([a.slice(),b.slice()]);saveInk()
+}
+$('#undoInk').onclick=()=>{lines.pop();saveInk()};
+$('#ink').onclick=()=>mark(active?.start,active?.end);
+$('#pencil').onclick=()=>{pencil=!pencil;anchor=null;syncTools()};
+function reading(a,b){
+ const dx=b[0]-a[0],dy=a[1]-b[1],dist=Math.hypot(dx,dy);
+ const deg=Math.round(Math.atan2(dx,dy)*1800/Math.PI+3600)%3600;
+ return dist<.00001?'0 KM / —':dist.toFixed(2)+' KM / '+(deg/10).toFixed(1).padStart(5,'0')+'°'
+}
+function traceInk(c,a,b,preview=false){
+ const [x,y]=screen(a),[u,v]=screen(b),len=Math.hypot(u-x,v-y);
+ if(len<1)return;
+ c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+ if(preview)c.setLineDash([6,4]);
+ c.fillStyle='#862b1b';c.strokeStyle='#f3d89199';c.lineWidth=3.4;
+ c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.lineWidth=1.65;c.strokeStyle='#922815';c.stroke();
+ for(const t of [0,len]){c.beginPath();c.arc(t,0,3,0,Math.PI*2);c.fill()}
+ if(len>135){
+  c.translate(len/2,-10);if(u<x)c.rotate(Math.PI);
+  c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';
+  const label=reading(a,b);c.strokeStyle='#f6e7bdde';c.lineWidth=3;c.strokeText(label,0,0);c.fillText(label,0,0)
+ }
+ c.restore()
+}
+function renderTools(c){
+ for(const pair of lines)traceInk(c,...pair);
+ for(const tool of kit.values())plot(c,tool);
+ if(anchor)traceInk(c,anchor,cursor,true);
+ if(!ruling)return;
+ const a=active?.start,b=active?.end;
+ note.textContent=pencil?(anchor?'SET END · '+reading(anchor,cursor):'DRAW LINE · SELECT TWO POINTS'):
+  (active.instrument==='measure'?'RULER':'COMPASS')+' · '+reading(a,b||cursor)+' TRUE\n'+(!b?'SET END POINT':'DRAG PINS · ESC TO STOW');
+ $('#ink').disabled=pencil||!b||a.every((v,i)=>v===b[i])||lines.some(([p,q])=>a.every((v,i)=>p[i]===v&&q[i]===b[i]))
+}
+function syncTools(){
+ active=Array.from(kit.values()).pop();held=null;
+ ruling=pencil||!!active;
+ document.querySelectorAll('[data-tool]').forEach(el=>el.setAttribute('aria-pressed',kit.has(el.dataset.tool)));
+ $('#pencil').setAttribute('aria-pressed',pencil);
+ $('#ink').disabled=true;note.hidden=!ruling;closeFile()
+}
+function place(instrument,start,end){
+ pencil=false;anchor=null;kit.delete(instrument);kit.set(instrument,{instrument,start,end});syncTools()
+}
+function rule(enable,point){
+ if(enable)return place('measure',point);
+ kit.clear();pencil=false;anchor=null;syncTools()
+}
+function deploy(kind,p=[W*.35,H*(kind==='measure'?.35:.67)]){
+ const len=Math.min(W*.3,260);
+ place(kind,world(p),world([p[0]+(p[0]>W*.63?-len:len),p[1]]))
 }
 for(const button of document.querySelectorAll('[data-tool]')){
  const kind=button.dataset.tool;
  let pickup;
  button.onclick=e=>{
   if(pickup?.moved&&e.detail)return;
-  if(ruling&&instrument===kind)return rule(false);
-  if(start&&end){const tail=end;rule(true,start,kind);end=tail;draw()}
+  if(kit.delete(kind))syncTools();
   else deploy(kind)
  };
  if(!button.closest('#wall'))continue;
@@ -901,7 +966,14 @@ for(const button of document.querySelectorAll('[data-tool]')){
  };
  button.onpointercancel=()=>pickup=null
 }
-function toolHit([x,y]){
+function toolHit(p){
+ if(pencil)return;
+ for(const tool of Array.from(kit.values()).reverse()){
+  const part=hitPart(p,tool);
+  if(part)return {part,tool}
+ }
+}
+function hitPart([x,y],{instrument,start,end}){
  if(!start||!end)return;
  const [a,b]=screen(start),[u,v]=screen(end),d=Math.hypot(x-a,y-b),len=Math.hypot(u-a,v-b);
  if(Math.hypot(x-u,y-v)<17&&d>6)return 'tip';
@@ -915,20 +987,19 @@ function moveTool(p){
  const {part,a,b,at}=held;
  if(part==='body'){
   const shift=pt=>pt.map((v,i)=>v+(p[i]-at[i])/s);
-  start=shift(a);end=shift(b)
+  active.start=shift(a);active.end=shift(b)
  }else if(part==='turn'){
   const [x,y]=screen(a),theta=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.atan2(p[1]-y,p[0]-x)-Math.atan2(at[1]-y,at[0]-x),r=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  end=[a[0]+r*Math.cos(theta),a[1]+r*Math.sin(theta)]
+  active.end=[a[0]+r*Math.cos(theta),a[1]+r*Math.sin(theta)]
  }else{
   const i=nearest(p),pt=i<0?world(p):nodes[i].slice(0,2);
-  if(part==='pivot')start=pt;else end=pt
+  if(part==='pivot')active.start=pt;else active.end=pt
  }
  draw()
 }
-function plot(c){
+function plot(c,{start,end,instrument}){
  const [x,y]=screen(start),[u,v]=screen(end||cursor),theta=Math.atan2(v-y,u-x),len=Math.hypot(u-x,v-y);
- const bearing=((theta*180/Math.PI+450)%360),straight=instrument==='measure';
- note.textContent=(len<.001?'0 KM  /  —':(len/s).toFixed(2)+' KM  /  '+String(Math.round(bearing*10)%3600/10).padStart(3,'0')+'° TRUE')+'\n'+(!end?'SET END POINT':straight?'DRAG PINS OR RULER · ESC TO STOW':'TURN RIM · DRAG PINS OR LINE · ESC TO STOW');
+ const straight=instrument==="measure";
  c.save();c.translate(x,y);c.textAlign='center';c.textBaseline='middle';c.lineWidth=1;
  function disk(r,fill,stroke){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.stroke()}
  function brass(h){const g=c.createLinearGradient(0,0,0,h);['#ffe8b0','#b49255','#dec187','#94703e','#473217'].forEach((color,i)=>g.addColorStop(i/4,color));return g}
@@ -995,8 +1066,12 @@ map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))}
 let drag,pinch,points=new Map();
 function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]}
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);
- const part=toolHit(pos(e));
- if(part&&!points.size&&!held){held={part,a:start,b:end,at:pos(e),id:e.pointerId};return}
+ const hit=toolHit(pos(e));
+ if(hit&&!points.size&&!held){
+  const {part,tool}=hit;
+  place(tool.instrument,tool.start,tool.end);
+  held={part,a:tool.start,b:tool.end,at:pos(e),id:e.pointerId};return
+ }
  if(held)return;
  points.set(e.pointerId,pos(e));if(points.size>1){pinch=pinchData();drag=null;return}drag=[...pos(e),X,Y]};
 map.onpointermove=e=>{
@@ -1011,7 +1086,12 @@ map.onpointerup=e=>{if(held){if(held.id===e.pointerId)held=null;return}points.de
  if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);if(target>0)return station([0,23,28,29][target]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
  cursor=i<0?world(p):nodes[i].slice(0,2);
- if(!start||end){start=cursor;end=null}else end=cursor;draw()
+ if(pencil){
+  if(!anchor)anchor=cursor;
+  else{const a=anchor;anchor=null;mark(a,cursor)}
+ }else if(active.end){active.start=cursor;active.end=null}
+ else active.end=cursor;
+ draw()
 };
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){rule(false);closeFile()}
