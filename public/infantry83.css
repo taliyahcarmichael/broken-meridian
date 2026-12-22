@@ -1,0 +1,27 @@
+body .fighting77>.piece.troop83{overflow:visible!important;height:var(--w79)!important;aspect-ratio:1;background:transparent!important;box-shadow:none!important;border:0!important}
+body .piece.troop83>:is(img,video,u,.grip){visibility:hidden!important}
+body .piece.troop83>.rig83{position:absolute;inset:-12%;width:124%;height:124%;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 .8px var(--team)) drop-shadow(-1px 2px 1.5px #090806b0)}
+.rig83 .turn83,.rig83 .legs83{transform:rotate(var(--bearing));transition:transform .16s ease-out}
+.rig83 .legs83{transform:rotate(var(--course))}
+.rig83 .stride83,.rig83 .chest83,.rig83 .hands83{transition:transform .25s}
+.rig83 .head83{animation:breathe83 3.4s ease-in-out infinite}
+@keyframes breathe83{50%{transform:translateX(1.2px) rotate(4deg)}}
+.rig83.low83 .stride83{transform:translate(-17px,-3px) scale(1.24,1)}
+.rig83.low83 .chest83{transform:translateX(7px) scale(1.12,.87)}
+.rig83.cover83 .chest83{transform:scale(.9,.96)}
+.rig83.down83{filter:grayscale(.75) drop-shadow(1px 2px 1px #120c08ab)!important}
+.rig83.down83 .chest83{transform:rotate(29deg) scale(1,.86)}
+.rig83.down83 .stride83{transform:translateX(-22px) rotate(-12deg)}
+.rig83.down83 .hands83{transform:rotate(50deg)}
+.rig83.down83 .barrel83{transform:translate(12px,14px) rotate(28deg)}
+.rig83.down83 .head83{animation:none;transform:rotate(75deg)}
+.terrain73 .sight83{position:absolute;pointer-events:none;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,transparent 16px,#bcf3d3a8);z-index:4}
+.sight83:after{content:'';position:absolute;right:-8px;top:-8px;width:15px;height:15px;border-radius:50%;border:1px solid #cbffe5;box-shadow:0 0 2px #111}
+.terrain73:has(.sight83:not([hidden])) .line81{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.rig83 g{animation:none!important;transition:none!important}}
+body .piece.troop83>.rig83:not(.down83){filter:drop-shadow(.65px 0 0 var(--team)) drop-shadow(-.65px 0 0 var(--team)) drop-shadow(-1px 2px 1.3px #110e08ca)}
+body .fighting77>.piece.troop83:is(.target80,.active80){outline:none!important}
+.piece.troop83 .rig83 .bracket83{display:none}
+.piece.troop83:is(.active80,.target80) .bracket83{display:block;stroke:#ffbf80}
+.piece.troop83.active80 .bracket83{stroke:#93ffe5}
+.field73 .battle77.active77{max-height:calc(100dvh - 212px)}
