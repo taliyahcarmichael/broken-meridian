@@ -31,13 +31,16 @@ const published=()=>new Promise((resolve,reject)=>{
  }
 })
 const action=(name,text,value='',extra='')=>'<button data-do="'+name+'" data-val="'+esc(value)+'" '+extra+'>'+text+'</button>'
-const actor=()=>data?.actors.find(a=>a.id===selected)
+const sample=()=>({id:'example',STR:'C',EMP:'C',wounds:[['Bruised ribs','Chest','Morning watch','','Bandaged']],sample:true,name:'Anya Vesk',call:'Switch',serial:'VR · 0378',role:'Radio operator',rank:'Corporal',age:29,unit:'3rd Recovery Section',power:'Vardessian Empire',home:'Bell Rock',language:'Vardic, Trade',photo:'/signal.webp',AGL:'B',INT:'B',CUF:'C',morale:'C',Tech:'B',Recon:'C',Driving:'D',Stamina:'C','Ranged Combat':'C',Survival:'D',Command:'D',special:'Communications',dream:'Hear my brother answer the evening call.',code:'Leave the frequency open for the missing.',buddy:'Eren, the recovery driver',appearance:'Patched field coat. Copper wire holds the left earpiece together.',bio:'Raised among the relay crews at Bell Rock. Anya learned her letters from the names on freight slips. During the embargo she began taking messages for families whose names had fallen off the official roll.',damage:1,stress:2,pack:true,gear:[['Field radio',1,2,'Combat','Handset repaired'],['Water ration',2,.5,'Combat'],['Spare magazine',2,.25,'Combat'],['Blanket',1,1,'Backpack'],['Brass key',1,0,'Tiny']],arms:[['Service carbine','Rifle','Ball',8,10,4,1,2,3,'—',5,0,1,'Combat','Example profile']],service:[['194 A.S.','Enlisted','Signals · Recruit','Bell Rock','Passed the night relay test.'],['198 A.S.','Embargo winter','Corporal','Return Post','Kept the field set running through the evacuation.']],journal:[['200 A.S.','Evening watch','Three clicks on the old frequency. Same time tomorrow.']],history:[['01','Recovery at Return Post',3,0]]})
+let practice=sample(),history=[]
+const actor=()=>selected==='example'?{canEdit:true,operator:'Practice'}:data?.actors.find(a=>a.id===selected)
 function directory(){
  const list=data.actors.map(a=>action('open','<b>'+esc(a.name||'Unnamed')+'</b><small>'+esc(a.role||'Personnel')+' · '+esc(a.operator)+(a.seat===data.id?' / You':'')+'</small>',a.id,'class="person69"')).join('')
  return '<h4>Personnel · '+data.actors.length+'</h4>'+(list||'<p>No linked characters yet. Publish a dossier in Personnel, then link it here.</p>')+
- '<div class="row69">'+action('linkMenu','Link dossier')+action('office','Personnel')+action('legacy','Scene actors')+'</div>'
+ '<div class="row69">'+action('linkMenu','Link dossier')+action('office','Personnel')+action('legacy','Scene actors')+'</div><h4>Example character</h4>'+action('open','<b>Anya Vesk · Switch</b><small>Radio operator · Try the sheet privately</small>','example','class="person69"')
 }
 function feed(){
+ if(selected==='example')return '<h4>Practice rolls</h4>'+(history.map(r=>'<p class="test69">'+esc(r)+'</p>').join('')||'<p>Try a skill under Tests. Only you see these rolls.</p>')
  return '<h4>Crew tests</h4>'+(data.rolls.map(r=>'<p class="test69">'+esc(r)+'</p>').join('')||'<p>Rolls made here appear for your crew.</p>')
 }
 function render(){
@@ -50,7 +53,7 @@ function render(){
   return '<div class="track69"><b>'+k+'</b><span>'+Array.from({length:cap},(_,i)=>action('change','',k+'|'+(v===i+1?i:i+1),lock+' aria-label="'+k+' '+(i+1)+'" aria-pressed="'+(i<v)+'"')).join('')+'</span>'+v+' / '+cap+'</div>'
  }
  const portrait=/^(\/signal\.webp$|data:image\/(png|jpeg|webp);base64,)/i.test(f.photo)?'<img src="'+esc(f.photo)+'" alt="">':''
- let main='<div class="row69">'+action('roster','‹ Crew')+action('dossier','Full dossier')+(data.gm?action('place','Place token'):'')+'</div>'+
+ let main='<div class="row69">'+action('roster','‹ Crew')+(selected==='example'?action('reset','Reset example'):action('dossier','Full dossier')+(data.gm?action('place','Place token'):''))+'</div>'+
  '<div class="id69">'+portrait+'<div><strong>'+esc(f.name||'Unnamed')+'</strong><small>'+esc([f.call,f.role,a.operator].filter(Boolean).join(' · '))+'</small></div></div>'+
  (a.canEdit?'':'<p>Read only · Controlled by '+esc(a.operator)+'</p>')+
  track('damage','STR','AGL')+track('stress','INT','EMP')+
@@ -58,11 +61,16 @@ function render(){
  if(tab==='Tests')main+='<div class="tests69">'+Object.entries(attrs).map(([attr,[name,...skills]])=>'<div>'+test(attr,name)+skills.map(k=>test(k,k,attr)).join('')+'</div>').join('')+'</div><div class="row69">'+test('CUF','Coolness under fire')+test('morale','Morale')+'</div><p>'+esc(f.special)+'</p>'
  if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+(f.wounds.map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
  if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p>'+esc(g[1])+' × '+esc(g[0])+' · '+esc(g[3])+'</p>').join('')||'<p>No equipment recorded</p>')
- if(tab==='Log')main+=feed()+(a.canEdit?action('confirm','Unlink from crew'):'')
+ if(tab==='Log')main+=feed()+(a.canEdit&&selected!=='example'?action('confirm','Unlink from crew'):'')
  return main
 }
 async function refresh(force=true){
  const req=++ticket
+ if(selected==='example'){
+  sheet={file:practice}
+  content.innerHTML=render()
+  return
+ }
  try{
   const next=await api('list')
   if(req!==ticket)return
@@ -116,7 +124,10 @@ function roll(key){
  tray({title:attrs[key]?.[0]||key,dice},([k,n])=>values[k]=1+Math.floor(Math.random()*n),()=>{
   const faces=dice.map(([k])=>values[k])
   const count=faces.reduce((s,v)=>s+(v>=10?2:v>=6?1:0),0)
-  api('roll',{file,version,label:key,faces}).then(()=>refresh()).catch(alertUser)
+  if(file==='example'){
+   history.unshift(key+' ['+faces.join(', ')+'] · '+(count?count+' success'+(count>1?'es':''):'Failure'))
+   history.length=Math.min(6,history.length)
+  }else api('roll',{file,version,label:key,faces}).then(()=>refresh()).catch(alertUser)
   return {dice:[],report:dice.map(([k,n])=>k+' D'+n+' / '+values[k]).join(' · ')+'\n'+(count?count+(count===1?' SUCCESS':' SUCCESSES'):'FAILURE')}
  },file=>{if(file!=='wood'){const audio=new Audio('/'+file+'.mp3');audio.volume=.025;audio.play().catch(()=>{})}},values)
 }
@@ -125,6 +136,7 @@ panel.onclick=async e=>{
  if(!b||posting)return
  const {do:op,val}=b.dataset
  notice.textContent=''
+ if(op==='reset'){practice=sample();history=[];return show('example')}
  if(op==='close')return close()
  if(op==='refresh'||op==='roster'||op==='open')return show(op==='open'?val:op==='roster'?'':selected)
  if(op==='legacy'){close();original=true;try{button().click()}finally{original=false}return}
@@ -149,11 +161,14 @@ panel.onclick=async e=>{
   }else{
    const [field,n]=val.split('|')
    const patch=op==='ammo'?{field:'loaded',index:+field,value:Number(sheet.file.arms[field][3]||0)+Number(n)}:{field,value:op==='toggle'?!sheet.file[field]:Number(n)}
-   await api('change',{file:selected,version:sheet.version,...patch})
+   if(selected==='example'){
+    if(patch.field==='loaded')practice.arms[patch.index][3]=patch.value
+    else practice[patch.field]=patch.value
+   }else await api('change',{file:selected,version:sheet.version,...patch})
   }
   await refresh()
  }catch(err){alertUser(err);await refresh()}
  finally{posting=false}
 }
-setInterval(()=>{if(panel.matches(':popover-open')&&!document.hidden&&!posting&&!manager&&!document.querySelector('#diceTray'))refresh(false)},3500)
+setInterval(()=>{if(selected!=='example'&&panel.matches(':popover-open')&&!document.hidden&&!posting&&!manager&&!document.querySelector('#diceTray'))refresh(false)},3500)
 })()
