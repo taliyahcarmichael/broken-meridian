@@ -567,7 +567,7 @@ function view(s,tokens){
  const interrupt=pending&&{ready:pending.ready,watcher:tokens.find(t=>t.id===pending.watcher)?.own?pending.watcher:null,action:{cmd:visible.has(units[index].id)?pending.action.cmd:'action'}}
  const own=id=>tokens.some(t=>t.id===id&&t.own)
  const redacted=x=>x&&(own(x.owner)?x:{waiting:true})
- return {plans:own(units[index]?.id)?s.ops.plans?.filter(p=>visible.has(p.id)):undefined,rev90:s.ops.rev90,seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
+ return {plans:own(units[index]?.id)?s.ops.plans?.filter(p=>visible.has(p.id)):undefined,run92:s.ops.run92,rev90:s.ops.rev90,seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
 }
 const die=n=>1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 const grade=k=>({A:12,B:10,C:8,D:6}[k]||0)
@@ -664,7 +664,7 @@ async function act(db,q,table,user,b,send,fail){
    const u={id:t.id,name:t.name,card:deck.splice(die(deck.length)-1,1)[0],slow:true,fast:true,cover:0,face:0,prone:!!f.prone}
    refresh(u,f);if(!sheet(t))u.spares=2;return u
   }).sort((a,b)=>a.card-b.card)
-  s.ops=c={units,grid:b.grid,cols,round:1,index:Math.max(0,units.findIndex(u=>!u.down)),seq:crypto.randomUUID(),log:[]}
+  s.ops=c={units,run92:b.run92===40?40:20,grid:b.grid,cols,round:1,index:Math.max(0,units.findIndex(u=>!u.down)),seq:crypto.randomUUID(),log:[]}
  }else{
   if(!c||b.seq!==c.seq)return fail('Turn changed. Refresh and retry.',409)
   const resolving=c.shot
@@ -708,7 +708,7 @@ async function act(db,q,table,user,b,send,fail){
   const note=(text,ids=[u.id])=>{c.log.unshift({event:crypto.randomUUID(),rev90:result.version+1,text:u.name+' · '+text,ids});c.log.length=Math.min(c.log.length,12)}
   const spend=()=>{if(u.fast)u.fast=false;else u.slow=false}
   const trail=b.trail
-  if(trail!==undefined&&(b.cmd!=='move'||!Array.isArray(trail)||!trail.length||trail.length>180||trail.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))))return fail('Invalid route.')
+  if(trail!==undefined&&(b.cmd!=='move'||!Array.isArray(trail)||!trail.length||trail.length>512||trail.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))))return fail('Invalid route.')
   const guard=!resolving&&!reaction&&!resume&&a&&!u.down&&c.units.find(d=>{
    const t=token(d.id)
    return d.watch&&t&&d.slow&&!d.down&&!d.suppressed&&t.kind!==a.kind&&!distance76(d.watch,snap(s,a))&&sight(s,t,a)
@@ -727,15 +727,15 @@ async function act(db,q,table,user,b,send,fail){
   else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload','equip'].includes(b.cmd)){
    const {cmd,col,row,face,target,dice,split,secondary,preview}=b
    if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
-   c.pending={watcher:guard.id,action:{vision87,trail,pushMiss:b.pushMiss===true,slot:Number(b.slot),cmd,col,row,face,target,dice,split,secondary,preview}}
+   c.pending={watcher:guard.id,action:{vision87,trail,extend92:b.extend92===true,pushMiss:b.pushMiss===true,slot:Number(b.slot),cmd,col,row,face,target,dice,split,secondary,preview}}
   }
   else if(b.cmd==='end'){advance()
   }else{
    if(!a||u.down)return fail('No active combatant.')
    const f=sheet(a)?.f||base(a)
    if(!sheet(a)){const w=f.arms[u.slot87||0];f.damage=u.damage;f.stress=u.stress;w[3]=u.ammo;w[5]=u.rel;f[u.slot87?'pistolJam87':'jam79']=u.jam;f.gear=[['Spare magazine',u.spares]]}
-   if(!trail)delete u.walk88
-   if(!u.fast&&!u.slow&&!u.walk88&&b.cmd!=='prone'&&b.cmd!=='duck')return fail('No actions remaining.')
+   if(!trail&&['move','watch','prone','full','partial','duck'].includes(b.cmd))delete u.walk88
+   if(!u.fast&&!u.slow&&!(trail&&u.walk88)&&b.cmd!=='prone'&&b.cmd!=='duck')return fail('No actions remaining.')
    const from=cell(s,snap(s,a)),w=s.feetWide*.3048
    const watch=u.watch
    delete u.watch
@@ -763,7 +763,9 @@ async function act(db,q,table,user,b,send,fail){
    }else if(b.cmd==='move'){
     if(tokens.some(t=>t.kind!==a.kind&&!c.units.find(v=>v.id===t.id)?.down&&!distance76(from,snap(s,t))&&sight(s,t,a)))return fail('Engaged. GM must adjudicate retreat.')
     if(trail){
-     const budget=u.walk88||(u.prone?10:20)
+     const allowance=(c.run92||20)/(u.prone?2:1),first=u.walk88||allowance
+     const extra=b.extend92===true&&u.slow&&(u.fast||u.walk88)
+     const budget=first+(extra?allowance:0)
      let prev=a,distance=0,cost=0
      const sample=p=>cell(s,snap(s,p))
      for(const [x,y] of trail){
@@ -775,15 +777,26 @@ async function act(db,q,table,user,b,send,fail){
      }
      if(distance<.001)return fail('Move farther.')
      if(!u.walk88)spend()
-     u.walk88=budget-cost>.02?budget-cost:0
-     Object.assign(a,prev);u.cover=0;note('Moved '+Number(distance.toFixed(2))+' m')
+     const continued=extra&&cost>first+.00001
+     if(continued)spend()
+     const left=(continued?budget:first)-cost
+     u.walk88=left>.02?left:0
+     Object.assign(a,prev);u.cover=0
+     // Combine live movement packets into a single entry per uninterrupted move.
+     const last=c.log[0]
+     if(last?.walkRound===c.round&&last.ids[0]===u.id){
+      distance+=last.metres
+      c.log.shift()
+     }
+     note('Moved '+Number(distance.toFixed(2))+' m')
+     Object.assign(c.log[0],{walkRound:c.round,metres:distance})
     }else{
     if(!Number.isInteger(b.col)||!Number.isInteger(b.row))return fail('Choose a hex.')
     const dest=hex76(b.col,b.row)
-    if(dest.x<0||dest.x>w||dest.y<0||dest.y>w/1.5||distance76(from,dest)<1||distance76(from,dest)>2)return fail('Choose a nearby hex.')
+    if(dest.x<0||dest.x>w||dest.y<0||dest.y>w/1.5||distance76(from,dest)<1||distance76(from,dest)>(c.run92||20)/10)return fail('Choose a nearby hex.')
     const path=trace76(from,dest,false).map(h=>cell(s,h)),check=evaluate76(path,{prone:u.prone,pack:f.pack})
     const to={x:dest.x*100/w,y:dest.y*150/w}
-    if(check.at>=0||check.costs.at(-1)>(u.prone?1:2)||s.sight?.enabled&&me(s.sight.walls,a,to))return fail('Route blocked or exceeds one fast action.')
+    if(check.at>=0||check.costs.at(-1)>(c.run92||20)/(u.prone?20:10)||s.sight?.enabled&&me(s.sight.walls,a,to))return fail('Route blocked or exceeds one fast action.')
     Object.assign(a,to);spend();u.cover=0;note('Moved '+(path.length-1)*10+' m')
     }
    }else if(b.cmd==='prone'){
