@@ -530,15 +530,17 @@ function refresh(u,f){
  u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=Number(f.gear?.find(item=>/spare mag/i.test(item[0]))?.[1]||0)
 }
 async function act(db,q,table,user,b,send,fail){
- const result=await q('SELECT s.data,s.version,l.round FROM '+table+'stage s JOIN '+table+"live l ON l.id=1 WHERE s.id=1 AND l.status='Live'").first()
+ const result=await q('SELECT s.data,s.version,l.round,l.status FROM '+table+'stage s JOIN '+table+"live l ON l.id=1 WHERE s.id=1").first()
  if(!result)return fail('Open Session → Open table, then choose Start combat.')
  const stage=JSON.parse(result.data),s=stage.scenes.find(x=>x.id===stage.active)
  if(!s||s.id!==b.scene||stage.mode!=='Tactical'||s.fight)return fail('Select a tactical map and end legacy initiative first.')
+ const solo=result.status==='Offline'&&user.gm&&s.drill78===true
+ if(!solo&&result.status!=='Live')return fail('Open a live session or choose Kestrel Road for solo practice.')
  let c=s.ops
  const tokens=s.tokens.filter(t=>!t.hidden&&!t.vehicleId&&['Ally','Enemy'].includes(t.kind))
  const token=id=>tokens.find(t=>t.id===id)
  const sheets=new Map()
- for(const row of (await q('SELECT f.id,f.data,f.version,l.seat FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? AND f.id IN (SELECT value FROM json_each(?))',user.crew,JSON.stringify(tokens.map(t=>t.hero))).all()).results)sheets.set(row.id,{...row,f:JSON.parse(row.data)})
+ if(!solo)for(const row of (await q('SELECT f.id,f.data,f.version,l.seat FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? AND f.id IN (SELECT value FROM json_each(?))',user.crew,JSON.stringify(tokens.map(t=>t.hero))).all()).results)sheets.set(row.id,{...row,f:JSON.parse(row.data)})
  const sheet=t=>sheets.get(t.hero)
  const changes=new Set()
  if(b.cmd==='start'){
@@ -779,7 +781,7 @@ async function act(db,q,table,user,b,send,fail){
  const nonce=stage.battleCommit=crypto.randomUUID()
  const checks=[],params=[]
  for(const row of changes){checks.push(' AND EXISTS(SELECT 1 FROM files WHERE id=? AND version=?)');params.push(row.id,row.version)}
- const update=q('UPDATE '+table+'stage SET data=?,version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM '+table+"live WHERE status='Live' AND round=?)"+checks.join('')+' RETURNING version',JSON.stringify(stage),result.version,result.round,...params)
+ const update=q('UPDATE '+table+'stage SET data=?,version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM '+table+"live WHERE status=? AND round IS ?)"+checks.join('')+' RETURNING version',JSON.stringify(stage),result.version,result.status,result.round,...params)
  const writes=[...changes].map(row=>q('UPDATE files SET data=?,version=version+1,updated=? WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM '+table+"stage WHERE id=1 AND json_extract(data,'$.battleCommit')=?)",JSON.stringify(row.f),Date.now(),row.id,row.version,nonce))
  return (await db.batch([update,...writes]))[0].results.length?send({ok:true}):fail('Scene changed. Retry.',409)
 }
