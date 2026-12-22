@@ -1,0 +1,30 @@
+.terrain73{position:absolute;z-index:3;overflow:hidden;pointer-events:none;isolation:isolate}
+.terrain73 svg,.terrain73 .shade73{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.terrain73 .shade73{inset:-30% auto auto -50%;width:200%;height:160%;background:radial-gradient(ellipse 15% 17% at 40% 47%,#09172550,transparent),radial-gradient(ellipse 22% 31% at 20% 25%,#081a2466,transparent),radial-gradient(ellipse 13% 28% at 68% 68%,#101a245e,transparent),radial-gradient(ellipse 24% 21% at 75% 18%,#151c2466,transparent);animation:drift73 85s linear infinite alternate}
+@keyframes drift73{from{transform:translate(-21%,16%)}to{transform:translate(23%,-12%)}}
+.terrain73.clear73 .shade73,.terrain73:not(.hex73) svg{display:none}
+.terrain73.measure73{pointer-events:auto;cursor:crosshair;z-index:460;touch-action:none}
+.terrain73 .path73,.terrain73 .hover73{fill:none;stroke:#ffe8a2;stroke-width:.75;filter:drop-shadow(0 .3px .25px #000)}
+.terrain73 circle{fill:#25261e}
+.terrain73 .hover73{fill:#ffcf552f;stroke-width:.55}
+.field73{position:absolute;z-index:480;left:16px;bottom:17px;display:flex;align-items:end;gap:8px;color:#ede9dc;font:15px/1.2 var(--label,sans-serif);text-shadow:0 1px 2px #111}
+.field73 .survey73,.field73 .deck73{padding:8px;border:1px solid #cfb98755;background:#171a18cd;border-radius:8px;backdrop-filter:blur(12px);box-shadow:0 4px 18px #0005,inset 0 1px #fff1}
+.field73 .deck73{padding:10px 12px}
+.field73 .fieldBtns73,.field73 .line73,.field73 .scale73{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.field73 b{letter-spacing:1.1px;text-transform:uppercase;color:#f6cf92}
+.field73 small,.field73 output,.field73 .scale73{font:11px/1.4 monospace;color:#d9d6c8}
+.field73 output{display:block}
+.field73 .fieldBtns73{margin:7px 0}
+.field73 button{font:inherit;cursor:pointer;letter-spacing:.3px;padding:5px 9px;background:#ffffff09;border:1px solid #ddc89844;color:inherit;border-radius:4px}
+.field73 button:is(:hover,[aria-pressed=true]){background-color:#a578374d;border-color:#d8a361;color:#ffd194}
+.field73 button.mini73{position:relative;display:block;width:156px;aspect-ratio:1.5;overflow:hidden;background:url(/assets/crossing.webp) center/cover;touch-action:none;cursor:crosshair;padding:0}
+.field73 .mini73 i{position:absolute;border:1px solid #ffeaac;box-shadow:0 0 0 200px #07141288;pointer-events:none}
+.field73 .scale73 i{height:5px;border:solid #e9d5ab;border-width:0 1px 1px}
+.field73 .scale73{margin-top:4px}
+.field73.compact73 :is(.line73,.survey73,output,button:not(:last-child)){display:none}
+.field73.compact73 .deck73,.field73.compact73 .fieldBtns73{margin:0;padding:0}
+@media(max-width:760px){.field73 .survey73{display:none}.field73{bottom:6px;left:6px}}
+body.station #gmTable .field73 .mini73{background:url(/assets/crossing.webp) center/cover!important;padding:0!important;width:156px;height:104px;border-radius:4px}
+body.station #gmTable .field73 .fieldBtns73 button{padding:5px 9px;font:15px var(--label,sans-serif)}
+body.station #gmTable .field73 .fieldBtns73 button[aria-pressed=true]{color:#ffd194;background:#a578374d;border-color:#d8a361}
+.terrain73.measure73 ~ .piece{pointer-events:none}
