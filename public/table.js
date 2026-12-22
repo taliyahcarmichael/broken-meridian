@@ -4,6 +4,35 @@ const seatKey='bm.seat.v1'
 let key=localStorage.getItem(seatKey)||'',user,active='paper',seq=0,drag=false,previous='',pending=false
 const tools=['chart','archives','office','studio']
 const tabs=[...document.querySelectorAll('[data-open]')]
+function roomHeader(doc){
+ const header=doc.querySelector('header')
+ if(!header)return
+ header.querySelectorAll('a[href]').forEach(a=>a.remove())
+ const back=doc.createElement('button')
+ back.type='button'
+ back.id='returnTable'
+ back.textContent='↩ Return to tabletop'
+ back.setAttribute('aria-label','Return to tabletop')
+ back.onclick=()=>{openView('table');toolButton?.focus({preventScroll:true})}
+ const style=doc.createElement('style')
+ style.textContent=`
+ header #returnTable{display:inline-flex;align-items:center;justify-content:center;flex:none;
+ margin-left:auto;padding:7px 11px;white-space:nowrap;cursor:pointer;
+ font:bold 12px/1.15 'Courier New',monospace;letter-spacing:.45px;text-transform:uppercase;
+ color:#f2d197;background:linear-gradient(#443e32,#24231f);border:1px solid #a38250;
+ border-radius:3px;box-shadow:inset 0 1px #ffedcc29,0 2px 4px #0008}
+ header #returnTable:is(:hover,:focus-visible){color:#ffedc6;border-color:#efb86d;background:#514434}
+ @media(max-width:750px){
+ header #returnTable{font-size:10px;letter-spacing:0;padding:6px}
+ header{flex-wrap:wrap}
+ }
+ @media(max-width:500px){
+ header #returnTable{white-space:normal;width:85px;padding:3px}
+ header>svg,header .brand,header .wide{display:none!important}
+ }`
+ doc.head.append(style)
+ header.append(back)
+}
 document.addEventListener('contextmenu',e=>e.preventDefault())
 function frame(room,hash=''){
  const f=document.createElement('iframe')
@@ -13,6 +42,7 @@ function frame(room,hash=''){
   const doc=f.contentDocument
   if(!doc)return
   if(room==='terminal')floatCase(f,doc)
+  else if(tools.includes(room))roomHeader(doc)
   doc.addEventListener('click',e=>{
    const a=e.target.closest('a[href]')
    if(!a||a.origin!==location.origin)return
@@ -36,7 +66,7 @@ function openView(room,hash=''){
  document.body.classList.toggle('reading',room==='paper')
  if(room==='office')$('office').contentWindow?.refreshDossier?.(hash.slice(1))
  if(room==='paper'&&user)loadNews()
- document.body.classList.toggle('atTable',room==='table'&&!!toolButton)
+ document.body.classList.toggle('atTable',tools.includes(room)||room==="table"&&!!toolButton)
  tabs.forEach(t=>t.setAttribute('aria-pressed',t.dataset.open===active))
  if(room==='table'&&!$('table').hasAttribute('src'))$('table').src=user.role==='GM'?'/gm':'/play'
 }
