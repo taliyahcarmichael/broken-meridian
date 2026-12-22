@@ -236,17 +236,11 @@ dialog #display article{scrollbar-width:thin;text-transform:none;font:clamp(16px
 #keys:hover:before{background:radial-gradient(ellipse,#ffcd681a,transparent 75%)}
 nav{display:flex;gap:1.4em;font:17px press;color:#dac493}
 @media(max-width:720px){header{flex-wrap:wrap;justify-content:space-between}nav{order:3;width:100%;font-size:15px;gap:4px;justify-content:space-between}nav a{margin:0}}
-#writer{width:min(90vw,810px);height:min(78dvh,580px);padding:clamp(10px,2vw,24px);background:linear-gradient(#12070266,#100500aa),var(--walnut) center/cover;color:#e2c48a;border-radius:9px}
-#writer[open]{display:grid;grid-template-rows:auto 1fr auto;gap:15px}
-#writer section{display:flex;align-items:center;justify-content:space-between;gap:10px;font:18px press;letter-spacing:1px}
-#writer button{font-size:15px;padding:8px}
 #draft{background:repeating-linear-gradient(#0001 0 1px,transparent 1px 4px),radial-gradient(ellipse,#343813,#101508);border:5px solid #201911;box-shadow:0 0 0 2px #967343,inset 0 0 26px #000;border-radius:20px;color:#f7eb98;caret-color:#fffcc7;font:clamp(16px,2.1vw,22px)/1.6 Relay,mono;padding:clamp(16px,3vw,32px);text-shadow:0 0 8px #ebee6e55;resize:none;outline:none;min-height:0;width:100%;scrollbar-color:#8d8949 transparent;user-select:text}
 #draft::placeholder{color:#bdbc75}
 #writer output{font:12px mono}
 </style>
 <style>
-#writer{background:linear-gradient(#0d0502ae,#100502da),var(--walnut) center/cover}
-#writer[open]{grid-template-rows:auto 1fr auto auto}
 #tx{font:13px mono;color:#efd792}
 #send{color:#ffc671}
 button:disabled{opacity:.58;cursor:default}
@@ -275,6 +269,23 @@ button:disabled{opacity:.58;cursor:default}
 #base>.front>.handle{display:block;inset:0;border:0;box-shadow:none;background:none}
 #base>.front>.handle:after{display:none}
 </style>
+<style>
+#lid #lip{display:none}
+#base>.front{background-size:100% 280%;background-position:center 49.4%;height:8cqw}
+main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90deg)}
+#writer{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:1.1cqw;padding:4cqw 4.8cqw 3.5cqw;background:radial-gradient(#45492277,#16170755);color:#efe994;text-shadow:0 0 .45em #d9ee5760;font:1.8cqw Relay,mono}
+#writer section{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+#writer button{background:#cec76c14;border:1px solid #e9df7980;font:inherit;box-shadow:none;letter-spacing:0;padding:.65cqw 1cqw;color:inherit}
+#writer button:hover,#writer button:focus{background:#ede98a;color:#202006}
+#writer #draft{width:100%;min-height:0;border:solid #d5cd6866;border-width:1px 0;background:none;color:inherit;box-shadow:none;border-radius:0;outline:none;resize:none;padding:1cqw 0;font:2.42cqw/1.42 Relay,mono;text-shadow:inherit;user-select:text;caret-color:#fffaaf;scrollbar-color:#a09a55 transparent}
+#tx,#writer output{font:1.64cqw/1.3 Relay,mono}
+#writer output{margin-right:auto}
+#glass:after{z-index:3}
+#keys kbd.pressed,#keys kbd:active{background:#ffbe514d;box-shadow:inset 0 .85cqw .7cqw #100700,0 0 .8cqw #ffd26788;transform:translate(-50%,-43%);outline:.22cqw solid #ffd891}
+#keys kbd{font:2.4cqw Georgia;color:#fbe9bf;transition:transform 55ms}
+.on #glass{cursor:text}
+@media(max-width:720px){.writing:not(.air) #rig{width:93vw}.writing #writer #draft{font-size:max(16px,3cqw)}.writing #writer button,.writing #tx,.writing #writer output,.writing #writer section{font-size:2.6cqw}.writing #writer{gap:.55cqw;padding:3cqw 5cqw}.writing #writer output{font-size:2cqw}}
+</style>
 <main>
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><div id="rig"><div id="base">
@@ -282,10 +293,10 @@ button:disabled{opacity:.58;cursor:default}
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="46.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="47.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
-<div id="tube"><div id="glass"><div id="boot" hidden></div><div id="display">
+<div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
 <div><span>RX / BELL ROCK</span><span>029.10 MHz</span></div>
 <article tabindex="0" aria-label="Received dispatch">
 <h2>Last watch at Orsa</h2>
@@ -303,10 +314,9 @@ button:disabled{opacity:.58;cursor:default}
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
 </div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="0"></div></div></div></div>
-<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><button id="write" hidden>Type</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="writer" aria-label="Message draft"><section>FIELD TERMINAL · LOCAL DRAFT<button id="mute">SFX ♪</button></section><textarea autofocus id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="send" title="Ctrl + Enter">Send</button><button id="done">Return</button></section></dialog>
 <script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -393,9 +403,9 @@ const grain=document.createElement('canvas');grain.width=grain.height=144;
 const pen=grain.getContext('2d'),snow=pen.createImageData(144,144);
 for(let i=0;i<snow.data.length;i+=4){const v=Math.random()*255;snow.data.set([v,v,v,255],i)}
 pen.putImageData(snow,0,0);document.body.style.setProperty('--static','url('+grain.toDataURL()+')');
-for(const [row,x,y,gap] of [['1234567890',133,486,53.7],['QWERTYUIO',149,534,55.5],['ASDFGHJKL',168,580,54.9],['ZXCVBNM',188,626,57],['P',658,514,0],[' ',360,674,0]]){
- [...row].forEach((char,i)=>{
-  const k=document.createElement('kbd');if(char==='P')k.textContent='P';if(char===' ')k.className='space';
+for(const [row,x,y,gap] of [['1234567890',133,486,53.7],['QWERTYUIO',149,534,55.5],['ASDFGHJKL',168,580,54.9],['ZXCVBNM',188,626,57],['P',658,514,0],['Backspace',76,511,0],['Enter',662,573,0],['.',581,654,0],[',',142,654,0],['?',638,628,0],['!',87,626,0],['-',76,570,0],[' ',360,674,0]]){
+ (gap?[...row]:[row]).forEach((char,i)=>{
+  const k=document.createElement('kbd');k.dataset.key=char;if(!gap)k.textContent=char==='Enter'?'↵':char==='Backspace'?'⌫':char;if(char===' ')k.className='space';
   k.style.left=(x+i*gap)/7.2+'%';k.style.top=(y-345)/3.75+'%';
   $('#keys').append(k)
  })
@@ -441,12 +451,11 @@ function moveDisplay(parent){
  article.scrollTop=parent!==reader&&fitted?lastScroll:percent*article.scrollHeight;
  progress()
 }
-$('#focus').onclick=$('#read').onclick=()=>{reader.showModal();moveDisplay(reader);article.focus()};
-$('#glass').onclick=()=>{if(innerWidth<=720&&main.classList.contains('on'))$('#read').click()};
+$('#focus').onclick=$('#read').onclick=()=>{leave();reader.showModal();moveDisplay(reader);article.focus()};
 $('#return').onclick=()=>reader.close();
 reader.onclose=()=>moveDisplay($('#glass'));
 document.onkeydown=e=>{
- if(writer.open||reader.open||!opened)return;
+ if(!writer.hidden||reader.open||!opened)return;
  if(e.key==='Escape')toggle();
  if(main.classList.contains('on')&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
 }
@@ -471,20 +480,50 @@ function strike(key){
  }
 }
 function countDraft(){
- let status='On this device';
+ let status='Local';
  try{localStorage.setItem(saveKey,draft.value)}catch{status='Unsaved'}
  $('#count').textContent=status+' · '+draft.value.length
 }
 try{draft.value=localStorage.getItem(saveKey)||''}catch{}
-draft.oninput=e=>{countDraft();strike(e.inputType.includes('Break')?'Enter':e.data)};
-function compose(){
- if(!online||writer.open)return;notice();
- writer.showModal();draft.focus();countDraft();strike('Enter')
+function pulse(key){
+ const k=[...$('#keys').children].find(x=>x.dataset.key.toUpperCase()===key?.toUpperCase());
+ if(!k)return;
+ clearTimeout(k.release);k.classList.add('pressed');
+ k.release=setTimeout(()=>k.classList.remove('pressed'),155)
 }
-$('#keys').onclick=$('#write').onclick=compose;
-$('#done').onclick=()=>writer.close();
-$('#mute').onclick=()=>{$('#sound').click();$('#mute').textContent=$('#sound').textContent;draft.focus()};
-$('#sound').addEventListener('click',()=>$('#mute').textContent=$('#sound').textContent);
+draft.oninput=e=>{
+ const key=e.inputType.startsWith('delete')?'Backspace':/Break|Paragraph/.test(e.inputType)?'Enter':e.data;
+ countDraft();strike(key);pulse(key)
+};
+function compose(){
+ if(!online||reader.open)return;
+ writer.hidden=false;display.style.visibility='hidden';display.inert=true;main.classList.add('writing');
+ notice();countDraft();draft.focus({preventScroll:true})
+}
+function leave(){
+ if(writer.hidden)return;
+ draft.blur();writer.hidden=true;display.style.visibility='';display.inert=!online;main.classList.remove('writing');wholeRows()
+}
+function typeKey(key){
+ compose();if(writer.hidden||draft.readOnly)return;
+ let a=draft.selectionStart,b=draft.selectionEnd;
+ const del=key==='Backspace',value=del?'':key==='Enter'?'\n':key;
+ if(del&&a===b)a=Math.max(0,a-1);
+ if(draft.value.length-b+a+value.length>draft.maxLength)return;
+ draft.setRangeText(value,a,b,'end');
+ draft.dispatchEvent(new InputEvent('input',{data:value,inputType:del?'deleteContentBackward':key==='Enter'?'insertLineBreak':'insertText'}));
+ if(draft.selectionEnd===draft.value.length)draft.scrollTop=draft.scrollHeight
+}
+$('#keys').onpointerdown=e=>{if(!writer.hidden)e.preventDefault()};
+$('#keys').onclick=e=>{const key=e.target.dataset.key;key?typeKey(key):compose()};
+$('#write').onclick=compose;$('#done').onclick=leave;
+$('#glass').onclick=e=>{if(writer.hidden&&!writer.contains(e.target))compose()};
+document.addEventListener('keydown',e=>{
+ if(!online||reader.open||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(!writer.hidden&&e.key==='Escape'){e.preventDefault();leave();return}
+ if(e.target===draft||e.key.length!==1||e.key===' '&&e.target.closest('button,a'))return;
+ e.preventDefault();typeKey(e.key)
+});
 $('#base>.front').onclick=$('#lip').onclick=toggle;
 const boot=$('#boot'),radio=$('#radio'),rod=$('#rod'),send=$('#send'),state=$('#state'),saved=article.innerHTML;
 let online=false,air=false,angle=-1,strength=0,poll,request=0,last='',sending=false,packet;
@@ -492,7 +531,7 @@ const title=display.querySelector('span'),dateLine=$('#progress').previousElemen
 function notice(){
  if(!online)return;
  state.textContent=air?'029.10 MHz · '+strength+'% · '+(strength<65?'ADJUST ANTENNA':'SIGNAL LOCK'):'LOCAL LOG · FIRST SWITCH FOR RADIO';
- $('#tx').textContent=sending?'Transmitting…':!air?'Radio off · Flip the first switch to transmit.':strength<65?'Adjust antenna to 65% or higher.':'Public channel · Everyone can read sent messages.';
+ $('#tx').textContent=sending?'Transmitting…':!air?'Radio off · Flip switch 1':strength<65?'Adjust antenna to 65% or higher.':'Public · Everyone can read this';
  send.disabled=sending||!air||strength<65||!draft.value.trim()
 }
 function showLog(rows){
@@ -546,7 +585,7 @@ rod.onpointerdown=e=>{rod.setPointerCapture(e.pointerId);drag(e)};
 rod.onpointermove=e=>{if(rod.hasPointerCapture(e.pointerId))drag(e)};
 rod.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();aim(angle+(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1))}};
 window.addEventListener('resize',()=>{if(air)aim(angle)});
-function shutdown(){
+function shutdown(){leave();
  clearTimeout(timer);boot.hidden=true;online=false;connect(false);power(false);
  radio.disabled=true;$('#write').hidden=true;
  state.textContent=opened?'STANDBY · PRESS POWER':'CASE SECURED · 0378'
@@ -581,7 +620,7 @@ send.onclick=async()=>{
  if(!res.ok||!(await res.json()).sent)throw Error();
  draft.value='';packet=null;countDraft();result='Sent on public channel · 029.10 MHz';receive()
  }catch{result='Delivery unconfirmed · Draft kept. Retry Send.'}
- sending=false;draft.readOnly=false;notice();$('#tx').textContent=result;draft.focus()
+ sending=false;draft.readOnly=false;notice();$('#tx').textContent=result;if(!writer.hidden)draft.focus()
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send.click()}};
 shutdown()
