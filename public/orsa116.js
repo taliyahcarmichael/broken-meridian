@@ -14,30 +14,44 @@ attach()
 new MutationObserver(attach).observe(document.body,{childList:true,subtree:true})
 const dialog=document.createElement('dialog')
 dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px solid #bc965e88;border-radius:10px;padding:24px;font:15px/1.6 system-ui;box-shadow:0 20px 90px #000b'
-dialog.innerHTML='<strong style="color:#f1c78c">COMBAT & EXPLORATION</strong><p></p><input type=file accept=".html" hidden><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
-const status=dialog.querySelector('p'),file=dialog.querySelector('input')
+dialog.innerHTML='<strong style="color:#f1c78c">COMBAT & EXPLORATION</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
+const status=dialog.querySelector('p')
 document.body.append(dialog)
 let end
 dialog.querySelector('button').onclick=()=>end?.()
 dialog.oncancel=e=>{e.preventDefault();end?.()}
 const wait=n=>new Promise(r=>setTimeout(r,n))
-async function load(){
- const cache=await caches.open('orsa-private-115')
+async function load(token,scope,stopped){
+ const cache=await caches.open('orsa-private-115').catch(()=>null)
  const path='/__private/orsa-115'
- let data=await cache.match(path)
- if(!data){
-  status.textContent='Choose Meridian-115.html from the extracted playtest ZIP. It stays on this browser.'
-  file.hidden=false;file.value=''
-  data=await new Promise(resolve=>file.onchange=()=>resolve(file.files[0]))
-  file.hidden=true
+ const valid=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')==='c18a5fa53ffce12037bd824632b3a67e7014364d204008e058b9f78904b82bc6'
+ let bytes=await cache?.match(path).then(r=>r?.arrayBuffer()).catch(()=>null)
+ if(!bytes||!await valid(bytes)){
+  const parts=new Array(14)
+  let next=0,done=0
+  status.textContent='Preparing freight yard…'
+  async function download(){
+   while(next<parts.length){
+    const part=next++
+    for(let attempt=0;attempt<3;attempt++){
+     if(stopped())throw Error('Session ended')
+     try{
+      const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'pack',scope,part})})
+      if(!r.ok)throw Error('Unable to load field assets. Check your table access and retry.')
+      const chunk=await r.arrayBuffer()
+      if(chunk.byteLength!==(part===13?43687:800000))throw Error('Incomplete field assets. Please retry.')
+      parts[part]=chunk
+      if(!stopped())status.textContent='Loading Orsa Freight Yard · '+Math.floor(++done/14*100)+'%'
+      break
+     }catch(e){if(attempt===2)throw e;await wait(550)}
+    }
+   }
+  }
+  await Promise.all(Array.from({length:4},download))
+  bytes=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  if(!await valid(bytes))throw Error('Field assets failed verification. Please retry.')
+  await cache?.put(path,new Response(bytes)).catch(()=>{})
  }
- const bytes=await data.arrayBuffer()
- const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
- if(hash!=='c18a5fa53ffce12037bd824632b3a67e7014364d204008e058b9f78904b82bc6'){
-  await cache.delete(path)
-  throw Error('Choose the original Meridian-115.html. Close and retry.')
- }
- if(data instanceof File)await cache.put(path,new Response(bytes))
  // Pin the private player to the verified build. Update its local callsign list before drawing.
  return new TextDecoder().decode(bytes).replace('a.port1.onmessage=t=>t.data.error?', 'a.port1.onmessage=t=>(t.data.calls&&t.data.calls.forEach((n,i)=>Si[i]=String(n).replace(/[<>&]/g,"")),t.data.error)?')
 }
@@ -48,9 +62,9 @@ async function describe(pc,kind){
 }
 button.onclick=async()=>{
  if(end)return
- dialog.showModal();file.hidden=true;status.textContent='Checking Personnel…'
+ dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
- let scope,frame,url,port,closed=false,timer,seat,peer,world
+ let info,scope,frame,url,port,closed=false,timer,seat,peer,world
  const peers=new Set(),pending=new Set()
  function finish(message){
   if(closed)return
@@ -58,7 +72,6 @@ button.onclick=async()=>{
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
   peers.forEach(p=>p.close());seat?.leave();port?.close();frame?.remove()
   if(url)URL.revokeObjectURL(url)
-  file.hidden=true
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
  }
@@ -119,9 +132,7 @@ button.onclick=async()=>{
    else if(peer?.readyState==='open')peer.send(JSON.stringify(data))
   }
   try{
-   const info=await api('enter')
    if(closed)return
-   scope=info.scope
    if(info.gm){
     const save='orsa116/'+scope+'/'+info.actor.id
     world=room({read:()=>sessionStorage.getItem(save),write:s=>sessionStorage.setItem(save,s)})
@@ -152,7 +163,9 @@ button.onclick=async()=>{
  try{
   await api('list')
   if(closed)return
-  const html=await load()
+  info=await api('enter')
+  scope=info.scope
+  const html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
   status.textContent='Loading Orsa Freight Yard…'
   frame=document.createElement('iframe');frame.hidden=true;frame.title='Combat & Exploration'
