@@ -5,3 +5,6 @@ key1.mp3 and key2.mp3 — Typewriter - single key types 3 and 1 by yottasounds h
 page1.mp3 — Page Turn 1 by mateusboga https://freesound.org/people/mateusboga/sounds/614079/
 page2.mp3 — Page turned by Beussa https://freesound.org/people/Beussa/sounds/749880/
 MP3 previews. Clips selected, mixed and speed adjusted in browser.
+
+Station loops rx1–rx5 · Kokoro 82M v1.0 (ONNX Community quantized, Apache 2.0)
+Low Cairn bm_george, Port Sava af_bella, Pike am_fenrir, Tern bm_daniel, Orsa bf_emma.

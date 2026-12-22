@@ -314,6 +314,11 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 #card p{font-size:13px}
 #card li{border-bottom:1px solid #71513377;list-style:none;display:flex;justify-content:space-between;gap:1em;padding:6px 0}
 #card ul{padding:0}
+#card li{align-items:center;gap:5px;flex-wrap:wrap}
+#card li strong{margin-left:auto}
+#card li button{float:none;min-width:90px;padding:4px;background:#403422;border:1px solid #241608;box-shadow:inset 0 0 0 1px #997848;font:15px press}
+#card li button[aria-pressed=true]{background:#78351d}
+#card{max-height:90dvh;overflow:auto}
 #card button{color:#ebd8a8;float:right;font-size:16px}
 @media(max-width:900px){footer{flex-wrap:wrap;justify-content:center;gap:5px}footer button{font-size:14px;padding:5px}#state{width:100%;text-align:center}#dialInfo{display:none}}
 </style>
@@ -416,7 +421,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="53.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="54.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -449,7 +454,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><small>Press a voice name for a clean recording. Tune the radio to hear it over the air.</small><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND recalls the last frequency on each range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Drag sideways anywhere to aim. Pull the tip or scroll for length. Lower frequencies favour a longer aerial.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -688,6 +693,16 @@ async function receive(){
  if(id===request)showLog(rows.length?rows:[{heading:'Open channel',body:'No traffic. Tap the keyboard to transmit.'}])
  }catch{if(id===request)showLog([{heading:'Relay offline',body:'Retrying…'}])}
 }
+const recording=id=>'/rx'+id+'.mp3?v=kokoro1';
+let preview=null;
+function stopPreview(){
+ if(!preview)return;
+ preview.pause();preview=null;
+ $('#card [aria-pressed=true]')?.setAttribute('aria-pressed','false');
+ mix()
+}
+$('#card').addEventListener('close',stopPreview);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()});
 let bus,hiss,speech,filter,playing=0,voices=[],tickTime=0;
 function mixer(){
  if(!enabled)return;
@@ -713,12 +728,12 @@ function mixer(){
 }
 function mix(){
  if(air&&enabled)mixer();if(!bus)return;
- const live=air&&enabled&&!document.hidden&&volume>0;
+ const live=!preview&&air&&enabled&&!document.hidden&&volume>0;
  if(live)bus.animate();const id=live&&distance<65?(station.clip||station.id):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
  if(id){
- if(!voices[id]){const a=new Audio(station.clip?'/api/studio/clip/'+id:'/rx'+id+'.mp3');a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
+ if(!voices[id]){const a=new Audio(station.clip?'/api/studio/clip/'+id:recording(id));a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
  voices[id].play().catch(()=>{if(playing===id)playing=0})
  }}
  const q=strength/100,t=ctx.currentTime;
@@ -852,7 +867,21 @@ $('#list48').onclick=()=>$('#card').showModal();
 $('#shut48').onclick=()=>$('#card').close();
 for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
  const li=document.createElement('li'),freq=document.createElement('strong');
- li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);$('#card ul').append(li)
+ li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);
+ if(s.id){
+  const play=document.createElement('button'),name=['','George','Bella','Fenrir','Daniel','Emma'][s.id];
+  play.textContent='▶ '+name;play.setAttribute('aria-pressed','false');
+  play.onclick=()=>{
+   const active=play.getAttribute('aria-pressed')==='true';
+   stopPreview();if(active)return;
+   const audio=preview=new Audio(recording(s.id));audio.volume=volume/100;
+   mix();play.setAttribute('aria-pressed','true');
+   audio.onended=()=>{if(preview===audio)stopPreview()};
+   audio.play().catch(audio.onended)
+  };
+  li.append(play)
+ }
+ $('#card ul').append(li)
 }
 let length49=43,reach=0.52;
 const pivot=$('#pivot'),tip=$('#extend');
