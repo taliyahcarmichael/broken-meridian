@@ -969,7 +969,38 @@ async function orsa116(db,q,user,body,send,fail){
  }
  const scope=crew+'/'+(live?.status==='Live'?live.round:'practice')
  const now=Date.now(),{action,key,sdp}=body
- const actor=async seat=>await q("SELECT f.id,f.name,json_extract(f.data,'$.damage') damage,json_extract(f.data,'$.stress') stress FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
+ const slotOf=w=>{
+  const label=String(w[0]).toLowerCase()
+  const index=['ak','mk 23','870','flare','smoke','p89','457','mp5','uzi','m4s90','sawed','auto-5','m4'].findIndex(n=>label.includes(n))
+  if(index>=0)return index===9?12:index===12?9:index
+  return ({rifle:0,pistol:1,shotgun:2,smg:7})[String(w[1]).toLowerCase()]??-1
+ }
+ const actor=async seat=>{
+  const row=await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
+  if(!row)return null
+  const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
+  return {id:row.id,version:row.version,name:row.name,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
+ }
+ if(action==='sync127'){
+  if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
+  const {file,version,damage,stress,gear:g}=body
+  const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
+  const caps=[30,12,6,3,2,15,6,30,20,30,2,5,7]
+  if(!valid(damage,4)||!valid(stress,6)||!g||!valid(g.slot,12)||!valid(g.helmet,1)||!valid(g.vest,2)||typeof g.plate!=='boolean'||!g.bag||typeof g.bag!=='object'||!Object.entries(g.bag).every(([k,v])=>['ak','pistol','shell','smoke','flare','food','med','cell','flak','helmet','vest','intel','parts'].includes(k)&&valid(v,2000))||!['owned','loaded','reserve'].every(k=>Array.isArray(g[k])&&g[k].length===13)||!g.owned.every(b=>typeof b==='boolean')||!g.loaded.every((n,i)=>valid(n,caps[i]))||!g.reserve.every(n=>valid(n,2000)))return fail('Invalid field record')
+  const row=await q("SELECT f.data FROM files f JOIN bm_links l ON f.id=l.file WHERE f.id=? AND f.version=? AND l.crew=? AND (l.seat=? OR EXISTS(SELECT 1 FROM bm_"+crew+"_vtt_seats s WHERE s.round=? AND (s.hero=l.file OR s.hero=l.seat)))",file,version,crew,id,live.round).first()
+  if(!row)return fail('Sheet changed or seat left. Reopen before syncing.',409)
+  const f=JSON.parse(row.data)
+  f.damage=damage;f.stress=stress
+  f.orsa127={owned:g.owned,loaded:g.loaded,reserve:g.reserve,slot:g.slot,helmet:g.helmet,vest:g.vest,plate:g.plate,bag:g.bag}
+  const used=new Set()
+  for(const w of Array.isArray(f.arms)?f.arms:[]){
+   if(!Array.isArray(w))continue
+   const k=slotOf(w)
+   if(k>=0&&!used.has(k)&&Number(w[4])>0){w[3]=Math.min(g.loaded[k],Number(w[4]));used.add(k)}
+  }
+  const result=await q('UPDATE files SET data=?,updated=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM bm_links WHERE crew=? AND file=?) RETURNING version',JSON.stringify(f),Date.now(),file,version,crew,file).first()
+  return result?send(result):fail('Sheet changed. Reopen before syncing.',409)
+ }
  if(action==='pack'||action==='enter'){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Combat & Exploration is private to the playtest table.',403)
   if(action==='pack'){
