@@ -255,7 +255,7 @@ Using a Higher-Level Spell Slot. All the damage increases by 1d6 for each spell 
     GROUP BY item,price,reserved HAVING available>0`,l,S).all()).results:[],M=[...new Set([...A.map(E=>E.item),...T.map(E=>E.id),...x.inventory.map(E=>E.source).filter(Boolean)])],F=(await t("SELECT data FROM vtt_items WHERE id IN (SELECT value FROM json_each(?))",JSON.stringify(M)).all()).results.map(E=>JSON.parse(E.data)).filter(E=>Ft(E)==="inventory"&&E.price>0),D=k.treasury??1e4;function j(E){let{name:P,type:W,detail:I,properties:G,text:z,rarity:N,weight:X,dice:_,ac:Z,bonus:ae,modifier:V,amount:ce,charges:se,requires:ne,capacity:xe,consumable:Re}=E;return{name:P,type:W,detail:I,properties:G,text:z,rarity:N,weight:X,dice:_,ac:Z,bonus:ae,modifier:V,amount:ce,charges:se,requires:ne,capacity:xe,consumable:Re}}let O=[];function U(E,P,W){let I=W>=0,G=Kr(g,E.rarity),z=Math.round(E.price*100),N=Math.max(1,Math.round(z*(k.ask??100)*(100-G)/1e4)),X=I?Math.min(N,Math.max(1,Math.round(z*(k.payout??50)/100))):N,_=!I&&(Ie(E)||E.requires||E.charges)?1:P;O.push({...j(E),item:E.id,edition:E.edition,name:E.name,art:E.art,type:E.type,price:X,discount:I?0:G,n:P,max:_,index:W,reserved:I&&!!k.reserve})}for(let E of T){let P=F.find(W=>W.id===E.id);P&&E.n>0&&U(P,E.n,-1)}x.inventory.forEach((E,P)=>{let W=F.find(I=>I.id===E.source&&(!E.type||I.type===E.type));W&&(!k.accept||k.accept.includes(W.type))&&!E.equipped&&!E.attuned&&!E.contents?.length&&(!E.charges||E.remaining===E.charges)&&U(W,E.quantity,P)});for(let E of A){let P=F.find(I=>I.id===E.item),W=E.reserved?E.available:Math.min(E.available,T.find(I=>I.id===E.item)?.n||0);!P||!W||(U(P,W,-2),Object.assign(O.at(-1),{discount:0,price:E.price,reserved:!!E.reserved}))}if(!i&&o==="browse")return y({treasury:D,payout:k.payout??50,accept:k.accept,reserve:!!k.reserve,customer:S,equipped:x.inventory.filter(E=>E.equipped).map(j),name:w.name,art:w.art,greeting:k.greeting,faction:R?.name,score:g,hero:m.title,funds:Kt(x.purse),offers:O,pending:d.find(E=>E.seat===v&&E.status==="Pending"),trades:d.filter(E=>E.shop===l&&E.seat===v&&E.hero===S).slice(-6)});if(!i&&o!=="request")return r("GM approval required.");let B=i?f:n,Y=B.lines===void 0?[B]:B.lines;if(!Array.isArray(Y)||!Y.length||Y.length>20)return r("Choose up to 20 items.");if(!i&&B.customer!==void 0&&B.customer!==S)return r("Character changed. Review your basket.");let Q=Y[0]?.index>=0,K=[],u=0;for(let E of Y){let P=O.find(_=>_.item===E?.item&&_.index===E.index&&_.edition===E.edition&&_.price===E.price&&!!_.reserved==!!E.reserved),W=E?.qty;if(!P||!Number.isInteger(W)||W<1||W>P.max||P.index>=0!==Q||P.index===-2!=(Y[0].index===-2)||K.some(_=>_.item===P.item&&_.index===P.index&&(P.index!==-2||_.price===P.price&&_.reserved===P.reserved)))return r("Price, inventory or stock changed. Review your basket.");let{item:I,edition:G,name:z,price:N,index:X}=P;u+=W*N,K.push({item:I,edition:G,name:z,price:N,index:X,qty:W,reserved:P.reserved})}let L=Kt(x.purse)+(Q?u:-u),H=D+(Q?-u:u);if(L<0||!Number.isSafeInteger(L))return r("Insufficient funds or invalid amount.");if(H<0)return r("The merchant cannot afford this sale.");if(!Number.isSafeInteger(H)||H>9999999999)return r("Merchant treasury limit reached.");for(let E of[...K].sort((P,W)=>W.index-P.index)){let P=F.find(G=>G.id===E.item),W=T.find(G=>G.id===P.id),I=E.qty;if(Q){if(!E.reserved&&((W?.n||0)+I>9999||!W&&T.length>=100))return r("Merchant stock is full.");let G=x.inventory[E.index];if(G.quantity-=I,G.quantity||x.inventory.splice(E.index,1),E.reserved)continue;W?W.n+=I:T.push({id:P.id,n:I})}else{try{x.inventory=it(x.inventory,{...P,quantity:I})}catch(G){return r(G.message)}if(!E.reserved){if(!W||W.n<I)return r("Not enough stock for this basket.");W.n-=I}}}let p=Q?-u:u;for(let E=4;E>=0&&p>0;E--){let P=Math.min(x.purse[E],Math.ceil(p/Ve[E]));x.purse[E]-=P,p-=P*Ve[E]}for(let E=Q?1:0;E<5&&p<0;E++){let P=Math.floor(-p/Ve[E]);x.purse[E]+=P,p+=P*Ve[E]}if(!ot(x.purse)||Kt(x.purse)!==L)return r("Coin limit reached.");if(x.vitals.gold=x.purse[1],JSON.stringify(x).length>(x.snapshot?3e5:9e4))return r("Character storage full.");if(!i){if(d.some(E=>E.seat===v&&E.status==="Pending"))return r("Wait for your pending trade or cancel it.");for(;d.length>=36;){let E=d.findIndex(P=>P.status!=="Pending");if(E<0)return r("Trade queue full.");d.splice(E,1)}return d.push({id:Ee(),round:a.round,shop:l,merchant:w.name,seat:v,hero:S,player:a.name,character:m.title,status:"Pending",...K[0],...K.length>1?{lines:K}:{},total:u}),C()}return k.stock=T,k.treasury=H,f.status="Approved",C({hero:S,actor:x,revision:b,lines:K,key:c})}async function Kn(e,t,a,n=!0,i){let r=t.key;if(typeof r!="string"||!/^[a-f0-9]{48}$/.test(r))return y({},401);let l=await e(`SELECT l.title,l.status,l.rev,l.round,p.hero,p.name,p.seen,s.version,json_extract(s.data,'$.mode') inkMode,json_extract(s.data,'$.active') inkScene,json_extract(s.data,'$.directory') directory,CASE WHEN s.version=? AND l.rev=? THEN NULL ELSE s.data END AS data
  FROM vtt_seats p JOIN vtt_live l ON l.round=p.round JOIN vtt_stage s ON s.id=1
  WHERE p.key=? AND l.status!='Offline'`,t.action==="watch"&&Number.isInteger(t.version)?t.version:-1,Number.isInteger(t.rev)?t.rev:-1,r).first();if(!l)return y({},401);let s=JSON.parse(l.directory||"{}"),h=await ge(r),v=l.hero,f=Object.values(s.access||{}).some(N=>Object.keys(N||{}).some(X=>X.startsWith("user-")))?await e("SELECT id FROM vtt_users WHERE seat=?",r).first():null,w=N=>{let X=s.access?.[N],_=(f?X?.["user-"+f.id]:void 0)??X?.[h]??X?.everyone??(N===v?"Owner":"None");return!v&&_==="Owner"?"Viewer":_};if(t.action==="handouts")return Yn(i,e,l,t,!1);if(t.action==="ink")return kt(e,l,t,v?h:null);if(t.action==="epic")return Gn(i,e,l,t,w);let k=s.factions||[],C=s.vehicles||[];if(t.action==="editVehicle"){let N=t.vehicle,X=C.find(V=>V.id===N?.id);if(!X||w(X.id)!=="Owner"||l.status!=="Live")return y({},403);if(!Vt(N)||N.art!==X.art||C.some(V=>V!==X&&V.name.toLowerCase()===N.name.toLowerCase()))return y({},400);if(JSON.stringify(X)!==t.previous)return y({},409);let _=JSON.parse(l.data);_.directory.vehicles[C.indexOf(X)]=N,bt(_);let Z=JSON.stringify(_);if(Z.length>Je)return y({},413);let ae=await e("UPDATE vtt_stage SET data=?,version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM vtt_seats p JOIN vtt_live l USING(round) WHERE p.key=? AND l.status='Live' AND l.rev=?) RETURNING version",Z,l.version,r,l.rev).first();return y({},ae?200:409)}if(t.action==="directory"){let X=[...(await e("SELECT id,json_extract(record,'$.title') title,json_extract(record,'$.role') role FROM campaign_journal WHERE json_extract(record,'$.kind')='character' AND json_extract(record,'$.deletedAt') IS NULL").all()).results,...C.map(_=>({id:_.id,title:_.name,role:_.type+" vehicle",vehicle:["Owner","Viewer"].includes(w(_.id))?_:void 0})),...k.map(_=>({id:_.id,title:_.name,role:"Faction",summary:_.summary,description:_.description,faction:!0}))];return y({actors:X.filter(_=>w(_.id)!=="None").map(_=>({..._,description:w(_.id)==="Limited"?void 0:_.description,access:w(_.id),folder:s.folders?.find(Z=>Z.id===s.locations?.[_.id])?.name||""}))})}if(t.action==="editFaction"){let N=k.find(_=>_.id===t.id);if(!N||w(N.id)!=="Owner"||l.status!=="Live")return y({},403);if(!["summary","description"].every(_=>typeof t[_]=="string"&&t[_].length<=(_==="summary"?500:6e3)))return y({},400);if(t.previous!==JSON.stringify([N.summary,N.description]))return y({},409);if(N.summary=t.summary,N.description=t.description,l.data.length-l.directory.length+JSON.stringify(s).length>Je)return y({},413);let X=await e("UPDATE vtt_stage SET data=json_set(data,'$.directory.factions',json(?)),version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM vtt_seats WHERE key=? AND round=?) RETURNING version",JSON.stringify(k),l.version,r,l.round).first();return y({},X?200:409)}let S=l.hero,c=t.control||S;if(typeof c!="string"||c.length>150||c.startsWith("token:"))return y({},403);let m=c?w(c):"None",x=m==="Owner"||m==="Viewer"&&t.action==="sheet";if(c&&c!==S&&x&&!await e("SELECT id FROM campaign_journal WHERE id=? AND json_extract(record,'$.kind')='character' AND json_extract(record,'$.deletedAt') IS NULL",c).first())return y({},403);if(l.assigned=S,l.hero=x?c:"",t.action==="playerItems")return l.hero&&l.status==="Live"?Gr(e):y({},403);if(t.action==="market")return Jn(i,e,l,t,!1);if(t.action==="theatre")return aa(e,l,t,!1);if(t.action==="encounter")return Vn(i,e,l,t,!1);if(t.action==="broadcast")return Wn(e,l,t,!0);if(t.action==="chat"){let N=await St(e,l,t,!0,!0);return N?y({chat:N}):y({},409)}if(["sheet","resource","actor"].includes(t.action))return Pn(e,l,t,!1,i);if(["say","roll"].includes(t.action))return Xn(e,l,t,!0);if(t.action==="depart")return await na(e),await e("DELETE FROM vtt_typing WHERE session=? AND author=?",l.round,h).run(),await e("UPDATE vtt_seats SET seen=0 WHERE key=?",r).run(),y({},200,{"Set-Cookie":"__Host-vtt-seat=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0"});l.seen<a-7&&await e("UPDATE vtt_seats SET seen=? WHERE key=?",a,r).run(),await Oe(e);let b=t.action==="watch",[R,g,T,A,M,F]=await Promise.all([b?St(e,l,t,!0):void 0,b?Ke(e,l,t):[],b?kt(e,l,t,v?h:null):null,b?je(e,l,w):null,b?Et(e,l):null,l.hero?e("SELECT (SELECT json_extract(record,'$.version') FROM campaign_journal WHERE id=x.hero) buildVersion,a.revision,json_extract(a.data,'$.vitals.hp') hp,r.version FROM (SELECT ? hero) x LEFT JOIN vtt_actors a USING(hero) LEFT JOIN vtt_sheets r ON r.hero=x.hero AND r.session='character'",l.hero).first():null]);F&&(F.buildVersion=Fn(F.buildVersion));let D=b?{ink:T,epic:A,music:M}:{};if(l.data===null)return y({...D,stamp:F,unchanged:!0,status:l.status,chat:R,events:g,observer:!l.hero});let j=JSON.parse(l.data),O=j?.scenes.find(N=>N.id===j.active),U=Bn.includes(j?.mode)?j.mode:"Exploration",B=U==="Theatre"&&O?.curtain,Y=l.status==="Live"&&U!=="Roleplay",Q=async()=>l.hero?rt(JSON.parse((await e("SELECT json_extract(data,'$.inventory') inventory FROM vtt_actors WHERE hero=?",l.hero).first())?.inventory||"[]")):[],K=N=>!N.hidden&&(N.vehicleId?w(N.vehicleId)==="Owner":!!l.hero&&N.hero===l.hero&&N.kind==="Ally");if(O?.ops&&t.action==="move")return y({error:"Use Move in the combat panel."},409);if(t.action==="adjustLight"||t.action==="move"||t.action==="resize"||t.action==="pose"||t.action==="flip"||t.action==="torch"){let N=O?.tokens?.find(_=>_.id===t.id);if(!Y||!N||!K(N)||O.id!==t.scene)return y({},403);if(t.action==="adjustLight"){if(l.rev!==t.rev||l.version!==t.version)return y({},409);if(N.vehicleId||!N.torch)return y({},403);if(typeof t.lightReversed=="boolean")N.lightReversed=t.lightReversed;else if([t.lightX,t.lightY].every(_=>Number.isInteger(_)&&Math.abs(_)<=100))N.lightX=t.lightX,N.lightY=t.lightY;else return y({},400)}else if(t.action==="resize"){if(l.rev!==t.rev||l.version!==t.version)return y({},409);if(!Number.isFinite(t.size)||t.size<(ut(O)?.025:3)||t.size>(ut(O)?100:65))return y({},400);N.size=t.size}else if(t.action==="flip"||t.action==="torch"){if(l.rev!==t.rev||l.version!==t.version)return y({},409);let _=t.action==="torch"?"torch":"flipped";if(typeof t[_]!="boolean")return y({},400);if(_==="torch"&&t.lightSource!==void 0){if(!tt(t.lightSource))return y({},400);N.lightSource=t.lightSource}if(_==="torch"&&t.torch&&(N.vehicleId||!(await Q()).includes(N.lightSource||"Torch")))return y({error:"Equip the matching light on your character sheet first."},403);N[_]=t[_]}else if(t.action==="pose"){if(l.rev!==t.rev||l.version!==t.version)return y({},409);let _=t.pose;if(!Number.isSafeInteger(_)||_<0||_===1&&!N.combat||_>=2&&!N.poses?.[_-2]?.url)return y({},400);let Z=O.fight?.session===l.round&&O.fight?.order.find(ae=>ae.id===N.id);Z?Z.manualPose=_:(N.pose=_,N.fighting=_===1)}else{if(O.fight?.session===l.round&&O.fight.order.some(Z=>Z.id===N.id))return y({},409);let _=B?50:0;if(!Number.isFinite(t.x)||t.x<-_||t.x>100+_||!Number.isFinite(t.y)||t.y<0||t.y>100)return y({},400);if((B?N.theatreX??N.x:N.x)!==t.fromX||N.y!==t.fromY||l.rev!==t.rev)return y({},409);if(U==="Tactical"&&O.sight?.enabled&&me(O.sight.walls,N,t))return y({error:"A wall blocks movement."},409);N.x=Math.max(0,Math.min(100,t.x)),N.y=t.y,N.x!==t.x?N.theatreX=t.x:delete N.theatreX}let X=await e(`UPDATE vtt_stage SET data=?,version=version+1 WHERE id=1 AND version=?
-   AND EXISTS(SELECT 1 FROM vtt_seats p JOIN vtt_live l ON p.round=l.round WHERE p.key=? AND l.status='Live' AND l.rev=?) RETURNING version`,JSON.stringify(j),l.version,r,l.rev).first();if(!X)return n?Kn(e,t,a,!1):y({},409);l.version=X.version}let u={...D,stamp:F,chat:R,events:g,observer:!l.hero,title:l.title,status:l.status,rev:l.rev,version:l.version,name:l.name,mode:U};if(l.status!=="Live"||!O)return y({...u,scene:null},200,t.action==="watch"?{"Set-Cookie":"__Host-vtt-seat="+r+"; Path=/; Secure; HttpOnly; SameSite=Strict"}:{});let L=U==="Tactical"&&O.sight?.enabled?O.sight:null,H=L?(O.tokens||[]).filter(N=>K(N)||!l.hero&&!N.hidden&&N.kind==="Ally"&&N.hero&&!N.hero.startsWith("token:")).map(N=>pt(O,N,j.portableLights)):[],p=new Map((O.fight?.session===l.round?O.fight?.order||[]:[]).map(N=>[N.id,N])),E=Y?(O.tokens||[]).filter(N=>!N.hidden&&(!L||H.some(X=>X.allows(N)))).filter(O.ops?battle77.allowed(O,K):()=>true):[],P=E.filter(N=>N.hero).map(N=>N.hero),W=P.length?new Map((await e("SELECT hero,json_extract(data,'$.vitals.hp') hp,json_extract(data,'$.death') death FROM vtt_actors WHERE hero IN (SELECT value FROM json_each(?))",JSON.stringify(P)).all()).results.map(N=>[N.hero,N])):new Map,I=E.some(N=>K(N)&&!N.vehicleId)?await Q():[],G=E.map(N=>{let X=p.get(N.id),_=(N.hero?W.get(N.hero)?.hp:N.currentHP)??X?.hp;X&&_!=null&&(X.hp=_,X.death=_===0?JSON.parse(W.get(N.hero)?.death||"null"):void 0);let Z=Xa(N,_),ae=Z??Ya(N,X);return{zeroHP:_===0&&Z===null||void 0,eye:L?H.some(V=>V.p===N):void 0,merchant:j.library?.find(V=>V.id===N.template&&V.shop?.open)?.id,id:N.id,name:N.name,torch:!!N.torch,lightSource:N.lightSource,lightReversed:!!N.lightReversed,lightX:N.lightX,lightY:N.lightY,x:B?N.theatreX??N.x:N.x,y:N.y,size:N.size,flipped:!!N.flipped,poseScale:N.scales?.[ae]??100,level:N.level??1,kind:N.kind,own:K(N),hero:N.hero.startsWith("token:")?"":N.hero,...N.vehicleId&&K(N)?{vehicleId:N.vehicleId,maxHP:N.block.hp}:{},hp:N.vehicleId&&K(N)?N.currentHP:K(N)&&O.fight?.session===l.round?F?.hp??O.fight.order.find(V=>V.id===N.id)?.hp??null:void 0,...K(N)?{equippedSources:N.vehicleId?[]:I,pose:ae,poses:[{name:"Idle",url:N.art},{name:"Combat",url:N.combat},...N.poses||[]].map(V=>({name:V.name,url:V.url}))}:{},swim:Z===null?$a(O.weather,N):void 0,art:ae>=2?N.poses?.[ae-2]?.url||N.art:ae===1&&N.combat?N.combat:N.art}}),z={...u,theatre:ta(j,l),performer:l.hero?"hero:"+l.hero:"",fight:O.fight?.session===l.round?Vr(L?{...O,tokens:G}:O,U):null,scene:{...L?{sight:{...L,ranges:L.ranges.filter(N=>G.some(X=>X.id===N.id))}}:{},ops:O.ops?battle77.view(O,G):undefined,terrain:O.terrain,kind:O.kind,feetWide:O.feetWide,feetHigh:O.feetHigh,id:O.id,name:O.name,art:O.art,scroll:O.scroll,lighting:O.lighting,portableLights:j.portableLights,weather:O.weather,edges:O.edges,crop:O.crop,fadeX:O.fadeX,fadeY:O.fadeY,curtain:B?{open:B.open,fit:B.fit,src:B.open?B.src:""}:void 0,tokens:G,tiles:(B&&!B.open?[]:O.tiles||[]).map(({id:N,art:X,x:_,y:Z,size:ae,level:V,rotation:ce,ratio:se,scroll:ne,playback:xe})=>({id:N,art:X,x:_,y:Z,size:ae,level:V,rotation:ce,ratio:se,scroll:ne,playback:xe}))}};if(t.action==="portrait"){if(typeof t.hero!="string"||!t.hero||!G.some(_=>_.hero===t.hero))return y({},403);let N=await e("SELECT record FROM campaign_journal WHERE id=?",t.hero).first(),X=N&&JSON.parse(N.record);return y({art:X?.kind==="character"&&!X.deletedAt&&(X.figure||X.portrait)||""})}return y(z,200,t.action==="watch"?{"Set-Cookie":"__Host-vtt-seat="+r+"; Path=/; Secure; HttpOnly; SameSite=Strict"}:{})}async function Qn({request:e,env:t}){let a=t.DB,n=e.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];if(!n)return y({},401);let i=await a.prepare("SELECT id,name,crew,id=(SELECT id FROM seats b WHERE b.crew=a.crew ORDER BY rowid LIMIT 1) gm FROM seats a WHERE token=?").bind(Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",jn.encode(n)))).join("-")).first();if(!i||!/^[a-f0-9]{16}$/.test(i.crew))return y({},401);let r={prepare:S=>a.prepare(S.replace(/\b(vtt_\w+|campaign_\w+|market_customer)\b/g,"bm_"+i.crew+"_$1")),batch:S=>a.batch(S)};if(e.method!=="POST"||(e.headers.has("Origin")?e.headers.get("Origin")!==new URL(e.url).origin:e.headers.get("Sec-Fetch-Site")!=="same-origin")||e.headers.get("Content-Type")?.split(";")[0]!=="application/json")return y({},403);let o=await e.json().catch(()=>null);if(!o)return y({},400);let l=Math.floor(Date.now()/1e3),s=(S,...c)=>c.length?r.prepare(S).bind(...c):r.prepare(S);s.crew=i.crew;let h=()=>s("CREATE TABLE IF NOT EXISTS vtt_users(id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE,hero TEXT,code TEXT,seat TEXT UNIQUE)").run();if(!i.gm){if(o.action==="lobby"){if((await s("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('vtt_live','vtt_users','vtt_seats','vtt_stage')").first()).n!==4)return y({status:"Offline"});let c=await s("SELECT status,round FROM vtt_live WHERE id=1").first();if(c.status!=="Live")return y({status:c.status});await s("INSERT OR IGNORE INTO vtt_users VALUES(?,?,?,?,?)",i.id,i.name,i.id,"",Ee()).run(),await s("INSERT OR IGNORE INTO vtt_seats SELECT seat,?,name,hero,0 FROM vtt_users WHERE id=?",c.round,i.id).run();let m=await s("SELECT seat FROM vtt_users WHERE id=?",i.id).first();return m?y({status:"Live",key:m.seat}):y({},409)}if(!["combatPulse","market","ink","theatre","epic","say","roll","chat","broadcast","encounter","handouts","playerItems","directory","editVehicle","editFaction","watch","move","resize","pose","flip","torch","adjustLight","depart","portrait","sheet","resource","actor"].includes(o.action))return y({},403);if(typeof o.key!="string"||!await s("SELECT id FROM vtt_users WHERE id=? AND seat=?",i.id,o.key).first())return y({},401);if(o.action!=="combatPulse")return Kn(s,o,l,!0,r)}if(o.action==="combatPulse"){let S=await s("SELECT s.version FROM vtt_stage s JOIN vtt_live l ON l.id=1 WHERE s.id=1 AND l.status='Live'").first();return y({changed:!!S&&S.version!==o.version})}if(o.action==="lock")return y({});if(["addUser","removeUser","invite","revoke"].includes(o.action))return y({},403);if(o.action==="read"&&!(o.version>=0)&&(await h(),await s("CREATE TABLE IF NOT EXISTS campaign_journal(id TEXT PRIMARY KEY, record TEXT)").run()),o.action==="deleteCharacter"){let{hero:S,version:c}=o;if(typeof S!="string"||!S||typeof c!="string"||!c)return y({},400);await h();let m=await s("SELECT version,data FROM vtt_stage WHERE id=1").first(),x=JSON.parse(m?.data||"null");if(x?.party?.includes(S)||x?.scenes?.some(R=>R.tokens?.some(g=>g.hero===S)))return y({deleted:!1,reason:"Remove this character from the party and any linked scene tokens first."});let b=await s(`UPDATE campaign_journal SET record=json_set(record,'$.deletedAt',?)
+   AND EXISTS(SELECT 1 FROM vtt_seats p JOIN vtt_live l ON p.round=l.round WHERE p.key=? AND l.status='Live' AND l.rev=?) RETURNING version`,JSON.stringify(j),l.version,r,l.rev).first();if(!X)return n?Kn(e,t,a,!1):y({},409);l.version=X.version}let u={...D,stamp:F,chat:R,events:g,observer:!l.hero,title:l.title,status:l.status,rev:l.rev,version:l.version,name:l.name,mode:U};if(l.status!=="Live"||!O)return y({...u,scene:null},200,t.action==="watch"?{"Set-Cookie":"__Host-vtt-seat="+r+"; Path=/; Secure; HttpOnly; SameSite=Strict"}:{});let L=U==="Tactical"&&O.sight?.enabled?O.sight:null,H=L?(O.tokens||[]).filter(N=>K(N)||!l.hero&&!N.hidden&&N.kind==="Ally"&&N.hero&&!N.hero.startsWith("token:")).map(N=>pt(O,N,j.portableLights)):[],p=new Map((O.fight?.session===l.round?O.fight?.order||[]:[]).map(N=>[N.id,N])),personal87=U==="Tactical"&&O?.kind==="tactical"&&["/assets/crossing.webp","/assets/meadow.webp"].includes(O.art)?battle77.allowed(O,K,t.vision87):null,E=Y?(O.tokens||[]).filter(N=>!N.hidden&&(personal87?personal87(N):!L||H.some(X=>X.allows(N)))):[],P=E.filter(N=>N.hero).map(N=>N.hero),W=P.length?new Map((await e("SELECT hero,json_extract(data,'$.vitals.hp') hp,json_extract(data,'$.death') death FROM vtt_actors WHERE hero IN (SELECT value FROM json_each(?))",JSON.stringify(P)).all()).results.map(N=>[N.hero,N])):new Map,I=E.some(N=>K(N)&&!N.vehicleId)?await Q():[],G=E.map(N=>{let X=p.get(N.id),_=(N.hero?W.get(N.hero)?.hp:N.currentHP)??X?.hp;X&&_!=null&&(X.hp=_,X.death=_===0?JSON.parse(W.get(N.hero)?.death||"null"):void 0);let Z=Xa(N,_),ae=Z??Ya(N,X);return{zeroHP:_===0&&Z===null||void 0,eye:L?H.some(V=>V.p===N):void 0,merchant:j.library?.find(V=>V.id===N.template&&V.shop?.open)?.id,id:N.id,name:N.name,torch:!!N.torch,lightSource:N.lightSource,lightReversed:!!N.lightReversed,lightX:N.lightX,lightY:N.lightY,x:B?N.theatreX??N.x:N.x,y:N.y,size:N.size,flipped:!!N.flipped,poseScale:N.scales?.[ae]??100,level:N.level??1,kind:N.kind,own:K(N),hero:N.hero.startsWith("token:")?"":N.hero,...N.vehicleId&&K(N)?{vehicleId:N.vehicleId,maxHP:N.block.hp}:{},hp:N.vehicleId&&K(N)?N.currentHP:K(N)&&O.fight?.session===l.round?F?.hp??O.fight.order.find(V=>V.id===N.id)?.hp??null:void 0,...K(N)?{equippedSources:N.vehicleId?[]:I,pose:ae,poses:[{name:"Idle",url:N.art},{name:"Combat",url:N.combat},...N.poses||[]].map(V=>({name:V.name,url:V.url}))}:{},swim:Z===null?$a(O.weather,N):void 0,art:ae>=2?N.poses?.[ae-2]?.url||N.art:ae===1&&N.combat?N.combat:N.art}}),z={...u,theatre:ta(j,l),performer:l.hero?"hero:"+l.hero:"",fight:O.fight?.session===l.round?Vr(L||personal87?{...O,tokens:G}:O,U):null,scene:{...L?{sight:{...L,ranges:L.ranges.filter(N=>G.some(X=>X.id===N.id))}}:{},ops:O.ops?battle77.view(O,G):undefined,terrain:O.terrain,kind:O.kind,feetWide:O.feetWide,feetHigh:O.feetHigh,id:O.id,name:O.name,art:O.art,scroll:O.scroll,lighting:O.lighting,portableLights:j.portableLights,weather:O.weather,edges:O.edges,crop:O.crop,fadeX:O.fadeX,fadeY:O.fadeY,curtain:B?{open:B.open,fit:B.fit,src:B.open?B.src:""}:void 0,tokens:G,tiles:(B&&!B.open?[]:O.tiles||[]).filter(N=>!personal87||personal87(N)).map(({id:N,art:X,x:_,y:Z,size:ae,level:V,rotation:ce,ratio:se,scroll:ne,playback:xe})=>({id:N,art:X,x:_,y:Z,size:ae,level:V,rotation:ce,ratio:se,scroll:ne,playback:xe}))}};if(t.action==="portrait"){if(typeof t.hero!="string"||!t.hero||!G.some(_=>_.hero===t.hero))return y({},403);let N=await e("SELECT record FROM campaign_journal WHERE id=?",t.hero).first(),X=N&&JSON.parse(N.record);return y({art:X?.kind==="character"&&!X.deletedAt&&(X.figure||X.portrait)||""})}return y(z,200,t.action==="watch"?{"Set-Cookie":"__Host-vtt-seat="+r+"; Path=/; Secure; HttpOnly; SameSite=Strict"}:{})}async function Qn({request:e,env:t}){let a=t.DB,n=e.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];if(!n)return y({},401);let i=await a.prepare("SELECT id,name,crew,id=(SELECT id FROM seats b WHERE b.crew=a.crew ORDER BY rowid LIMIT 1) gm FROM seats a WHERE token=?").bind(Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",jn.encode(n)))).join("-")).first();if(!i||!/^[a-f0-9]{16}$/.test(i.crew))return y({},401);let r={prepare:S=>a.prepare(S.replace(/\b(vtt_\w+|campaign_\w+|market_customer)\b/g,"bm_"+i.crew+"_$1")),batch:S=>a.batch(S)};if(e.method!=="POST"||(e.headers.has("Origin")?e.headers.get("Origin")!==new URL(e.url).origin:e.headers.get("Sec-Fetch-Site")!=="same-origin")||e.headers.get("Content-Type")?.split(";")[0]!=="application/json")return y({},403);let o=await e.json().catch(()=>null);if(!o)return y({},400);let l=Math.floor(Date.now()/1e3),s=(S,...c)=>c.length?r.prepare(S).bind(...c):r.prepare(S);s.crew=i.crew;let h=()=>s("CREATE TABLE IF NOT EXISTS vtt_users(id TEXT PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE,hero TEXT,code TEXT,seat TEXT UNIQUE)").run();if(!i.gm){if(o.action==="lobby"){if((await s("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name IN ('vtt_live','vtt_users','vtt_seats','vtt_stage')").first()).n!==4)return y({status:"Offline"});let c=await s("SELECT status,round FROM vtt_live WHERE id=1").first();if(c.status!=="Live")return y({status:c.status});await s("INSERT OR IGNORE INTO vtt_users VALUES(?,?,?,?,?)",i.id,i.name,i.id,"",Ee()).run(),await s("INSERT OR IGNORE INTO vtt_seats SELECT seat,?,name,hero,0 FROM vtt_users WHERE id=?",c.round,i.id).run();let m=await s("SELECT seat FROM vtt_users WHERE id=?",i.id).first();return m?y({status:"Live",key:m.seat}):y({},409)}if(!["combatPulse","market","ink","theatre","epic","say","roll","chat","broadcast","encounter","handouts","playerItems","directory","editVehicle","editFaction","watch","move","resize","pose","flip","torch","adjustLight","depart","portrait","sheet","resource","actor"].includes(o.action))return y({},403);if(typeof o.key!="string"||!await s("SELECT id FROM vtt_users WHERE id=? AND seat=?",i.id,o.key).first())return y({},401);if(o.action!=="combatPulse")return Kn(s,o,l,!0,r)}if(o.action==="combatPulse"){let S=await s("SELECT s.version FROM vtt_stage s JOIN vtt_live l ON l.id=1 WHERE s.id=1 AND l.status='Live'").first();return y({changed:!!S&&S.version!==o.version})}if(o.action==="lock")return y({});if(["addUser","removeUser","invite","revoke"].includes(o.action))return y({},403);if(o.action==="read"&&!(o.version>=0)&&(await h(),await s("CREATE TABLE IF NOT EXISTS campaign_journal(id TEXT PRIMARY KEY, record TEXT)").run()),o.action==="deleteCharacter"){let{hero:S,version:c}=o;if(typeof S!="string"||!S||typeof c!="string"||!c)return y({},400);await h();let m=await s("SELECT version,data FROM vtt_stage WHERE id=1").first(),x=JSON.parse(m?.data||"null");if(x?.party?.includes(S)||x?.scenes?.some(R=>R.tokens?.some(g=>g.hero===S)))return y({deleted:!1,reason:"Remove this character from the party and any linked scene tokens first."});let b=await s(`UPDATE campaign_journal SET record=json_set(record,'$.deletedAt',?)
    WHERE id=? AND json_extract(record,'$.kind')='character' AND json_extract(record,'$.version')=?
    AND json_extract(record,'$.deletedAt') IS NULL
    AND NOT EXISTS(SELECT 1 FROM vtt_users WHERE hero=?)
@@ -499,14 +499,51 @@ function yardBlocked86(s,a,b){
  })
 }
 function sight(s,a,b){
- if(yardBlocked86(s,a,b))return false
+ if(yardBlocked86(s,a,b)||painted87(s,a,b))return false
  const def=s.ops.units.find(u=>u.id===b.id)
  const cells=trace76(snap(s,a),snap(s,b),true).map(h=>cell(s,h))
  return evaluate76(cells,{sight:true,face:def?.face,cover:def?.cover,prone:def?.prone}).at<0&&(!s.sight?.enabled||!me(s.sight.walls,a,b))
 }
-function allowed(s,owns){
- const eyes=s.tokens.filter(t=>(owns(t)||s.drill78&&t.kind==='Ally'&&!t.hidden)&&!s.ops.units.find(u=>u.id===t.id)?.down)
- return t=>t.kind!=='Enemy'||eyes.some(a=>sight(s,a,t))
+// Check thin, painted obstacles between hex centres, including before initiative.
+function painted87(s,a,b){
+ const x=a.x*19.2,y=a.y*12.8,u=b.x*19.2,v=b.y*12.8
+ function near(x,y,u,v,l,t,r){
+  const dx=u-x,dy=v-y,f=Math.max(0,Math.min(1,((l-x)*dx+(t-y)*dy)/(dx*dx+dy*dy||1)))
+  return (x+f*dx-l)**2+(y+f*dy-t)**2<=r*r
+ }
+ for(const {tool,p,size} of s.terrain||[]){
+  if(!p?.length)continue
+  if(tool>=16&&tool<=18&&near(x,y,u,v,p[0],p[1],Math.max(12,size*1.84)))return true
+  if(![8,34,37,43].includes(tool))continue
+  const r=Math.max(tool===43?0:10,size*2)
+  for(let i=0;i<p.length;i+=2){
+   const l=p[i],t=p[i+1],m=p[i+2]??l,n=p[i+3]??t
+   if(near(x,y,u,v,l,t,r)||near(l,t,m,n,x,y,r)||near(l,t,m,n,u,v,r))return true
+   const side=(x,y,u,v,l,t)=>(u-x)*(t-y)-(v-y)*(l-x)
+   if(side(x,y,u,v,l,t)*side(x,y,u,v,m,n)<0&&side(l,t,m,n,x,y)*side(l,t,m,n,u,v)<0)return true
+  }
+ }
+ return false
+}
+function night87(s){
+ return !!(s.sight?.enabled&&s.sight.dark||(s.lighting?.darkness||0)>=(s.sight?.threshold??65)||s.terrain?.some(r=>r.tool===28&&r.seed===-8401))
+}
+function reach87(night,v,angle){
+ if(!night)return 140
+ if(v?.nv===true)return 85
+ return v?.lamp===true&&Math.cos(angle-(Number.isFinite(v.angle)?v.angle:0))>=Math.cos(.32)?60:20
+}
+function allowed(s,owns,v){
+ const candidates=s.tokens.filter(t=>!t.hidden&&owns(t))
+ const a=candidates.find(t=>t.id===s.ops?.units[s.ops.index]?.id)||candidates.find(t=>t.id===v?.id)||candidates[0]
+ const night=night87(s),blind=!a||s.ops?.units.find(u=>u.id===a.id)?.down
+ return t=>{
+  if(!a||t.hidden)return false
+  if(t===a)return true
+  const x=(t.x-a.x)*s.feetWide*.003048,y=(t.y-a.y)*s.feetWide*.003048/1.5
+  if(blind||Math.hypot(x,y)>reach87(night,v,Math.atan2(y,x)))return false
+  return s.ops?sight(s,a,t):!yardBlocked86(s,a,t)&&!painted87(s,a,t)&&(!s.sight?.enabled||!me(s.sight.walls,a,t))
+ }
 }
 function view(s,tokens){
  const {round,seq,units,index,log}=s.ops
@@ -546,10 +583,11 @@ function base(t){
   rifle:['Service rifle','C','C','C',3,30,5,'C'],
   recruit:['Patrol SMG','C','D','D',4,32,2,'D']
  })[t?.profile78]||['Service rifle','C','C','C',3,20,5,'C']
- return {STR,AGL,CUF,'Ranged Combat':skill,arms:[[weapon,'Rifle','Ball',mag,mag,4,rof,2,3,'',range,0]]}
+ return {STR,AGL,CUF,'Ranged Combat':skill,arms:[[weapon,'Rifle','Ball',mag,mag,4,rof,2,3,'',range,0],['Service pistol','Pistol','Ball',8,8,4,1,2,3,'',2,0]]}
 }
-function gun(f){
- const w=f.arms?.find(w=>+w[10]>0&&+w[7]>0)
+const weapons87=f=>(f.arms||[]).filter(w=>+w[10]>0&&+w[7]>0)
+function gun(f,u){
+ const w=weapons87(f)[u.slot87||0]
  return w&&{rof:Math.min(6,Math.max(0,parseInt(w[6])||0)),name:String(w[0]).slice(0,40),ammo:Math.max(0,parseInt(w[3])||0),damage:+w[7],crit:+w[8]||99,range:+w[10],mod:parseInt(w[11])||0,quick:/pistol|carbine|smg/i.test(w[0]+' '+w[1])?1:2,w}
 }
 function solution81(s,a,t,v,g){
@@ -559,8 +597,9 @@ function solution81(s,a,t,v,g){
  return {dist,band,mod}
 }
 function refresh(u,f){
- const g=gun(f)
- u.rel=g?Math.max(0,parseInt(g.w[5]||'4')):0;u.jam=!!f.jam79;u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
+ u.weapons87=weapons87(f).slice(0,2).map(w=>String(w[0]).slice(0,40))
+ const g=gun(f,u)
+ u.rel=g?Math.max(0,parseInt(g.w[5]||'4')):0;u.jam=!!(u.slot87?f.pistolJam87:f.jam79);u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
  u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=Number(f.gear?.find(item=>/spare mag/i.test(item[0]))?.[1]||0)
 }
 async function act(db,q,table,user,b,send,fail){
@@ -612,6 +651,7 @@ async function act(db,q,table,user,b,send,fail){
   if(!c||b.seq!==c.seq)return fail('Turn changed. Refresh and retry.',409)
   const resolving=c.shot
   const duel=c.duel
+  const vision87={lamp:b.vision87?.lamp===true,nv:b.vision87?.nv===true,angle:Number.isFinite(b.vision87?.angle)?b.vision87.angle:0}
   const controller=id=>user.gm||token(id)?.kind==='Ally'&&sheet(token(id))?.seat===user.id
   const abort=user.gm&&['stop','cancel79'].includes(b.cmd)
   let push=false,ordered=false
@@ -635,7 +675,7 @@ async function act(db,q,table,user,b,send,fail){
     b={cmd:'ordered79'}
    }else{
     if(b.cmd!=='duelFire')return fail('Resolve the next shot.')
-    b={cmd:'react',watcher:duel.owner,target:duel.ids.find(id=>id!==duel.owner),preview:true}
+    b={vision87,cmd:'react',watcher:duel.owner,target:duel.ids.find(id=>id!==duel.owner),preview:true}
     ordered=true
    }
   }
@@ -664,25 +704,34 @@ async function act(db,q,table,user,b,send,fail){
   }
   else if(b.cmd==='voided'&&user.gm){note('Declaration cancelled by GM')}
   else if(b.cmd==='pass'&&c.pending){c.pending.ready=true}
-  else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload'].includes(b.cmd)){
+  else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload','equip'].includes(b.cmd)){
    const {cmd,col,row,face,target,dice,split,secondary,preview}=b
    if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
-   c.pending={watcher:guard.id,action:{cmd,col,row,face,target,dice,split,secondary,preview}}
+   c.pending={watcher:guard.id,action:{vision87,slot:Number(b.slot),cmd,col,row,face,target,dice,split,secondary,preview}}
   }
   else if(b.cmd==='end'){advance()
   }else{
    if(!a||u.down)return fail('No active combatant.')
    const f=sheet(a)?.f||base(a)
-   if(!sheet(a)){f.arms[0][3]=u.ammo;f.gear=[['Spare magazine',u.spares]]}
+   if(!sheet(a)){const w=f.arms[u.slot87||0];f.damage=u.damage;f.stress=u.stress;w[3]=u.ammo;w[5]=u.rel;f[u.slot87?'pistolJam87':'jam79']=u.jam;f.gear=[['Spare magazine',u.spares]]}
    if(!u.fast&&!u.slow&&b.cmd!=='prone'&&b.cmd!=='duck')return fail('No actions remaining.')
    const from=cell(s,snap(s,a)),w=s.feetWide*.3048
    const watch=u.watch
    delete u.watch
-   if(b.cmd==='clearJam'){
+   if(b.cmd==='equip'){
+    const slot=b.slot
+    if(![0,1].includes(slot)||slot===(u.slot87||0)||!weapons87(f)[slot])return fail('Choose another carried weapon.')
+    if(!sheet(a)){
+     u.kit87??={}
+     u.kit87[u.slot87||0]=[u.ammo,u.rel,u.jam]
+     if(u.kit87[slot])[f.arms[slot][3],f.arms[slot][5],f[slot?'pistolJam87':'jam79']]=u.kit87[slot]
+    }
+    u.slot87=slot;refresh(u,f);spend();note('Drew '+u.weapon)
+   }else if(b.cmd==='clearJam'){
     if(!u.slow||!u.jam||!u.rel)return fail('Need a slow action and a working weapon.')
     const result=test(f,'Ranged Combat',0)
     u.slow=false
-    if(result.hits){u.jam=false;delete f.jam79;if(sheet(a))changes.add(sheet(a))}
+    if(result.hits){u.jam=false;delete f[u.slot87?"pistolJam87":"jam79"];if(sheet(a))changes.add(sheet(a))}
     note('Clear jam · '+result.text+(result.hits?' · Ready':' · Still jammed'))
    }else if(b.cmd==='watch'){
     if(u.jam||u.rel===0)return fail('Weapon unavailable.')
@@ -711,7 +760,7 @@ async function act(db,q,table,user,b,send,fail){
     if(b.cmd==='fast')spend();else u.slow=false
     note('Spent '+b.cmd+' action')
    }else if(b.cmd==='reload'){
-    const g=gun(f),spare=f.gear?.find(item=>/spare mag/i.test(item[0])&&+item[1]>=1)
+    const g=gun(f,u),spare=f.gear?.find(item=>/spare mag/i.test(item[0])&&+item[1]>=1)
     if(!g||g.ammo||!spare||!(+g.w[4]>0))return fail('Requires an empty weapon and a spare magazine.')
     const roll=test(f,'Ranged Combat',0)
     const loaded=roll.hits||u.slow
@@ -719,10 +768,10 @@ async function act(db,q,table,user,b,send,fail){
     if(loaded){g.w[3]=+g.w[4];spare[1]=Number(spare[1])-1;refresh(u,f);if(sheet(a))changes.add(sheet(a))}
     note('Reload · '+roll.text+(roll.hits?' · Fast':loaded?' · Slow':' · Failed'))
    }else if(['aim','fire','react'].includes(b.cmd)){
-    const target=token(b.target),v=c.units.find(h=>h.id===b.target),g=gun(f)
+    const target=token(b.target),v=c.units.find(h=>h.id===b.target),g=gun(f,u)
     if(u.jam||u.rel===0)return fail('Weapon jammed or broken.')
     if(!u.slow||b.cmd==='aim'&&!u.fast||u.cover===2||!g?.ammo)return fail('Check actions, full cover and loaded weapon.')
-    if(!v||!target||target.kind===a.kind||v.down||!sight(s,a,target)||!user.gm&&s.sight?.enabled&&!pt(s,a,stage.portableLights).allows(target))return fail('No visible target.')
+    if(!v||!target||target.kind===a.kind||v.down||!sight(s,a,target)||!user.gm&&!allowed(s,t=>t===a,b.vision87)(target))return fail('No visible target.')
     const end=cell(s,snap(s,target))
     const {dist,band,mod:aimMod}=solution81(s,a,target,v,g)
     if(band<0)return fail('Beyond extreme range.')
@@ -735,7 +784,7 @@ async function act(db,q,table,user,b,send,fail){
     if(!resolving&&b.preview&&[...roll.rolls,...burst].some(eligible)){
      if(watch)u.watch=watch
      const {cmd,watcher,target,dice,split,secondary}=b
-     c.shot={owner:u.id,name:u.name,victim:v.name,roll,burst,canPush:[...roll.rolls,...burst].some(eligible),action:{cmd,watcher,target,dice,split,secondary}}
+     c.shot={owner:u.id,name:u.name,victim:v.name,roll,burst,canPush:[...roll.rolls,...burst].some(eligible),action:{vision87:b.vision87&&{nv:!!b.vision87.nv,lamp:!!b.vision87.lamp,angle:Number(b.vision87.angle)||0},cmd,watcher,target,dice,split,secondary}}
     }else{
     if(push){
      roll=score(roll.dice,roll.rolls.map((n,i)=>eligible(n)?die(roll.dice[i]):n))
@@ -766,7 +815,7 @@ async function act(db,q,table,user,b,send,fail){
     const affected=new Set([v]),impacts=new Map([[v.id,null]])
     const extra=token(b.secondary)
     const alt=c.units.find(h=>h.id===extra?.id)
-    if(b.secondary&&(!extra||!alt||alt.down||extra.kind!==target.kind||extra===target||distance76(end,snap(s,extra))||!sight(s,a,extra)||dist&&alt.prone&&!v.prone))return fail('Secondary target must be equally easy to hit in the same hex.')
+    if(b.secondary&&(!extra||!alt||alt.down||extra.kind!==target.kind||extra===target||distance76(end,snap(s,extra))||!sight(s,a,extra)||!user.gm&&!allowed(s,t=>t===a,b.vision87)(extra)||dist&&alt.prone&&!v.prone))return fail('Secondary target must be equally easy to hit in the same hex.')
     if(roll.hits){
      const split=b.split?Math.min(g.ammo-1,bonus):0
      const hits=[]
@@ -801,7 +850,7 @@ async function act(db,q,table,user,b,send,fail){
     }
     if(ones){
      u.rel=g.w[5]=Math.max(0,(u.rel??4)-ones)
-     if(ones>=2)u.jam=f.jam79=true
+     if(ones>=2)u.jam=f[u.slot87?"pistolJam87":"jam79"]=true
      detail+=' · Reliability '+u.rel+(!u.rel?' · Broken':u.jam?' · JAMMED':'')
     }
     note((push?'Pushed · ':'')+(reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
@@ -819,7 +868,7 @@ async function act(db,q,table,user,b,send,fail){
   c.seq=crypto.randomUUID()
  }
  if(s.ops){
-  const unit=c.units[c.index],a=token(unit.id),f=a&&(sheet(a)?.f||base(a)),g=f&&gun(f)
+  const unit=c.units[c.index],a=token(unit.id),f=a&&(sheet(a)?.f||base(a)),g=f&&gun(f,unit)
   c.plans=[]
   if(a&&g&&!unit.down)for(const v of c.units){
    const t=token(v.id)
