@@ -83,18 +83,123 @@ dialog button{padding:12px}
 #cover:hover{color:#e4ce97;filter:brightness(1.05)}
 #deck{background:linear-gradient(180deg,#15140fc9,transparent 24%),var(--metal);background-blend-mode:normal,multiply}
 @media(max-width:720px){#glass{cursor:pointer}#read{font-size:16px;padding:10px 18px}}
+main{background:radial-gradient(ellipse at 40% 21%,#d9b07818,#100c09a8 62%,#050403ee),linear-gradient(#141711a8,#14141096),var(--timber) center/910px}
+#base{transform:translateY(-22cqw) rotateX(29deg)}
+.panel,#cover,#deck,.front{background:linear-gradient(116deg,#ffc68316,#230f07a1),var(--walnut) center/cover;background-blend-mode:normal;border:.55cqw ridge #643e23;border-radius:.8cqw;box-shadow:inset 0 0 3cqw #130805,inset 0 0 0 .22cqw #1c0d06,0 1px .25cqw black}
+#cover{background:radial-gradient(ellipse at 28% 20%,#ffca7820,#26100872 76%,#090400ac),var(--walnut) center/cover}
+#cover:before{inset:2.1cqw;border-radius:.4cqw;box-shadow:0 -.2cqw .3cqw #090400,0 .18cqw .2cqw #d78e4e70,inset 0 .2cqw .6cqw #150802; border:.16cqw solid #9b7144}
+#cover #inlay{width:100%;height:100%;position:absolute;inset:0;margin:0;filter:drop-shadow(0 .17cqw .1cqw #1e1005)}
+#plaque{position:absolute;bottom:7.5cqw;font:bold 1.48cqw Georgia,serif;letter-spacing:.21cqw;background:linear-gradient(115deg,#77532c,#e2c485 22%,#a67c47 63%,#d1ab69);color:#271708;padding:.85cqw 3.3cqw;border:.32cqw ridge #aa834c;box-shadow:0 .35cqw .5cqw #0e0603,inset 0 0 0 .16cqw #5e4120}
+#plaque:before,#plaque:after{position:absolute;content:'✣';left:.7cqw}
+#plaque:after{left:auto;right:.7cqw}
+.cap{background:linear-gradient(140deg,#f2d59a,#a37b46 24%,#5f4020 55%,#b99151 82%,#301a0b),url(/stock.webp);background-blend-mode:multiply;clip-path:polygon(0 0,100% 0,92% 16%,80% 17%,70% 30%,58% 20%,42% 34%,34% 54%,20% 68%,23% 85%,0 100%)}
+.front{background:linear-gradient(#1c0e07a1,#210f05bc),var(--walnut) center/100% 500%;border:.32cqw ridge #734526}
+.front:before,.front:after{content:'';position:absolute;inset:0 auto 0 0;width:3.4cqw;background:linear-gradient(90deg,#604225,#d4ab67,#775129,#412913);border-right:1px solid #110904}
+.front:after{left:auto;right:0;transform:scaleX(-1)}
+.latch{background:var(--brass);border-color:#c29a58;box-shadow:0 .4cqw .3cqw #130905}
+.latch:before{content:'';position:absolute;inset:20% 25% 0;background:var(--brass);z-index:1;border:.2cqw solid #291505;border-radius:.6cqw;box-shadow:0 .45cqw .4cqw #140c06}
+.handle{border-color:#2c1d11}
+#deck{padding:2.8cqw 5cqw 1cqw;background:linear-gradient(#140b07c9,#2916086b 45%,#190b07a6),var(--walnut) center/cover;box-shadow:0 8cqw 6cqw 2cqw #000b,inset 0 0 3cqw #130805,inset 0 0 0 .18cqw #b99250}
+#inside{background:linear-gradient(120deg,#220b034a,#1a0d0788),var(--walnut) center/cover;box-shadow:inset 0 0 0 .25cqw #1d0f04,inset 0 0 0 .45cqw #99703c,inset 0 0 0 .78cqw #210e07,inset 0 0 2.2cqw 1cqw #130702;grid-template-columns:1fr 21%;padding:3.2cqw;gap:2.6cqw}
+#tube{border:1.1cqw ridge #342a20;border-radius:14%/20%;background:linear-gradient(#0e0b09,#30281f 89%,#514538);box-shadow:0 .65cqw 1cqw #090501,0 0 0 .25cqw #8e693c,0 0 0 .55cqw #1e1208,0 0 1.8cqw #000;padding:1.5cqw}
+#glass{border-radius:13%/18%;background:radial-gradient(ellipse,#22231b,#10100b);box-shadow:0 .3cqw .3cqw #9478515e,0 -.3cqw .3cqw black}
+#glass:after{background:radial-gradient(ellipse at 21% 0,#fff9bc1a,transparent 40%),repeating-linear-gradient(#0001 0 1px,transparent 1px 4px);border-radius:inherit;box-shadow:inset 0 0 3cqw #030300bb}
+#display{color:#ede596;background:radial-gradient(ellipse at 50% 50%,#40421b,#252b10 72%,#141909);text-shadow:0 0 .55em #ffea583d}
+#display div{color:#c1bb73}article{scrollbar-color:#9c9452 transparent}article h2{color:#fff7ae;border-color:#c6b76766}
+#controls{justify-content:space-between;gap:.5cqw}
+.grille{width:17.6cqw;border:.8cqw ridge #a88148;box-shadow:0 .8cqw 1cqw #0b0603,0 0 0 .35cqw #241409,inset 0 0 1cqw #000;background:radial-gradient(circle,#120f0d 3%,#473f34 4%,#191613 8%,#090807 14%,#3f362b 15%,transparent 18% 56%,#0b0907 60%,#544531 63%,#0c0907 68%),repeating-radial-gradient(circle,#1a1713 0 .16cqw,#29241c .21cqw .38cqw),#191410}
+.meter{width:17cqw;height:14cqw;background:radial-gradient(ellipse at 46% 75%,#ffedb1,#bd995e 60%,#5e4020);border:.77cqw ridge #897049;border-radius:50%;box-shadow:inset 0 .7cqw 1cqw #180e04b3,0 0 0 .45cqw #1d1108,0 .8cqw 1cqw #120a05;position:relative;filter:brightness(.64)}
+.on .meter{filter:brightness(1)}
+.meter svg{width:100%;height:100%}
+#hand{transform-origin:80px 93px;transform:rotate(-60deg);transition:transform .7s cubic-bezier(.28,1.48,.38,1)}
+.on #hand{transform:rotate(24deg)}
+#controls .switches{display:flex;gap:1.2cqw;align-items:center}
+#controls button{width:7.9cqw;height:4.4cqw;font-size:1.65cqw;background:linear-gradient(#463a2c,#1d1813);color:#ead8a4;border:.34cqw ridge #ad894f;border-radius:.65cqw;box-shadow:0 .4cqw 0 #170d06,0 .6cqw .4cqw #130703}
+#controls button:active{transform:translateY(.35cqw)}
+#controls #power[aria-pressed=true]{color:#ffcc70;text-shadow:0 0 1cqw #fa8b19}
+#bank{height:13cqw;width:100%;margin-bottom:2cqw;gap:1cqw}
+.dial{position:relative;width:13cqw;height:13cqw;border-radius:50%;background:radial-gradient(circle,#302516 0 54%,transparent 55%),repeating-conic-gradient(from -1deg,#23160c 0 2deg,transparent 2deg 10deg),linear-gradient(125deg,#815e31,#ebc77c,#6a4725);box-shadow:0 .7cqw .65cqw #0d0804,0 0 0 .35cqw #291908}
+.dial:after{position:absolute;bottom:-.3cqw;left:14%;width:72%;text-align:center;font:bold 1.4cqw mono;letter-spacing:.05cqw;content:attr(data-label);background:#302011;color:#efcf90;border:.12cqw solid #b69454}
+.knob{position:absolute;inset:12%;width:auto;height:auto;background:radial-gradient(circle at 40% 30%,#4a4234,#161310 51%,transparent 54%),repeating-conic-gradient(#130f09 0 4deg,#675947 5deg,#211d17 8deg 10deg);box-shadow:0 1.2cqw 0 #0b0906,.3cqw 1.6cqw 1cqw #080401;border:.24cqw solid #171109}
+.knob:after{margin:0 auto;width:.53cqw;height:36%;background:#f2e5bb;transform:rotate(var(--angle));box-shadow:0 0 .2cqw #000}
+.throw{display:block;height:10cqw;width:5.7cqw;position:relative;background:radial-gradient(circle at 50% 12%,#171108 5%,transparent 7%),radial-gradient(circle at 50% 88%,#1b1007 5%,transparent 7%),linear-gradient(105deg,#684821,#d8b775 43%,#60421d);border:.35cqw ridge #aa8043;box-shadow:0 .65cqw .7cqw #080502;border-radius:24%}
+.throw:before,.throw:after{content:'';position:absolute;inset:27% 8%;background:radial-gradient(circle,#090703 25%,#987541 29%,#51391d 46%,#d1b379 49%,#1e1409 67%);border-radius:50%}
+.throw:after{inset:-9% 34% 46%;background:linear-gradient(90deg,#170e04,#f0da9a,#785926,#211409);transform:rotate(-10deg);box-shadow:.3cqw .6cqw .45cqw #000b;border:.15cqw solid #392710}
+.throw:nth-child(even):after{transform:translateY(81%) rotate(12deg)}
+#bank .bulb{width:3.2cqw;height:3.2cqw;margin:0;border:.55cqw ridge #c5a15d}
+#keys{background:#130c06a6;width:95%;margin:auto;border:.32cqw ridge #926d38;border-radius:2cqw;box-shadow:inset 0 1cqw 2cqw #000b,0 .26cqw .22cqw #bb8f5359;padding:.45cqw}
+kbd{border:.45cqw ridge #d4b978;background:radial-gradient(circle at 50% 65%,#34322d,#14130f 62%,#574f3a 66%,#0d0b07 70%);box-shadow:0 .55cqw #3a2716,0 1cqw .5cqw #080401,inset 0 0 .4cqw #090705;color:#f3dfb6}
+#keys div{margin:.85cqw 0;gap:1.35cqw}
+.knob{inset:8% 14% 20%;border:.28cqw solid #171108;box-shadow:0 2.15cqw .2cqw #0e0905,.5cqw 2.9cqw 1cqw #100602d9;background:radial-gradient(circle at 40% 34%,#4b4236,#27211c 41%,#12100f 58%,transparent 60%),repeating-conic-gradient(#15130f 0 5deg,#73604a 6deg,#3b3026 8deg 11deg)}
+.knob:before{content:'';position:absolute;inset:52% -.28cqw -2.1cqw;border-radius:0 0 50% 50%/0 0 68% 68%;background:linear-gradient(90deg,#0007,#89684b36 26%,#090503a1 84%),repeating-linear-gradient(90deg,#191613 0 .33cqw,#493c2f .36cqw,#100e0b .68cqw);clip-path:polygon(0 0,4% 26%,13% 44%,28% 59%,52% 64%,72% 58%,89% 42%,98% 19%,100% 0,100% 100%,0 100%)}
+.dial:after{bottom:-1.4cqw;border:.15cqw ridge #a67e4a;box-shadow:0 .35cqw .35cqw #110802}
+#bank{margin-bottom:2.6cqw}
+.throw{width:5.3cqw;border-radius:.9cqw}
+.throw:after{inset:-13% 34% 43%;background:linear-gradient(90deg,#271706,#eacc90 31%,#a17740 63%,#271a0c);border-radius:45% 45% 20% 20%;box-shadow:.5cqw .8cqw .65cqw #000b}
+.throw:nth-child(even):after{transform:translateY(75%) rotate(9deg)}
+#cover{filter:brightness(.89)}
+#lid #cover:hover{filter:brightness(.98)}
+#plaque{box-shadow:0 .35cqw .5cqw #0e0603,inset 0 0 0 .16cqw #5e4120,inset 0 0 .9cqw #331c0a8c}
+#base{transform:translateY(-22cqw) rotateX(34deg)}
+#base>.front{height:8cqw}
+#base>.front:before,#base>.front:after{width:4.3cqw}
+#lip{height:5cqw;transform:translateZ(5cqw) rotateX(-90deg)}
+#cover{transform:translateZ(5cqw)}
+#lid #lip:before,#lid #lip:after{width:4.3cqw}
+.latch{top:-1cqw;height:7.6cqw}
+#controls .meter{background:linear-gradient(125deg,#fff4cf40,transparent 41%),radial-gradient(ellipse at 46% 75%,#ffedb1,#bd995e 60%,#5e4020)}
+#keys{padding:.25cqw}
+#keys div{margin:.74cqw 0}
+#deck{padding-top:2.5cqw}
+#keys kbd{box-shadow:0 .7cqw #483320,0 1.2cqw .6cqw #080401,inset 0 0 .4cqw #090705}
+#keys kbd:active{box-shadow:none}
+#bank span.knob{transition:transform .28s}
+@media(max-width:720px){#rig{width:min(81vw,83dvh)}}
 </style>
 <main>
 <header><strong>FIELD TERMINAL</strong><i></i><a href="/">↩ RADIO POST</a><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><div id="rig"><div id="base">
-<div id="deck" class="panel" aria-hidden="true"><div id="bank"><span class="knob"></span>RX &nbsp; ◈ &nbsp; 029.10 <span class="bulb"></span> FIELD SIGNALS &nbsp; / &nbsp; MK. IV <span class="knob"></span><span class="knob"></span></div><div id="keys"></div></div>
+<div id="deck" class="panel" aria-hidden="true"><div id="bank"><i class="throw"></i><i class="throw"></i><i class="throw"></i><i class="throw"></i><span class="bulb"></span><div class="dial" data-label="BAND"><span class="knob" style="--angle:-54deg"></span></div><div class="dial" data-label="TUNE"><span class="knob" style="--angle:27deg"></span></div><div class="dial" data-label="GAIN"><span class="knob" style="--angle:78deg"></span></div><div class="dial" data-label="VOL"><span class="knob" style="--angle:-24deg"></span></div></div><div id="keys"></div></div>
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
 <button class="panel" id="cover" aria-label="Open field terminal">
-<small>DIRECTORATE OF RECORDS</small>
-<svg viewBox="0 0 84 36" fill="currentColor"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg>
-<b>FIELD SIGNALS</b><small>TYPE IV &nbsp; / &nbsp; PORTABLE RECEIVER</small><em>ISSUE NO. 0378</em>
+<svg viewBox="0 0 1000 540" aria-hidden="true" id="inlay">
+<defs>
+<linearGradient id="gilt" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="#604221"/><stop offset=".17" stop-color="#dab077"/><stop offset=".36" stop-color="#98703d"/><stop offset=".52" stop-color="#e5c88a"/><stop offset=".78" stop-color="#816032"/><stop offset="1" stop-color="#c29c57"/></linearGradient>
+<path id="leaf" d="M0 0Q-14-13-5-38Q9-18 0 0 M2-2Q0-25 19-31Q19-9 2-2" stroke="#513619" stroke-width=".8"/>
+<g id="curl" stroke="url(#gilt)" fill="none">
+<path stroke-width="3" d="M18 222V95Q18 18 95 18H305M42 219V114Q42 43 115 43H400M54 172Q54 80 123 80C180 80 159 131 134 114C119 103 137 91 142 103M64 121Q96 51 180 64Q230 71 282 47"/>
+<path stroke-width="1.6" d="M46 278V148C46 87 12 50 65 39C102 31 94 83 65 75C44 69 64 46 73 58M48 164C65 114 104 105 111 139S82 174 82 151Q82 135 96 146M99 98Q155 62 199 84T278 50M35 221Q80 163 67 127M174 47Q207 88 234 54"/>
+<path fill="url(#gilt)" stroke="none" d="M50 215Q55 176 78 173Q61 192 50 215M62 176Q66 133 94 123Q74 150 62 176M88 115Q111 85 125 94Q107 95 88 115M158 94Q170 71 210 88Q176 80 158 94M191 54Q156 61 136 53Q166 43 191 54M278 64Q296 45 340 49Q297 57 278 64"/>
+<path fill="url(#gilt)" d="M42 194l6 18-6 18-6-18zM327 43l18-6 18 6-18 6z"/>
+</g>
+<g id="wing" fill="url(#gilt)" stroke="#392310" stroke-width="1.6">
+<path d="M-58-44Q-125-90-231-68Q-198-61-172-37Q-142-11-81-5Z"/>
+<path d="M-65-37Q-141-63-194-57Q-154-47-121-28Q-95-16-80-19M-70-14Q-150-40-181-39Q-132-9-70 5M-70 3Q-121-4-158-14Q-137 10-76 21M-66 19L-132 12Q-106 36-76 36"/>
+<path d="M-59 101Q-139 81-129 22Q-119 78-59 101"/>
+<use href="#leaf" transform="translate(-126 49) rotate(-42)"/><use href="#leaf" transform="translate(-117 69) rotate(-58)"/><use href="#leaf" transform="translate(-98 84) rotate(-75)"/><use href="#leaf" transform="translate(-77 97) rotate(-85)"/>
+<path d="M-42-93Q-80-113-57-127Q-36-136-41-115Q-44-108-52-116Q-53-99-28-100Q-48-148 0-157Q-29-133-12-109L0-85Z"/>
+<path fill="none" stroke="url(#gilt)" stroke-width="3" d="M-26-96C-119-137-107-67-81-84Q-71-95-86-97M-8 114C-61 96-76 149-38 137Q-24 128-39 124"/>
+</g>
+<path id="ray" d="M0-83L10-10 0 0-10-10Z" stroke="#301c08" stroke-width="2"/>
+<g id="star"><use href="#ray"/><use href="#ray" transform="rotate(45) scale(.72)"/><path fill="#765024" d="M0-79L9-10 0 0Z"/></g>
+<path id="inscription" d="M-80 0A80 80 0 0 1 80 0"/>
+</defs>
+<use href="#curl"/><use href="#curl" transform="translate(1000) scale(-1 1)"/><use href="#curl" transform="translate(0 540) scale(1 -1)"/><use href="#curl" transform="translate(1000 540) scale(-1 -1)"/>
+<g stroke="url(#gilt)" fill="none"><rect x="34" y="34" width="932" height="472" rx="44" stroke-width="2"/><rect x="39" y="39" width="922" height="462" rx="43"/><path d="M404 43H596M434 48H566M404 497H596M434 492H566"/><path fill="url(#gilt)" d="M478 43L500 35 522 43 500 51ZM478 497L500 489 522 497 500 505Z"/></g>
+<g transform="translate(500 243) scale(1.08)" fill="url(#gilt)" style="filter:drop-shadow(1px 4px 2px #120802)">
+<use href="#wing"/><use href="#wing" transform="scale(-1 1)"/>
+<circle r="101" stroke="#35210d" stroke-width="3"/><circle r="95" fill="#21170d" stroke="#5d441e" stroke-width="3"/>
+<circle r="90" stroke="#c4a067" stroke-width="4" stroke-dasharray="2 6.08" fill="none"/>
+<circle r="85" stroke="url(#gilt)" fill="none" stroke-width="2"/>
+<circle r="67" stroke="url(#gilt)" fill="none" stroke-width="3"/>
+<circle r="61" stroke="#866339" stroke-dasharray="1 4" fill="none" stroke-width="6"/>
+<use href="#star"/><use href="#star" transform="rotate(90)"/><use href="#star" transform="rotate(180)"/><use href="#star" transform="rotate(270)"/>
+<circle r="17" fill="#221610" stroke="#d2b16d" stroke-width="2"/><path d="M1-14L-8 2H-1L-4 14 9-3H2L6-14Z"/>
+</g>
+</svg>
+<span id="plaque">MERIDIAN &nbsp; • &nbsp; IV &nbsp; / &nbsp; 0378</span>
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><div id="display">
@@ -110,7 +215,14 @@ dialog button{padding:12px}
 </article>
 <div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
 </div></div></div>
-<div id="controls"><div class="grille"></div>FT – 04<button id="power">Power</button><button id="up">▲ Back</button><button id="down">▼ Next</button><button id="focus">Read</button></div>
+<div id="controls"><div class="grille"></div><div class="meter"><svg viewBox="0 0 160 124">
+<path d="M18 73A65 65 0 0 1 142 73" fill="none" stroke="#382512" stroke-width="2"/>
+<path d="M115 38Q134 50 141 73" fill="none" stroke="#972b15" stroke-width="5"/>
+<path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(-67.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-63.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-58.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-54.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-49.5 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(-45.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-40.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-36.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-31.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-27.0 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(-22.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-18.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-13.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-9.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(-4.5 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(0.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(4.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(9.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(13.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(18.0 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(22.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(27.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(31.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(36.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(40.5 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(45.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(49.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(54.0 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(58.5 80 93)"/><path d="M80 27v5" stroke="#311f10" stroke-width="2" transform="rotate(63.0 80 93)"/><path d="M80 27v10" stroke="#311f10" stroke-width="2" transform="rotate(67.5 80 93)"/>
+<g font-size="13" text-anchor="middle" fill="#291a0e" font-family="Georgia" font-weight="bold"><text x="36" y="80">0</text><text x="80" y="52">5</text><text x="123" y="80">10</text><text x="80" y="116">SIGNAL</text></g>
+<path id="hand" d="M77 95L80 21 83 95Z" fill="#741b11"/><circle cx="80" cy="93" r="8" fill="#241509"/></svg></div>
+<div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
+<div class="switches"><button id="up">▲ Back</button><button id="down">▼ Next</button></div></div>
 </div></div>
 <div class="hinge" style="left:9%"></div><div class="hinge" style="right:9%"></div>
 </div></div></div>
@@ -168,6 +280,31 @@ function wear(){
  document.body.style.setProperty('--wear','url('+sheet.toDataURL()+')')
 }
 wear()
+// Cut a continuous sheet of figured walnut for the lid and the two instrument panels.
+function walnut(){
+ const c=document.createElement('canvas'),g=c.getContext('2d');
+ const w=c.width=1400,h=c.height=756,im=g.createImageData(w,h);
+ let seed=912;
+ const rand=()=> (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+ const noise=Float32Array.from({length:65536},()=>rand()-.5);
+ function n(x,y){
+  let i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+  u*=u*(3-2*u);v*=v*(3-2*v);
+  const a=i&255,b=(i+1)&255,r=(j&255)*256,t=((j+1)&255)*256;
+  return (1-v)*(noise[r+a]*(1-u)+noise[r+b]*u)+v*(noise[t+a]*(1-u)+noise[t+b]*u)
+ }
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+  const warp=y+54*n(x/440,y/165)+14*n(x/155,y/96)+3*n(x/60,y/34)+1.5*n(x/18,y/12);
+  const phase=warp*.54+7*n(x/430,warp/28);
+  const dark=Math.pow(.5+.5*Math.cos(phase),6);
+  const light=.86+.34*n(x/570,warp/66)+.29*n(x/370,warp/14)+.25*n(x/99,warp/2)+.13*n(x/21,warp)-.19*dark+.15*(rand()-.5);
+  im.data[i]=146*light;im.data[i+1]=81*light*light+3;im.data[i+2]=39*light*light+5;im.data[i+3]=255
+ }
+ g.putImageData(im,0,0);
+ document.body.style.setProperty('--walnut','url('+c.toDataURL('image/jpeg',.94)+')')
+}
+walnut()
+
 for(const panel of document.querySelectorAll('.panel')){
  for(let i=0;i<4;i++){
   const x=i%2,y=i>>1;
