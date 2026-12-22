@@ -1,0 +1,20 @@
+#generator75{width:min(1360px,96vw);max-height:94dvh;box-sizing:border-box;padding:20px;border:1px solid #bc976482;border-radius:12px;background:linear-gradient(145deg,#282a24f5,#111514fa);backdrop-filter:blur(18px);box-shadow:0 22px 70px #000a;color:#e9dec7;font:17px var(--label,sans-serif);overflow:auto}
+#generator75::backdrop{background:#040707bf}
+#generator75 :is(header,footer,.inputs75 div){display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#generator75 header b{font-size:24px;color:#eec68b;text-transform:uppercase;letter-spacing:1.2px}
+#generator75 header button{margin-left:auto}
+#generator75 .split75{display:grid;grid-template-columns:minmax(0,1fr) 228px;gap:20px;margin:14px 0}
+#generator75 section{display:block;position:static;width:auto;height:auto}
+#generator75 canvas{width:100%;height:auto;display:block;position:static;opacity:1;border-radius:5px}
+#generator75 .inputs75{display:grid;align-content:start;gap:13px}
+#generator75 :is(button,input,select){color:inherit;background:#111612;border:1px solid #c3a57b50;border-radius:5px;padding:7px;font:inherit;box-sizing:border-box}
+#generator75 :is(input,select){display:block;margin-top:4px;width:100%;accent-color:#dab16c}
+#generator75 .inputs75 div input{flex:1;min-width:80px;width:90px}
+#generator75 input[type=range]{padding:0}
+#generator75 span{float:right;color:#e0b570}
+#generator75 button{padding:8px 14px;cursor:pointer}
+#generator75 footer button:last-child,#generator75 button:hover{background:#624722;color:#ffdd9b;border-color:#c39c62}
+#generator75 button:disabled{opacity:.45}
+#generator75 output{margin-right:auto}
+#generator75 :is(small,p,output){font:13px/1.4 monospace;color:#cfc5b3}
+@media(max-width:800px){#generator75 .split75{grid-template-columns:1fr}#generator75 .inputs75{grid-template-columns:1fr 1fr}}

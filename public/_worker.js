@@ -363,7 +363,7 @@ function portrait69(f){
 
 function validTerrain(rows){
  return Array.isArray(rows)&&rows.length<=500&&JSON.stringify(rows).length<=90000&&rows.every(row=>
-  row&&Number.isInteger(row.tool)&&row.tool>=0&&row.tool<=27&&Number.isInteger(row.size)&&row.size>=1&&row.size<=60&&
+  row&&Number.isInteger(row.tool)&&row.tool>=0&&row.tool<=28&&Number.isInteger(row.size)&&row.size>=1&&row.size<=60&&
   Number.isInteger(row.angle)&&row.angle>=0&&row.angle<=360&&Number.isInteger(row.seed)&&
-  Array.isArray(row.p)&&row.p.length>=2&&row.p.length<=600&&row.p.length%2===0&&row.p.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=(i%2?1280:1920)))
+  Array.isArray(row.p)&&(row.tool!==28||row.p.length===6&&row.p.every((v,i)=>v<=[100,3,100,2,1,100][i]))&&row.p.length>=2&&row.p.length<=600&&row.p.length%2===0&&row.p.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=(i%2?1280:1920)))
 }
