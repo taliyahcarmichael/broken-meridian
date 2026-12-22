@@ -567,7 +567,7 @@ function view(s,tokens){
  const interrupt=pending&&{ready:pending.ready,watcher:tokens.find(t=>t.id===pending.watcher)?.own?pending.watcher:null,action:{cmd:visible.has(units[index].id)?pending.action.cmd:'action'}}
  const own=id=>tokens.some(t=>t.id===id&&t.own)
  const redacted=x=>x&&(own(x.owner)?x:{waiting:true})
- return {plans:own(units[index]?.id)?s.ops.plans?.filter(p=>visible.has(p.id)):undefined,seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
+ return {plans:own(units[index]?.id)?s.ops.plans?.filter(p=>visible.has(p.id)):undefined,rev90:s.ops.rev90,seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
 }
 const die=n=>1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 const grade=k=>({A:12,B:10,C:8,D:6}[k]||0)
@@ -622,6 +622,7 @@ async function act(db,q,table,user,b,send,fail){
  if(!result)return fail('Open Session → Open table, then choose Start combat.')
  const stage=JSON.parse(result.data),s=stage.scenes.find(x=>x.id===stage.active)
  if(!s||s.id!==b.scene||stage.mode!=='Tactical'||s.fight)return fail('Select a tactical map and end legacy initiative first.')
+ const viewer90=b.vision87
  const auto81=b.autoEnd===true
  const solo=result.status==='Offline'&&user.gm&&s.drill78===true
  if(!solo&&result.status!=='Live')return fail('Open a live session or choose Kestrel Road for solo practice.')
@@ -704,7 +705,7 @@ async function act(db,q,table,user,b,send,fail){
   const a=token(u.id)
   if(reaction&&(!u.watch||!u.slow||u.suppressed||!token(b.target)||distance76(u.watch,snap(s,token(b.target)))))return fail('No contact in watched hex.')
   if(b.cmd!=='ordered79'&&!user.gm&&(!a||a.kind!=='Ally'||sheet(a)?.seat!==user.id))return fail('Wait for your turn.',403)
-  const note=(text,ids=[u.id])=>{c.log.unshift({event:crypto.randomUUID(),text:u.name+' · '+text,ids});c.log.length=Math.min(c.log.length,12)}
+  const note=(text,ids=[u.id])=>{c.log.unshift({event:crypto.randomUUID(),rev90:result.version+1,text:u.name+' · '+text,ids});c.log.length=Math.min(c.log.length,12)}
   const spend=()=>{if(u.fast)u.fast=false;else u.slow=false}
   const trail=b.trail
   if(trail!==undefined&&(b.cmd!=='move'||!Array.isArray(trail)||!trail.length||trail.length>180||trail.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))))return fail('Invalid route.')
@@ -746,7 +747,7 @@ async function act(db,q,table,user,b,send,fail){
      u.kit87[u.slot87||0]=[u.ammo,u.rel,u.jam]
      if(u.kit87[slot])[f.arms[slot][3],f.arms[slot][5],f[slot?'pistolJam87':'jam79']]=u.kit87[slot]
     }
-    u.slot87=slot;refresh(u,f);spend();note('Drew '+u.weapon)
+    u.slot87=slot;refresh(u,f);spend();note('Drew '+u.weapon);c.log[0].mechanical='equip'
    }else if(b.cmd==='clearJam'){
     if(!u.slow||!u.jam||!u.rel)return fail('Need a slow action and a working weapon.')
     const result=test(f,'Ranged Combat',0)
@@ -803,7 +804,7 @@ async function act(db,q,table,user,b,send,fail){
     const loaded=roll.hits||u.slow
     if(roll.hits||!u.slow)spend();else u.slow=false
     if(loaded){g.w[3]=+g.w[4];spare[1]=Number(spare[1])-1;refresh(u,f);if(sheet(a))changes.add(sheet(a))}
-    note('Reload · '+roll.text+(roll.hits?' · Fast':loaded?' · Slow':' · Failed'))
+    note('Reload · '+roll.text+(roll.hits?' · Fast':loaded?' · Slow':' · Failed'));c.log[0].mechanical='reload'
    }else if(['aim','fire','react'].includes(b.cmd)){
     const target=token(b.target),v=c.units.find(h=>h.id===b.target),g=gun(f,u)
     if(u.jam||u.rel===0)return fail('Weapon jammed or broken.')
@@ -892,9 +893,10 @@ async function act(db,q,table,user,b,send,fail){
      detail+=' · Reliability '+u.rel+(!u.rel?' · Broken':u.jam?' · JAMMED':'')
     }
     note((push?'Pushed · ':'')+(reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
-    Object.assign(c.log[0],{shots:spent,impacts:[...impacts],pushed:push})
+    const profile90=/pistol|revolver/i.test(g.name)?'pistol':/machine gun|lmg|gunner/i.test(g.name)?'heavy':/smg|carbine/i.test(g.name)?'compact':'rifle'
+    Object.assign(c.log[0],{profile90,shots:spent,impacts:[...impacts],pushed:push})
     // Only return the shooter's primary result here. Other contacts use the filtered feed.
-    result89={event:c.log[0].event,ids:[u.id,v.id],shots:spent,impacts:[[v.id,impacts.get(v.id)]],pushed:push}
+    result89={profile90,rev90:result.version+1,event:c.log[0].event,ids:[u.id,v.id],shots:spent,impacts:[[v.id,impacts.get(v.id)]],pushed:push}
     if(b.secondary)result89=undefined
     if(reaction&&c.pending)c.pending.ready=true
     if(ordered){
@@ -920,12 +922,23 @@ async function act(db,q,table,user,b,send,fail){
    c.plans.push({id:v.id,dist,band,blocked,mod,quick:pool81(f,'Ranged Combat',mod-g.quick),aim:pool81(f,'Ranged Combat',mod)})
   }
  }
+ if(s.ops)c.rev90=result.version+1
  const nonce=stage.battleCommit=crypto.randomUUID()
  const checks=[],params=[]
  for(const row of changes){checks.push(' AND EXISTS(SELECT 1 FROM files WHERE id=? AND version=?)');params.push(row.id,row.version)}
  const update=q('UPDATE '+table+'stage SET data=?,version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM '+table+"live WHERE status=? AND round IS ?)"+checks.join('')+' RETURNING version',JSON.stringify(stage),result.version,result.status,result.round,...params)
  const writes=[...changes].map(row=>q('UPDATE files SET data=?,version=version+1,updated=? WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM '+table+"stage WHERE id=1 AND json_extract(data,'$.battleCommit')=?)",JSON.stringify(row.f),Date.now(),row.id,row.version,nonce))
- return (await db.batch([update,...writes]))[0].results.length?send({ok:true,result89}):fail('Scene changed. Retry.',409)
+ if(!(await db.batch([update,...writes]))[0].results.length)return fail('Scene changed. Retry.',409)
+ // Respond with the committed turn. Keep terrain, sheets and hidden contacts out of this packet.
+ let turn90
+ if(s.ops){
+  const owns=t=>t.kind==='Ally'&&!!t.hero&&sheet(t)?.seat===user.id
+  const visible=user.gm?tokens:tokens.filter(allowed(s,owns,viewer90))
+  const points=visible.map(t=>({id:t.id,x:t.x,y:t.y,own:!user.gm&&owns(t)}))
+  const {grid,cols,...summary}=c
+  turn90={points,ops:user.gm?summary:view(s,points)}
+ }
+ return send({ok:true,result89,turn90})
 }
 return {act,view,allowed}
 })()
