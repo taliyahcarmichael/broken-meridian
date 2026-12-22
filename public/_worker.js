@@ -739,7 +739,7 @@ async function act(db,q,table,user,b,send,fail){
      if(file){stats.stress=d.stress;stats.prone=true;stats.suppressed=true;changes.add(file)}
      return label+' suppressed +1 stress'
     }
-    const affected=new Set([v])
+    const affected=new Set([v]),impacts=new Map([[v.id,null]])
     const extra=token(b.secondary)
     const alt=c.units.find(h=>h.id===extra?.id)
     if(b.secondary&&(!extra||!alt||alt.down||extra.kind!==target.kind||extra===target||distance76(end,snap(s,extra))||!sight(s,a,extra)||dist&&alt.prone&&!v.prone))return fail('Secondary target must be equally easy to hit in the same hex.')
@@ -756,6 +756,7 @@ async function act(db,q,table,user,b,send,fail){
       const armor=Number(String(tf['arm'+loc]||'').match(/[0-9]+/)?.[0]||0)+(dist&&d.cover&&arc&&['Torso','Legs'].includes(loc)?end.type[3]:0)
       const protection=armor?Math.max(0,armor+g.mod):0
       const harm=protection>=g.damage+2?0:Math.max(0,g.damage+(k?0:roll.hits-1+bonus-split)-protection)
+      impacts.set(d.id,(impacts.get(d.id)||0)+harm)
       tf.damage=Math.min(d.cap,(+tf.damage||0)+harm)
       d.damage=tf.damage;d.down=d.damage>=d.cap
       if(harm){delete d.watch;if(sheet(t))changes.add(sheet(t))}
@@ -780,7 +781,7 @@ async function act(db,q,table,user,b,send,fail){
      detail+=' · Reliability '+u.rel+(!u.rel?' · Broken':u.jam?' · JAMMED':'')
     }
     note((push?'Pushed · ':'')+(reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
-    c.log[0].shots=spent;if(reaction&&c.pending)c.pending.ready=true
+    Object.assign(c.log[0],{shots:spent,impacts:[...impacts]});if(reaction&&c.pending)c.pending.ready=true
     if(ordered){
      duel.order.shift()
      const next=c.units.find(d=>d.id===duel.order[0])

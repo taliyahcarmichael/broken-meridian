@@ -28,6 +28,8 @@ const run=(cmd,who='player',extra={})=>battle.act({batch:items=>items.map(i=>i.a
  rolls=[2600000000,0,0,4000000000]
  assert.equal(await run('aim','player',{target:'b'}),200)
  assert.equal(read().ops.units[1].damage,2)
+ assert.deepEqual(read().ops.log[0].impacts,[['b',2]])
+ assert.equal(battle.view(read(),[{id:'a',own:true}]).log.length,0)
  assert.equal(file().arms[0][3],0)
  assert.equal(await run('end','player',{seq}),409)
  assert.equal(await run('fast'),400)
