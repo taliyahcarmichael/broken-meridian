@@ -1,0 +1,71 @@
+body .fighting77>.piece.troop83{overflow:visible!important;height:var(--w79)!important;aspect-ratio:1;background:transparent!important;box-shadow:none!important;border:0!important}
+body .piece.troop83>:is(img,video,u,.grip){visibility:hidden!important}
+body .piece.troop83>.rig83{position:absolute;inset:-12%;width:124%;height:124%;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 .8px var(--team)) drop-shadow(-1px 2px 1.5px #090806b0)}
+.rig83 .turn83,.rig83 .legs83{transform:rotate(var(--bearing));transition:transform .16s ease-out}
+.rig83 .legs83{transform:rotate(var(--course))}
+.rig83 .stride83,.rig83 .chest83,.rig83 .hands83{transition:transform .25s}
+.rig83 .head83{animation:breathe83 3.4s ease-in-out infinite}
+@keyframes breathe83{50%{transform:translateX(.5px) rotate(4deg)}}
+.rig83.low83 .stride83{transform:translate(-6px,-1px) scale(1.24,1)}
+.rig83.low83 .chest83{transform:translateX(2px) scale(1.12,.87)}
+.rig83.cover83 .chest83{transform:scale(.9,.96)}
+.rig83.down83{filter:grayscale(.75) drop-shadow(1px 2px 1px #120c08ab)!important}
+.rig83.down83 .chest83{transform:rotate(29deg) scale(1,.86)}
+.rig83.down83 .stride83{transform:translateX(-7px) rotate(-12deg)}
+.rig83.down83 .hands83{transform:rotate(50deg)}
+.rig83.down83 .barrel83{transform:translate(4px,5px) rotate(28deg)}
+.rig83.down83 .head83{animation:none;transform:rotate(75deg)}
+.terrain73 .sight83{position:absolute;pointer-events:none;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,transparent 16px,#bcf3d3a8);z-index:4}
+.sight83:after{content:'';position:absolute;right:-8px;top:-8px;width:15px;height:15px;border-radius:50%;border:1px solid #cbffe5;box-shadow:0 0 2px #111}
+.terrain73:has(.sight83:not([hidden])) .line81{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.rig83 g{animation:none!important;transition:none!important}}
+body .piece.troop83>.rig83:not(.down83){filter:drop-shadow(.65px 0 0 var(--team)) drop-shadow(-.65px 0 0 var(--team)) drop-shadow(-1px 2px 1.3px #110e08ca)}
+body .fighting77>.piece.troop83:is(.target80,.active80){outline:none!important}
+.piece.troop83 .rig83 .bracket83{display:none}
+.piece.troop83:is(.active80,.target80) .bracket83{display:block;stroke:#ffbf80}
+.piece.troop83.active80 .bracket83{stroke:#93ffe5}
+.field73 .battle77.active77{max-height:calc(100dvh - 212px)}
+.terrain73>canvas,.mini73 canvas,.split75 canvas{image-rendering:pixelated}
+body .piece.troop83>.rig83{image-rendering:pixelated;filter:drop-shadow(2px 3px 1px #050614db)!important}
+body .piece.troop83>.rig83:not(.down83){filter:drop-shadow(0 0 .8px var(--team)) drop-shadow(2px 4px 1px #050614c9)!important}
+body .piece.troop83>.rig83.down83{filter:grayscale(.65) brightness(.65) drop-shadow(1px 2px 1px #000)!important}
+body .terrain73 .marks78 span:not(.watch){font:700 9px monospace!important;background:#080c18bc;color:#f4ebdc;border-left:2px solid #aeaaaa}
+body .terrain73 .marks78 .current{color:#99ffdc!important;border-color:#69ffda!important}
+body .marks78 .line81{background:linear-gradient(to right,#81ffb200,#b6e49abb);height:1px}
+body .marks78 .blocked{background:#da786c99}
+body .marks78 em{font:10px monospace}
+body .terrain73 .sight83{background:linear-gradient(90deg,transparent 12px,#ebff90 36px,#c6ec8591);box-shadow:0 0 3px #9df2637a}
+body .terrain73 .sight83:after{background:radial-gradient(circle,#ffbd68 0 1px,transparent 2px);border-color:#c9e5d2ba}
+body .field73 .battle77.active77{background:linear-gradient(110deg,#09121af5,#131825e8);padding:10px 12px;border:1px solid #677073;border-radius:3px;max-width:min(316px,85vw)}
+body .battle77 .range81{font:11px monospace;letter-spacing:0}
+.field73 .readout84{background:#060b14;border:1px solid #344354;padding:6px 8px;display:flex;gap:8px}
+.readout84 svg{width:66px;flex:none}
+.readout84 section{flex:1;min-width:0}
+.readout84 strong{font:700 11px monospace;color:#f5c484}
+.readout84 i{display:block;margin-top:3px;height:5px;background:repeating-linear-gradient(90deg,transparent 0 9px,#080f1cb0 9px 10px),linear-gradient(90deg,var(--tone) var(--amount),#252839 var(--amount))}
+.optic84>.terrain73>canvas,.optic84>.troop83>.rig83{filter:grayscale(1) brightness(1.72) sepia(.99) hue-rotate(83deg) saturate(1.6) contrast(1.12)!important}
+.optic84>.terrain73:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#02120b21 2px 3px),radial-gradient(transparent 35%,#031511ab);z-index:1}
+/* Keep the old portrait out of the tactical draw pass even during token rebuilds. */
+body :is(.fighting77,.board85)>.piece:is(.troop83,[data-infantry85])>:is(img,video,u,canvas,picture),
+body .fighting77>.piece>:is(img,video,u,canvas,picture){display:none!important}
+body .board85>.piece.troop83{aspect-ratio:1;overflow:visible!important;background:none!important}
+body .board85>.troop83 .rig83{pointer-events:none!important;filter:drop-shadow(1px 2px 1px #030613b5)!important}
+body .board85 .rig83 .turn83{transition:transform 72ms linear}
+body .board85 .rig83 .legs83{transition:transform 100ms ease-out}
+body .board85 .piece.pilot85 .bracket83{display:block;stroke:#8bffda}
+body .board85 .piece.walk85{will-change:translate}
+body .board85 .walk85 .stride83{animation:stride85 .34s linear infinite}
+body .board85 .walk85 .legs83>g+g .stride83{animation-delay:-.17s}
+body .board85 .walk85 .low83 .stride83{animation-name:crawl85;animation-duration:.68s}
+body .board85 .walk85 .chest83{animation:bob85 .34s ease-in-out infinite}
+@keyframes stride85{0%,100%{transform:translateX(-4px)}50%{transform:translateX(7px)}}
+@keyframes crawl85{0%,100%{transform:translateX(-9px)}50%{transform:translateX(-3px)}}
+@keyframes bob85{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+.terrain73 .step85{position:absolute;pointer-events:none;border:1px dashed #81ffdf;background:#88efcc26;transform:translate(-50%,-50%);border-radius:50%;z-index:4}
+.terrain73 .step85.bad85{border-color:#ff8670;background:#f55a4433}
+.terrain73:has(.step85:not([hidden])) .line81,.terrain73:has(.step85:not([hidden])) .marks78 em{display:none}
+body .board85 .piece.troop83>i{pointer-events:none}
+@media(prefers-reduced-motion:reduce){body .board85 .rig83 g{animation:none!important;transition:none!important}}
+body .board85>.piece[data-predicted]{left:var(--px86)!important;top:var(--py86)!important}
+body .terrain73 .sight83.blocked86:after{border-color:#ff936e;background:radial-gradient(circle,#ffe7b9 0 2px,#f452284f 3px,transparent 7px);box-shadow:0 0 6px #e9442666}
+.field73 .fieldBtns73{flex-wrap:wrap}

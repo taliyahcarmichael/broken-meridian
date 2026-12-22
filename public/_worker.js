@@ -475,7 +475,31 @@ function cell(s,h){
  const id=code&15
  return {...h,id,type:types[id]||types[8],high:!!(code&16),smoke:!!(code&32)}
 }
+// The ten-metre hex centres can miss the edges of the yard's steel containers
+// and thin warehouse walls. Test the actual segment as well as the combat grid.
+const hardCover86=[[16,78,0,2],[16,132,0,1],[186,55,1,0],[240,80,1,3],[371,61,0,1],[403,113,0,0],[652,61,1,0],[706,82,1,2],[843,87,0,3],[813,144,0,1],[121,214,0,0],[440,187,0,2],[741,222,0,3],[0,384,0,2],[149,352,1,3],[206,390,1,0],[391,393,0,1],[381,448,0,3],[612,488,0,1],[773,378,1,0],[829,370,1,1],[843,525,0,2],[347,537,0,0],[20,517,0,3]].map(([x,y,v])=>[x,y,v?46:112,v?112:46])
+for(const [x,y] of [[17,462],[813,9]]){
+ for(const [a,b,w,h] of [[0,0,130,7],[0,7,7,104],[123,7,7,104],[7,104,40,7],[80,104,44,7],[65,7,5,48]])hardCover86.push([a+x,b+y,w,h])
+}
+function yardBlocked86(s,a,b){
+ if(!s.terrain?.some(r=>r.tool===28&&r.seed===-8401))return false
+ const x=a.x*9.6,y=a.y*6.4,dx=b.x*9.6-x,dy=b.y*6.4-y
+ return hardCover86.some(([l,t,w,h])=>{
+  let enter=0,exit=1
+  for(const [from,delta,start,size] of [[x,dx,l,w],[y,dy,t,h]]){
+   if(Math.abs(delta)<1e-8){
+    if(from<start||from>=start+size)return false
+   }else{
+    const k=(start-from)/delta,j=(start+size-from)/delta
+    enter=Math.max(enter,Math.min(k,j));exit=Math.min(exit,Math.max(k,j))
+    if(enter>=exit)return false
+   }
+  }
+  return true
+ })
+}
 function sight(s,a,b){
+ if(yardBlocked86(s,a,b))return false
  const def=s.ops.units.find(u=>u.id===b.id)
  const cells=trace76(snap(s,a),snap(s,b),true).map(h=>cell(s,h))
  return evaluate76(cells,{sight:true,face:def?.face,cover:def?.cover,prone:def?.prone}).at<0&&(!s.sight?.enabled||!me(s.sight.walls,a,b))
