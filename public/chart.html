@@ -835,6 +835,8 @@ function fit(){
  Y=Math.max(T+Math.min(H/s,B-T)/2,Math.min(B-Math.min(H/s,B-T)/2,Y));draw()
 }
 function resize(){
+ // Hidden VTT tabs have no layout. Keep the last valid camera and canvas.
+ if(!map.clientWidth||!map.clientHeight)return;
  if(W>=760&&map.clientWidth<760)ledger.open=false;
  W=map.clientWidth;H=map.clientHeight;let d=Math.min(devicePixelRatio,2);map.width=W*d;map.height=H*d;fit()
 }
