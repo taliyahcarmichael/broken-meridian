@@ -17,16 +17,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Check site and deployment credentials
-        env:
-          CF_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          test -s public/index.html
-          if [[ -z "$CF_ID" || -z "$CF_TOKEN" ]]; then
-            echo "::error::Set CLOUDFLARE_API_TOKEN in repository Actions secrets, then rerun."
-            exit 1
-          fi
       - name: Build and validate radio and site assets
         run: |
           bash build-voices.sh
@@ -38,6 +28,16 @@ jobs:
       - name: Install Wrangler outside the Worker project
         working-directory: ${{ runner.temp }}
         run: npm install --no-audit --no-fund wrangler@4.176.2
+      - name: Check site and deployment credentials
+        env:
+          CF_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -s public/index.html
+          if [[ -z "$CF_ID" || -z "$CF_TOKEN" ]]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN in repository Actions secrets, then rerun."
+            exit 1
+          fi
       - name: Publish to broken-meridian.pages.dev
         working-directory: ${{ runner.temp }}
         env:
