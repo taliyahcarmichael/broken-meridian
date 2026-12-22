@@ -301,6 +301,7 @@ async function personnel69(req,db,origin){
  const body=await req.json().catch(()=>null)
  if(!body||!/^[a-f0-9]{16}$/.test(crew))return fail('Invalid request')
  const {op,file}=body
+ if(op==="orsa116")return orsa116(db,q,user,body,send,fail)
  if(op==='list'){
   await db.batch([
    db.prepare('CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT,version INTEGER,name TEXT,data TEXT,updated INTEGER)'),
@@ -955,3 +956,50 @@ async function act(db,q,table,user,b,send,fail){
 }
 return {act,view,allowed}
 })()
+
+// Authenticate with the existing Personnel endpoint. Only exchange connection
+// descriptions in D1. Game inputs and filtered snapshots travel peer to peer.
+async function orsa116(db,q,user,body,send,fail){
+ const {crew,id,gm}=user
+ const live=await q('SELECT status,round FROM bm_'+crew+'_vtt_live WHERE id=1').first().catch(()=>null)
+ if(live?.status!=='Live'&&!gm)return fail('Ask the GM to open the table.',403)
+ if(!gm){
+  const member=await q("SELECT 1 FROM bm_"+crew+"_vtt_seats s JOIN bm_links l ON (s.hero=l.file OR s.hero=l.seat) WHERE l.crew=? AND l.seat=? AND s.round=?",crew,id,live.round).first()
+  if(!member)return fail('Join the live table with your linked Personnel actor first.',403)
+ }
+ const scope=crew+'/'+(live?.status==='Live'?live.round:'practice')
+ const now=Date.now(),{action,key,sdp}=body
+ const actor=async seat=>await q("SELECT f.id,f.name,json_extract(f.data,'$.damage') damage,json_extract(f.data,'$.stress') stress FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
+ if(action==='enter'){
+  await db.prepare('CREATE TABLE IF NOT EXISTS orsa116(scope TEXT,seat TEXT,nonce TEXT,offer TEXT,answer TEXT,expires INTEGER,PRIMARY KEY(scope,seat))').run()
+  await q('DELETE FROM orsa116 WHERE expires<=?',now).run()
+  const a=await actor(id)
+  if(!a&&!gm)return fail('Link a Personnel sheet to your seat first.',403)
+  return send({scope,gm:!!gm,actor:a||{name:user.name,id:'gm'},practice:live?.status!=='Live'})
+ }
+ if(body.scope!==scope)return fail('Table changed. Reopen Combat & Exploration.',409)
+ if(action==='poll'&&gm){
+  const rows=(await q('SELECT seat,nonce,offer FROM orsa116 WHERE scope=? AND expires>? AND answer IS NULL LIMIT 4',scope,now).all()).results
+  const offers=[]
+  for(const row of rows){
+   const a=await actor(row.seat)
+   if(a)offers.push({key:row.nonce,sdp:row.offer,actor:a})
+  }
+  return send({offers})
+ }
+ if(!/^[a-f0-9-]{36}$/.test(key))return fail('Invalid request')
+ if(action==='poll'&&!gm){
+  const row=await q('SELECT answer FROM orsa116 WHERE scope=? AND seat=? AND nonce=? AND expires>?',scope,id,key,now).first()
+  return send({answer:row?.answer})
+ }
+ if(typeof sdp!=='string'||sdp.length>16384||!sdp.startsWith('v=0'))return fail('Invalid description')
+ if(action==='offer'&&!gm&&await actor(id)){
+  await q('INSERT OR REPLACE INTO orsa116 VALUES (?,?,?,?,NULL,?)',scope,id,key,sdp,now+60000).run()
+  return send({})
+ }
+ if(action==='answer'&&gm){
+  const r=await q('UPDATE orsa116 SET answer=? WHERE scope=? AND nonce=? AND expires>? AND answer IS NULL',sdp,scope,key,now).run()
+  return r.meta.changes?send({}):fail('Request expired',409)
+ }
+ return fail('Invalid operation',403)
+}
