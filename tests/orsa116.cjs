@@ -7,8 +7,8 @@ sql.exec(`CREATE TABLE bm_${crew}_vtt_live(id,status,round TEXT);
  INSERT INTO bm_${crew}_vtt_seats VALUES('file1','one');
  CREATE TABLE bm_links(file,seat,crew);
  INSERT INTO bm_links VALUES('file1','p','${crew}');
- CREATE TABLE orsa117_access(crew TEXT PRIMARY KEY); CREATE TABLE orsa117_pack(part INTEGER PRIMARY KEY,bytes BLOB); INSERT INTO orsa117_pack VALUES(0,x'010203'); CREATE TABLE files(id,name,data);
- INSERT INTO files VALUES('file1','Kestrel','{"damage":1,"stress":2}');`)
+ CREATE TABLE orsa117_access(crew TEXT PRIMARY KEY); CREATE TABLE orsa117_pack(part INTEGER PRIMARY KEY,bytes BLOB); INSERT INTO orsa117_pack VALUES(0,x'010203'); CREATE TABLE files(id,name,data,version,updated);
+ INSERT INTO files VALUES('file1','Kestrel','{"damage":1,"stress":2}',1,0);`)
 const db={prepare(s){
  const st=sql.prepare(s);let args=[]
  return {bind(...v){args=v;return this},async first(){return st.get(...args)},async all(){return {results:st.all(...args)}},async run(){return {meta:st.run(...args)}}}
