@@ -159,6 +159,7 @@ $('access').onsubmit=async e=>{
 
 function render(row){
  user=row
+ document.querySelector('#kit [data-view="paper"]').style.display=row.role==="GM"?"":"none"
  $('who').textContent=row.role+' · '+row.name
  $('gmLogin').textContent=row.role==='GM'?'Open GM desk':'My account'
  $('playerLogin').textContent=row.role==='Player'?'Enter tabletop':'My account'
