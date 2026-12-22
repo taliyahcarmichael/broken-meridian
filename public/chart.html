@@ -62,7 +62,7 @@ footer{font-size:11px}
 #keyBox i{display:inline-block;width:17px;height:10px;margin-right:5px;vertical-align:middle}
 #visits button{margin:2px;padding:7px;font-size:11px}
 #region{width:100%;margin-top:5px}
-#window #file[hidden],#window #from[hidden]{display:none}
+#window #file[hidden],#from[hidden]{display:none}
 @media(max-width:760px){#keyBox{font-size:9px;max-width:calc(100% - 98px);left:6px;bottom:6px;padding:3px 5px}#region{margin:0;min-width:0}#sector,#world{grid-column:auto}aside{max-height:38dvh}#plate{max-width:57%;letter-spacing:0}#file{max-height:85%}}
 #factions{position:absolute;top:51px;right:11px;z-index:1;width:192px;max-height:calc(100% - 65px);overflow:auto;border:3px double #594529;box-shadow:2px 4px 9px #180e0590;background:#dcc59a url(/stock.webp) center/cover;background-blend-mode:multiply;color:#302417;letter-spacing:0;scrollbar-width:thin}
 #factions:not([open]){width:125px}
@@ -78,18 +78,66 @@ footer{font-size:11px}
 #focusTag{position:absolute;top:90px;left:14px;max-width:45%;font-size:10px;letter-spacing:0;padding:6px;z-index:1}
 #keyBox i{border-color:#523725!important}
 @media(max-width:760px){#factions{top:46px}#factions[open]{z-index:3}#focusTag{top:64px}}
+@font-face{font-family:Press;src:url(/barlow-condensed.woff)}
+@font-face{font-family:Ribbon;src:url(/dm-mono.woff)}
+@font-face{font-family:Hand;src:url(/caveat.woff)}
+#bay{position:relative;isolation:isolate;min-height:0;min-width:0;overflow:hidden}
+#window{position:absolute;inset:6px}
+#wall{display:none}
+#view{padding:7px 10px}
+#compass{pointer-events:auto;cursor:crosshair}
+#compass:focus-visible{outline:2px solid ivory}
+@media(min-width:761px) and (min-height:550px){
+ #bay{background:radial-gradient(ellipse at 50% 0,#72381877,transparent 65%),linear-gradient(#121210 0 14%,#4a3421 16%,#281d13 85%,#16140f),url(/stock.webp);background-blend-mode:normal,multiply,normal;border-radius:5px;box-shadow:inset 0 0 24px 6px #060503}
+ #bay:not(.flat) #window{inset:3% 2% 2%;transform:perspective(235vh) rotateX(16deg);transform-origin:center bottom;outline:12px ridge #514b3b;box-shadow:0 0 0 14px #110e09,0 15px 14px 10px #070604,inset 0 0 0 4px black}
+ #bay:not(.flat) #wall{display:flex;position:absolute;inset:0 0 auto;height:17%;justify-content:center;align-items:flex-start;gap:3%;padding-top:1%;background:linear-gradient(#000b,transparent 22%,#10080377),repeating-linear-gradient(90deg,#0005 0 3px,transparent 4px 165px),url(/stock.webp),#3a352a;background-blend-mode:normal,normal,multiply,normal;box-shadow:inset 0 -18px 24px #070503}
+ #wall:before,#wall:after{content:'';position:absolute;top:15%;width:24%;height:14%;left:0;background:repeating-linear-gradient(90deg,transparent 0 55px,#1c1510 56px,#826042 59px,#1b130c 65px),linear-gradient(#110b06,#8b5832 29%,#422718 64%,#0c0906);box-shadow:0 7px 5px #000b,0 3vh 0 #332216,0 3.3vh 4px #000}
+ #wall:after{left:auto;right:0}
+ #wall i{width:min(7vh,7%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1c1611 6%,transparent 8%),linear-gradient(48deg,transparent 48%,#311c11 49% 51%,transparent 52%) top left/55% 55% no-repeat,radial-gradient(circle,#b69e78 50%,transparent 51% 61%,#161611 62%),repeating-conic-gradient(#2b2115 0 2deg,#b29c76 3deg 9deg);border:5px ridge #544636;box-shadow:inset 0 6px 12px #000a,0 4px 8px 3px #000;transform:rotate(-20deg)}
+ #wall i:nth-child(even){transform:rotate(60deg)}
+ #wall button{width:18%;height:54%;background:#130e08 url(/lamp.webp) center/cover;border:3px ridge #382a1b;box-shadow:0 0 48px #ee842476}
+ .night #wall button{filter:brightness(.22)}.night #wall{filter:sepia(.9) brightness(.6)}
+ #window:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(#150e0666,transparent 12%,transparent 90%,#100a0520);border:3px solid #281c1299}
+}
+@media(max-width:760px),(max-height:549px){#view{display:none}}
+#file,#rest{position:absolute;z-index:4;left:22px;bottom:20px;top:auto;max-height:calc(100% - 40px);width:min(354px,calc(100% - 44px));border:12px solid transparent;border-radius:7px;padding:27px 19px 20px 29px;outline:1px solid #231508;box-shadow:inset 0 0 0 2px #ad966e,inset 0 0 18px #4d331c70,0 2px #21150c,0 5px #503321,6px 14px 26px #100803ad;transform:rotate(-1deg);font:13px Ribbon;letter-spacing:0;color:#302419;overflow:auto;scrollbar-width:thin;scrollbar-color:#815d39 #c6af85}
+#file,#rest{background:linear-gradient(90deg,transparent 20px,#862c2033 21px,transparent 22px),linear-gradient(#ead9b8df,#d2b98ae6) padding-box,url(/stock.webp) center/cover padding-box, repeating-linear-gradient(88deg,#653f24 0 2px,#58371f 3px 5px) border-box;background-blend-mode:normal,normal,normal,normal}
+#file:before,#rest:before{content:'';display:block;width:53%;height:29px;margin:-27px auto 21px;border-radius:0 0 5px 5px;border:1px solid #342b20;box-shadow:0 4px 5px #23160680,inset 0 -2px #29251c;background:radial-gradient(circle at 11% 40%,#443d31 2px,#c3ad86 3px,#28261f 5px,transparent 6px),radial-gradient(circle at 89% 40%,#443d31 2px,#c3ad86 3px,#28261f 5px,transparent 6px),linear-gradient(#4b473c,#aea58a 20%,#3b362e 29%,#908674 54%,#d4c4a5 65%,#695e4d 84%,#2f2a22)}
+#file h2,#rest strong{display:block;font:36px/1 Press;letter-spacing:.8px;border-top:3px double #59432c;margin:10px 0;padding-top:13px;text-transform:uppercase}
+#file p{font:14px/1.65 Ribbon;white-space:pre-line}
+#file b{font:16px Press;letter-spacing:.6px;border:2px double #853d2a;padding:3px 7px;margin:5px 0}
+#file small,#rest small{font:11px Ribbon;letter-spacing:.5px}
+#file #fix{border-block:1px solid #6c553b91;padding:9px 0;font-size:12px}
+#file #close{background:transparent;border:0;box-shadow:none;color:#653728;text-shadow:none;font-size:18px;margin:-15px -11px 0 0}
+#file #read{font:15px Press;color:#67351e;margin-left:6px}
+#file #from{font:15px Press;padding:8px 10px}
+#file #crest{float:right;width:56px;height:56px;object-fit:contain;background:var(--ink);padding:5px;margin:7px 0 5px 10px;border-radius:50%;box-shadow:0 0 0 2px #e0c997,0 0 0 3px var(--ink)}
+#rest{pointer-events:auto;cursor:pointer;overflow:hidden;bottom:-15px;left:6px;width:190px;height:210px;text-align:left;text-shadow:none;transform-origin:bottom left;transform:perspective(450px) rotateX(32deg) rotateZ(-10deg) scale(.65);padding:27px 14px;transition:transform .25s}
+#rest strong{font-size:23px}#rest em{display:block;font:22px Hand;color:#344253;padding-top:6px;border-bottom:1px solid #72583e70}
+#rest:hover{transform:rotate(-5deg) scale(.75)}
+#file:not([hidden])+#rest,#bay:has(#note:not([hidden])) #rest{display:none}
+#keyBox{left:166px;max-width:calc(100% - 310px)}
+@keyframes raiseBoard{from{transform:perspective(640px) rotateX(39deg) rotateZ(-10deg) scale(.36);opacity:.65}}
+#file:not([hidden]){transform-origin:bottom left;animation:raiseBoard .34s ease-out}
+@media(prefers-reduced-motion:reduce){#file{animation:none!important}}
+@media(max-width:900px){#rest{display:none}#keyBox{left:8px;max-width:calc(100% - 100px)}#file{left:10px;bottom:10px;width:min(330px,95%);max-height:94%;transform:none}}
+#wall canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.8}
+#wall i:after{content:'';display:block;width:28%;height:7%;background:#2e2116;transform:translate(125%,900%);opacity:.7}
+#wall:before,#wall:after{filter:brightness(.8)}
+#file #crest{margin-top:22px}
+@media(max-width:760px){#file{padding:27px 14px 12px 24px}#file p{font-size:13px;line-height:1.45;margin:9px 0}#file h2{font-size:27px;margin:6px 0;padding-top:8px}#file:before{margin-bottom:12px}#file #fix{padding:5px 0}#file #crest{width:41px;height:41px}}
 </style></head>
 <body><main>
-<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
-<div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
-<div id="plate"><span></span><small>FLIGHT SURVEY · 200 A.S.</small></div>
-<div id="compass"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
+<header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ RADIO POST</a></header>
+<div id="bay"><div id="wall"><i></i><i></i><button id="worklamp" aria-label="Toggle chart lighting"></button><i></i><i></i></div><div id="window"><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
+<div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small></div>
+<div id="compass" role="button" tabindex="0" title="Measure distance and bearing" aria-label="Measure distance and bearing"><svg viewBox="0 0 120 120" fill="#ddc99d" text-anchor="middle" font-family="monospace" font-size="11">
 <circle cx="60" cy="60" r="45" stroke="#d7bd88" stroke-width="5" stroke-dasharray="1 2.927" fill="none"/>
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></div>
-<details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Open a seal for its file.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
-<section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section></div>
+<details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Select a seal for a field report.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
+</div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
@@ -302,7 +350,7 @@ function strength(key){return !focusKey||focusKey===key?1:.2}
 function chooseParty(key){
  focusKey=focusKey===key?'':key;
  for(const btn of keyRows.querySelectorAll('button'))btn.setAttribute('aria-pressed',btn.dataset.key===focusKey);
- $('#holding').textContent=focusKey?parties[key][3]:'Select a name to locate it. Open a seal for its file.';
+ $('#holding').textContent=focusKey?parties[key][3]:'Select a name to locate it. Select a seal for a field report.';
  const menu=$('#outposts');
  menu.replaceChildren();menu.hidden=true;
  if(focusKey){
@@ -324,7 +372,13 @@ function buildKey(){
   const row=document.createElement('div');
   row.style.setProperty('--dye',col);
   const icon=document.createElement(key==='local'?'span':'a');
-  if(key!=='local'){icon.href='/archives#'+key;icon.title='Read '+name;icon.setAttribute('aria-label',icon.title)}
+  if(key!=='local'){icon.href='#region-'+parties[key][2];icon.title='Survey '+name;
+   icon.onclick=e=>{
+    e.preventDefault();ledger.open=false
+    const d=districts.find(v=>v[0]===parties[key][2])
+    if(!d)return chooseParty(key)
+    fieldVisit(d);showDistrict(d)
+   };icon.setAttribute('aria-label',icon.title)}
   if(insignia[key]){
    const img=new Image();img.alt='';
    img.onload=()=>{
@@ -346,7 +400,7 @@ function buildKey(){
  ledger.open=W>=1000&&H>=590;
  $('#allClaims').onclick=()=>chooseParty(focusKey);
 }
-function stamp(c,key,x,y,size,caption,opacity=1){
+function stamp(c,key,x,y,size,caption,opacity=1,post){
  if((!devices[key]&&key!=='republic'&&!minorPowers[key])||x<-size||x>W+size||y<-size||y>H+size)return;
  const [name,col]=parties[key],r=size/2;
  c.save();c.translate(x,y);c.globalAlpha=opacity*strength(key);
@@ -359,7 +413,7 @@ function stamp(c,key,x,y,size,caption,opacity=1){
   const w=c.measureText(caption).width+12;
   c.fillStyle='#34291f';c.fillRect(-w/2,r-1,w,17);c.fillStyle='#f6e5be';c.fillText(caption,0,r+8)
  }
- c.restore();stamps.push({key,x,y,r})
+ c.restore();stamps.push({key,x,y,r,post})
 }
 function stampAt(p){return stamps.find(b=>Math.hypot(b.x-p[0],b.y-p[1])<b.r+1)}
 function drawBadges(c,used,taken){
@@ -375,7 +429,7 @@ function drawBadges(c,used,taken){
   const w=caption?caption.length*7+12:size;
   for(const [dx,dy] of [[0,-size/2-30],[0,size/2+42],[size+20,-size],[ -size-20,-size]]){
    if(y+dy<size/2||y+dy>H-size/2-17||x+dx<w/2||x+dx>W-w/2||used(x+dx,y+dy,w,size+21))continue;
-   stamp(c,key,x+dx,y+dy,size,caption);taken.push([x+dx,y+dy,w,size+21]);break
+   stamp(c,key,x+dx,y+dy,size,caption,1,i);taken.push([x+dx,y+dy,w,size+21]);break
   }
  }
 }
@@ -512,8 +566,16 @@ for(const d of districts){
 }
 regionMenu.onchange=()=>{const d=districts.find(d=>d[0]===regionMenu.value);if(d)fieldVisit(d)};
 political.onclick=()=>{toggle(political);draw()};
-$('#brief').onclick=()=>{
- const d=closestDistrict()||district||districts[0];
+let lastPost=-1
+$('#view').onclick=()=>{const flat=$('#bay').classList.toggle('flat');$('#view').textContent=flat?'Table view':'Flat view'}
+$('#worklamp').onclick=()=>$('#light').click()
+$('#compass').onclick=()=>$('#measure').click()
+$('#compass').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#measure').click()}}
+$('#rest').onclick=()=>lastPost<0?$('#brief').click():station(lastPost)
+$('#brief').onclick=()=>showDistrict(closestDistrict()||district||districts[0])
+function showDistrict(d){
+ lastPost=-1;$('#crest').hidden=true;$('#rest em').textContent='Regional survey'
+
  if(!on(political)||zoom<4||!closestDistrict())fieldVisit(d);
  selected=-1;$('#index').value='';rule(false);
  $('#serial').textContent='FIELD SURVEY  /  '+String(districts.indexOf(d)+1).padStart(2,'0');
@@ -629,7 +691,7 @@ function draw(){
   let [x,y]=screen(nodes[i]);
   if(i===10)y-=Math.max(34,60-1200*s);
   if(i===23)y+=18;
-  stamp(c,k,x,y,W<560?32:52,W*zoom>1450?parties[k][0].toUpperCase():'',.87)
+  stamp(c,k,x,y,W<560?32:52,W*zoom>1450?parties[k][0].toUpperCase():'',.87,i)
  }
  }
  function ring(x,y,r,stroke,fill,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
@@ -672,6 +734,12 @@ function station(i){
  layers[8].setAttribute('aria-pressed','true');rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];zoom=Math.min(200,Math.max(zoom,20,([25,26,27,31].includes(i)?2:.52)/base));s=zoom*base;
  $('#from').hidden=false;$('#visits').replaceChildren();file.scrollTop=0;
  $('#index').value=i;$('#serial').textContent='SURVEY FILE  /  '+String(i+1).padStart(3,'0');$('#file h2').textContent=name;$('#file b').textContent=type.toUpperCase();$('#file p').textContent=desc;$('#file b').textContent=localRule[i].toUpperCase();$('#serial').textContent+=' · '+type.toUpperCase();$('#fix').textContent=coord([x,y]);
+ lastPost=i;$('#rest em').textContent=name
+ const group=districts.find(d=>d[5].includes(i))
+ if(group)$('#fix').textContent=group[1]+' · '+coord([x,y])
+ const key=regionalSeals.find(([id])=>id===i)?.[1]||({11:'banners',22:'kharadi',41:'banners'})[i]||postKeys[i]
+ const seal=$('#crest');seal.hidden=!insignia[key]
+ if(!seal.hidden){seal.src=insignia[key];seal.style.setProperty('--ink',parties[key]?.[1]||'#543c2b')}
  $("#read").href="/archives#loc-"+i;file.hidden=false;X=x-(W>760?155/s:0);Y=y+(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
 }
 nodes.forEach((n,i)=>$('#index').add(new Option(n[2],i)));
@@ -681,7 +749,13 @@ $('#measure').onclick=()=>rule(!ruling);$('#light').onclick=e=>{toggle(e.current
 layers.forEach((b,i)=>b.onclick=()=>{toggle(b);if(i===4||i===7){cache.clear();tasks=[]}if(i===8&&!on(b))closeFile();draw()});
 $('#reset').onclick=()=>{rule(false);jump(420,475,22)};
 $('#plus').onclick=()=>scale(zoom*1.35);$('#minus').onclick=()=>scale(zoom/1.35);
-const pos=e=>{let r=map.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+// Undo the tabletop perspective for clicks, pinch, wheel anchors and the ruler.
+const pos=e=>{
+ const r=map.getBoundingClientRect(),m=getComputedStyle($('#window')).transform
+ const q=m==='none'?0:-new DOMMatrix(m).m24*H
+ const t=(r.bottom-e.clientY)/r.height,depth=t/(1+q*(1-t))
+ return [W/2+(e.clientX-r.left-r.width/2)*(1+q*depth)*W/r.width,H*(1-depth)]
+};
 function nearest(p){if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return (visiblePost(i)||selected===i)&&Math.hypot(x-p[0],y-p[1])<18})}
 map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))};
 let drag,pinch,points=new Map();
@@ -689,14 +763,14 @@ function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0]
 map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);points.set(e.pointerId,pos(e));if(points.size>1){pinch=pinchData();drag=null;return}drag=[...pos(e),X,Y]};
 map.onpointermove=e=>{
  let p=pos(e);if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
- cursor=world(p);hover=nearest(p);map.style.cursor=ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
+ cursor=world(p);hover=stampAt(p)?.post??nearest(p);map.style.cursor=ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
  $('#status').textContent=overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
 };
 map.onpointercancel=()=>{points.clear();pinch=drag=null};
 map.onpointerup=e=>{points.delete(e.pointerId);if(points.size<2)pinch=null;
  let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
- if(!ruling&&stampAt(p)){location.href='/archives#'+stampAt(p).key;return}
- if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return fieldVisit(districts.find(d=>d[0]===o.id));const target=hitSector(p);if(target>0)return fieldVisit(districts[[0,1,9,10][target]]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
+ if(!ruling&&stampAt(p))return station(stampAt(p).post)
+ if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);if(target>0)return station([0,23,28,29][target]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
  cursor=i<0?world(p):nodes[i].slice(0,2);
  if(!start||end){start=cursor;end=null}else end=cursor;draw()
@@ -717,7 +791,7 @@ function locator(){
  mini.strokeStyle='#ffb050';mini.lineWidth=3;mini.strokeRect((X-L-W/2/s)/100,(Y-T-H/2/s)/100,W/s/100,H/s/100);
  let nearest=sectors.find(([x,y])=>Math.abs(x-X)<1000&&Math.abs(y-Y)<1000);
  $('#plate span').textContent=zoom<4?'ESHARA · WORLD INDEX':nearest?nearest[2].toUpperCase():'SURVEY INCOMPLETE';
- $('#plate small').textContent=zoom<4?'CLICK TO EXPLORE':nearest?'FLIGHT SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
+ $('#plate small').textContent=zoom<4?'CLICK TO EXPLORE':nearest?'FIELD SURVEY · 200 A.S.':'PRELIMINARY RELIEF ONLY';
  const d=closestDistrict();
  if(on(political)&&zoom>=4){
  $('#plate span').textContent=d?d[1].toUpperCase():'OUTSIDE SURVEY';
@@ -796,4 +870,4 @@ function finish(panel){
  }
  new ResizeObserver(render).observe(canvas);
 }
-[document.querySelector('main'),document.querySelector('aside'),...document.querySelectorAll('aside button')].forEach(finish);</script></body></html>
+[document.querySelector('main'),$('#wall'),document.querySelector('aside'),...document.querySelectorAll('aside button')].forEach(finish);</script></body></html>
