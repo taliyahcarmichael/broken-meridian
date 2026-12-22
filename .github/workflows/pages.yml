@@ -1,5 +1,7 @@
 name: Deploy Broken Meridian
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,27 +12,47 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Check site and deployment credentials
         env:
-          CF_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -s public/index.html
           if [[ -z "$CF_ID" || -z "$CF_TOKEN" ]]; then
-            echo "::error::Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in repository Actions secrets, then rerun."
+            echo "::error::Set CLOUDFLARE_API_TOKEN in repository Actions secrets, then rerun."
             exit 1
           fi
+      - name: Build and validate radio and site assets
+        run: |
+          bash build-voices.sh
+          for file in terminal.html studio.html archives.html chart.html office.html _worker.js materials.css synth.js kokoro/model-04; do
+            test -s "public/$file"
+          done
+          test "$(find public/kokoro -name '*.bin' | wc -l)" -ge 28
+          node --check public/_worker.js
       - name: Install Wrangler outside the Worker project
         working-directory: ${{ runner.temp }}
-        run: npm install --no-audit --no-fund wrangler@4
+        run: npm install --no-audit --no-fund wrangler@4.176.2
       - name: Publish to broken-meridian.pages.dev
         working-directory: ${{ runner.temp }}
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: ./node_modules/.bin/wrangler pages deploy "$GITHUB_WORKSPACE/public" --project-name=broken-meridian --branch=main --commit-hash="$GITHUB_SHA"
+      - name: Verify production pages
+        run: |
+          for attempt in {1..15}; do
+            ok=true
+            for file in terminal.html studio.html materials.css; do
+              curl -fsSL --max-time 15 "https://broken-meridian.pages.dev/${file%.html}?build=$GITHUB_SHA" | cmp - "public/$file" || ok=false
+            done
+            if [[ "$ok" == true ]]; then exit 0; fi
+            sleep 8
+          done
+          echo "::error::Production does not match the deployed build."
+          exit 1
