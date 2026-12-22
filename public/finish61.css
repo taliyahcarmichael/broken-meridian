@@ -1,0 +1,162 @@
+/* Materials shared by the outer frame and both desks */
+@font-face{font-family:stamp;src:url(/barlow-condensed.woff)}
+@font-face{font-family:dispatch;src:url(/dm-mono.woff)}
+:root{
+ --grain:url(/steel.webp) center/380px;
+ --timber:url(/walnut.webp) center/600px;
+ --nut:linear-gradient(132deg,transparent 38%,#231407 42% 52%,#eed19a 54%,transparent 61%),radial-gradient(circle at 32% 27%,#ffebac,#926535 53%,#29190d 78%);
+ --rim:inset 0 1px #ffebba85,inset 1px 0 #fbdb9a35,inset -1px -2px #090502ae,0 0 0 1px #120b06,0 2px 0 #856743,0 6px 9px #080300c4,-6px 14px 26px #09050097;
+ --recess:inset 0 3px 7px #030201dc,0 1px #cfb78b56;
+ --cap:inset 0 1px #fff1cb70,inset 1px 0 #ffe1aa26,inset 0 -3px #0d0906aa,0 1px #0e0905,0 3px 4px #060200c7;
+ --keyface:linear-gradient(165deg,#635a46,#3e3b30 45%,#24221d 92%),var(--grain);
+ --gold:linear-gradient(110deg,#956436,#e8c185 29%,#b98b4d 74%,#956137),var(--grain);
+ --casing:linear-gradient(112deg,#48463b,#24241e 46%,#353329 80%,#201e19),var(--grain);
+ --veneer:linear-gradient(176deg,#4221166e,#1a0c08bb),var(--timber);
+ --board:radial-gradient(ellipse at 47% 19%,#331e145c,#1a0d09bc 70%,#070402ea),url(/walnut.webp) center/cover;
+ --screen:radial-gradient(ellipse at 57% 35%,#2a301feb,#141911f7 84%),var(--grain);
+ --trim:linear-gradient(90deg,#634528,#e2bc7e 18%,#735338 35%,#bc9057 78%,#473116);
+ color-scheme:dark;accent-color:#c69249
+}
+*{scrollbar-color:#9c7446 #1a130e;scrollbar-width:thin}
+body>header,body>nav,body>dialog:not(#gmTable){background:var(--casing);background-blend-mode:soft-light}
+body>nav{box-shadow:inset 0 -2px #080603,0 2px #a37c48,0 4px 13px #000b}
+body>header button,body>nav button,body>dialog:not(#gmTable) button{background:var(--keyface);background-blend-mode:soft-light;box-shadow:var(--cap)}
+body>nav button[aria-pressed=true]{background:var(--gold);background-blend-mode:soft-light;box-shadow:var(--recess)}
+body>header .stripe{height:7px;box-shadow:inset 0 2px 2px #10080599,0 1px #fde6aa40}
+body>dialog:not(#gmTable){border:5px ridge #987143;border-radius:8px;box-shadow:var(--rim);font:14px/1.55 dispatch,monospace;color:#eddfba}
+body>dialog:not(#gmTable) h3{font:25px stamp;letter-spacing:.06em}
+body>dialog:not(#gmTable) button{font:16px stamp;text-transform:uppercase;padding:7px 15px;border:1px solid #16120d;border-radius:4px;color:#f6e4b9}
+body>dialog:not(#gmTable) input,body>dialog:not(#gmTable) select{box-shadow:var(--recess);color:#edd69a;background:#171b14}
+body>dialog:not(#gmTable)::backdrop{background:#090500b0;backdrop-filter:blur(3px)}
+/* The scene stays clear of filters and page textures. */
+body.station{font:14px/1.42 dispatch,monospace}
+.station :is(#board,.vdesk .frame),.station #gmTable.wide,.station section.talking{background:var(--board)!important}
+.station #board,.station #gmTable .frame{box-shadow:inset 0 0 0 3px #19140d,inset 0 0 0 4px #936e42,inset 0 0 0 7px #170e08,inset 0 8px 30px #080502}
+.station #canvas>img,.station #gmTable .frame>img{box-shadow:0 1px #c19b60,0 -1px #936b41,0 0 0 5px #0d0a06,0 10px 24px #070400c9}
+.station #gmTable .vdesk .bar,.station>section>header,.station>section>footer{
+ background:var(--trim) bottom/100% 2px no-repeat,linear-gradient(#170b07a6,#26110972 35%,#100702dc),var(--timber)!important;
+ box-shadow:inset 0 2px #d19b5d5c,inset 0 -5px 5px #0a0603,0 5px 12px #000a!important;border:0!important;
+ color:#e9d3a1!important
+}
+.station #gmTable .vdesk .bar{padding:9px 12px 12px;gap:5px}
+.station #gmTable .bar .modes{padding:3px;background:#130e09;box-shadow:var(--recess);border:1px solid #8c6b40;border-radius:5px;gap:3px}
+.station #gmTable .bar .modes button{background:linear-gradient(#262822,#12130e),var(--grain)!important;color:#d5c5a2!important}
+.station #gmTable .bar .modes button[aria-pressed=true],.station #gmTable .bar>button:nth-of-type(3),.station #gmTable .bar>button[aria-pressed=true],.station #gmTable .tools button.gold,.station>section>header button[aria-pressed=true]{
+ background:var(--gold)!important;color:#24170b!important;text-shadow:0 1px #ffebb080!important;box-shadow:inset 0 1px #ffe8b291,inset 0 -3px #5a341cc2,0 2px 3px #000a!important
+}
+.station #gmTable .bar .modes button[aria-pressed=true]:before{content:'● ';color:#713211}
+.station #gmTable .bar>button:nth-of-type(3) span{color:#281809!important}
+.station>section>header{padding:10px 18px 13px;gap:7px}
+.station>section>header strong,.station>section>footer strong{font:21px stamp!important;letter-spacing:.08em;text-shadow:0 2px 2px #000}
+.station>section>header i{background:#15170e;color:#ecbd70;border:1px solid #79613e;box-shadow:var(--recess);padding:5px 12px;font:13px dispatch;border-radius:14px}
+.station>section>footer{font:13px dispatch;padding-inline:24px}
+.station>section>footer small{color:#d9a969;font:16px stamp;letter-spacing:.12em}
+.station #gmTable .bar button,.station #gmTable .vdesk :is(.tools,.sceneActions,.edit,.rail,.folio,.actorDialog,.gmCamera) button:not(.entry,.sceneDelete,.sceneGrip),.station>section>header button,.station #board .camera button,.station #gmTable .gmCamera button,.station main button{
+ background:var(--keyface)!important;background-blend-mode:soft-light!important;border:1px solid #150f08!important;border-radius:4px!important;box-shadow:var(--cap)!important;color:#f2dfb6!important;text-shadow:0 1px 2px #000;font:15px stamp!important;letter-spacing:.05em;text-transform:uppercase
+}
+.station #gmTable .vdesk .bar button{padding:7px clamp(5px,.52vw,12px);letter-spacing:.04em}
+.station #gmTable .vdesk .bar .modes button{font-size:14px!important}
+.station :is(button,select):enabled:hover,body>nav button:hover{filter:brightness(1.23)}
+.station button:enabled:active,body>nav button:active{box-shadow:var(--recess)!important;filter:brightness(.92)}
+.station #gmTable .vdesk :is(.rail,.tools,.edit,.itemDesk,.poseEditor,.tokenMenu),.station #gmTable dialog,.station>dialog:not(#gmTable),.station #gmTable .gmCamera,.station #board .camera{
+ background:var(--casing)!important;background-blend-mode:soft-light!important;box-shadow:var(--rim)!important;border:2px solid #725535!important;border-radius:7px!important;color:#f2dfbc!important
+}
+.station #gmTable .vdesk .rail{padding:12px}
+.station #gmTable .vdesk .rail>b:first-child,.station #gmTable dialog h3:first-of-type,.station>dialog:not(#gmTable) h2:first-of-type{
+ display:block;position:relative;padding:5px 22px;margin:0 0 10px;text-align:center;text-transform:uppercase;font:17px stamp;letter-spacing:.14em;color:#291a0c;text-shadow:0 1px #fff1bd88;background:var(--gold);background-blend-mode:soft-light;border:1px solid #302112;box-shadow:var(--cap);border-radius:3px
+}
+.station :is(.rail>b:first-child,dialog:not(#gmTable) h3:first-of-type,dialog:not(#gmTable) h2:first-of-type):before,.station :is(.rail>b:first-child,dialog:not(#gmTable) h3:first-of-type,dialog:not(#gmTable) h2:first-of-type):after{
+ content:'';position:absolute;top:calc(50% - 4px);left:7px;width:8px;height:8px;border-radius:50%;background:var(--nut);box-shadow:0 0 0 1px #231409,0 2px 2px #130e08b8
+}
+.station :is(.rail>b:first-child,dialog:not(#gmTable) h3:first-of-type,dialog:not(#gmTable) h2:first-of-type):after{left:auto;right:7px}
+.station #gmTable .vdesk .libraryPanel .tools,.station #gmTable .vdesk .seats .session{background:var(--veneer)!important;background-blend-mode:normal!important;border:1px solid #795430!important;box-shadow:var(--recess)!important;padding:9px}
+.station #gmTable .vdesk .libraryPanel .tools strong{font:15px dispatch;color:#f3d39a;text-shadow:0 2px 3px black}
+.station #gmTable .vdesk .libraryPanel .tools button{font-size:14px!important}
+.station #gmTable .vdesk .seats .session p{font:14px dispatch;color:#f7deab}
+.station #gmTable .vdesk .seats h3,.station>dialog:not(#gmTable) h2{margin-right:82px}
+.station #gmTable .seats .session button[type=submit],.station #gmTable .vdesk button.copyLobby{background:var(--gold)!important;color:#201407!important;text-shadow:none}
+.station #gmTable .seats .session button[type=button]{background:linear-gradient(#933f2b,#50251c),var(--grain)!important}
+.station #gmTable .vdesk .folio,.station #gmTable .rail{font-family:dispatch,monospace}
+.station #gmTable .vdesk :is(select,input:not([type=range],[type=color],[type=checkbox],[type=radio]),textarea),.station :is(select,textarea){background:#171b13!important;color:#f3deab!important;font-family:dispatch!important;box-shadow:var(--recess);border:1px solid #836944!important}
+.station #gmTable .gmCamera,.station #board .camera{padding:3px;gap:3px}
+.station #gmTable .gmCamera button,.station #board .camera button{height:29px;min-height:0;padding:3px 7px!important}
+.station #gmTable .gmCamera{top:73px}
+.station #gmTable dialog::backdrop,.station>dialog:not(#gmTable)::backdrop{background:#0e0906a1;backdrop-filter:blur(3px)}
+.station main form{background:var(--casing);background-blend-mode:soft-light;box-shadow:var(--rim);border:4px ridge #aa8050}
+@media(min-width:971px) and (max-width:1480px){
+ .station #gmTable .vdesk .bar button,.station #gmTable .vdesk .bar .modes button{padding:7px .32vw;font-size:clamp(11px,1vw,14px)!important;letter-spacing:.015em}
+ .station #gmTable .vdesk .bar{gap:3px}
+}
+@media(min-width:971px) and (max-height:820px){
+ .station #gmTable .vdesk.talking .libraryPanel{top:auto;max-height:46dvh;bottom:10px}
+ .station #gmTable .vdesk.talking:has(.libraryPanel:not([hidden])) .conversation{--fill:calc(54dvh - 90px)}
+}
+@media(max-width:970px){
+ .station #gmTable .vdesk .bar,.station>section>header{overflow-x:auto;flex-wrap:nowrap;white-space:nowrap;padding:8px;gap:4px}
+ .station>section>header>*{flex-shrink:0}
+ .station #gmTable .vdesk .bar button{padding:6px;font-size:13px!important}
+ .station #gmTable .gmCamera{top:64px}
+}
+:root{--timber:url(/walnut.webp) center/cover;--casing:linear-gradient(115deg,#38352b,#191a15 52%,#292a24 80%,#191711),var(--grain);--board:radial-gradient(ellipse at 50% 28%,#341a0e66,#1b0c08d4 78%,#090503f2),var(--timber)}
+.station>dialog:not(#gmTable) h2:first-of-type{box-sizing:border-box;width:100%!important;margin:0 0 14px!important;text-align:center!important}
+.station>dialog:not(#gmTable):has(>h2){padding:16px!important;min-height:160px}
+.station>dialog:not(#gmTable)>button:first-child{margin-top:0!important}
+.station #gmTable .vdesk .rail>b:first-child{letter-spacing:.09em;font-size:16px}
+.station #gmTable .vdesk .libraryPanel .tools button{white-space:nowrap;font-size:13px!important;letter-spacing:.025em}
+.station #gmTable .vdesk .libraryPanel .tools button.gold{color:#321e0c!important;background:var(--gold)!important}
+.station #gmTable .vdesk .seats .session button[type=button]{background:linear-gradient(#94472d,#452117),var(--grain)!important}
+.station #gmTable .vdesk .seats button.copyLobby{color:#211409!important;background:var(--gold)!important;text-shadow:none}
+.station #gmTable .vdesk .rail .list .entry{border-radius:4px;border-color:#896e44;box-shadow:var(--recess)}
+.station #gmTable .scenePopup,.station #gmTable .lampAlign,.station #gmTable .tokenReadout{background:var(--casing)!important;background-blend-mode:soft-light;box-shadow:var(--rim);color:#f3dfbc;border-color:#92764b}
+.station #gmTable dialog.tokenMenu,.station>dialog.tokenMenu{background:none!important;box-shadow:none!important;border:0!important}
+.station .tokenMenu article button.wedge:not(:hover,[aria-pressed=true]){background:radial-gradient(circle,#271d16 46%,#5d4b35 69%,#171411),var(--grain);background-blend-mode:soft-light}
+.station .tokenMenu article button.hub{border-color:#ad8653;box-shadow:var(--cap)}
+.station #gmTable .vdesk .bar .modes button[aria-pressed=true]{background:var(--gold)!important}
+.station .bar .modes button{letter-spacing:.04em}
+@media(max-width:1220px){.station #gmTable .vdesk .bar{scrollbar-width:thin;overflow-x:auto}.station #gmTable .bar .modes{max-width:none;overflow:visible}}
+/* Milled panel edges and oxidised corner fasteners */
+:root{
+ --screw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cdefs%3E%3CradialGradient id='b' cx='.32' cy='.21' r='.75'%3E%3Cstop stop-color='%23ffdd96'/%3E%3Cstop offset='.61' stop-color='%23946d37'/%3E%3Cstop offset='1' stop-color='%23332315'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='7' cy='7' r='6' fill='url(%23b)' stroke='%231c0f06'/%3E%3Cpath d='M4 11L11 4' stroke='%23c8a66e'/%3E%3Cpath d='M3 11L11 3' stroke='%23231609' stroke-width='1.7'/%3E%3C/svg%3E");
+ --inlay:linear-gradient(95deg,#9b6c32,#f1d089 24%,#836131 54%,#dcb574 87%,#6d4525);
+ --hardware:var(--screw) 6px 6px/11px 11px no-repeat,var(--screw) right 6px top 6px/11px 11px no-repeat,var(--screw) left 6px bottom 6px/11px 11px no-repeat,var(--screw) right 6px bottom 6px/11px 11px no-repeat;
+ --cabinet:var(--hardware),linear-gradient(127deg,#16140d55,#100e08ba),var(--grain);
+ --cap:inset 0 1px #fff1cb66,inset 1px 0 #ffe1aa25,inset 0 -3px #0d090699,0 1px #090603,0 3px 4px #060200d1;
+ --keyface:linear-gradient(175deg,#504a3e,#363327 51%,#211f1a 96%),var(--grain)
+}
+body>dialog:not(#gmTable),.station #gmTable dialog:not(.tokenMenu),.station #gmPresence,.station>dialog:not(.tokenMenu,#gmTable),.station main form{
+ background:var(--cabinet)!important;background-blend-mode:normal!important;box-shadow:var(--rim),inset 0 0 26px #080500a8!important;border:3px ridge #946c40!important
+}
+.station #gmTable .vdesk .rail{background:linear-gradient(132deg,#1e1b148c,#100e09c7),var(--grain)!important;background-blend-mode:normal!important}
+.station #gmTable .vdesk .rail>b:first-child{border-radius:3px;letter-spacing:.13em;font-size:15px;padding:5px 18px}
+.station #gmTable .vdesk .bar,.station>section>header{background:var(--trim) bottom/100% 2px no-repeat,linear-gradient(180deg,#0d0803b5,#2c100854 29%,#1e0b0599 74%,#090502d6),var(--timber)!important}
+.station #gmTable .vdesk .bar .modes button:not([aria-pressed=true]){color:#d8c7a2!important;box-shadow:var(--cap)!important;background:var(--keyface)!important}
+.station #gmTable .vdesk .libraryPanel .tools{border-radius:6px}
+.station #gmTable .vdesk .libraryPanel .tools strong{text-align:center;letter-spacing:.04em}
+.station #gmPresence{color:#f1d5a4!important;font:14px dispatch!important;padding:18px!important}
+.station #gmTable .vdesk>div[role=status]>div{background:var(--casing)!important;background-blend-mode:soft-light;color:#ffdd9b!important;box-shadow:var(--cap)!important;font:14px dispatch!important}
+.station #gmTable .vdesk .seats{padding:22px!important}
+.station #gmTable .vdesk .seats .session{padding:12px;border-radius:4px}
+.station #gmTable .vdesk .seats .connections .seatRow{padding:10px;background:#1516109e;border-bottom:1px solid #7e653e}
+.station #gmTable .tools button:disabled{opacity:.6}
+.station #gmTable .vdesk dialog:not(.tokenMenu) :is(h2,h3){color:#e4bd78;font-family:stamp;text-transform:uppercase;letter-spacing:.08em}
+.station #gmTable .vdesk dialog:not(.tokenMenu) h3:first-of-type{color:#291a0c}
+.station #gmTable .vdesk .bar button:nth-of-type(3){white-space:nowrap}
+.station #gmTable .vdesk .bar button:nth-of-type(3) span{font-size:11px}
+.station #gmTable .party input{border-radius:4px}
+.station>section>header strong{display:flex;align-items:center;gap:12px}
+.station>section>header strong:before{content:"";width:34px;height:19px;background:var(--inlay);clip-path:polygon(0 4%,39% 4%,50% 89%,61% 4%,100% 4%,90% 26%,64% 26%,60% 40%,85% 40%,75% 61%,56% 61%,50% 100%,44% 61%,25% 61%,15% 40%,40% 40%,36% 26%,10% 26%)}
+.station #gmTable .vdesk .bar::-webkit-scrollbar{height:5px}
+@media(max-width:1050px){.station>section>header strong{display:none}}
+@media(max-width:650px){.station>section>footer #hint{display:none}}
+@media(min-width:971px) and (max-height:760px){
+ .station #gmTable .vdesk.talking .libraryPanel{max-height:49dvh}
+ .station #gmTable .vdesk.talking:has(.libraryPanel:not([hidden])) .conversation{--fill:calc(51dvh - 96px)}
+ .station #gmTable .vdesk .libraryPanel .tools{gap:5px;padding:6px}
+ .station #gmTable .vdesk .libraryPanel .tools button{padding-block:4px}
+}
+.station>dialog:not(#gmTable):has(>h2){height:fit-content!important;min-height:195px;padding:22px!important}
+.station>dialog:not(#gmTable)>button:first-child{width:fit-content!important;float:right;margin:0!important}
+.station>dialog:not(#gmTable)>h2:first-of-type{width:calc(100% - 88px)!important;line-height:1.4}
+.station>dialog:not(#gmTable)>p{padding:15px 12px;color:#ebd8af;background:#1d1d15c2;border-radius:3px;box-shadow:var(--recess);font-size:13px}
+.station #gmTable .vdesk .bar,.station>section>header{scrollbar-width:thin;scrollbar-color:#b68a53 #211c14}
+.station #gmTable .vdesk .bar button:focus-visible,.station>section>header button:focus-visible{outline:2px solid #efc47a}
