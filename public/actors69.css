@@ -1,0 +1,62 @@
+#diceTray{width:min(740px,96vw);max-width:98vw;padding:10px;background:#36362e url(/stock.webp) center/cover;background-blend-mode:multiply;color:#e2d1a9;box-shadow:0 22px 70px #000,inset 1px 2px #9b9073;border:3px solid #151612;border-radius:6px}
+#diceTray::backdrop{background:#070603b8}#diceTray .intop{top:0;gap:4px;font-size:17px}
+#diceTray button{background:#cdac73;color:#251b10;min-width:125px}
+.slip31{color:#392816;font:16px/1.55 Ribbon;white-space:pre-line;background:#e4d4b8 url(/stock.webp) center/cover;background-blend-mode:luminosity;margin:12px 6px 4px;padding:15px 20px;min-height:104px;box-shadow:0 3px 6px #100c06;transform:rotate(-.45deg);border-left:4px double #823e29}
+#diceTray{width:min(850px,96vw);max-height:96dvh;overflow:auto}
+#diceTray .mat{height:clamp(220px,39vh,390px);position:relative;background:radial-gradient(ellipse,#466056,#263f36 68%,#152820),url(/stock.webp) center/cover;background-blend-mode:multiply;border:9px ridge #70452d;box-shadow:inset 0 2px 27px #030807,0 0 0 2px #130e09;overflow:hidden}
+.mat:before{content:'';position:absolute;inset:10px;border:1px dashed #d6b98155;border-radius:12px}
+.mat .mark{position:absolute;top:47%;width:100%;text-align:center;color:#dec79533;font:20px Press;letter-spacing:4px}
+#diceTray .rack{display:flex;justify-content:center;gap:5px;padding:9px 1%;background:linear-gradient(#1c100b,#573725,#342216);border:2px solid #170e08}
+#diceTray .rack button{position:relative;touch-action:none;user-select:none;cursor:grab;min-width:0;width:124px;height:clamp(99px,16vh,137px);padding:2px;display:grid;grid-template-rows:20px 1fr 20px;align-items:center;justify-items:center;background:radial-gradient(#120e09,#301f16);border:1px solid #795137;box-shadow:inset 0 3px 10px #0d0805,0 1px #ad8251;color:#dac095;font:13px Ribbon}
+#diceTray .rack button:active{cursor:grabbing}
+#diceTray .rack button[aria-pressed=true]{border-color:#fbc875;background:#64442a;box-shadow:inset 0 0 12px #170b05,0 0 5px #d99844}
+#diceTray small{font:clamp(10px,2.65vw,15px) Press;letter-spacing:.5px;text-transform:uppercase}
+#diceTray canvas{position:static;display:block;width:100%;height:auto;opacity:1;filter:drop-shadow(3px 6px 4px #080805aa);margin:0;pointer-events:none}
+#diceTray .rack canvas{width:min(100%,clamp(53px,10vh,91px))}
+#diceTray .spent:after{content:'✓';grid-area:2/1;color:#97784e}
+#diceTray .piece{position:absolute;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+#diceTray .piece small{position:absolute;top:91%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffdfa5;text-shadow:1px 2px 2px black}
+#diceTray .rail{display:flex;justify-content:space-between;align-items:center;text-align:center;font:14px Ribbon;padding:8px 2px 0}
+#diceTray [hidden]{display:none}
+#diceTray .slip31{min-height:95px}
+@media(max-width:600px){#diceTray .rail span{font-size:11px}#diceTray button{min-width:76px;font-size:13px;padding:5px}#diceTray .rack{gap:2px}#diceTray .rack button{font-size:10px}#diceTray .slip31{font-size:13px;padding:9px}#diceTray .piece{max-width:27vw}}
+#diceTray .exit{display:block;margin:12px 6px 0 auto}
+#diceTray button:disabled:not(.spent){opacity:.55}
+#diceTray .intop{padding:9px;color:#ffe2aa;font:600 18px sans-serif}
+#diceTray button{padding:7px;border:1px solid #674b2c;border-radius:4px;cursor:pointer}
+#diceTray .slip31{font-family:monospace}
+#personnel69{
+ position:fixed;inset:64px auto auto 14px;margin:0;width:min(382px,calc(100vw - 28px));max-height:calc(100dvh - 86px);
+ padding:0 15px 14px;border:1px solid #d5b37f52;border-radius:12px;
+ background:linear-gradient(140deg,#2d302cf0,#141917e8 55%,#181e1df2);
+ color:#eee6d6;box-shadow:0 18px 54px #0008,inset 0 1px #ffffff18;
+ backdrop-filter:blur(17px);font:15px/1.35 'Barlow Condensed',sans-serif;
+ overflow:auto;overscroll-behavior:contain;scrollbar-color:#887052 transparent;overflow-wrap:anywhere
+}
+#personnel69 *{box-sizing:border-box}
+#personnel69 .top69,#personnel69 .row69,#personnel69 .id69,#personnel69 .track69{display:flex;align-items:center;gap:6px;margin:9px 0}
+#personnel69 .top69{position:sticky;top:0;z-index:2;margin:0;padding:10px 0;background:#232824;border-bottom:1px solid #eac99735}
+#personnel69 strong{flex:1;letter-spacing:1px;font-size:21px;color:#f4d4a4}
+#personnel69 button{font:inherit;font-weight:600;cursor:pointer;color:inherit;text-transform:none;letter-spacing:0;min-height:32px;border:1px solid #ead1a425;border-radius:5px;background:#ffffff08;box-shadow:inset 0 1px #ffffff08;padding:6px 9px}
+#personnel69 button:enabled:hover,#personnel69 button[aria-pressed=true]{background:#dfab5629;border-color:#e7af67ab;color:#ffd69b}
+#personnel69 button:disabled{cursor:default;opacity:.72}
+#personnel69 small,#personnel69 p{display:block;font-size:14px;color:#ccc6b7;margin:5px 0}
+#personnel69 [role=status]{color:#ffba84}
+#personnel69 h4,#personnel69 .track69 b{font:600 12px monospace;color:#dfbb85;text-transform:uppercase;letter-spacing:1px;margin:14px 0 6px}
+#personnel69 .track69 b{width:70px;margin:0}
+#personnel69 .track69{font:13px monospace}
+#personnel69 .track69 span{display:flex;gap:4px;flex:1}
+#personnel69 .track69 button{flex:1;min-height:21px;padding:0}
+#personnel69 .track69 button[aria-pressed=true]{background:#b95e42}
+#personnel69 .track69+.track69 button[aria-pressed=true]{background:#b58f51}
+#personnel69 .id69{padding:6px 0;gap:12px}
+#personnel69 img{width:62px;height:72px;object-fit:cover;border-radius:6px}
+#personnel69 .person69,#personnel69 .tests69 button{display:block;text-align:left;width:100%;margin:4px 0}
+#personnel69 .person69 b{font-size:18px}
+#personnel69 .row69 button{flex:1}
+#personnel69 .tests69,#personnel69 .conditions69{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#personnel69 .tests69 button{padding:7px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:3px}
+#personnel69 .tests69 button:first-child{background:#c8aa7521;color:#f0cd93;font-size:16px}
+#personnel69 em{font:11px monospace;color:#f4cf93;white-space:nowrap}
+#personnel69 .weapon69,#personnel69 .test69{border-bottom:1px solid #ffffff1c;padding:7px 0}
+@media(max-width:430px){#personnel69{padding-inline:8px}#personnel69 .tests69 button{flex-direction:column}}

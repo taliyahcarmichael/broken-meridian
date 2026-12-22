@@ -34,6 +34,7 @@ function openView(room,hash=''){
  else if(hash&&$(room).contentWindow)$(room).contentWindow.location.hash=hash
  active=room;$(room).hidden=false
  document.body.classList.toggle('reading',room==='paper')
+ if(room==='office')$('office').contentWindow?.refreshDossier?.(hash.slice(1))
  if(room==='paper'&&user)loadNews()
  document.body.classList.toggle('atTable',room==='table'&&!!toolButton)
  tabs.forEach(t=>t.setAttribute('aria-pressed',t.dataset.open===active))
@@ -145,6 +146,7 @@ window.addEventListener('message',e=>{
  if(e.data==='exit'){openView('paper');$('table').removeAttribute('src')}
  if(e.data==='crew')account()
  if(e.data==='office')openView('office')
+ if(e.data?.dossier&&/^[a-f0-9-]{36}$/.test(e.data.dossier))openView('office','#'+e.data.dossier)
 })
 window.addEventListener('storage',e=>{if(e.key===seatKey&&e.newValue!==key)location.reload()})
 let toolButton

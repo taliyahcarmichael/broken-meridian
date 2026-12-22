@@ -191,6 +191,32 @@ function launch(){
  else create(example())
  refresh()
  for(const r of roster)if(r._pending)queue(r)
+async function refreshDossier(target){
+ const id=target||pc?.id
+ if(!id||!pc)return
+ const local=roster.find(r=>r.id===id)
+ if(local&&!local._version){
+  if(target){select(local);openFile()}
+  return
+ }
+ if(local?._pending||busy.has(local)||pending.has(local))return
+ const before=pc
+ try{
+  const response=await fetch(api+'/'+id,{cache:'no-store'})
+  if(!response.ok)throw Error()
+  const {file,version}=await response.json()
+  if(before!==pc||file.id!==id||local?._pending||busy.has(local)||pending.has(local))return
+  if(local&&version>local._version){
+   for(const k of Object.keys(payload(local)))delete local[k]
+   Object.assign(local,file,{_version:version});cache(local)
+  }
+  if(target){select(local||file,!local);openFile()}
+  else if(!local||local===pc){pc=local||file;draw()}
+ }catch{if(target)status('Unable to open linked dossier')}
+}
+window.refreshDossier=refreshDossier
+const initial=location.hash.slice(1)
+refreshDossier(/^[a-f0-9-]{36}$/.test(initial)?initial:'')
  document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
 }
 let drawerObservers=[]
