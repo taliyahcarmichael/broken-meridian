@@ -1,0 +1,16 @@
+.field73 .plan76>div:not([hidden]){display:flex;gap:5px;align-items:center;margin:6px 0}
+.field73 .plan76 button{flex:1;font-size:14px}
+.field73 .plan76 label{font:12px monospace;white-space:nowrap}
+.field73 .plan76 input{accent-color:#dfb77c}
+.field73 .plan76 select,.field73 .override76{border:1px solid #dfbf8555;color:#ecd6ab;background:#1b201e;padding:5px;border-radius:4px;font:12px monospace}
+.field73 .override76{width:100%;margin:6px 0}
+.field73 .deck73>output{white-space:pre-line;max-width:min(340px,80vw);line-height:1.55}
+.field73.compact73 .plan76,.field73:has(.painting74) .plan76,.field73:has(.box74:not([hidden])) .plan76{display:none}
+.terrain73.overlay76 svg,.terrain73:has(svg text) svg{display:block}
+.terrain73:not(.hex73):not(.overlay76) .grid73{display:none}
+.field73 .plan76 label:not([hidden]){display:flex!important;align-items:center;gap:3px;color:#f2e4ce!important;font:12px monospace!important}
+.field73 .plan76 [hidden]{display:none!important}
+.field73 .deck73:has(.options76:not([hidden])){width:min(354px,88vw)}
+.field73 .plan76 input[type=checkbox]{width:14px;height:14px;margin:0}
+.field73 .plan76 .options76{flex-wrap:wrap}
+.field73 .plan76 select{max-width:105px}
