@@ -1,4 +1,4 @@
-function enlist({blank,attrs,die,esc,powers,finishFile,companions,sound}){
+function enlist({ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
 const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
 const posts={
@@ -247,15 +247,15 @@ dlg.onchange=e=>{
  if(k==='job')prepare()
  render()
 }
-function complete(pub){
- if(!finishFile(file(),pub))return
+async function complete(pub){
+ if(!await finishFile(file(),pub))return
  dlg.close();try{localStorage.removeItem(key)}catch{};s=null
 }
-dlg.onclick=e=>{
+dlg.onclick=async e=>{
  const action=e.target.closest('button')?.dataset.act
  if(!action)return
  if(action==='pause'){save();dlg.close();return}
- if(action==='reset'){if(!confirm('Discard this unfinished intake and start over?'))return;start()}
+ if(action==='reset'){if(!await ask('Discard this unfinished intake and start over?'))return;start()}
  if(action==='preset')preset()
  if(action==='back')s.page--
  if(action==='local')return complete(false)

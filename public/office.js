@@ -35,6 +35,22 @@ function knock(){
  }catch{}
 }
 const sound=(file='page1')=>{if(mute)return;if(file==='wood')return knock();const a=new Audio('/'+file+'.mp3');a.volume=file.startsWith('key') ? .034 : .27;a.play().catch(()=>{})}
+function ask(message,yes='Yes'){
+ return new Promise(resolve=>{
+ const dialog=document.createElement('dialog')
+ dialog.id='decision'
+ dialog.setAttribute('aria-labelledby','decisionText')
+ dialog.innerHTML='<h2>Personnel Office</h2><p id="decisionText"></p><div><button autofocus>Cancel</button><button></button></div>'
+ dialog.querySelector('p').textContent=message
+ const [cancel,accept]=dialog.querySelectorAll('button')
+ cancel.hidden=yes==='OK'
+ accept.textContent=yes
+ cancel.onclick=()=>dialog.close()
+ accept.onclick=()=>dialog.close('yes')
+ dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue==='yes')}
+ document.body.append(dialog);dialog.showModal()
+ })
+}
 function status(s){$('#save').textContent=s}
 const main=$('main'),api='/api/sheets',pending=new Map(),busy=new Set()
 let visitors=[],remote=false
@@ -77,12 +93,12 @@ async function sync(r){
  finally{busy.delete(r);if(pending.has(r)){clearTimeout(pending.get(r));sync(r)}else if(pc===r)controls()}
 }
 function controls(){
- $('#remove').hidden=remote
+ $('#remove').hidden=remote;$('#editFile').textContent=remote?'Edit a copy':'Edit dossier'
  $('#share').hidden=remote||!!pc._key&&!pc._pending
  $('#share').textContent=pc._key?'Retry save':'Publish full sheet'
  $('#share').disabled=busy.has(pc)||pending.has(pc)
 }
-$('#share').onclick=()=>{if(pc._key)sync(pc);else if(confirm('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
+$('#share').onclick=async()=>{if(pc._key)sync(pc);else if(await ask('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
 $('#refresh').onclick=refresh
 async function read(id){
  try{
@@ -232,9 +248,23 @@ function ctl(key,label,type='text',wide=false,val=pc[key],extra=''){
 }
 function checks(items){return items.map(([k,t])=>'<label><input type="checkbox" data-k="'+k+'" '+(pc[k]?'checked':'')+'> '+t+'</label>')}
 const grid=(...els)=>'<div class="grid">'+els.join('')+'</div>',split=(a,b)=>'<div class="split"><div>'+a+'</div><div>'+b+'</div></div>',h=t=>'<h2>'+t+'</h2>',memo=(k,t)=>ctl(k,t,'memo',true),num=(k,t)=>ctl(k,t,'number'),out=k=>'<output data-o="'+k+'"></output>'
+function sheetTest(k,label){
+ const attr=Object.keys(attrs).find(a=>attrs[a].slice(1).includes(k))
+ const dice=[]
+ if(attr) dice.push([attr,die[pc[attr]]])
+ if(die[pc[k]])dice.push([attr?'Skill':k,die[pc[k]]])
+ if(!dice.length)return ask('Set a grade for '+label+' before rolling.','OK')
+ const values={}
+ tray({title:label,dice},([key,n])=>values[key]=1+Math.floor(Math.random()*n),()=>{
+ const count=Object.values(values).reduce((sum,v)=>sum+(v>=10?2:v>=6?1:0),0)
+ const faces=dice.map(([key,n])=>key+' D'+n+' / '+values[key]).join('  ·  ')
+ return {dice:[],report:faces+'\n'+(count?count+(count===1?' SUCCESS':' SUCCESSES'):'FAILURE')}
+ },sound,values)
+}
 function grade(k,label,optional=false){
  const select=ctl(k,label,optional?['F','D','C','B','A']:['D','C','B','A'],false,pc[k]||'F')
- return '<div class="row">'+select+out(k)+'</div>'
+ const field=select.replace('<label class="">'+esc(label),'<label class="test-grade" aria-label="'+esc(label)+' grade">').replace('<select ','<select aria-label="'+esc(label)+' grade" ')
+ return '<div class="row"><button type="button" data-test="'+esc(k)+'" title="Roll '+esc(label)+'">'+esc(label)+'</button>'+field+out(k)+'</div>'
 }
 function rows(k,title){
  return h(title)+pc[k].map((row,i)=>'<div class="entry"><div class="title"><strong>'+String(i+1).padStart(2,'0')+'</strong><button data-del="'+k+':'+i+'">Remove</button></div>'+plate(k,row)+grid(...fields[k].map((f,j)=>{
@@ -331,7 +361,7 @@ function draw(){
  document.querySelectorAll('.markers button').forEach((el,i)=>el.setAttribute('aria-current',i===tab))
  book.innerHTML='<div class="bar">Form PO / 0'+(tab+1)+' &nbsp; · &nbsp; '+tabs[tab]+' <span id="stamp"></span></div><div class="title"><h1></h1><a href="/archives" target="_blank" rel="noopener">Codex ↗︎</a></div>'+page(tab)+places()
  arrange();heading();derived()
- if(remote)book.querySelectorAll('input,textarea,select,button:not([data-slot])').forEach(el=>el.disabled=true)
+ if(remote)book.querySelectorAll('input,textarea,select,button:not([data-slot]):not([data-test])').forEach(el=>el.disabled=true)
  book.classList.toggle('guest',remote)
  book.classList.remove('enter');void book.offsetHeight;book.classList.add('enter')
 }
@@ -349,13 +379,14 @@ book.oninput=e=>{if(remote)return
  derived();save()
 }
 book.onchange=e=>{if(e.target.type==='number'&&Number(e.target.value)<0)e.target.value=0}
-function safeLeave(){return !dirty||confirm('Your last changes may not be saved. Leave this file anyway?')}
-document.addEventListener('click',e=>{
+async function safeLeave(){return !dirty||await ask('Your last changes may not be saved. Leave this file anyway?')}
+document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||!pc)return
+ if(b.dataset.test)return sheetTest(b.dataset.test,b.textContent)
  const {open,tab:t,track,add,del}=b.dataset
- if(open!=null&&safeLeave()){sound('drawer');select(roster[open])}
+ if(open!=null&&await safeLeave()){sound('drawer');select(roster[open])}
  if(t!=null){current=0;tab=Number(t);draw();sound();if(matchMedia('(max-width:740px)').matches)b.scrollIntoView({inline:'nearest',block:'nearest'});if(desk.getBoundingClientRect().top<0)desk.scrollIntoView()}
- if(b.dataset.read&&safeLeave())read(b.dataset.read)
+ if(b.dataset.read&&await safeLeave())read(b.dataset.read)
  if(b.dataset.slot!=null){current=+b.dataset.slot;draw();sound()}
  if(remote)return
  if(b.dataset.issue!=null){
@@ -368,19 +399,19 @@ document.addEventListener('click',e=>{
  current=pc[add].length;pc[add].push(row);draw();save();sound('key2')
  const input=book.querySelector('[data-k="'+add+':'+(pc[add].length-1)+':0"]');input.focus()
  }
- if(del&&confirm('Remove this entry?')){const [k,i]=del.split(':');pc[k].splice(+i,1);draw();save()}
+ if(del&&await ask('Remove this entry?')){const [k,i]=del.split(':');pc[k].splice(+i,1);draw();save()}
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-const creator=enlist({blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:(r,pub)=>{
- if(!safeLeave())return false
+const creator=enlist({ask,blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:async(r,pub)=>{
+ if(!await safeLeave())return false
  create(r);if(pub)publish(pc);sound('drawer');return true
 }})
-$('#new').onclick=()=>{if(pc&&safeLeave())creator()}
+$('#new').onclick=async()=>{if(pc&&await safeLeave())creator()}
 $('#remove').onclick=async()=>{
  if(!pc||remote||!db||busy.has(pc)||pending.has(pc))return status('Wait for filing to finish')
  const old=pc
- if(!confirm('Delete this file permanently'+(old._key?' from the public register and browser':' from the browser')+'?'))return
+ if(!await ask('Permanently delete “'+(old.name||'New recruit')+'”'+(old._key?' from the public register and browser':' from the browser')+'?','Delete dossier'))return
  if(old._key){
  try{
  const res=await fetch(api+'/'+old.id,{method:'DELETE',headers:{Authorization:'Bearer '+old._key}})
@@ -391,7 +422,19 @@ $('#remove').onclick=async()=>{
  tx.oncomplete=()=>{roster=roster.filter(r=>r!==old);refresh();if(roster.length)select(roster[0]);else create(blank())}
  tx.onabort=()=>status('Delete failed')
 }
-$('#switch').onclick=()=>{$('#switch').setAttribute('aria-pressed',!main.classList.toggle('dim'));sound('key1')}
+$('#editFile').onclick=async()=>{
+ if(!pc||!await safeLeave())return
+ if(remote){
+ if(!await ask('Create an editable local copy of '+pc.name+'? The public original stays unchanged.','Create copy'))return
+ const copy=structuredClone(payload(pc))
+ copy.name+=' (copy)';create(copy)
+ }
+ openFile()
+ book.querySelector('input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled)')?.focus()
+}
+$('#lamp').onclick=()=>$('#switch').click()
+$('#lamp').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();$('#switch').click()}}
+$('#switch').onclick=()=>{$('#switch').setAttribute('aria-pressed',!main.classList.toggle('dim'));$('#lamp').setAttribute('aria-pressed',$('#switch').getAttribute('aria-pressed'));sound('key1')}
 $('#sfx').onclick=()=>{mute=!mute;$('#sfx').textContent=mute?'SFX ×':'SFX ♪';sound('key1')}
 $('#picture').onchange=async e=>{
  const file=e.target.files[0],owner=pc;e.target.value='';if(remote||!file)return
@@ -402,7 +445,7 @@ $('#picture').onchange=async e=>{
  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
  if(pc!==owner)return
  pc.photo=canvas.toDataURL('image/jpeg',.88);save();draw()
- }catch{alert('Choose a PNG, JPEG or WebP under 15 MB.')}
+ }catch{await ask('Choose a PNG, JPEG or WebP under 15 MB.','OK')}
 }
 $('#export').onclick=()=>{
  if(!pc)return
@@ -424,8 +467,8 @@ $('#backup').onchange=async e=>{
  }
  if(r.photo&&r.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(r.photo))throw Error()
  if(![...Object.keys(attrs),'CUF'].every(a=>['A','B','C','D'].includes(r[a])))throw Error()
- if(safeLeave())create({...blank(),...r})
- }catch{alert('Invalid Personnel Office backup. Current records are unchanged.')}
+ if(await safeLeave())create({...blank(),...r})
+ }catch{await ask('Invalid Personnel Office backup. Current records are unchanged.','OK')}
 }
 function printable(){
  if(!pc)return

@@ -99,10 +99,10 @@ function paint(el,sides,value,t,index){
 return (plan,cast,resolve,sound,values)=>{
  const d=document.createElement('dialog')
  d.id='diceTray';d.setAttribute('aria-label',plan.title)
- d.innerHTML=`<div class="intop"><span></span><button class="exit">Back</button></div>
+ d.innerHTML=`<div class="intop"><span></span></div>
  <div class="mat"><div class="mark">✦　 FIELD TEST　 ✦</div></div>
  <div class="rack"></div><div class="rail"><button class="hand">Gather all</button><span>Drag dice onto the felt and release</span><button class="throw" disabled>Toss</button></div>
- <div class="slip31" role="status"></div>`
+ <div class="slip31" role="status"></div><button class="exit">Back</button>`
  document.body.append(d);d.showModal()
  const q=x=>d.querySelector(x),mat=q('.mat'),rack=q('.rack'),slip=q('.slip31'),exit=q('.exit'),hand=q('.hand'),toss=q('.throw')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -167,7 +167,7 @@ return (plan,cast,resolve,sound,values)=>{
  if(x>=0&&x<=r.width&&y>=0&&y<=r.height)launch(group,x,y,vx,vy)
  }
  }
- function finish(){clearTimeout(timer);slip.textContent=report;done=true;exit.textContent='Continue ›';exit.focus()}
+ function finish(){clearTimeout(timer);slip.textContent=report;done=true;exit.textContent='Continue ›';exit.focus();exit.scrollIntoView({block:'nearest'})}
  exit.onclick=()=>{if(report&&!done)finish();else d.close()}
  d.oncancel=e=>{if(!done&&Object.keys(values).length){e.preventDefault();if(report)finish()}}
  d.onclose=()=>{clearTimeout(timer);d.remove()}
