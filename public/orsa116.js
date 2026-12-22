@@ -64,13 +64,13 @@ button.onclick=async()=>{
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
- let info,scope,frame,url,port,closed=false,timer,seat,peer,world
+ let info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world
  const peers=new Set(),pending=new Set()
  function finish(message){
   if(closed)return
   closed=true;clearInterval(timer)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
-  peers.forEach(p=>p.close());seat?.leave();port?.close();frame?.remove()
+  peers.forEach(p=>p.close());seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
@@ -86,7 +86,12 @@ button.onclick=async()=>{
  }
  function display(d){
   if(closed)return
-  if(frame.hidden){dialog.close();frame.hidden=false;frame.contentWindow.focus()}
+  if(frame.hidden){
+   dialog.close()
+   frame.hidden=false
+   stage.showModal()
+   frame.contentWindow.focus()
+  }
   port.postMessage(d)
  }
  function connection(){
@@ -168,11 +173,18 @@ button.onclick=async()=>{
   const html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
   status.textContent='Loading Orsa Freight Yard…'
+  // The GM desk is modal. Body-level z-index cannot rise above it.
+  // Mount once, so opening the stage preserves the engine and its MessagePort.
+  stage=document.createElement('dialog')
+  stage.setAttribute('aria-label','Combat & Exploration')
+  stage.style.cssText='position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#101216'
+  stage.oncancel=e=>e.preventDefault()
+  document.body.append(stage)
   frame=document.createElement('iframe');frame.hidden=true;frame.title='Combat & Exploration'
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
   url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
-  frame.src=url+'#table';document.body.append(frame)
+  frame.src=url+'#table';stage.append(frame)
   setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
  }catch(err){finish(err.message)}
 }
