@@ -1,0 +1,15 @@
+.terrain73>canvas,.mini73>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mini73 i{z-index:1}
+.terrain73.painting74{z-index:460;pointer-events:auto;touch-action:none;cursor:crosshair}
+.field73 .line73 b{max-width:144px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field73 .box74{position:absolute;bottom:calc(100% + 9px);left:0;width:min(344px,92vw);max-height:calc(100dvh - 238px);overflow:auto;overscroll-behavior:contain;border:1px solid #ba9a6480;padding:12px;background:#151913e8;backdrop-filter:blur(16px);box-shadow:0 12px 32px #0008;border-radius:9px;scrollbar-width:thin;scrollbar-color:#ab9063 transparent}
+.field73 .head74,.field73 .row74,.field73 .box74 label:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:9px}
+.field73 .box74 label span{min-width:42px;text-align:right}
+.field73 .box74 input{accent-color:#d3a569;flex:1}
+.field73 .palette74{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:10px}
+body.station #gmTable .field73 .box74 button,body.station #gmTable .field73 .edit74{font:14px var(--label,sans-serif);padding:5px;border-radius:4px;letter-spacing:.2px}
+body.station #gmTable .field73 .box74 button:is(:enabled:hover,[aria-pressed=true]){border-color:#d0a458;background:#b37d3a44;color:#ffe0a5}
+.field73 .palette74 i{background:url(/assets/props74.webp) no-repeat;background-size:400% 400%;display:block;margin:auto;width:34px;height:34px}
+.field73 .box74 [data-publish]{margin-top:6px;width:100%;color:#e6be84}
+.field73 .box74 button:disabled{opacity:.46}
+@media(max-width:660px){.field73 .line73 small{display:none}}
