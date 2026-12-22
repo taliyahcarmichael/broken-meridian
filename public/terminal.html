@@ -380,7 +380,15 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 #bank .post50:before{inset:-7% -32% 55%}
 #bank #radio[aria-pressed=true] .post50{transform:perspective(45cqw) rotateX(127deg)}
 </style>
-<main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<style>
+.open #base>.front{clip-path:none;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%20142%201350%20283%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M0%20143H1350V280Q1350%20301%201330%20301H1161v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H231v47q15%204%2015%2019v32q0%2019%20-19%2019h-32q-18%200%20-18%20-19v-32q0%20-16%2015%20-19v-47H20Q0%20301%200%20280ZM187%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9ZM1117%20359%20q4%2015%2024%2015t24%20-15v39q0%209%20-9%209h-30q-9%200%20-9%20-9Z%22/%3E%3C/svg%3E") center/100% 100% no-repeat}
+#inside{box-shadow:none;clip-path:inset(.08cqw .12cqw .1cqw round 1.65cqw)}
+#lid #cover,#deck,#bank{border-radius:1.25cqw}
+#controls #batt{pointer-events:auto;touch-action:none;position:absolute;left:80%;width:12.9%;top:91%;height:4.85%;font:1.22cqw press;letter-spacing:.13em;color:#291608;background:linear-gradient(#e5bf80,#977040 52%,#cba364);border:.16cqw solid #573518;box-shadow:0 0 0 .22cqw #100903,0 .32cqw .42cqw #000,inset 0 .1cqw #f9d89a;cursor:pointer}
+#controls #batt:before,#controls #batt:after{content:"•";margin:0 .45cqw}
+#controls #batt[aria-pressed=true]{transform:translateY(.18cqw);background:#ffda85;box-shadow:inset 0 .16cqw .35cqw #502506}
+#batt[aria-pressed=true]+.meter{background:radial-gradient(#ffdf8980,transparent 69%)}
+</style><main><svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="gold50" x2=".85" y2=".75"><stop stop-color="#3b210f"/><stop offset=".22" stop-color="#efcb80"/><stop offset=".37" stop-color="#ac8148"/><stop offset=".68" stop-color="#594022"/><stop offset=".88" stop-color="#cc9f60"/><stop offset="1" stop-color="#452510"/></linearGradient>
 <linearGradient id="pin50"><stop stop-color="#392214"/><stop offset=".18" stop-color="#b98d56"/><stop offset=".34" stop-color="#ffe4a5"/><stop offset=".51" stop-color="#bc904e"/><stop offset=".8" stop-color="#57351d"/><stop offset="1" stop-color="#1a1009"/></linearGradient>
@@ -402,7 +410,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="50.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="51.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -418,7 +426,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 </article>
 <div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
 </div></div></div>
-<div id="cone"></div><div id="controls"><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
+<div id="cone"></div><div id="controls"><button id="batt" title="Hold to test battery charge" aria-pressed="false">BATT TEST</button><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><g stroke="#674322" fill="none"><path d="M40.16 70 A46 46 0 0 1 119.84 70"/><path stroke="#9b2916" stroke-width="4" d="M40.16 70 A46 46 0 0 1 53 55.8"/><path d="M39.30 69.50L45.36 73.00"/><path d="M45.07 61.55L48.04 64.23"/><path d="M52.37 54.98L54.73 58.21"/><path d="M60.88 50.06L62.51 53.72"/><path d="M70.23 47.03L71.06 50.94"/><path d="M80.00 46.00L80.00 53.00"/><path d="M89.77 47.03L88.94 50.94"/><path d="M99.12 50.06L97.49 53.72"/><path d="M107.63 54.98L105.27 58.21"/><path d="M114.93 61.55L111.96 64.23"/><path d="M120.70 69.50L114.64 73.00"/></g><g font-family="serif" font-weight="bold" fill="#402710" font-size="11" text-anchor="middle"><text x="51" y="81">0</text><text x="80" y="65">50</text><text x="108" y="81">100</text></g><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
 <div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
@@ -792,7 +800,7 @@ function refresh(max){
  const quality=Math.max(0,1-distance/65)**1.6;
  strength=air?Math.round(quality*(.38+.62*alignment)*100):0;
  rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
- $('#hand').style.transform='rotate('+(-60+strength*1.2)+'deg)';
+ drawMeter();
  const was=canRX;canRX=air&&station===pub&&strength>=65;
  wheels.forEach((el,i)=>{
  const [lo,hi]=limits()[i],v=vals()[i];
@@ -866,7 +874,36 @@ rod.onlostpointercapture=()=>{aerialDrag=null};
 rod.onwheel=e=>{if(air){e.preventDefault();lengthen(length49-Math.sign(e.deltaY)*1.5)}};
 rod.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();const n=['ArrowLeft','ArrowDown'].includes(e.key)?-1:1;if(e.target===tip||['ArrowDown','ArrowUp'].includes(e.key))lengthen(length49+n);else aim(angle+n)}};
 window.addEventListener('resize',()=>{if(air)aim(-range49()*reach)});
-function shutdown(){leave();
+const batt=$('#batt');
+let charge=100,testing=false;
+function drawMeter(){
+ $('#hand').style.transform='rotate('+(-60+(testing?charge:strength)*1.2)+'deg)';
+ batt.textContent=testing?Math.round(charge)+'%':'BATT TEST'
+}
+function testCell(active){
+ testing=active;
+ batt.setAttribute('aria-pressed',String(active));
+ drawMeter()
+}
+function releaseCell(){testCell(false)}
+batt.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ batt.setPointerCapture(e.pointerId);testCell(true)
+};
+batt.onpointerup=batt.onpointercancel=batt.onlostpointercapture=batt.onblur=releaseCell;
+batt.onkeydown=e=>{
+ if(['Enter',' '].includes(e.key)){e.preventDefault();testCell(true)}
+};
+batt.onkeyup=e=>{if(['Enter',' '].includes(e.key))releaseCell()};
+window.addEventListener('blur',releaseCell);
+document.addEventListener('visibilitychange',releaseCell);
+// Local display simulation until inventory supplies the cell.
+setInterval(()=>{
+ if(!online||document.hidden)return;
+ charge=Math.max(0,charge-(air?2:1)/144);
+ if(testing)drawMeter()
+},1000);
+function shutdown(){releaseCell();leave();
  clearTimeout(timer);boot.hidden=true;online=false;connect(false);power(false);
  radio.disabled=true;$('#write').hidden=true;
  state.textContent=opened?'STANDBY · PRESS POWER':'CASE SECURED · 0378'
