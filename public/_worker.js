@@ -491,11 +491,11 @@ function view(s,tokens){
  const interrupt=pending&&{ready:pending.ready,watcher:tokens.find(t=>t.id===pending.watcher)?.own?pending.watcher:null,action:{cmd:visible.has(units[index].id)?pending.action.cmd:'action'}}
  const own=id=>tokens.some(t=>t.id===id&&t.own)
  const redacted=x=>x&&(own(x.owner)?x:{waiting:true})
- return {seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
+ return {plans:own(units[index]?.id)?s.ops.plans?.filter(p=>visible.has(p.id)):undefined,seq,round,index,pending:interrupt,shot:redacted(s.ops.shot),duel:redacted(s.ops.duel),units:units.map(u=>!visible.has(u.id)?{name:'Unknown contact'}:tokens.find(t=>t.id===u.id)?.own?u:{id:u.id,name:u.name,down:u.down,suppressed:u.suppressed,prone:u.prone,cover:u.cover,face:u.face}),log:log.filter(e=>e.ids.every(id=>visible.has(id)))}
 }
 const die=n=>1+Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 const grade=k=>({A:12,B:10,C:8,D:6}[k]||0)
-function test(f,k,mod){
+function pool81(f,k,mod){
  const dice=[grade(f.AGL)||8,grade(f[k])].filter(Boolean)
  for(let i=0;i<Math.abs(mod);i++){
   dice.sort((a,b)=>a-b)
@@ -505,6 +505,10 @@ function test(f,k,mod){
   }else if(dice.at(-1)>6)dice[dice.length-1]-=2
   else if(dice.length>1)dice.pop()
  }
+ return dice
+}
+function test(f,k,mod){
+ const dice=pool81(f,k,mod)
  const rolls=dice.map(die)
  return score(dice,rolls)
 }
@@ -524,6 +528,12 @@ function gun(f){
  const w=f.arms?.find(w=>+w[10]>0&&+w[7]>0)
  return w&&{rof:Math.min(6,Math.max(0,parseInt(w[6])||0)),name:String(w[0]).slice(0,40),ammo:Math.max(0,parseInt(w[3])||0),damage:+w[7],crit:+w[8]||99,range:+w[10],mod:parseInt(w[11])||0,quick:/pistol|carbine|smg/i.test(w[0]+' '+w[1])?1:2,w}
 }
+function solution81(s,a,t,v,g){
+ const from=cell(s,snap(s,a)),end=cell(s,snap(s,t)),dist=distance76(from,end)
+ const band=[1,2,4,8].findIndex(n=>dist<=g.range*n)
+ const mod=-band+(dist?end.type[2]-Number(v.prone):-g.quick)+Number(from.high&&!end.high)
+ return {dist,band,mod}
+}
 function refresh(u,f){
  const g=gun(f)
  u.rel=g?Math.max(0,parseInt(g.w[5]||'4')):0;u.jam=!!f.jam79;u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
@@ -534,6 +544,7 @@ async function act(db,q,table,user,b,send,fail){
  if(!result)return fail('Open Session → Open table, then choose Start combat.')
  const stage=JSON.parse(result.data),s=stage.scenes.find(x=>x.id===stage.active)
  if(!s||s.id!==b.scene||stage.mode!=='Tactical'||s.fight)return fail('Select a tactical map and end legacy initiative first.')
+ const auto81=b.autoEnd===true
  const solo=result.status==='Offline'&&user.gm&&s.drill78===true
  if(!solo&&result.status!=='Live')return fail('Open a live session or choose Kestrel Road for solo practice.')
  let c=s.ops
@@ -543,6 +554,24 @@ async function act(db,q,table,user,b,send,fail){
  if(!solo)for(const row of (await q('SELECT f.id,f.data,f.version,l.seat FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? AND f.id IN (SELECT value FROM json_each(?))',user.crew,JSON.stringify(tokens.map(t=>t.hero))).all()).results)sheets.set(row.id,{...row,f:JSON.parse(row.data)})
  const sheet=t=>sheets.get(t.hero)
  const changes=new Set()
+ function advance(){
+   for(let n=0;n<=2*c.units.length;n++){
+    if(++c.index===c.units.length){c.index=0;c.round++;for(const v of c.units)v.fast=v.slow=true}
+    const v=c.units[c.index]
+    delete v.watch
+    if(token(v.id)&&!v.down){
+     if(v.suppressed){
+      v.fast=v.slow=false;v.suppressed=false
+      const row=sheet(token(v.id))
+      if(row){row.f.suppressed=false;changes.add(row)}
+      c.log.unshift({ids:[v.id],text:v.name+' · Suppressed · Turn lost'})
+      continue
+     }
+     break
+    }
+   }
+
+ }
  if(b.cmd==='start'){
   if(!user.gm||c)return fail('GM only or battle already started.')
   if(!tokens.length||tokens.length>10)return fail('Place 1–10 visible infantry tokens.')
@@ -616,22 +645,7 @@ async function act(db,q,table,user,b,send,fail){
    if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
    c.pending={watcher:guard.id,action:{cmd,col,row,face,target,dice,split,secondary,preview}}
   }
-  else if(b.cmd==='end'){
-   for(let n=0;n<=2*c.units.length;n++){
-    if(++c.index===c.units.length){c.index=0;c.round++;for(const v of c.units)v.fast=v.slow=true}
-    const v=c.units[c.index]
-    delete v.watch
-    if(token(v.id)&&!v.down){
-     if(v.suppressed){
-      v.fast=v.slow=false;v.suppressed=false
-      const row=sheet(token(v.id))
-      if(row){row.f.suppressed=false;changes.add(row)}
-      c.log.unshift({ids:[v.id],text:v.name+' · Suppressed · Turn lost'})
-      continue
-     }
-     break
-    }
-   }
+  else if(b.cmd==='end'){advance()
   }else{
    if(!a||u.down)return fail('No active combatant.')
    const f=sheet(a)?.f||base(a)
@@ -685,16 +699,16 @@ async function act(db,q,table,user,b,send,fail){
     if(u.jam||u.rel===0)return fail('Weapon jammed or broken.')
     if(!u.slow||b.cmd==='aim'&&!u.fast||u.cover===2||!g?.ammo)return fail('Check actions, full cover and loaded weapon.')
     if(!v||!target||target.kind===a.kind||v.down||!sight(s,a,target)||!user.gm&&s.sight?.enabled&&!pt(s,a,stage.portableLights).allows(target))return fail('No visible target.')
-    const end=cell(s,snap(s,target)),dist=distance76(from,end)
-    const band=[1,2,4,8].findIndex(n=>dist<=g.range*n)
+    const end=cell(s,snap(s,target))
+    const {dist,band,mod:aimMod}=solution81(s,a,target,v,g)
     if(band<0)return fail('Beyond extreme range.')
-    const mod=(b.cmd==='fire'?-g.quick:0)-band+(dist?end.type[2]-Number(v.prone):-g.quick)+Number(from.high&&!end.high)
+    const mod=aimMod-(b.cmd==='fire'?g.quick:0)
     const dice=b.dice??0
     if(!Number.isInteger(dice)||dice<0||dice>Math.min(g.ammo,g.rof))return fail('Invalid ammo dice.')
     let roll=resolving?.roll||test(f,'Ranged Combat',mod)
     let burst=resolving?.burst||Array.from({length:dice},()=>die(6))
     const eligible=n=>n>1&&n<6
-    if(!resolving&&b.preview){
+    if(!resolving&&b.preview&&[...roll.rolls,...burst].some(eligible)){
      if(watch)u.watch=watch
      const {cmd,watcher,target,dice,split,secondary}=b
      c.shot={owner:u.id,name:u.name,victim:v.name,roll,burst,canPush:[...roll.rolls,...burst].some(eligible),action:{cmd,watcher,target,dice,split,secondary}}
@@ -776,7 +790,19 @@ async function act(db,q,table,user,b,send,fail){
     }
    }else return fail('Action unavailable.')
   }
+  if(s.ops&&b.cmd!=='end'&&auto81&&!c.pending&&!c.shot&&!c.duel&&!reaction&&c.units[c.index]===u&&!u.slow&&!u.fast)advance()
   c.seq=crypto.randomUUID()
+ }
+ if(s.ops){
+  const unit=c.units[c.index],a=token(unit.id),f=a&&(sheet(a)?.f||base(a)),g=f&&gun(f)
+  c.plans=[]
+  if(a&&g&&!unit.down)for(const v of c.units){
+   const t=token(v.id)
+   if(!t||t.kind===a.kind||v.down)continue
+   const {dist,band,mod}=solution81(s,a,t,v,g)
+   const blocked=!sight(s,a,t)
+   c.plans.push({id:v.id,dist,band,blocked,mod,quick:pool81(f,'Ranged Combat',mod-g.quick),aim:pool81(f,'Ranged Combat',mod)})
+  }
  }
  const nonce=stage.battleCommit=crypto.randomUUID()
  const checks=[],params=[]

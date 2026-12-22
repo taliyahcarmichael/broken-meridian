@@ -126,6 +126,7 @@ const run=(cmd,who='player',extra={})=>battle.act({batch:items=>items.map(i=>i.a
  assert.equal(await run('contest','gm'),200)
  assert.equal(read().ops.duel.owner,'b')
  assert.equal(read().ops.units[1].slow,true)
+ rolls=[1100000000,1100000000,1100000000,1100000000]
  assert.equal(await run('duelFire','gm'),200)
  assert.equal(await run('keep','gm'),200)
  assert.equal(read().ops.duel.owner,'a')
