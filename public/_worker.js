@@ -630,6 +630,7 @@ async function act(db,q,table,user,b,send,fail){
  const token=id=>tokens.find(t=>t.id===id)
  const sheets=new Map()
  if(!solo)for(const row of (await q('SELECT f.id,f.data,f.version,l.seat FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? AND f.id IN (SELECT value FROM json_each(?))',user.crew,JSON.stringify(tokens.map(t=>t.hero))).all()).results)sheets.set(row.id,{...row,f:JSON.parse(row.data)})
+ let result89
  const sheet=t=>sheets.get(t.hero)
  const changes=new Set()
  function advance(){
@@ -691,7 +692,7 @@ async function act(db,q,table,user,b,send,fail){
     b={cmd:'ordered79'}
    }else{
     if(b.cmd!=='duelFire')return fail('Resolve the next shot.')
-    b={vision87,cmd:'react',watcher:duel.owner,target:duel.ids.find(id=>id!==duel.owner),preview:true}
+    b={vision87,cmd:'react',watcher:duel.owner,target:duel.ids.find(id=>id!==duel.owner),preview:b.preview!==false}
     ordered=true
    }
   }
@@ -725,7 +726,7 @@ async function act(db,q,table,user,b,send,fail){
   else if(guard&&['move','aim','fire','prone','watch','full','partial','duck','slow','fast','reload','equip'].includes(b.cmd)){
    const {cmd,col,row,face,target,dice,split,secondary,preview}=b
    if(JSON.stringify([col,row,face,target,dice,split,secondary]).length>450)return fail('Invalid action.')
-   c.pending={watcher:guard.id,action:{vision87,trail,slot:Number(b.slot),cmd,col,row,face,target,dice,split,secondary,preview}}
+   c.pending={watcher:guard.id,action:{vision87,trail,pushMiss:b.pushMiss===true,slot:Number(b.slot),cmd,col,row,face,target,dice,split,secondary,preview}}
   }
   else if(b.cmd==='end'){advance()
   }else{
@@ -822,6 +823,7 @@ async function act(db,q,table,user,b,send,fail){
      const {cmd,watcher,target,dice,split,secondary}=b
      c.shot={owner:u.id,name:u.name,victim:v.name,roll,burst,canPush:[...roll.rolls,...burst].some(eligible),action:{vision87:b.vision87&&{nv:!!b.vision87.nv,lamp:!!b.vision87.lamp,angle:Number(b.vision87.angle)||0},cmd,watcher,target,dice,split,secondary}}
     }else{
+    if(!resolving&&b.pushMiss===true&&!roll.hits&&[...roll.rolls,...burst].some(eligible))push=true
     if(push){
      roll=score(roll.dice,roll.rolls.map((n,i)=>eligible(n)?die(roll.dice[i]):n))
      burst=burst.map(n=>eligible(n)?die(6):n)
@@ -890,7 +892,11 @@ async function act(db,q,table,user,b,send,fail){
      detail+=' · Reliability '+u.rel+(!u.rel?' · Broken':u.jam?' · JAMMED':'')
     }
     note((push?'Pushed · ':'')+(reaction?'Overwatch · ':'')+g.name+' → '+v.name+' · '+dist*10+' m · mod '+mod+' · '+roll.text+(dice?' · Ammo ['+burst.join(', ')+'] −'+spent:'')+' · '+detail,[u.id,...Array.from(affected,d=>d.id)])
-    Object.assign(c.log[0],{shots:spent,impacts:[...impacts]});if(reaction&&c.pending)c.pending.ready=true
+    Object.assign(c.log[0],{shots:spent,impacts:[...impacts],pushed:push})
+    // Only return the shooter's primary result here. Other contacts use the filtered feed.
+    result89={event:c.log[0].event,ids:[u.id,v.id],shots:spent,impacts:[[v.id,impacts.get(v.id)]],pushed:push}
+    if(b.secondary)result89=undefined
+    if(reaction&&c.pending)c.pending.ready=true
     if(ordered){
      duel.order.shift()
      const next=c.units.find(d=>d.id===duel.order[0])
@@ -919,7 +925,7 @@ async function act(db,q,table,user,b,send,fail){
  for(const row of changes){checks.push(' AND EXISTS(SELECT 1 FROM files WHERE id=? AND version=?)');params.push(row.id,row.version)}
  const update=q('UPDATE '+table+'stage SET data=?,version=version+1 WHERE id=1 AND version=? AND EXISTS(SELECT 1 FROM '+table+"live WHERE status=? AND round IS ?)"+checks.join('')+' RETURNING version',JSON.stringify(stage),result.version,result.status,result.round,...params)
  const writes=[...changes].map(row=>q('UPDATE files SET data=?,version=version+1,updated=? WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM '+table+"stage WHERE id=1 AND json_extract(data,'$.battleCommit')=?)",JSON.stringify(row.f),Date.now(),row.id,row.version,nonce))
- return (await db.batch([update,...writes]))[0].results.length?send({ok:true}):fail('Scene changed. Retry.',409)
+ return (await db.batch([update,...writes]))[0].results.length?send({ok:true,result89}):fail('Scene changed. Retry.',409)
 }
 return {act,view,allowed}
 })()
