@@ -286,6 +286,37 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 .on #glass{cursor:text}
 @media(max-width:720px){.writing:not(.air) #rig{width:93vw}.writing #writer #draft{font-size:max(16px,3cqw)}.writing #writer button,.writing #tx,.writing #writer output,.writing #writer section{font-size:2.6cqw}.writing #writer{gap:.55cqw;padding:3cqw 5cqw}.writing #writer output{font-size:2cqw}}
 </style>
+<style>
+#bank .wheel{position:absolute;top:13%;width:10.6%;height:85%;touch-action:none;pointer-events:auto;cursor:grab;user-select:none;outline-offset:0}
+.wheel:active{cursor:grabbing}
+.wheel i{position:absolute;top:14%;left:11%;width:78%;aspect-ratio:1;transform:rotate(var(--turn));border-radius:50%;background:radial-gradient(circle,#292523 44%,#14120f 66%,transparent 69%),repeating-conic-gradient(#1c1611 0deg 6deg,#705745 8deg,#1d1613 11deg 15deg);box-shadow:0 .45cqw .7cqw #070402}
+.wheel i:before{content:'';position:absolute;inset:1% 47% 64%;background:#ffe1a3;box-shadow:0 0 .22cqw #d1883f}
+.wheel b{position:absolute;bottom:-4%;left:0;width:100%;text-align:center;background:#21140b;border:1px solid #735538;color:#e1c28d;font:1.65cqw press;letter-spacing:.08em}
+.wheel:hover b,.wheel:focus b,.wheel:active b{background:#ba904e;color:#100905}
+#bank .wheel:focus-visible{outline:2px solid #be944c}
+#rig #pivot{left:-3.5%;width:5.1cqw;height:5.1cqw;top:10cqw;background:linear-gradient(115deg,#3a2413,#a48554 24%,#47301c 56%,#20160c);border-radius:35% 10% 10% 35%;box-shadow:inset 0 0 0 .22cqw #241404,inset 0 .42cqw .12cqw #f5d18e88,0 .4cqw .3cqw #110901;filter:drop-shadow(.65cqw 1cqw .5cqw #000b)}
+#pivot:after{content:'';position:absolute;inset:5%;border-radius:50%;background:linear-gradient(135deg,transparent 45%,#211609 46% 52%,#dcb781 54%,transparent 55%) center/35% 35% no-repeat,radial-gradient(circle at 50% 50%,#c59150 22%,#3b2415 26%,#1c130c 34%,transparent 36% 54%,#120a04 57%,transparent 60%),conic-gradient(#503221,#eec07f,#452c16,#956536,#32200b,#d7b471,#503221);pointer-events:none}
+#pivot #rod:before,#pivot #rod:after{display:none}
+#rod svg{height:100%;width:max(18px,3.9cqw);position:absolute;left:50%;transform:translateX(-50%);overflow:visible}
+#pivot #rod{height:39cqw;transition:transform .48s cubic-bezier(.2,.8,.22,1)}
+.air #pivot #rod{transition:none;animation:extend .55s ease-out}
+@keyframes extend{from{transform:translateX(-50%) rotate(var(--angle)) scaleY(.05)}}
+@media(prefers-reduced-motion:reduce){.air #pivot #rod{animation:none}}
+#dialInfo{font:13px mono;color:#ffcf81}
+@media(max-width:720px){#dialInfo{font-size:10px}#bank .wheel b{font-size:2cqw}}
+</style>
+<style>
+#bank .wheel b{font-size:2cqw;bottom:-13%;line-height:1.1;letter-spacing:.1em;text-shadow:0 1px #261909}
+#bank .wheel i{top:12%;left:13%;width:74%}
+#bank .wheel{z-index:3}
+#card{width:min(94vw,510px);height:auto;padding:24px;color:#392814;border:5px solid #392614;border-radius:3px;background:linear-gradient(#e0c99ede,#b59a6ee6),url(/stock.webp);font:14px/1.6 mono}
+#card h2{font:27px press;letter-spacing:2px;margin:0;border-bottom:3px double #664424}
+#card p{font-size:13px}
+#card li{border-bottom:1px solid #71513377;list-style:none;display:flex;justify-content:space-between;gap:1em;padding:6px 0}
+#card ul{padding:0}
+#card button{color:#ebd8a8;float:right;font-size:16px}
+@media(max-width:900px){footer{flex-wrap:wrap;justify-content:center;gap:5px}footer button{font-size:14px;padding:5px}#state{width:100%;text-align:center}#dialInfo{display:none}}
+</style>
 <main>
 <header><strong>FIELD TERMINAL</strong><i></i><nav><a href="/">Radio Post</a><a href="/chart">Chart Room</a><a href="/archives">Archives</a><a href="/office">Personnel</a></nav><button id="sound" aria-pressed="true">SFX ♪</button></header>
 <div id="desk"><div id="rig"><div id="base">
@@ -293,7 +324,7 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 <div class="front"><i class="latch" style="left:12%"></i><i class="handle"></i><i class="latch" style="right:12%"></i></div>
 <div id="lid">
 <div id="lip" class="front"></div>
-<button data-build="47.0" class="panel" id="cover" aria-label="Open field terminal">
+<button data-build="48.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert>
 <div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
@@ -313,11 +344,20 @@ main:not(.open) #base>.front{height:13cqw;transform:translateZ(5cqw) rotateX(-90
 <div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
-</div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="0"></div></div></div></div>
-<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+</div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="0"><svg viewBox="0 0 36 400" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="metal48"><stop stop-color="#140d09"/><stop offset=".18" stop-color="#916034"/><stop offset=".32" stop-color="#ffe2a3"/><stop offset=".47" stop-color="#b78347"/><stop offset=".8" stop-color="#402616"/><stop offset="1" stop-color="#b6935a"/></linearGradient>
+<linearGradient id="nickel"><stop stop-color="#241c18"/><stop offset=".3" stop-color="#fbe8c6"/><stop offset=".65" stop-color="#7d766c"/><stop offset="1" stop-color="#34261d"/></linearGradient>
+<pattern id="rib48" width="24" height="6" patternUnits="userSpaceOnUse"><rect width="24" height="6" fill="url(#metal48)"/><rect width="24" height="4" fill="#110e0bd9"/></pattern></defs>
+<g fill="url(#nickel)"><rect x="15" y="9" width="6" height="112"/><rect x="13.5" y="116" width="9" height="103"/><rect x="12" y="212" width="12" height="120"/></g>
+<g fill="url(#metal48)" stroke="#20130b"><circle cx="18" cy="8" r="8"/><rect x="13" y="15" width="10" height="22"/><rect x="11" y="109" width="14" height="12"/><rect x="9" y="207" width="18" height="14"/><rect x="7" y="300" width="22" height="91" rx="4"/><rect x="5" y="365" width="26" height="28" rx="4"/></g>
+<path stroke="#582416" stroke-width="5" d="M13 22h10M13 30h10M11 117h14M9 217h18"/>
+<rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg>
+</div></div></div></div>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><button id="list48">Stations</button><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
-<script>
+<dialog id="card" aria-label="Station card"><h2>SIGNAL REGISTER · 0378</h2><ul></ul><p>Flip RADIO. Drag a dial up or down, turn its rim, or use the wheel. Arrow keys step one notch.</p><p>BAND selects a range. TUNE moves 0.10 MHz per click. FINE adds or subtracts 0.01 MHz per click. Angle the aerial for the strongest reading.</p><p>Only Public accepts messages. Signal required · 65%</p><button id="shut48">Return</button></dialog><script>
 const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -455,7 +495,7 @@ $('#focus').onclick=$('#read').onclick=()=>{leave();reader.showModal();moveDispl
 $('#return').onclick=()=>reader.close();
 reader.onclose=()=>moveDisplay($('#glass'));
 document.onkeydown=e=>{
- if(!writer.hidden||reader.open||!opened)return;
+ if($('#card').open||!writer.hidden||reader.open||!opened)return;
  if(e.key==='Escape')toggle();
  if(main.classList.contains('on')&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
 }
@@ -519,20 +559,20 @@ $('#keys').onclick=e=>{const key=e.target.dataset.key;key?typeKey(key):compose()
 $('#write').onclick=compose;$('#done').onclick=leave;
 $('#glass').onclick=e=>{if(writer.hidden&&!writer.contains(e.target))compose()};
 document.addEventListener('keydown',e=>{
- if(!online||reader.open||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+ if($('#card').open||!online||reader.open||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
  if(!writer.hidden&&e.key==='Escape'){e.preventDefault();leave();return}
  if(e.target===draft||e.key.length!==1||e.key===' '&&e.target.closest('button,a'))return;
  e.preventDefault();typeKey(e.key)
 });
 $('#base>.front').onclick=$('#lip').onclick=toggle;
 const boot=$('#boot'),radio=$('#radio'),rod=$('#rod'),send=$('#send'),state=$('#state'),saved=article.innerHTML;
-let online=false,air=false,angle=-1,strength=0,poll,request=0,last='',sending=false,packet;
+let online=false,air=false,angle=-16,strength=0,poll,request=0,last='',sending=false,packet;
 const title=display.querySelector('span'),dateLine=$('#progress').previousElementSibling;
 function notice(){
  if(!online)return;
- state.textContent=air?'029.10 MHz · '+strength+'% · '+(strength<65?'ADJUST ANTENNA':'SIGNAL LOCK'):'LOCAL LOG · FIRST SWITCH FOR RADIO';
- $('#tx').textContent=sending?'Transmitting…':!air?'Radio off · Flip switch 1':strength<65?'Adjust antenna to 65% or higher.':'Public · Everyone can read this';
- send.disabled=sending||!air||strength<65||!draft.value.trim()
+ state.textContent=air?'B'+(bandIndex+1)+' · '+hz(coarse+fine)+' · '+strength+'% · '+(strength<65?'SEARCH':'LOCK'):'LOCAL LOG · FIRST SWITCH FOR RADIO';
+ $('#tx').textContent=sending?'Transmitting…':!air?'Radio off · Flip switch 1':station!==pub?'Transmit on B2 · 29.10 MHz':strength<65?'Reach 65% signal to send.':'Public · Everyone can read this';
+ send.disabled=sending||!canRX||!draft.value.trim()
 }
 function showLog(rows){
  const key=JSON.stringify(rows);
@@ -547,7 +587,7 @@ function showLog(rows){
  article.scrollTop=0;wholeRows()
 }
 async function receive(){
- if(!air||strength<65||document.hidden)return;
+ if(!canRX||document.hidden)return;
  const id=++request;
  try{
  const res=await fetch('/api/radio',{cache:'no-store'});
@@ -556,25 +596,149 @@ async function receive(){
  if(id===request)showLog(rows.length?rows:[{heading:'Open channel',body:'No traffic. Tap the keyboard to transmit.'}])
  }catch{if(id===request)showLog([{heading:'Relay offline',body:'Retrying…'}])}
 }
+let bus,hiss,speech,filter,playing=0,voices=[],tickTime=0;
+function mixer(){
+ if(!enabled)return;
+ readyAudio();if(!ctx||bus)return;
+ const gain=()=>{const g=ctx.createGain();g.gain.value=0;return g};
+ bus=gain();bus.connect(ctx.destination);hiss=gain();hiss.connect(bus);speech=gain();speech.connect(bus);
+ filter=ctx.createBiquadFilter();filter.type='lowpass';filter.connect(speech);
+ const buf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buf.getChannelData(0);
+ let v=0;for(let i=0;i<data.length;i++){v=v*.88+(Math.random()-.5)*.3;data[i]=v+(Math.random()-.5)*.4}
+ const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
+ const band=ctx.createBiquadFilter();band.type='bandpass';band.frequency.value=1700;band.Q.value=.6;
+ src.connect(band).connect(hiss);src.start()
+}
+function mix(){
+ if(air&&enabled)mixer();if(!bus)return;
+ const live=air&&enabled&&!document.hidden&&volume>0;
+ const id=live&&distance<65?station.id:0;
+ if(id!==playing){
+ voices[playing]?.pause();playing=id;
+ if(id){
+ if(!voices[id]){const a=new Audio('/rx'+id+'.mp3');a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
+ voices[id].play().catch(()=>{if(playing===id)playing=0})
+ }}
+ const q=strength/100,t=ctx.currentTime;
+ bus.gain.setTargetAtTime(live?volume/100:0,t,.025);
+ hiss.gain.setTargetAtTime(.004+.24*(1-q)**2,t,.045);
+ speech.gain.setTargetAtTime(.85*q**1.4,t,.045);
+ filter.frequency.setTargetAtTime(480+2900*q*q,t,.04)
+}
+function detent(){
+ if(!enabled||performance.now()-tickTime<55)return;
+ tickTime=performance.now();readyAudio();if(!ctx)return;
+ const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=noise;g.gain.value=.014;
+ g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.025);n.connect(g).connect(ctx.destination);n.start()
+}
+const bands=[[100,1499,842,'Low Cairn',.35],[1500,2999,2476,'Port Sava',.8],[3000,4999,3475,'Pike',.55],[5000,7999,6243,'Tern',.95],[8000,10000,9140,'Orsa',.24]];
+const scripts=["Low Cairn weather desk. Fog across the sound until noon. Keep the eastern lamps burning. Repeat. Keep the eastern lamps burning.", "Port Sava exchange. Two berths available on the morning tide. Payment in clean water. Ask for the man with the yellow scarf.", "Northern patrol, this is Pike. Bridge is out. Hold the convoy at the quarry until dawn. Acknowledge.", "Airship Tern to Bell Rock. We have lost the upper beacon. Request a light on the western mast. Over.", "Orsa evacuation service. Train seven is now boarding. Please leave all clocks on the platform. The time is still midnight."];
+const channels=bands.map(([low,high,f,name,target],i)=>({f,name,target,id:i+1,body:scripts[i]}));
+const pub={f:2910,name:'Public',id:0,target:.76,body:'Shared relay. Adjust for signal lock.'};
+let bandIndex=1,coarse=2440,fine=0,volume=37,station=pub,distance=0,canRX=false,turnInfo;
+const hz=f=>(f/100).toFixed(2).padStart(6,'0')+' MHz';
+const limits=()=>[[0,4],[bands[bandIndex][0]/10,Math.floor(bands[bandIndex][1]/10)],[-9,9],[0,100]];
+const vals=()=>[bandIndex,coarse/10,fine,volume];
+const readings=()=>['Band '+(bandIndex+1),hz(coarse+fine),'Fine '+(fine>0?'+':'')+(fine/100).toFixed(2),'Vol '+volume+'%'];
+const wheels=['Band','Tune','Fine','Vol'].map((name,i)=>{
+ const el=document.createElement('div');el.className='wheel';el.style.left=([390,474,556,639][i]/7.2-5.3)+'%';
+ el.tabIndex=-1;el.setAttribute('role','slider');el.setAttribute('aria-label',name);
+ el.title=name+' · Drag up or right, scroll or use arrows';el.innerHTML='<i></i><b>'+name.toUpperCase()+'</b>';
+ $('#bank').append(el);
+ let y,x,start,prev,spin,mode,scale;
+ el.onpointerdown=e=>{
+ if(!online||e.button!==0)return;
+ if(!air)connect(true);
+ el.setPointerCapture(e.pointerId);el.focus({preventScroll:true});x=e.clientX;y=e.clientY;start=vals()[i];mode='';spin=0;
+ const r=el.getBoundingClientRect();scale=Math.max(32,r.width);
+ prev=Math.atan2(y-r.top-r.height/2,x-r.left-r.width/2);hint(i)
+ };
+ el.onpointermove=e=>{
+ if(!el.hasPointerCapture(e.pointerId))return;
+ const dx=e.clientX-x,dy=y-e.clientY,r=el.getBoundingClientRect();
+ if(!mode&&Math.hypot(dx,dy)<3)return;
+ const a=Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);
+ if(!mode)mode=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>scale*.32?'arc':Math.abs(dx)>Math.abs(dy)?'x':'y';
+ spin+=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));prev=a;
+ const movement=mode==='arc'?spin/Math.PI:(mode==='x'?dx:dy)/scale;
+ turn(i,start+Math.round(movement*[2,15,7,34][i]))
+ };
+ el.onwheel=e=>{if(!online)return;e.preventDefault();turn(i,vals()[i]-Math.sign(e.deltaY)*(e.shiftKey&&i===1?10:i===3?3:1))};
+ el.onkeydown=e=>{
+ const steps={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10,Home:-1000,End:1000};
+ if(!(e.key in steps))return;e.preventDefault();e.stopPropagation();turn(i,vals()[i]+steps[e.key])
+ };
+ return el
+});
+function hint(i){
+ clearTimeout(turnInfo);$('#dialInfo').textContent=readings()[i];turnInfo=setTimeout(()=>$('#dialInfo').textContent='',1700)
+}
+function turn(i,n){
+ if(!online)return;
+ if(!air)connect(true);
+ const [lo,hi]=limits()[i],v=Math.min(hi,Math.max(lo,n));
+ if(v!==vals()[i]){
+ detent();
+ if(i===0){bandIndex=v;coarse=Math.floor(bands[v][2]/10)*10-30;fine=0}
+ if(i===1)coarse=v*10;
+ if(i===2)fine=v;
+ if(i===3)volume=v;
+ fine=Math.min(bands[bandIndex][1]-coarse,Math.max(bands[bandIndex][0]-coarse,fine));
+ aim(angle)
+ }
+ hint(i)
+}
+function refresh(max){
+ const f=coarse+fine;
+ station=bandIndex===1&&Math.abs(f-pub.f)<Math.abs(f-channels[1].f)?pub:channels[bandIndex];
+ distance=Math.abs(station.f-f);
+ const alignment=1-Math.min(1,Math.abs(-angle/max-station.target)*1.35);
+ const quality=Math.max(0,1-distance/65)**1.6;
+ strength=air?Math.round(quality*(.38+.62*alignment)*100):0;
+ rod.setAttribute('aria-valuetext',angle+' degrees, signal '+strength+'%');
+ $('#hand').style.transform='rotate('+(-60+strength*1.2)+'deg)';
+ const was=canRX;canRX=air&&station===pub&&strength>=65;
+ wheels.forEach((el,i)=>{
+ const [lo,hi]=limits()[i],v=vals()[i];
+ el.tabIndex=online?0:-1;
+ el.style.setProperty('--turn',(i===1?v*12:-140+280*(v-lo)/(hi-lo))+'deg');
+ for(const [k,val] of Object.entries({min:lo,max:hi,now:v,text:readings()[i]}))el.setAttribute('aria-value'+k,val)
+ });
+ mix();notice();
+ if(!air)return;
+ title.textContent='RX '+(bandIndex+1)+' / '+(strength>20?station.name:'SEARCH');
+ title.nextElementSibling.textContent=hz(f);
+ dateLine.textContent=strength+'% · VOL '+volume;
+ if(canRX){
+ if(!was){showLog([{heading:'Signal lock',body:'Listening…'}]);receive()}
+ return
+ }
+ request++;
+ if(!strength){showLog([{heading:'Carrier search',body:'Band '+(bandIndex+1)+'   '+hz(bands[bandIndex][0])+' – '+hz(bands[bandIndex][1])+'\nSweep TUNE or change BAND.'}]);return}
+ const text=station.body.replace(/[a-z0-9]/gi,(c,i)=>((i*47+13)%100)<strength+10?c:'▒');
+ showLog([{heading:distance>6?'Tune '+(f<station.f?'up':'down'):distance?'Fine '+(f<station.f?'up':'down'):strength<90?'Adjust antenna':station.name,body:text}])
+}
+document.addEventListener('visibilitychange',mix);
+$('#sound').addEventListener('click',mix);
+$('#list48').onclick=()=>$('#card').showModal();
+$('#shut48').onclick=()=>$('#card').close();
+for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
+ const li=document.createElement('li'),freq=document.createElement('strong');
+ li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);$('#card ul').append(li)
+}
 function aim(value){
  const before=strength;
  const max=Math.max(2,Math.min(35,Math.floor(Math.asin(Math.min(1,Math.max(0,($('#rig').getBoundingClientRect().left-11)/rod.offsetHeight)))*180/Math.PI)));
  angle=Math.max(-max,Math.min(0,Math.round(value)));
  rod.style.setProperty('--angle',angle+'deg');rod.setAttribute('aria-valuemin',-max);rod.setAttribute('aria-valuenow',angle);
- strength=air?Math.round(100-87*Math.min(1,Math.abs(angle+max*.76)/Math.max(1,max*.76))):0;
- rod.setAttribute('aria-valuetext',angle+' degrees, signal '+strength+'%');
- $('#hand').style.transform='rotate('+(-60+strength*1.2)+'deg)';
- notice();
- if(!air)return;
- if(strength<65){request++;showLog([{heading:'Weak signal',body:'Drag the antenna to the left of the case. Watch the signal needle.\n\n░▒ ░ ▒▒ ░  ▒░ ░▒'}])}
- else if(before<65){showLog([{heading:'Signal lock',body:'Listening…'}]);receive()}
+ refresh(max)
 }
 function connect(on){
  air=on;clearInterval(poll);request++;
  main.classList.toggle('air',air);radio.setAttribute('aria-pressed',air);
  title.textContent=air?'RX / PUBLIC':'LOG / BELL ROCK';dateLine.textContent=air?'SHARED BAND':'200 A.S. / 03.24';
  aim(angle);
- if(!air)showLog(null);else poll=setInterval(receive,4500)
+ if(!air){title.nextElementSibling.textContent=hz(2910);showLog(null)}else poll=setInterval(receive,4500)
 }
 radio.onclick=()=>{if(online){clickSound('key2');connect(!air)}};
 function drag(e){
