@@ -2,6 +2,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 export default {async fetch(req,env){
  const {pathname,origin}=new URL(req.url)
  if(!pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
+ if(pathname==="/api/radio"){try{return await radio(req,env.DB,origin)}catch{return reply({},503)}}
  if(pathname==='/api/orders'){try{return await orders(req,env.DB,origin)}catch{return reply({},503)}}
  if(pathname==='/api/charts'){try{return await charts(req,env.DB,origin)}catch{return reply({},503)}}
  const match=pathname.match(/^\/api\/sheets(?:\/([a-f0-9-]{36}))?$/)
@@ -89,4 +90,19 @@ async function orders(req,db,origin){
  }else if(req.method!=='GET')return reply({},405)
  const rows=await sql('SELECT id,report,owner FROM orders_log WHERE room=? ORDER BY created DESC LIMIT 100',room).all()
  return reply(rows.results.map(row=>({id:row.id,report:JSON.parse(row.report),mine:row.owner===owner})))
+}
+
+async function radio(req,db,origin){
+ if(req.method!=='GET'&&req.method!=='POST')return reply({},405)
+ if(req.method==='POST'&&(req.headers.get('Origin')!==origin||!req.headers.get('Content-Type')?.startsWith('application/json')))return reply({},403)
+ await db.prepare('CREATE TABLE IF NOT EXISTS radio_log(id TEXT PRIMARY KEY, stamp INTEGER, body TEXT)').run()
+ if(req.method==='GET')return reply((await db.prepare('SELECT stamp,body FROM radio_log ORDER BY stamp DESC LIMIT 40').all()).results)
+ if(Number(req.headers.get('Content-Length'))>16000)return reply({},413)
+ const data=await req.json().catch(()=>null)
+ if(typeof data?.body!=='string'||!data.body.trim()||data.body.length>1200||!/^[-0-9a-f]{36}$/.test(data.id))return reply({},400)
+ await db.batch([
+ db.prepare('INSERT OR IGNORE INTO radio_log VALUES (?,?,?)').bind(data.id,Date.now(),data.body.trim()),
+ db.prepare('DELETE FROM radio_log WHERE id IN (SELECT id FROM radio_log ORDER BY stamp DESC LIMIT -1 OFFSET 40)')
+ ])
+ return reply({sent:true})
 }
