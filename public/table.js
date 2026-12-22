@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id)
 const seatKey='bm.seat.v1'
 let key=localStorage.getItem(seatKey)||'',user,active='paper',seq=0,drag=false,previous='',pending=false
-const tools=['chart','archives','office','post','studio']
+const tools=['chart','archives','office','studio']
 const tabs=[...document.querySelectorAll('[data-open]')]
 document.addEventListener('contextmenu',e=>e.preventDefault())
 function frame(room,hash=''){
@@ -16,7 +16,7 @@ function frame(room,hash=''){
   doc.addEventListener('click',e=>{
    const a=e.target.closest('a[href]')
    if(!a||a.origin!==location.origin)return
-   const page=a.pathname.slice(1)||(/radio post/i.test(a.textContent)?'post':'')
+   const page=a.pathname.slice(1)
    if(!page||page==='terminal'||tools.includes(page)&&page!==room){
     e.preventDefault();e.stopImmediatePropagation()
     if(page==='terminal')terminal(true)
