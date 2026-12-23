@@ -762,7 +762,7 @@ function move(p, input, turn) {
   p.distance += d;
   return d;
 }
-function room(storage = null, all = false) {
+function room(storage = null, all = false, directory = []) {
   let grid = { off: 0, broken: 0, locked: true, forced: false };
   switchGrid(grid);
   let loot = worldLoot();
@@ -830,6 +830,78 @@ function room(storage = null, all = false) {
     overview = top;
     epoch++;
   }
+  // Dialogue belongs to the room. Only the host chooses NPCs, portraits and participants.
+  let talk=null,talkVersion=0,talkSerial=0;
+  const voices139=['af_heart','af_bella','am_michael','am_fenrir','bf_emma','bm_george'];
+  const cast139=new Map(directory.filter(a=>typeof a.id==='string'&&a.name).map(a=>[a.id,clean(a.name)]));
+  const roles139=new Map();
+  function role139(id){
+    if(id===-1)return {id,name:'Narrator',file:'',voice:''};
+    const entry=seats.get(id);
+    if(!entry)return null;
+    const name=calls[id];
+    if(!entry.p.npc)return {id,name,file:entry.file||'',voice:'',player:!entry.gm};
+    const matches=[...cast139].filter(([,n])=>n.toLowerCase()===name.toLowerCase());
+    return {id,name,file:matches.length===1?matches[0][0]:'',voice:'',...roles139.get(id)};
+  }
+  function talkData(client){
+    if(client.talkVersion===talkVersion)return undefined;
+    client.talkVersion=talkVersion;
+    if(!talk)return null;
+    if(!client.gm&&talk.excluded.has(client.key))return {waiting:true,id:talk.id};
+    const data={id:talk.id,lead:role139(talk.lead),lines:talk.lines.filter(line=>!talk.omitted.get(line.seq)?.has(client.key)),self:role139(client.p.id)};
+    if(client.gm){
+      data.cast=[role139(-1),...roster().filter(p=>p.npc||p.id===0).map(p=>role139(p.id))];
+      data.people=[...seats.values()].filter(x=>!x.gm&&!x.p.npc&&!x.dummy).map(x=>({...role139(x.p.id),included:!talk.excluded.has(x.key)}));
+    }
+    return data;
+  }
+  function dialogueCommand(client,m){
+    const gm=client.gm;
+    if(gm&&m.op==='start'&&!talk){
+      const lead=seats.get(m.n)?.p.npc?m.n:-1;
+      talk={id:++talkSerial,lead,lines:[],omitted:new Map(),excluded:new Set(),wasPaused:paused};
+      if(!paused)referee({op:'pause'});
+    }else{
+      if(!talk||m.scene!==talk.id||talk.excluded.has(client.key))return;
+      if(gm&&m.op==='end'){
+        if(!talk.wasPaused)referee({op:'pause'});
+        talk=null;
+      }else if(gm&&m.op==='audience'){
+        const who=seats.get(m.n);
+        if(!who||who.gm||who.p.npc)return;
+        if(m.include)talk.excluded.delete(who.key);else talk.excluded.add(who.key);
+      }else if(gm&&m.op==='speaker'){
+        if(m.n!==-1&&m.n!==0&&!seats.get(m.n)?.p.npc)return;
+        talk.lead=m.n;
+        if(seats.get(m.n)?.p.npc){
+          const role=role139(m.n);
+          roles139.set(m.n,{file:m.file===''||cast139.has(m.file)?m.file:role.file,voice:m.voice===''||voices139.includes(m.voice)?m.voice:role.voice});
+        }
+      }else if(m.op==='line'||gm&&m.op==='check'){
+        let role=role139(gm?talk.lead:client.p.id),body;
+        if(m.op==='check'){
+          const subject=seats.get(m.n),grades=subject?.grades;
+          const fields={Recon:'INT',Survival:'INT',Tech:'INT',Command:'EMP','Medical Aid':'EMP',Persuasion:'EMP',Mobility:'AGL',Stamina:'STR'};
+          if(!subject||subject.p.npc||talk.excluded.has(subject.key)||!Object.hasOwn(fields,m.skill))return;
+          const dice=[grades?.[fields[m.skill]],grades?.[m.skill]].map(v=>({A:12,B:10,C:8,D:6})[v]).filter(Number.isInteger);
+          const faces=dice.map(die);
+          const count=faces.reduce((n,f)=>n+(f>=10?2:f>=6?1:0),0);
+          role={...role139(m.n),check:true};
+          body=m.skill+' · '+(faces.length?faces.join(' + ')+' · '+(count?count+' success'+(count===1?'':'es'):'Failure'):'No rating on linked sheet');
+        }else{
+          if(typeof m.text!=='string'||m.text.length>420)return;
+          body=m.text.replace(/[\u0000-\u001f\u007f]/g,' ').trim();
+          if(!body)return;
+        }
+        talk.lines.push({...role,text:body,seq:++talkSerial});
+        if(talk.excluded.size)talk.omitted.set(talkSerial,new Set(talk.excluded));
+        while(talk.lines.length>50||JSON.stringify(talk.lines).length>11500)talk.omitted.delete(talk.lines.shift().seq);
+      }else return;
+    }
+    talkVersion++;broadcast();
+  }
+
   function referee(m) {
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
@@ -838,6 +910,8 @@ function room(storage = null, all = false) {
       if (!paused) started = now;
       else {
         const span = now - started;
+        nextFire+=span;clockAI+=span;
+        for(const seat of seats.values()){seat.last=now;seat.shot+=span;if(seat.p.fireAt)seat.p.fireAt+=span}
         for (const a of roster()) {
           a.clock = now;
           if (a.action) a.action.start += span;
@@ -1209,7 +1283,7 @@ function room(storage = null, all = false) {
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type, slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
-      client.send({ desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
+      client.send({ dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
   }
@@ -1298,7 +1372,7 @@ function room(storage = null, all = false) {
     }
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
-    const s = { key, version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
+    const s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
     seats.set(id, s);
     if (!npc && turn >= 0 && !order.includes(id)) order.push(id);
     if (gm) {
@@ -1306,12 +1380,13 @@ function room(storage = null, all = false) {
       bots = [];
       for (const m of list) deploy(m, !!savedNPC);
     }
-    if (!npc) broadcast();
+    if (!npc) {if(talk)talkVersion++;broadcast()}
     return {
       leave() {
         care.release(s.p);
         persist();
         if (!seats.delete(id)) return;
+        if(talk)talkVersion++;
         if (control === id) setControl(0, false, true);
         if (turn === id) next();
         order = order.filter((k) => k !== id);
@@ -1319,6 +1394,8 @@ function room(storage = null, all = false) {
       },
       receive(m) {
         if (!m || seats.get(id) !== s) return;
+        if(m.cmd==="dialogue139"&&!npc)return dialogueCommand(s,m)
+        if(talk)return
         if (gm && m.cmd === "desk") {
           referee(m);
           broadcast();

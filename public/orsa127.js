@@ -1,4 +1,5 @@
 import {room} from './room127.js'
+import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Combat & Exploration'
 button.type='button'
@@ -80,7 +81,7 @@ button.onclick=async()=>{
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
- let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world
+ let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
  const records=new Map(),peers=new Set(),pending=new Set()
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Combat & Exploration'
@@ -102,7 +103,7 @@ button.onclick=async()=>{
   if(closed)return
   closed=true;clearInterval(timer)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
-  peers.forEach(p=>p.close());seat?.leave();port?.close();stage?.close();stage?.remove()
+  dialogue?.close();peers.forEach(p=>p.close());seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
@@ -124,6 +125,13 @@ button.onclick=async()=>{
    stage.showModal()
    frame.contentWindow.focus()
   }
+  if(d.dialogue139!==undefined){
+   if(!dialogue)dialogue=mountDialogue(stage,frame,info.gm,directory,msg=>{
+    if(seat)seat.receive(msg)
+    else if(peer?.readyState==='open')peer.send(JSON.stringify(msg))
+   })
+   dialogue.update(d.dialogue139)
+  }
   port.postMessage(d)
  }
  function connection(){
@@ -143,7 +151,7 @@ button.onclick=async()=>{
    let remote
    c.onopen=()=>{
     if(closed)return c.close()
-    remote=world.join(d=>{if(c.readyState==='open'&&c.bufferedAmount<131072)c.send(JSON.stringify(d))},false,actor.id,actor)
+    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify(d))},false,actor.id,actor)
     if(remote)records.set(actor.id,actor)
     if(!remote){c.send(JSON.stringify({error:'Room full or actor already present'}));c.close()}
    }
@@ -193,7 +201,7 @@ button.onclick=async()=>{
    if(closed)return
    if(info.gm){
     const save='orsa127/'+scope.split('/')[0]+'/'+info.actor.id
-    world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)})
+    world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)},false,directory)
     records.set(info.actor.id,info.actor)
     seat=world.join(display,true,'',info.actor)
     timer=setInterval(()=>{if(token!==localStorage.getItem("bm.seat.v1"))return leave();world.broadcast()},33)
@@ -220,7 +228,7 @@ button.onclick=async()=>{
   }catch(err){finish(err.message)}
  }
  try{
-  await api('list')
+  directory=(await api('list')).actors||[]
   if(closed)return
   info=await api('enter')
   scope=info.scope
