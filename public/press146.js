@@ -15,53 +15,28 @@
   try{localStorage.setItem('bm.gazette.print',field?'pixel':'classic')}catch{}
  }
  // Quantise the existing three news plates once. The CSS images remain the fallback.
- // Make one repeatable paper tile at CSS pixel scale, independent of story length.
+ // Stamp small pixel clusters and checkerboard patches on a fixed three-pixel grid.
  function paperStock(){
-  const tile=document.createElement('canvas'),size=512
-  tile.width=tile.height=size
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=576
   const pen=tile.getContext('2d')
   if(!pen)return
-  let seed=148
-  function random(){
+  let seed=149
+  const pick=n=>{
    seed=(Math.imul(seed,1664525)+1013904223)>>>0
-   return seed/4294967296
+   return Math.floor(seed/4294967296*n)
   }
-  const grain=pen.createImageData(size,size)
-  for(let i=0;i<grain.data.length;i+=4){
-   const value=128+(random()+random()-1)*64
-   grain.data[i]=grain.data[i+1]=grain.data[i+2]=value
-   grain.data[i+3]=255
+  const stamps=[['1'],['11'],['11',' 1'],[' 11','11'],['1 1',' 1 '],['  1 1',' 1 1 1','1 1 1',' 1 1'],[' 11','1111','  11']]
+  for(let i=0;i<1140;i++){
+   const x=pick(192),y=pick(192)
+   const stamp=stamps[i<120?5+pick(2):pick(5)]
+   pen.fillStyle=i<120?(pick(2)?'#b9a480':'#c6b38e'):['#b29c78','#ccb791','#b9a480','#c9b48f'][pick(4)]
+   stamp.forEach((row,j)=>{
+    for(let k=0;k<row.length;k++)if(row[k]==='1')
+     pen.fillRect((x+k)%192*3,(y+j)%192*3,3,3)
+   })
   }
-  pen.putImageData(grain,0,0)
-  // Wrap the larger pulp variations across tile edges.
-  for(const step of [8,32,64]){
-   const patch=document.createElement('canvas')
-   patch.width=patch.height=size/step
-   const brush=patch.getContext('2d')
-   if(!brush)return
-   for(let y=0;y<patch.height;y++)for(let x=0;x<patch.width;x++){
-    const c=Math.floor(random()*256)
-    brush.fillStyle='rgb('+c+','+c+','+c+')'
-    brush.fillRect(x,y,1,1)
-   }
-   pen.globalAlpha=.115
-   pen.scale(step,step)
-   pen.fillStyle=pen.createPattern(patch,'repeat')
-   pen.fillRect(0,0,patch.width,patch.height)
-   pen.resetTransform()
-  }
-  pen.globalAlpha=.64
-  for(let i=0;i<3200;i++){
-   const x=random()*size,y=random()*size
-   const length=1+random()**4*8,angle=random()*Math.PI
-   pen.strokeStyle=random()<.52?'#181818':'#f9f9f9'
-   pen.lineWidth=.45+random()*.65
-   pen.beginPath()
-   pen.moveTo(x,y)
-   pen.quadraticCurveTo(x+Math.cos(angle)*length/2,y+Math.sin(angle)*length/2+random()*2-1,x+Math.cos(angle)*length,y+Math.sin(angle)*length)
-   pen.stroke()
-  }
-  paper.style.setProperty('--pulp','url('+tile.toDataURL('image/webp',.88)+')')
+  paper.style.setProperty('--pulp','url('+tile.toDataURL()+')')
  }
  paperStock()
  const img=new Image()
