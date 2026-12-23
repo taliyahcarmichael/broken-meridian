@@ -1,8 +1,9 @@
 (()=>{
 'use strict'
 const $=s=>document.querySelector(s),book=$('article'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const legacyOrigin={'Vardessian Empire':'vardessia','The Iron Republic':'industrial','The Ilyan Theocracy':'synod','The Kharadi':'kharadi'}
+const legacyOrigin={'Black Banners':'banners','The Black Banners':'banners','Kharadi Confederacy':'kharadi','The Hidden People':'kharadi','Iron Republic':'industrial','Vardessian Empire':'vardessia','The Iron Republic':'industrial','The Ilyan Theocracy':'synod','The Kharadi':'kharadi'}
 const powers={vardessia:'The Order of the Black Eagle',industrial:'The Volkov Federation',synod:'The Ilyan Houses','free-ports':'The Free Ports',banners:'The Pirate Clans',kharadi:'The Kharazim',republic:'Republic of Veskar',league:'Eastern League',...Object.fromEntries(Object.entries(minorPowers).map(([id,row])=>[id,row[0]]))}
+const currentPower=v=>Object.hasOwn(legacyOrigin,v)?powers[legacyOrigin[v]]:v
 const attrs={STR:['Strength','Close Combat','Heavy Weapons','Stamina'],AGL:['Agility','Driving','Ranged Combat','Mobility'],INT:['Intelligence','Recon','Survival','Tech'],EMP:['Empathy','Command','Medical Aid','Persuasion']}
 const die={A:12,B:10,C:8,D:6,F:0},tabs=['Identity','Skills','Medical','Equipment','Combat','Service','Biography','Journal','Advancement']
 const fields={
@@ -262,7 +263,7 @@ function closedFile(){
  $('#jname').textContent=name
  $('#jno').textContent=pc.serial||'PO / '+pc.id.slice(0,6).toUpperCase()
  $('#junit').textContent=[pc.rank,pc.unit].filter(Boolean).join(' · ')||'Unassigned'
- $('#jpower').textContent=pc.power||'Independent'
+ $('#jpower').textContent=currentPower(pc.power)||'Independent'
  $('#jstatus').textContent=pc.sample?'Sample file':remote?'View only':pc.status||'On file'
  $('#jphoto').innerHTML=pc.photo?'<img alt="" src="'+esc(pc.photo)+'">':'<span>Photo pending</span>'
  jacket.setAttribute('aria-label','Open dossier for '+name)
@@ -319,10 +320,10 @@ function track(k){return '<div class="row"><strong>'+k.toUpperCase()+'</strong><
 function health(){return h('Field condition')+track('damage')+track('stress')+out('warning')+grid(...checks(['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(x=>[x,x])))}
 function loadPanel(){return h('Carried load')+out('load')+checks([['pack','Backpack worn'],['carrier','Load Carrier specialty']]).join('')+out('move')}
 function stats(){return h('Attributes')+Object.entries(attrs).map(([k,v])=>grade(k,v[0])).join('')+grade('CUF','Coolness under fire')+grade('morale','Unit morale',true)}
-function places(){return '<datalist id="towns">'+nodes.map(n=>'<option value="'+esc(n[2])+'">').join('')+'</datalist><datalist id="powers">'+[...Object.values(powers),'Independent'].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'}
+function places(){return '<datalist id="towns">'+homeList().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist><datalist id="powers">'+['Independent',...majorOrigins.map(id=>powers[id]),...Object.entries(powers).filter(([id])=>!majorOrigins.includes(id)).map(([,name])=>name)].map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'}
 function page(t){
  switch(t){
- case 0:return '<div class="id"><div><button class="photo" id="portrait" aria-label="Choose portrait">'+(pc.photo?'<img alt="Service portrait" src="'+esc(pc.photo)+'">':'<span class="empty">+ Add portrait</span>')+'<b id="signature">'+esc(pc.name||'Unsigned')+'</b></button><div class="tools"><button id="upload">Portrait</button>'+(pc.photo?'<button id="clear">Remove</button>':'')+'</div></div><div>'+grid(ctl('name','Full name'),ctl('call','Call sign'),ctl('serial','Service number'),ctl('rank','Rank / title'),ctl('role','Role / archetype'),ctl('unit','Unit'),ctl('power','Affiliation','text',false,pc.power,'list="powers"'),ctl('home','Birthplace','text',false,pc.home,'list="towns"'),num('age','Age'),ctl('status','Status',['Active','Civilian','Reserve','Missing','Wounded','Retired','Deceased']),ctl('language','Languages', 'text',false),ctl('nationality','Nationality'))+'<div class="tools" id="refs"></div></div></div>'+split(stats(),health()+loadPanel())
+ case 0:return '<div class="id"><div><button class="photo" id="portrait" aria-label="Choose portrait">'+(pc.photo?'<img alt="Service portrait" src="'+esc(pc.photo)+'">':'<span class="empty">+ Add portrait</span>')+'<b id="signature">'+esc(pc.name||'Unsigned')+'</b></button><div class="tools"><button id="upload">Portrait</button>'+(pc.photo?'<button id="clear">Remove</button>':'')+'</div></div><div>'+grid(ctl('name','Full name'),ctl('call','Call sign'),ctl('serial','Service number'),ctl('rank','Rank / title'),ctl('role','Role / archetype'),ctl('unit','Unit'),ctl('power','Affiliation','text',false,currentPower(pc.power),'list="powers"'),ctl('home','Birthplace','text',false,pc.home,'list="towns"'),num('age','Age'),ctl('status','Status',['Active','Civilian','Reserve','Missing','Wounded','Retired','Deceased']),ctl('language','Languages', 'text',false),ctl('nationality','Home community','text',false,currentPower(pc.nationality)))+'<div class="tools" id="refs"></div></div></div>'+split(stats(),health()+loadPanel())
  case 1:return split(...Object.entries(attrs).reduce((a,[k,[n,...skills]],i)=>{a[i%2]+=h(n+' · '+k)+grade(k,n)+skills.map(s=>grade(s,s,true)).join('');return a},['','']))+h('Training')+memo('special','Specialties and modifiers')+checks([['carrier','Load Carrier · +4 to each load limit']]).join('')+'<p>F uses the attribute die alone. Dice shown before modifiers.</p>'
  case 2:return split(health()+h('Radiation')+grid(num('temp','Temporary rads'),num('perm','Permanent rads'))+out('radiation'),h('Medical record')+grid(ctl('blood','Blood group'),ctl('allergy','Allergies'),memo('ill','Disease, exposure and treatment')))+rows('wounds','Critical injury')
  case 3:return split(loadPanel(),h('Stores')+'<p>Include rations, water and spare ammunition below. Weapons are counted from Combat. Mark dropped kit as stored. Tiny items have no load.</p>')+guide('gear')+rows('gear','Item')+h('Transport')+grid(memo('vehicle','Vehicle, crew, fuel and cargo'),memo('stores','Unit stores · shared supplies and custodian'))
@@ -358,8 +359,8 @@ function derived(){
  put('xp','Earned '+earned+'   /   Spent '+spent+'   /   Balance '+(earned-spent))
  const refs=$('#refs')
  if(refs){
- const power=Object.keys(powers).find(k=>powers[k]===pc.power)||legacyOrigin[pc.power],i=nodes.findIndex(r=>r[2]===pc.home)
- refs.innerHTML=(power?'<a href="/archives#'+power+'" target="_blank" rel="noopener">Affiliation file ↗︎</a>':'')+(i>=0?'<a target="_blank" rel="noopener" href="/chart#loc-'+i+'">Birthplace ↗︎</a>':'')
+ const power=Object.keys(powers).find(k=>powers[k]===currentPower(pc.power)),i=nodes.findIndex(r=>r[2]===pc.home)
+ refs.innerHTML=(power?'<a href="/archives#'+power+'" target="_blank" rel="noopener">Affiliation file ↗︎</a>':'')+(i>=0?'<a target="_blank" rel="noopener" href="/chart#loc-'+i+'">Birthplace ↗︎</a>':pc.home==='Rodina'?'<a href="/archives#rodina" target="_blank" rel="noopener">Rodina ↗</a>':'')
  $('#signature').textContent=pc.name||'Unsigned'
  }
 }

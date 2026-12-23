@@ -1,19 +1,58 @@
+const meridianHomes={
+ Rodina:'Aboard the Federation’s only great train, a kitchen number and a berth are enough for a postal address. You spent eight months of most years under rock.',
+ 'Uncharted household':'The family cistern lies behind a wind tower. Visitors meet you at the public exchange. Your papers give no bearing home.',
+ 'Clan convoy':'Your family moves with the tankers. At every stop the youngest children learn which horn means supper and which means leave everything.',
+ 'Road camp':'A few trailers share a stove, a water tally and the night watch. The camp moves when the game does.'
+}
+const homeList=()=>[...Object.keys(meridianHomes),...nodes.filter((n,i)=>![8,12,14,20].includes(i)).map(n=>n[2])]
+const majorOrigins=['vardessia','industrial','kharadi','banners']
+const backgrounds={
+ vardessia:['3,500 people · 41 sworn pilots','Who waited for a rescue you had to turn down?',[
+ ['Hangar family','Vardess','Mooring shift','A winch cable snapped on your first watch. You still owe the apprentice who took the blame.'],
+ ['Sky Knight ground crew','Return Post','Black Eagle recovery detail','The last escort gave its condenser to the hospital. Who are you counting on to cover the next flight?'],
+ ['Foothill workshop','Trace End','Harness repair bench','You recognise your stitching on a pack recovered from a missing airship.']]],
+ industrial:['4,500 people · 2,400 aboard Rodina','Whose berth are you keeping empty?',[
+ ['Carriage household','Rodina','Car 86 · kitchen watch','A family due back at First Light never boarded. Their pot is still on the stove.'],
+ ['Overhaul families','Korel','Korel overhaul yard','A familiar door came off a scrapped car. Nobody has claimed the height marks on its jamb.'],
+ ['Tunnel village','Bereza','Bereza motor shop','The spare motor passed your inspection. A week later, a child heard it knocking through the platform wall.'],
+ ['Farm vaults','Novograd','Filter beds','The seed vault is short one jar. You recognise the handwriting on the empty shelf.'],
+ ['Northern garrison','Severny','Iron Wolves · track patrol','Someone beyond the dead switch answered the family at Post 12. You heard it too.'],
+ ['Surface exchange','Zarya','Summer loading crew','A driver left you a key before the shutters closed. The truck is still on the ramp.']]],
+ kharadi:['Population unknown · only public exchanges are charted','Who trusted you with a route you cannot share?',[
+ ['Cistern household','Uncharted household','Household water keepers','The public ninth pump runs short. You can offer water, but the exchange wants a source on the receipt.'],
+ ['Caravan hosts','Seven Awnings','Guest court','A stranger carries the route cord you tied for a missing relative.'],
+ ['Salt caravan','Marrow','Night guides','One of the household seals on your warrant belongs to someone you buried.']]],
+ banners:['About 2,500 people · 32 crews and their families','Which crew would take you back, and at what price?',[
+ ['Shore families','Nine Racks','Shore stores','Someone cut the winter nets to make stretchers. The fishers want a name.'],
+ ['Prize crew','Red Slip','Red Slip boarding crew','Two captains claim the same salvage. You saw who cut the tow line.'],
+ ['Road clan','Clan convoy','Tanker escort','Your cousins stripped a convoy you promised to escort. One driver knows your voice.']]],
+ local:['Independent households · no standing allegiance','Who depends on your return?',[
+ ['Farm household','Siding Farm','Siding watch','Six households share the spring. A tender captain has offered you a full tank for tomorrow’s vote.'],
+ ['Travelling family','Road camp','Convoy watch','Your last campsite is empty. Someone folded the awning the way your mother taught you.'],
+ ['Salvage crew','Low Cairn','Wreck recovery','You found a working filter in a wreck. Two households had already been promised the first one.']]]
+}
 function enlist({ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
 const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
+const current=()=>backgrounds[s.origin]?.[2]?.[s.background]
+const homeStory=()=>Object.hasOwn(meridianHomes,s.home)?meridianHomes[s.home]:nodes.find(n=>n[2]===s.home)?.[4]||'Outside the current survey.'
+function affiliation(){
+ const group=(label,ids)=>'<optgroup label="'+label+'">'+ids.map(id=>'<option value="'+id+'" '+(s.origin===id?'selected':'')+'>'+esc(factions[id])+'</option>').join('')+'</optgroup>'
+ return '<label>Affiliation<select data-f="origin">'+group('Independent',['local'])+group('Major factions',majorOrigins)+group('Enclaves and local powers',Object.keys(powers).filter(id=>!majorOrigins.includes(id)))+'</select></label>'
+}
 const posts={
- vardessia:[23,'Vardic, Trade','Sky Knight recovery section','A missing driver turned up under a shorter name. His family still draws his pay. Who has your copy of the roll?','Crossing warrant'],
- industrial:[28,'Korelic, Trade','Track patrol · Rodina','You signed off a pump that failed on the winter line. The replacement is sitting in a director’s cellar.','Shift token'],
+ vardessia:[23,'Vardic, Trade','Sky Knight recovery section','A family has kept a berth open for someone listed among the fallen. Who has your copy of the roll?','Crossing warrant'],
+ industrial:[28,'Korelic, Trade','Track patrol · Rodina','You signed off a pump that failed on the winter line. A Korel inspector has hidden the replacement in a locked coach.','Shift token'],
  synod:[29,'Ilyan, Trade','Relief house','You admitted a wounded enemy under a false name. A reader has asked for the bed register.','Ward bell'],
  'free-ports':[10,'Trade, island dialects','Charter patrol','A pilot brought a blacklisted hospital barge into port. You signed the tow slip.','Stamped lead weight'],
  banners:[nodes.findIndex(n=>n[2]==='Red Slip'),'Road cant, Trade','Prize crew','The crew sold a captive twice. You kept the first receipt.','Ransom tally'],
  kharadi:[21,'Kharazim, Trade','Household caravan · Hidden People','A convoy paid for passage with clean pipe. Its officer now wants the names of every host.','Knotted route cord'],
  republic:[4,'Trade','Water train escort','The outer settlements sent you to speak for them. You missed the vote to keep the train running.','Seventh seat petition'],
  league:[17,'Trade, island dialects','Beacon tender','You lit the passage for a raider in distress. Three boats followed her in.','Lamp key'],
- local:[25,'Trade','Siding watch','The exchange wants half the spring in return for a working pump. Your neighbours have given you the casting vote.','Well tally']
+ local:[25,'Trade','Siding watch','The railway wants half the spring in return for a working pump. Your neighbours have given you the casting vote.','Well tally']
 }
 for(const [id,v] of Object.entries(minorPowers))posts[id]=[nodes.findIndex(n=>n[2]===v[13][0][2]),'Trade',v[4]+' detail',v[17],v[1]+' travel chit']
-const issue={vardessia:'Bridge survey kit',industrial:'Workshop spares',synod:'Sterile linen roll','free-ports':'Sounding line',banners:'Boarding rope',kharadi:'Canvas shade',league:'Storm lantern',republic:'Pump repair kit',rill:'Filter cloth',stave:'Carpenter’s roll',ninth:'Rail key set',lanterns:'Signal flags',kord:'Axle jack',mira:'Ferry rope',local:'Seed tin'}
+const issue={vardessia:'Airship rigging kit',industrial:'Workshop spares',synod:'Sterile linen roll','free-ports':'Sounding line',banners:'Boarding rope',kharadi:'Canvas shade',league:'Storm lantern',republic:'Pump repair kit',rill:'Filter cloth',stave:'Carpenter’s roll',ninth:'Rail key set',lanterns:'Signal flags',kord:'Axle jack',mira:'Ferry rope',local:'Seed tin'}
 const skills=Object.values(attrs).flatMap(a=>a.slice(1)),ak=Object.keys(attrs),grades='FDCBA'
 const roles=[
  ['Salvager','Civilian','D',[3,7,11,8,6,2],'Hunter|Cook|Chemist','BBBC','Hunting rifle','You can turn a day in the ruins into a week of meals.'],
@@ -38,17 +77,17 @@ const careers=[
  ['Freight crew',[8,7,0],0,'Load Carrier|Racer|Mechanic|Scrounger|Builder|Quartermaster'],
  ['Salvage diver',[7,6,8],0,'Boatman|Fisher|Scout|Ranger|Forager|Runner'],
  ['Field hospital',[10,11],5,'Combat Medic|Field Surgeon|General Practitioner|Counselor|Linguist|Veterinarian','EMP C+'],
- ['Line company',[0,1,4,6],1,'Rifleman|Redleg|Tanker|Machinegunner|Launcher Crew|Combat Engineer','STR or AGL B+',true],
+ ['Guard company',[0,1,4,6],1,'Rifleman|Redleg|Tanker|Machinegunner|Launcher Crew|Combat Engineer','STR or AGL B+',true],
  ['Signals detail',[6,7,8],8,'Intelligence|Linguist|Communications|NBC|Psy Ops|Interrogator','INT B+',true],
  ['Recovery section',[10,8],4,'Mechanic|Gunsmith|Electrician|Builder|Combat Medic|Field Surgeon','',true],
- ['Ranger patrol',[0,4,6,7],7,'Ranger|Infiltrator|Combat Awareness|Sniper|Scout|Rifleman','Line company term, STR and AGL B+, INT C+',true],
+ ['Ranger patrol',[0,4,6,7],7,'Ranger|Infiltrator|Combat Awareness|Sniper|Scout|Rifleman','Prior guard or infantry term, STR and AGL B+, INT C+',true],
  ['Charter office',[9,11,8],6,'Teacher|Logistician|Trader|Linguist|Historian|Quartermaster','INT and EMP C+']
 ]
 const weapons={'Hunting rifle':['Hunting rifle','Long ball',5,5,1,3,4,10,0,1],'Service rifle':['Assault rifle','Service ball',30,5,6,2,3,5,0,1],'Sidearm':['Pistol','Pistol ball',15,5,2,1,2,2,1,.5],'Belt gun':['LMG','Service ball',200,5,6,2,3,6,0,2],'Hunting bow':['Bow','Arrow',1,5,1,2,4,4,1,1]}
 const names=['Origin','Training','Record','Bonds','Issue','Review']
 let s
 function start(){
- s={job:0,page:0,name:'',origin:'vardessia',home:nodes[23][2],language:'Vardic, Trade',unit:posts.vardessia[2],method:'Archetype',role:1,age:24,base:'ABCC',steps:3,history:[],a:[],specials:[],cuf:'D',extra:issue.vardessia}
+ s={job:0,page:0,name:'',origin:'local',background:0,community:'Farm household',home:'Siding Farm',language:'Trade',unit:'Siding watch',method:'Archetype',role:1,age:24,base:'ABCC',steps:3,history:[],a:[],specials:[],cuf:'D',extra:issue.local}
  preset()
 }
 function preset(){
@@ -66,10 +105,33 @@ const list=(id,a)=>'<datalist id="'+id+'">'+a.map(n=>'<option value="'+esc(n)+'"
 const btn=(a,t)=>'<button data-act="'+a+'">'+t+'</button>'
 const summary=()=>'<p>'+ak.map((k,i)=>k+' '+s.base[i]).join(' · ')+'<br>CUF '+s.cuf+' · '+esc(s.age)+' years</p><p>'+skills.map((k,i)=>s.a[i]!=='F'?k+' '+s.a[i]:'').filter(Boolean).join(' · ')+'</p><p>'+s.specials.join(' · ')+'</p>'
 const life=()=>s.method==='Life path'
-const power=()=>posts[s.origin]
+const power=()=>{const p=posts[s.origin],v=current();return v?[p[0],p[1],v[2],v[3],p[4]]:p}
 const log=()=>s.history.map(r=>'<p><b>'+esc(r[1])+'</b> · '+esc(r[4])+'</p>').join('')
 const grade=(i,k,v,arr)=>'<div class="grade">'+field(k+i,v,arr.map(g=>[g,g==='F'?'—':g+' / D'+die[g]]))+'</div>'
-const career=()=>careers[s.job]
+// Match each posting to an existing skill package. Keep role and career IDs stable.
+const postingNames={
+ vardessia:['Wreck picker','Landing guard','Airship gunner','Tower runner','Winch fitter','Flight medic','Escort officer','Landing scout','Dispatch agent'],
+ industrial:['Tunnel salvager','Rail guard','Guard car gunner','Platform courier','Traction fitter','Carriage medic','Watch officer','Track scout','Circuit investigator'],
+ kharadi:['Salt scavenger','Caravan guard','Convoy gunner','Water courier','Pump fitter','Household medic','Caravan captain','Night guide','Household envoy'],
+ banners:['Wreck diver','Boarding hand','Deck gunner','Ransom runner','Engine fitter','Crew medic','Prize master','Route scout','Fence'],
+ local:['Salvager','Settlement guard','Convoy gunner','Road runner','Recovery fitter','Field medic','Watch captain','Pathfinder','Trade broker']
+}
+const termNames={
+ vardessia:['Lift crew','Wreck recovery','Chapter infirmary','Landing guard','Tower watch','Hangar workshop','High pass patrol','Dispatch office'],
+ industrial:['Freight cars','Flooded bore crew','Infirmary car','Rail guard','Tunnel signals','Overhaul shop','Iron Wolves','Circuit claims'],
+ kharadi:['Salt carriers','Cistern divers','Guest house clinic','Caravan guard','Night signals','Pump repair','Desert scouts','Warrant keepers'],
+ banners:['Tanker crew','Wreck divers','Shore infirmary','Boarding crew','Lookout watch','Repair yard','Advance scouts','Prize accounts']
+}
+const youthNames={
+ vardessia:['Hangar stalls','Foothill farm','Foundry quarters','Chapter school','Mooring watch','Freight household'],
+ industrial:['Market car','Filter beds','Yard housing','Carriage school','Guard platform','Exchange family'],
+ kharadi:['Public exchange','Cistern court','Kiln household','Reckoners’ school','Caravan camp','Guest household'],
+ banners:['Ransom market','Shore camp','Ropewalk','Ship’s school','Escort camp','Prize household']
+}
+const roleName=i=>postingNames[s.origin]?.[i]||roles[i][0]
+const termName=i=>termNames[s.origin]?.[i]||careers[i][0]
+const youthName=()=>youthNames[s.origin]?.[s.y]||youth[s.y][0]
+const career=()=>[termName(s.job),...careers[s.job].slice(1)]
 const eligible=()=>{const [x,y,z,w]=[...s.base].map(c=>die[c]);return [true,true,w>=8,x>=10||y>=10,z>=10,true,x>=10&&y>=10&&z>=8&&s.line,z>=8&&w>=8]}
 const pool=()=>s.war?skills.map((_,i)=>i):[...new Set([...career()[1],2,5,3,...(career()[5]&&!s.served?[4]:[]),...(s.promotions>=2?[9]:[])])]
 function prepare(){
@@ -135,11 +197,11 @@ function loadout(){
  return {arms,gear,pack:true,armTorso:military?'Flak jacket · 1':'',armHead:military?'Helmet · 1':''}
 }
 function file(){
- const f={...blank(),...loadout(),power:factions[s.origin],nationality:s.community||factions[s.origin],role:life()?career()[0]:roles[s.role][0],special:s.specials.join(', '),carrier:s.specials.includes('Load Carrier'),CUF:s.cuf,morale:s.morale||s.a[9],status:(life()?!career()[5]:[0,3].includes(s.role))?'Civilian':'Active'}
+ const f={...blank(),...loadout(),power:factions[s.origin],nationality:s.community||s.home,role:life()?career()[0]:roleName(s.role),special:s.specials.join(', '),carrier:s.specials.includes('Load Carrier'),CUF:s.cuf,morale:s.morale||s.a[9],status:(life()?!career()[5]:[0,3].includes(s.role))?'Civilian':'Active'}
  for(const k of ['name','age','unit','rank','language','home','call','perm','bio','code','dream','buddy','appearance','turning','ties'])f[k]=s[k]??''
  ak.forEach((k,i)=>f[k]=s.base[i]);skills.forEach((k,i)=>f[k]=s.a[i])
  f.service=s.history.map(([age,t,r,h,msg])=>[(200-s.age+age)+' A.S.',t,r,h,msg])
- f.service.push(['200 A.S.',life()?'Mobilisation':'First posting',s.unit+' · '+s.rank,s.post||s.home,s.ties||'Joined the column.'])
+ f.service.push(['200 A.S.',life()?'Mobilisation':'First posting',s.unit+' · '+s.rank,s.post||s.home,s.ties||'Joined the group at '+(s.post||s.home)+'.'])
  return f
 }
 function check(){
@@ -158,18 +220,18 @@ function check(){
 }
 function render(){
  const r=roles[s.role],origin=power(),m=life(),job=career(),f=file()
- const sel=(i)=>[i,skills[i]],labels=Object.entries(factions)
+ const sel=(i)=>[i,skills[i]],profile=backgrounds[s.origin]
  let a='',b='',next='Continue',prev=true
  switch(s.page){
  case 0:{
  const badge=insignia[s.origin]||(s.origin!=='local'&&s.origin!=='league'?'/devices/'+s.origin+'.webp':'')
- a=field('method','Creation method',['Archetype','Life path'])+'<p>'+(m?'Begin at 18. Roll for childhood, work through career terms and see when your column is called up.':'Pick one of nine roles. Adjust your training and take a posting.')+'</p>'+field('name','Full name')+field('call','Call sign')+field('origin','Affiliation',labels)+field('community','Home community',null,factions[s.origin])+field('home','Birthplace · chart or custom')+list('birthplaces',nodes.map(n=>n[2]))+field('language','Languages')
- const place=nodes.find(n=>n[2]===s.home)
- b=(badge?'<img alt="" class="badge" src="'+badge+'">':'')+'<h2>'+f.power+'</h2><p>'+esc(origin[3])+'</p><h3 id="originName">'+esc(s.home)+'</h3><p id="originStory">'+esc(place?.[4]||'Outside the provincial survey.')+'</p><p class="pencil">Keep this with your papers — '+esc(origin[4])+'.</p>'+(badge?'<a target="_blank" rel="noopener" href="/archives#'+encodeURIComponent(s.origin)+'">Read the file ↗</a>':'')
+ a=field('method','Creation method',['Archetype','Life path'])+'<p>'+(m?'Begin at 18. Roll for childhood, work through career terms and see when your community calls you back.':'Pick one of nine roles. Adjust your training and take a posting.')+'</p>'+field('name','Full name')+field('call','Call sign')+affiliation()+(profile?field('background','Upbringing',[...profile[2].map((v,i)=>[i,v[0]+' · '+v[1]]),[-1,'Custom background']]):'')+field('community','Home community',null,s.home)+field('home','Birthplace · chart or custom')+list('birthplaces',[...new Set([...(profile?.[2]||[]).map(v=>v[1]),...homeList()])])+field('language','Languages')
+ const ref=s.origin==='local'?'survivors':s.origin
+ b=(badge?'<img alt="" class="badge" src="'+badge+'">':'')+'<h2>'+esc(f.power)+'</h2>'+(profile?'<p class="pencil">'+esc(profile[0])+'</p>':'')+'<p>'+esc(origin[3])+'</p><h3 id="originName">'+esc(s.home)+'</h3><p id="originStory">'+esc(homeStory())+'</p><p class="pencil">Keep this with your papers — '+esc(origin[4])+'.</p>'+'<a target="_blank" rel="noopener" href="/archives#'+encodeURIComponent(ref)+'">Read the file ↗</a>'
  prev=false;break}
  case 1:{
  const y=youth[s.y]
- a=m?'<h2>Childhood · D6 rolled '+(s.y+1)+'</h2><p>'+y[0]+' · '+y[2].split('|')[s.ys]+'</p>'+field('child','First skill · D',y[1].map(sel)):field('role','Archetype',roles.map((v,i)=>[i,v[0]+' · '+v[1]]))+'<p>'+r[7]+'</p>'+field('special','Specialty',r[4].split('|').concat(['league','free-ports','banners'].includes(s.origin)?['Boatman']:[]))
+ a=m?'<h2>Childhood · D6 rolled '+(s.y+1)+'</h2><p>'+youthName()+' · '+y[2].split('|')[s.ys]+'</p>'+field('child','First skill · D',y[1].map(sel)):field('role','Archetype',roles.map((v,i)=>[i,roleName(i)+' · '+v[1]]))+'<p>'+r[7]+'</p>'+field('special','Specialty',r[4].split('|').concat(['league','free-ports','banners'].includes(s.origin)?['Boatman']:[]))
  a+='<h2>Attributes · '+s.steps+' increases</h2><p>Start at C. Lowering one to D frees a step. Maximum A.</p><div class="pairs">'+ak.map((k,i)=>grade(i,'base',attrs[k][0],'DCBA'.split(''))).join('')+'</div><p>Spent '+[...s.base].reduce((n,g)=>n+grades.indexOf(g)-2,0)+' / '+s.steps+' · CUF '+s.cuf+'</p>'
  b=m?'<h2>Service terms</h2><p>Each term lasts D6 years. Pick two skill increases and test one for promotion. Each die succeeds on 6 or more.</p><p>After each term, separate D8 rolls below your term count trigger ageing and mobilisation. Your final term is the call-up.</p><p>Starting steps · 2D3 = '+s.steps+'</p><p>Starting service locks your origin and attributes.</p>':'<h2>Skill register</h2><p>One B from ★, two C and three D. Leave the rest blank.</p><div class="pairs">'+skills.map((k,i)=>grade(i,'skill',(r[3].slice(0,3).includes(i)?'★ ':'')+k,['F','D','C','B'])).join('')+'</div>'+btn('preset','Restore role training')
  break}
@@ -181,19 +243,19 @@ function render(){
  b='<h2>Ageing</h2>'+field('loss','Reduce one attribute',ak.map((k,i)=>[i,attrs[k][0]]).filter(([i])=>s.base[i]!=='D'));next='Apply ageing'
  }else{
  const choices=pool().map(sel)
- b=s.war?'<h2>Call-up · 200 A.S.</h2><p>Choose two distinct skills. Your last career determines your kit.</p>':field('job','Career · term '+s.history.length,careers.map((v,i)=>[i,v[0]]).filter(([i])=>eligible()[i]))+'<p>'+(job[4]||'Open entry')+(job[5]&&!s.served?' · First military term requires Ranged Combat.':'')+'</p><details><summary>Entry requirements</summary>'+careers.map(c=>'<p>'+c[0]+' · '+(c[4]||'Open')+'</p>').join('')+'</details>'
+ b=s.war?'<h2>Call-up · 200 A.S.</h2><p>Choose two distinct skills. Your last career determines your kit.</p>':field('job','Career · term '+s.history.length,careers.map((v,i)=>[i,termName(i)]).filter(([i])=>eligible()[i]))+'<p>'+(job[4]||'Open entry')+(job[5]&&!s.served?' · First military term requires Ranged Combat.':'')+'</p><details><summary>Entry requirements</summary>'+careers.map(c=>'<p>'+c[0]+' · '+(c[4]||'Open')+'</p>').join('')+'</details>'
  b+=field('one','First increase',choices)+field('two','Second increase',choices)+(s.war?'':field('test','Promotion test',[[0,'First skill'],[1,'Second skill']]))
  next=s.war?'Complete call-up':'Roll term'
  }
  }else{
  a=field('age','Age')+field('rank','Rank or civil title')+field('unit','Unit or employer')+field('post','Posting',null,s.home)
- b='<h2>'+r[0]+'</h2>'+summary()+'<p>'+esc(power()[3])+'</p>'
+ b='<h2>'+roleName(s.role)+'</h2>'+summary()+'<p>'+esc(power()[3])+'</p>'
  }
  break
  case 3:
  prev=!m
  a=(m?field('unit','Unit or employer')+field('post','Posting',null,s.home):'')+note('code','Moral code','What order would you refuse?')+note('dream','Big dream','What would make you put down your pack?')+field('buddy','Buddy · choose now or at the table')+list('team',companions())+field('morale','Highest Command in your unit',Array.from('FDCBA').filter(g=>grades.indexOf(g)>=grades.indexOf(s.a[9])))
- b='<p>'+esc(power()[3])+'</p>'+note('turning','Turning point','Who still holds you responsible?')+note('ties','How you met the group')+note('bio','Family and upbringing')+field('appearance','Identifying marks')
+ b='<p>'+esc(power()[3])+'</p>'+note('turning','Turning point',profile?.[1]||'Who still holds you responsible?')+note('ties','How you met the group')+note('bio','Family and upbringing')+field('appearance','Identifying marks')
  break
  case 4:{
  const choices=[...new Set([r[6],...[0,3,5,6,8].includes(s.role)?['Sidearm','Hunting rifle']:['Service rifle','Hunting rifle']])]
@@ -201,7 +263,7 @@ function render(){
  b='<h2>Quartermaster’s receipt</h2>'+f.gear.map(row=>'<div class="receipt">'+esc(row[0])+' <b>× '+row[1]+'</b></div>').join('')+loads(f)
  break}
  case 5:
- a='<h2>'+esc(s.name)+'</h2><p>'+esc(f.power)+' · '+esc(f.role)+'</p>'+summary()+loads(f)+'<p>Hit capacity '+Math.ceil((die[f.STR]+die[f.AGL])/4)+' · Stress capacity '+Math.ceil((die[f.INT]+die[f.EMP])/4)+' · Rads '+f.perm+'</p>'+noteView(f)
+ a='<h2>'+esc(s.name)+'</h2><p>'+esc(f.power)+' · '+esc(f.role)+'</p><p>'+esc([f.nationality,f.home,f.unit].filter(Boolean).join(' · '))+'</p>'+summary()+loads(f)+'<p>Hit capacity '+Math.ceil((die[f.STR]+die[f.AGL])/4)+' · Stress capacity '+Math.ceil((die[f.INT]+die[f.EMP])/4)+' · Rads '+f.perm+'</p>'+noteView(f)
  b='<h2>Service record</h2>'+f.service.map(row=>'<p>'+esc(row[0]+' · '+row[1]+' · '+row[2])+'</p>').join('')+'<p>'+esc(s.weapon)+' · '+esc(s.extra)+'</p><p>Public filing saves every tab, including your journal, on the server. Anyone can read it. Only this browser can edit it.</p>'+btn('local','Keep as local draft')
  next='File publicly'
  }
@@ -226,7 +288,7 @@ dlg.oninput=e=>{
  s[k]=e.target.value
  if(k==='home'){
  dlg.querySelector('#originName').textContent=s.home
- dlg.querySelector('#originStory').textContent=nodes.find(n=>n[2]===s.home)?.[4]||'Outside the provincial survey.'
+ dlg.querySelector('#originStory').textContent=homeStory()
  }
  save()
 }
@@ -239,9 +301,11 @@ dlg.onchange=e=>{
  else if(k.startsWith('skill'))s.a[+k.slice(5)]=v
  else if(k==='special'){s.special=v;s.specials=[v]}
  else s[k]=['job','role','one','two','test','loss','child'].includes(k)?+v:v
- if(k==='origin'){
- const p=power();s.extra=issue[s.origin];s.home=nodes[p[0]][2];s.language=p[1];s.unit=p[2]
- if(s.special==='Boatman')preset()
+ if(k==='origin'||k==='background'){
+ if(k==='origin'){s.background=backgrounds[s.origin]?0:-1;s.extra=issue[s.origin];s.language=posts[s.origin][1]}
+ const p=power(),v=current()
+ if(v||k==='origin'){s.community=v?.[0]||'';s.home=v?.[1]||nodes[p[0]][2];s.unit=p[2]}
+ if(k==='origin'&&s.special==='Boatman'&&!life()&&!['league','free-ports','banners'].includes(s.origin)){s.special=roles[s.role][4].split('|')[0];s.specials=[s.special]}
  }
  if(k==='role'||k==='method'){preset();s.lifePrepared=false;s.age=life()?18:24}
  if(k==='job')prepare()
@@ -306,7 +370,7 @@ function applyStep(){
  s.rolled=cast('Growth I',3)+cast('Growth II',3)
  s.y=cast('Childhood',6)-1;s.ys=cast('Specialty',6)-1
  batch.title='Early years'
- batch.report=youth[s.y][0]+' · '+youth[s.y][2].split('|')[s.ys]+'\n'+s.rolled+' attribute increases available.'
+ batch.report=youthName()+' · '+youth[s.y][2].split('|')[s.ys]+'\n'+s.rolled+' attribute increases available.'
  }
  s.steps=s.rolled
  if(!s.lifePrepared)s.base=['BBCC','ABCC','AACC','AABC','AABB'][s.steps-2]
@@ -314,7 +378,7 @@ function applyStep(){
  }else if(s.page===0)s.steps=3
  if(s.page===1&&life()){
  s.rank='Civilian';s.age=18;s.promotions=0;s.a[s.child]='D';s.specials=[youth[s.y][2].split('|')[s.ys]]
- s.history=[[18,youth[s.y][0],'Civilian',s.home,skills[s.child]+' D · '+s.specials[0]]]
+ s.history=[[18,youthName(),'Civilian',s.home,skills[s.child]+' D · '+s.specials[0]]]
  prepare()
  }
  if(s.page===2&&life()){
@@ -334,6 +398,7 @@ function applyStep(){
 return ()=>{
  if(!s)try{s=JSON.parse(localStorage.getItem(key))}catch{}
  if(!s)start()
+ if(s.background==null)s.background=-1
  render();dlg.showModal();sound('drawer');if(s.pendingRoll)intakeRoll()
 }
 }
