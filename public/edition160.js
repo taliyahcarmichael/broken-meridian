@@ -1,21 +1,3 @@
-// One preference per browser, shared across the table, nested views and other tabs.
-window.bmEdition=(()=>{
- const key='bm.edition',callbacks=new Set()
- const read=()=>{try{return localStorage.getItem(key)!=='classic'}catch{return true}}
- let current=read()
- function sync(pixel){
-  if(current===pixel)return
-  current=pixel
-  for(const fn of callbacks)fn(pixel)
- }
- window.addEventListener('storage',e=>{if(e.key===key||!e.key)sync(read())})
- window.addEventListener('pageshow',e=>{if(e.persisted)sync(read())})
- return {get current(){return current},watch(fn){callbacks.add(fn);fn(current)},select(pixel){
-  try{localStorage.setItem(key,pixel?'current':'classic')}catch{}
-  sync(pixel)
- }}
-})()
-
 // Render the built-in collection in indexed colour. Keep original URLs in the
 // records, including the stock photo path used for imports and exports.
 ;(()=>{
@@ -85,9 +67,8 @@ window.bmEdition=(()=>{
   if(!src)return
   const kind=svg?'kit':el.matches('.device img,.badge')?'badge':src.startsWith('/portraits/')?'uniform':'face'
   if(svg&&src!=='/stores.webp')return
-  if(!bmEdition.current)return
   asset(src,kind).then(url=>{
-   if(!url||!el.isConnected||!bmEdition.current||el.getAttribute(attr)!==src)return
+   if(!url||!el.isConnected||el.getAttribute(attr)!==src)return
    if(svg){el.parentNode.dataset.ink160='kit';el.setAttribute('href',url)}
    else{el.dataset.ink160=kind;el.srcset=url+' 1x'}
   })
@@ -106,14 +87,6 @@ window.bmEdition=(()=>{
    }else change.addedNodes.forEach(scan)
   }
  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['src']})
- bmEdition.watch(pixel=>{
-  if(pixel){
-   if(archive)asset('/plates.webp','plate').then(url=>{if(url)root.style.setProperty('--plate160','url('+url+')')})
-   scan(document.body)
-  }else document.querySelectorAll('[data-ink160]').forEach(el=>{
-   if(el.localName==='svg')el.querySelector('image').setAttribute('href','/stores.webp')
-   else el.removeAttribute('srcset')
-   delete el.dataset.ink160
-  })
- })
+ if(archive)asset('/plates.webp','plate').then(url=>{if(url)root.style.setProperty('--plate160','url('+url+')')})
+ scan(document.body)
 })()

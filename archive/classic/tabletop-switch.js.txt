@@ -1,0 +1,16 @@
+const skin=document.createElement('button')
+skin.type='button'
+skin.dataset.skin144=''
+skin.style.cssText='pointer-events:auto;white-space:nowrap;flex-shrink:0'
+for(const [prop,value] of Object.entries({'font-size':'12px','padding':'3px 6px','min-width':'0'}))skin.style.setProperty(prop,value,'important')
+bmEdition.watch(enabled=>{
+ fieldPanels.replaceSync(enabled?panelRules+social145:'')
+ fieldDesk.replaceSync(enabled?deskRules+extra145:'')
+ skin.textContent=enabled?'Classic':'Current'
+ skin.title=enabled?'Classic (not recommended)':'Current (pixel style)'
+ skin.setAttribute('aria-label','Switch to '+skin.title)
+})
+skin.onclick=e=>{
+ e.stopPropagation()
+ bmEdition.select(!bmEdition.current)
+}

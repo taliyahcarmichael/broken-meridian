@@ -1,24 +1,37 @@
-#stores196{position:fixed;inset:64px 14px auto auto;margin:0;width:min(410px,calc(100vw - 28px));height:min(735px,calc(100dvh - 88px));box-sizing:border-box;padding:14px;color:#e9e2cb;background:linear-gradient(140deg,#282f2c,#131918 84%);border:1px solid #887655;box-shadow:0 14px 50px #0009;font:15px/1.3 system-ui;z-index:99999;text-align:left}
-#stores196:popover-open{display:flex;flex-direction:column;gap:10px}
-#stores196 :is(input,select,button){min-width:0;width:auto;margin:0;padding:7px 9px;background:#151c1b;color:inherit;border:1px solid #505b54;border-radius:2px;font:14px system-ui;cursor:pointer;box-shadow:none;text-align:left;letter-spacing:normal;text-transform:none}
-#stores196 :is(button:hover,button:focus-visible){background:#364139;border-color:#d5b574}
+@font-face{font-family:OrsaGrid;src:url(data:font/woff;base64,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) format("woff");font-display:swap}
+#stores196{--rim:#60583c;--label:#e2d4ad;--key:#292c22;--brass:#d5ab6c;position:fixed;inset:64px 14px auto auto;margin:0;width:min(410px,calc(100vw - 28px));height:min(735px,calc(100dvh - 88px));box-sizing:border-box;padding:11px;color:var(--label);background:#1e211a;border:2px solid var(--rim);border-radius:0;box-shadow:inset 0 0 0 3px #10110e,inset 0 0 0 4px #464635,4px 5px #090a07a0;font:14px/1.35 OrsaGrid,monospace;z-index:99999;text-align:left;letter-spacing:0}
+#stores196:popover-open{display:flex;flex-direction:column;gap:9px}
+#stores196 *{box-sizing:border-box;font-family:OrsaGrid,monospace;letter-spacing:0;font-weight:400}
+#stores196 :is(input,select,button){min-width:0;width:auto;margin:0;padding:8px;background:#10120e;color:var(--label);border:1px solid var(--rim);border-radius:0;font:13px/1.25 OrsaGrid,monospace;cursor:pointer;box-shadow:none;text-align:left;text-transform:none}
+#stores196 input{cursor:text}
+#stores196 input::placeholder{color:#b6b193}
+#stores196 button{background:var(--key);box-shadow:inset 0 -3px #11120e}
+#stores196 :focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
 #stores196 :is(.cap196,.filter196,.line196){display:flex;justify-content:space-between;align-items:center;gap:7px}
-#stores196 strong{display:block;font: bold 24px Georgia;color:#fff1d2}
-#stores196 small,#stores196 em,#stores196 .line196{color:#ddb978;font:12px monospace;letter-spacing:.05em;text-transform:uppercase}
+#stores196 .cap196{background:#c9a367;color:#171811;border-bottom:3px solid #765633;padding:7px 9px}
+#stores196 strong{display:block;font-size:19px;line-height:1.2;color:inherit;text-transform:uppercase}
+#stores196 small,#stores196 em,#stores196 .line196{color:#e4b879;font:12px/1.3 OrsaGrid,monospace;text-transform:uppercase}
+#stores196 .cap196 small{color:#392d19;font-size:10px}
+#stores196 .cap196 button{padding:4px;width:32px;height:32px;text-align:center;font-size:19px}
 #stores196 .filter196>*{flex:1}
-#stores196 input[type=number]{width:57px}
-#stores196 .list196{flex:1;overflow:auto;scrollbar-color:#87734e #161a17}
-#stores196 .list196 button{display:grid;grid-template-columns:1fr auto;gap:3px;width:100%;margin-bottom:5px;padding:10px 12px;cursor:grab;background:#242d29}
-#stores196 .list196 button:hover{background:#364139}
-#stores196 .list196 b{font-size:16px;grid-column:1}
-#stores196 .list196 span{grid-column:1/-1;font-size:13px;color:#c4cbbc}
-#stores196 footer{position:static;display:block;height:auto;padding:8px 0 0;background:none;border-top:1px solid #766746;color:#bcbba9;font:13px/1.4 system-ui}
-#stores196 output{display:block;color:#f2cc83}
-.over196{outline:3px solid #e5bb62!important;outline-offset:-4px}
+#stores196 .filter196 input{flex:1.3}
+#stores196 input[type=number]{width:56px;padding:5px 6px}
+#stores196 .list196{flex:1;min-height:0;overflow:auto;scrollbar-color:#87734e #12140f}
+#stores196 .list196 button{position:relative;display:grid;grid-template-columns:1fr auto;gap:3px;width:100%;margin-bottom:5px;padding:9px 10px 11px 48px;cursor:grab}
+#stores196 .list196 button:before{content:"";position:absolute;top:12px;left:9px;width:30px;height:30px;background:var(--brass);mask:var(--stencil) center/contain no-repeat}
+#stores196 .list196 button:hover:before{background:#322718}
+#stores196 .list196 b{font-size:16px;grid-column:1;line-height:1.2}
+#stores196 .list196 em{grid-area:1/2/3/3;align-self:center;background:#12140f;border:1px solid #534d35;padding:4px}
+#stores196 .list196 span{grid-column:1/-1;font-size:12px;color:#c6c3a7;line-height:1.55}
+#stores196 button:is(:hover,:focus-visible){background:var(--brass);border-color:#eed09c;color:#1b190e;box-shadow:inset 0 -3px #795831}
+#stores196 button:is(:hover,:focus-visible) :is(small,span){color:#332b1e}
+#stores196 footer{position:static;display:block;height:auto;padding:8px 0 0;background:none;border-top:1px solid var(--rim);color:#c4b99a;font:12px/1.4 OrsaGrid,monospace}
+#stores196 output{display:block;color:#edc788}
+.over196{outline:3px solid #d5ab6c!important;outline-offset:-4px}
 #personnel69 .person69:hover{border-color:#e5bb62}
 #spells,.vdesk .bar button.spells196{display:none!important}
 @media(max-width:850px){
-#stores196{inset:auto 5px 5px auto;width:calc(100vw - 10px);height:46dvh;gap:4px!important;padding:7px}
+#stores196{inset:auto 5px 5px auto;width:calc(100vw - 10px);height:46dvh;gap:4px!important;padding:9px}
 #stores196 .cap196 small,#stores196 footer div{display:none}
 body:has(#stores196:popover-open) #personnel69{max-height:calc(52dvh - 66px)}
 }

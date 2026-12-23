@@ -5,7 +5,6 @@
  anchor.hidden=true
  anchor.id='printSwitch150'
  document.querySelector('header').append(anchor)
- bmEdition.watch(pixel=>paper.classList.toggle('field150',pixel))
  // Stamp small pixel clusters and checkerboard patches on a fixed three-pixel grid.
  function paperStock(){
   const tile=document.createElement('canvas')

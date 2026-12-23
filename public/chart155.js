@@ -1,19 +1,14 @@
-// Keep the native relief tiles intact so changing themes needs no resurvey.
+// Cache pixel relief tiles for the survey.
 window.bmChart155=(()=>{
- let active=bmEdition.current
+ const active=true
  const root=document.documentElement,tiles=new WeakMap()
- root.classList.toggle('field155',active)
+
  function refresh(){
   if(!document.getElementById("map").clientWidth)return
   resize();dial();draw();locator()
   if(active)document.fonts.load('16px OrsaGrid').then(()=>{if(active){draw();dial()}})
  }
- bmEdition.watch(pixel=>{
-  if(active===pixel)return
-  active=pixel
-  root.classList.toggle('field155',active)
-  refresh()
- })
+
  window.addEventListener('load',refresh,{once:true})
  function terrain(source){
   if(!active||source.width<100)return source

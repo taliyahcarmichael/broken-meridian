@@ -32,21 +32,21 @@ function glyph(k){
 }
 function panorama(a){
  const c=document.querySelector('#horizon').getContext('2d'),night=a.phase===3,storm=['Rain','Snow','Dust storm'].includes(a.sky)
- const colors=night?['#142335','#32475c','#60787c','#384656']:a.sky==='Dust storm'?['#583d32','#92603e','#cc8141','#e4b968']:a.phase===2?['#23394a','#596574','#ba7661','#f1b966']:['#3a586a','#619399','#96b7ae','#e2d7a2']
+ const colors=night?['#1d201b','#373d31','#666952','#4e5444']:a.sky==='Dust storm'?['#583d32','#92603e','#cc8141','#e4b968']:a.phase===2?['#36372b','#757157','#aa8054','#dfb879']:['#5d624c','#92977a','#b6b08d','#e2d7a2']
  let seed=202;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let i=0;i<4;i++){c.fillStyle=colors[i];c.fillRect(0,i*9,256,12)}
  c.fillStyle=night?'#cedbe7':'#ffda8c'
  for(let i=-6;i<=6;i++){const n=Math.round(Math.sqrt(40-i*i));c.fillRect(162-n,19+i,n*2,1)}
- c.fillStyle=storm?'#3044578a':'#fdf0bb44'
+ c.fillStyle=storm?'#403c2d8a':'#fdf0bb44'
  for(let i=0;i<28;i++)c.fillRect(rnd()*256|0,rnd()*20|0,5+rnd()*36|0,1+rnd()*3|0)
  for(let i=0;i<3;i++){
- c.fillStyle=['#465464','#263e49','#102630'][i]
+ c.fillStyle=['#595b45','#363e2e','#20281c'][i]
  for(let x=0;x<256;x++){
  const y=27+i*7+Math.sin(x*.066+i*12)*4+Math.sin(x*.14+i)*2+rnd()*2|0
  c.fillRect(x,y,1,48)
  if(i&&rnd()<.16){const h=rnd()*(i===2?14:6)|0;for(let j=0;j<h;j++){const w=j>>2;c.fillRect(x-w,y-h+j,1+2*w,1)}}
  }}
- c.fillStyle='#09181e'
+ c.fillStyle='#11150d'
  for(const [x,y] of [[60,12],[110,21],[208,9]]){
  c.fillRect(x,y,2,44);c.fillRect(x-4,y+3,10,2);c.fillRect(x-3,y+7,8,1)
  }
@@ -54,5 +54,5 @@ function panorama(a){
  const l=x<60?[-20,60,13,12]:x<110?[60,110,12,21]:x<208?[110,208,21,9]:[208,280,9,16]
  const f=(x-l[0])/(l[1]-l[0]);c.fillRect(x,3+l[2]+f*(l[3]-l[2])+Math.sin(f*Math.PI)*7|0,1,1)
  }
- if(storm){c.fillStyle='#d3e5eb66';for(let i=0;i<98;i++)c.fillRect(rnd()*256|0,rnd()*48|0,1,a.sky==='Snow'?1:3)}
+ if(storm){c.fillStyle='#ece6c966';for(let i=0;i<98;i++)c.fillRect(rnd()*256|0,rnd()*48|0,1,a.sky==='Snow'?1:3)}
 }

@@ -150,13 +150,13 @@ function chart(){
  const pin=(x,y,style,pic,label,small,id)=>'<button data-do="node'+id+'" style="left:'+x+'px;top:'+y+'px" class="pin '+style+'">'+icon(pic)+'<span>'+esc(label)+(small?'<i>'+esc(small)+'</i>':'')+'</span></button>'
  let paths='',nodes=''
  function path(d,color,dash='',thick=3){
-  paths+='<path d="'+d+'" fill="none" stroke="#0c1412" stroke-width="'+(thick+3)+'" opacity=".83"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+thick+'" stroke-dasharray="'+dash+'"/>'
+  paths+='<path d="'+d+'" fill="none" stroke="#10110e" stroke-width="'+(thick+3)+'" opacity=".83"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+thick+'" stroke-dasharray="'+dash+'"/>'
  }
  s.stops.forEach((o,i)=>{
   const [x,y]=pts[i],here=s.progress===i,future=i>s.progress
   if(i){
    let [a,b]=pts[i-1],mid=(a+x)/2
-   path('M'+a+' '+b+' H'+(mid-18)+' L'+mid+' '+(b+Math.sign(y-b)*18)+' V'+(y-Math.sign(y-b)*18)+' L'+(mid+18)+' '+y+' H'+x,future?'#6e9397':'#edb969',future?'7 7':'',future?2:3)
+   path('M'+a+' '+b+' H'+(mid-18)+' L'+mid+' '+(b+Math.sign(y-b)*18)+' V'+(y-Math.sign(y-b)*18)+' L'+(mid+18)+' '+y+' H'+x,future?'#807b60':'#dfad67',future?'7 7':'',future?2:3)
   }
   const danger=o.encounter&&(gm||o.revealed||o.outcome)
   nodes+=pin(x,y,(here?'here ':'')+(future?'future ':'')+(danger?'danger ':'')+(focus===i&&chosen<0?'selected':''),o.encounter&&!danger?'truck':o.icon,o.name,here&&!past()?'YOU ARE HERE':o.km+' KM',i)
@@ -168,7 +168,7 @@ function chart(){
   visible.forEach((m,j)=>{
    const up=!(i%2),xx=x+(Math.min(marks.length,2)===2?(j?58:-58):i===3?54:22),yy=height*(up?.20:.77)
    const idx=marks.indexOf(m)
-   path('M'+x+' '+y+' L'+xx+' '+(y+Math.sign(yy-y)*42)+' V'+yy,'#71b8ac','4 4',2)
+   path('M'+x+' '+y+' L'+xx+' '+(y+Math.sign(yy-y)*42)+' V'+yy,'#adad82','4 4',2)
    const fail=!m.decision&&!m.dice.some(v=>v>=6)
    nodes+=pin(xx,yy,'branch '+(up?'above ':'')+(focus===i&&chosen===idx?'selected ':'')+(fail?'fail':''),m.icon,m.name+(fail?' ×':' ✓'),'',i+'-'+idx)
   })

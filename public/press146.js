@@ -1,6 +1,5 @@
 (()=>{
  const paper=document.getElementById('paper')
- bmEdition.watch(pixel=>paper.classList.toggle('print146',pixel))
  // Quantise the existing three news plates once. The CSS images remain the fallback.
  // Stamp small pixel clusters and checkerboard patches on a fixed three-pixel grid.
  function paperStock(){
