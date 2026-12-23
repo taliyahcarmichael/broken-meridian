@@ -24,3 +24,6 @@ input{width:100%;cursor:text;background:#10110e}
 #back{width:100%;margin:0 0 15px}
 #help{font-size:14px;color:#b6ab91}
 @media(max-aspect-ratio:1/1){body{grid-template-columns:1fr;grid-template-rows:min(67vw,55dvh) 1fr}aside{border-left:0;border-top:2px solid #665638}#back{float:right;width:auto}#brief{clear:both}}
+#refit:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}
+#refit small{grid-column:1/-1;padding-top:5px}
+#refit button{font-size:14px;text-align:left;padding:6px}

@@ -6,8 +6,8 @@ export const stations=[
  {x:426,y:863,name:'Stores',action:'Take rations'}
 ]
 export const spec=[
- {name:'Mastodon',w:482,h:132,tank:120,cap:120,beds:3,wheels:6,rate:.032,speed:175},
- {name:'Swift',w:287,h:132,tank:55,cap:35,beds:2,wheels:4,rate:.014,speed:225}
+ {name:'Mastodon',w:518,h:123,tank:120,cap:120,beds:3,wheels:6,rate:.032,speed:175},
+ {name:'Swift',w:253,h:116,tank:55,cap:35,beds:2,wheels:4,rate:.014,speed:225}
 ]
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -42,10 +42,26 @@ function collision(v,cars,crew){
  }
  return true
 }
+// An item's identity follows it between floor sockets and the onboard parts locker.
+export const parts=['Bunk','Water tank','Cooktop','Rations','Toolbox','Lamp','Bunk','Chart desk','First aid']
+export const stockKit=[
+ ['bed0','bed1','bed2','lamp0','tools','tank','lamp1','stove','food','aid','chart',null],
+ ['bed0','bed1','lamp0','tank','stove','food','tools','aid','chart',null]
+]
+export const tile={bed0:0,bed1:6,bed2:0,tank:1,stove:2,food:3,tools:4,lamp0:5,lamp1:5,chart:7,aid:8}
+export const capacity=v=>v.id?6:10
+export const mounted=(v,key)=>v.layout.slice(0,capacity(v)).includes(key)
+export function socket(v,j){
+ const cols=capacity(v)/2
+ return {x:((j%cols)+.5)/cols*(v.id?.53:.64)-(v.id?.41:.414),y:j<cols?-.17:.17,w:(v.id?.53:.64)/cols,h:.285}
+}
 export function room(storage){
  let saved
  try{saved=JSON.parse(storage.read())}catch{}
  const cars=saved?.cars||spec.map((s,id)=>({id,x:572,y:id?685:325,a:0,fuel:id?3:6,water:0,flat:0,food:2,meals:0,km:0}))
+ for(const v of cars){
+  v.layout??=stockKit[v.id].slice();v.lamps??={lamp0:true,lamp1:true};v.rev??=0;v.beams??=false
+ }
  const stock=saved?.stock||[180,150,5,12]
  const files=saved?.files||{}
  const seats=new Map(),chat=[]
@@ -107,6 +123,7 @@ export function room(storage){
    if(!v)return tell('Move closer to a vehicle or supply point')
    const occupied=slot=>others().some(q=>q.car===i&&q.slot===slot)
    const driver=p.slot==='driver'
+   if(cmd==='beams'&&aboard&&driver){v.beams=!v.beams;return}
    if(Math.abs(v.speed||0)>1)return tell('Stop the vehicle first')
    function place(slot){
     if(occupied(slot))return tell('Already occupied')
@@ -120,6 +137,7 @@ export function room(storage){
      Object.assign(v,reset);return tell('Rig recovered')
     }
     if(cmd==='hose'){
+     if(!mounted(v,'tank'))return tell('Fit a water tank first')
      if(v.hose){v.hose=false;return tell('Hose stowed')}
      if(dist(intake(v),stations[0])>820)return tell('Move closer to the cistern')
      if(v.water>=s.cap||!stock[0])return tell('Tank full or cistern empty')
@@ -148,15 +166,33 @@ export function room(storage){
     return tell('Cabin full')
    }
    if(!aboard||p.slot==='roof')return
+   if(cmd==='swap'){
+    const {from,to,rev}=m
+    if(!p.slot.startsWith('seat')||!Number.isInteger(from)||!Number.isInteger(to)||from===to||Math.min(from,to)<0||Math.max(from,to)>=v.layout.length)return
+    if(v.rev!==rev)return tell('Layout changed. Select again.')
+    const pair=[v.layout[from],v.layout[to]]
+    if(pair.some(k=>k&&occupied(k)))return tell('This bunk is occupied')
+    if(pair.includes('tank')&&(v.water>0||v.hose))return tell('Stow the hose and drain the tank first')
+    if(from>=capacity(v)&&to>=capacity(v))return
+    v.layout[from]=pair[1];v.layout[to]=pair[0];v.rev++
+    return tell('Fittings secured')
+   }
+   if(cmd==='lamp'&&['lamp0','lamp1'].includes(m.part)&&mounted(v,m.part)){
+    v.lamps[m.part]=!v.lamps[m.part];return
+   }
+   if(cmd==='drain'&&mounted(v,'tank')&&!v.hose){
+    v.water=0;return tell('Tank drained')
+   }
    if(cmd==='drive'){
     if(v.flat>=0||!v.fuel||v.hose||occupied('roof'))return tell('Check tyres, fuel, hose and roof')
     return place('driver')
    }
    if(cmd==='sleep'){
-    for(let n=0;n<s.beds;n++)if(!occupied('bed'+n)){place('bed'+n);seat.rest=performance.now();return}
-    return tell('All beds occupied')
+    for(let n=0;n<s.beds;n++)if((!m.part||m.part==='bed'+n)&&mounted(v,'bed'+n)&&!occupied('bed'+n)){place('bed'+n);seat.rest=performance.now();return}
+    return tell('No free bunk fitted')
    }
    if(cmd==='cook'){
+    if(!mounted(v,'stove')||!mounted(v,'tank'))return tell('Fit the cooktop and water tank first')
     if(!v.food||v.water<1)return tell('Requires a ration and 1 L water')
     v.food--;v.water--;v.meals++;return tell('Hot meal ready')
    }
