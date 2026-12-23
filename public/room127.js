@@ -904,6 +904,8 @@ function move(p, input, turn) {
   return d;
 }
 function room(storage = null, all = false, directory = []) {
+  const host=storage?.host
+  let restoring=!!host
   const arrival=!!(rig173&&storage?.previous)
   let waitingForCrew=arrival,checkpoint=storage?.layout||null
   let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
@@ -1267,6 +1269,7 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   function persist(force = true) {
+    if(restoring||host&&!force)return
     if (!force && performance.now() - lastPersist < 900) return;
     lastPersist = performance.now();
     for (const s of seats.values()) {
@@ -1430,6 +1433,7 @@ function room(storage = null, all = false, directory = []) {
     events.push({ serial: ++serial, id: b.id, slot: 0, x: b.x, y: b.y, a: b.a, len:sentryHit?.len??d(t), dice, label:sentryHit?sentryHit.label:hits ? "HIT" : "MISS" });
   }
   function broadcast() {
+    if(restoring)return
     const now = paused ? started : performance.now();
     if(waitingForCrew&&(!overview||[...seats.values()].some(s=>!s.gm&&!s.p.npc)))waitingForCrew=false
     if(truck173){
@@ -1548,13 +1552,16 @@ function room(storage = null, all = false, directory = []) {
     for (const { p } of seats.values()) p.vx = p.vy = 0;
     epoch++;
   }
-  function join(send, gm = false, identity = "", actor = null, npc = null) {
-    const id = npc ? npc.id : gm ? seats.has(0) ? -1 : 0 : [1, 2, 3, 4].find((i) => !seats.has(i)) ?? -1;
+  function join(send, gm = false, identity = "", actor = null, npc = null, resume = null) {
+    const id = resume ? resume.p.id : npc ? npc.id : gm ? seats.has(0) ? -1 : 0 : [1, 2, 3, 4].find((i) => !seats.has(i)) ?? -1;
     if (id < 0) return null;
-    const key = gm ? "gm-" + (actor?.id || "local") : identity ? "player-" + identity : "seat-" + id;
+    const key = resume ? resume.key : gm ? "gm-" + (actor?.id || "local") : identity ? "player-" + identity : "seat-" + id;
     if ([...seats.values()].some((v) => v.key === key)) return null;
+    let player,s
+    if(resume){s={...resume,send};player=s.p;npc=player.npc?player:null}
+    else {
     if (actor?.version && actor.version !== profiles.get(key)?.sheetVersion) profiles.delete(key);
-    const player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
+    player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       player.owned = kit.map((_, i) => i === player.slot || i === 1);
       if(player.type==="Cinderback"){
@@ -1629,14 +1636,11 @@ function room(storage = null, all = false, directory = []) {
     player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||8
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
-    const s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
+    s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
+    }
     seats.set(id, s);
     if (!npc && turn >= 0 && !order.includes(id)) order.push(id);
-    if (gm) {
-      const list = savedNPC ?? (street141?[]:targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
-      bots = [];
-      for (const m of list) deploy(m, !!savedNPC);
-    }
+    if(gm&&!host)loadNPCs()
     if (!npc) {if(talk)talkVersion++;broadcast()}
     return {
       leave() {
@@ -2051,6 +2055,41 @@ function room(storage = null, all = false, directory = []) {
         broadcast();
       }
     };
+  }
+  function loadNPCs(){
+      const list = savedNPC ?? (street141?[]:targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
+      bots = [];
+      for (const m of list) deploy(m, !!savedNPC);
+
+  }
+  if(host){
+    const z=host.runtime
+    if(z){
+      ({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence}=z)
+      calls.splice(0,calls.length,...z.calls)
+      for(const [id,role] of z.roles)roles139.set(id,role)
+      for(const rec of z.seats){
+        const agent=join(host.sender(rec.key),rec.gm,'',null,null,rec)
+        if(rec.p.npc)seats.get(rec.p.id).agent=agent
+        else host.agents.set(rec.key,agent)
+      }
+    }else loadNPCs()
+    restoring=false
+    host.dump=()=>({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence,calls,roles:[...roles139],
+      seats:[...seats.values()].map(({send,agent,...s})=>s)})
+    host.releaseGM=()=>{
+      talk=null;talkVersion++
+      if(paused)referee({op:'pause'})
+      if(turn>=0){
+        const now=performance.now()
+        for(const f of fields)f.expires=now+(f.until-round)*(f.slot===3?11000:7000)
+        for(const {p} of seats.values()){
+          p.fast=p.slow=true;p.watch=p.push=null
+          if(p.suppressed)p.pinnedUntil=now+2000
+        }
+      }
+      turn=-1;order=[];epoch++;overview=true;control=0;preview=false
+    }
   }
   return { join, broadcast, persist, saved: (file, v) => {
     for (const s of seats.values()) if (s.file === file) s.version = v;

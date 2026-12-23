@@ -1,5 +1,3 @@
-import {fieldStore} from './fieldStore193.js?v=193'
-import {room as yardRoom} from './room127.js?v=193'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Exploration & Combat'
@@ -15,6 +13,8 @@ function attach(){
 }
 attach()
 new MutationObserver(attach).observe(document.body,{childList:true,subtree:true})
+const offline=document.getElementById('fieldOffline')
+if(offline)offline.onclick=()=>button.click()
 const dialog=document.createElement('dialog')
 dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px solid #bc965e88;border-radius:10px;padding:24px;font:15px/1.6 system-ui;box-shadow:0 20px 90px #000b'
 dialog.innerHTML='<strong style="color:#f1c78c">EXPLORATION & COMBAT</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
@@ -47,7 +47,7 @@ async function load(token,scope,stopped){
     for(let attempt=0;attempt<3;attempt++){
      if(stopped())throw Error('Session ended')
      try{
-      const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'pack',scope,part})})
+      const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'fieldPack',scope,part})})
       if(!r.ok)throw Error('Unable to load field assets. Check your table access and retry.')
       const chunk=await r.arrayBuffer()
       if(chunk.byteLength!==(part===13?43687:800000))throw Error('Incomplete field assets. Please retry.')
@@ -71,33 +71,26 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=193"></script>'
-}
-async function describe(pc,kind){
- await pc.setLocalDescription(await (kind==='offer'?pc.createOffer():pc.createAnswer()))
- for(let i=0;i<50&&pc.iceGatheringState!=='complete';i++)await wait(80)
- return pc.localDescription.sdp
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=194"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
- let busy=false,key,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
- let saves,previousGarage=false,garage=false,market=false,room=yardRoom,waiting,firstTalk
- const records=new Map(),peers=new Set(),pending=new Set()
+ let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
+ let previousGarage=false,garage=false,market=false
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
  }
  function park(){
   if(closed||resume||!stage.open)return
-  world?.persist();saves?.flush(true)
   frame.contentWindow.postMessage('field-suspend',location.origin)
   stage.close()
   button.textContent='Resume field · F8'
   disconnect.textContent=info.gm?'Close field':'Leave field'
-  disconnect.title=info.gm?'Close the field and disconnect all players?':'Disconnect from the field?'
-  button.after(disconnect);button.focus()
+  disconnect.title=info.gm?'Leave the field? Other players can continue.':'Disconnect from the field?'
+  (offline?.offsetWidth?offline:button).after(disconnect);button.focus()
   resume=()=>{
    if(token!==localStorage.getItem('bm.seat.v1'))return leave()
    resetNav();stage.showModal();frame.contentWindow.focus()
@@ -107,34 +100,18 @@ button.onclick=async()=>{
   resetNav()
   if(closed)return
   closed=true;clearInterval(timer)
-  document.removeEventListener('visibilitychange',background193)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
-  dialogue?.close();peers.forEach(p=>p.close());seat?.leave();port?.close();stage?.close();stage?.remove()
+  dialogue?.close();seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
-  if(saves){
-   const done=saves.close()
-   button.disabled=true
-   done.then(ok=>{
-    button.disabled=false
-    if(!ok&&!dialog.open){
-     status.textContent=saves.status()+' · Latest changes were not saved.'
-     dialog.showModal();end=()=>{dialog.close();end=null}
-    }
-   })
-  }
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
  }
- function background193(){
-  if(document.hidden&&saves){world?.persist();saves.flush(true)}
- }
- document.addEventListener('visibilitychange',background193)
  const leave=()=>finish()
  end=leave;addEventListener('pagehide',leave)
  async function api(action,extra={}){
-  if((closed&&action!=='sceneWrite')||token!==localStorage.getItem('bm.seat.v1'))throw Error('Session changed')
+  if((closed&&!extra.leave)||token!==localStorage.getItem('bm.seat.v1'))throw Error('Session changed')
   const body=JSON.stringify({op:action==='list'?'list':'orsa116',scope,action,...extra})
-  const keepalive=action==='sceneWrite'&&(closed||document.hidden)&&new TextEncoder().encode(body).length<63000
+  const keepalive=extra.leave&&(closed||document.hidden)&&new TextEncoder().encode(body).length<63000
   const r=await fetch('/api/actors',{method:'POST',keepalive,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body})
   const data=await r.json()
   if(!r.ok)throw Object.assign(Error(data.error||'Connection failed'),{status:r.status})
@@ -150,134 +127,107 @@ button.onclick=async()=>{
   }
   if(d.dialogue139!==undefined){
    if(!dialogue)dialogue=mountDialogue(stage,frame,info.gm,directory,msg=>{
-    if(seat)seat.receive(msg)
-    else if(peer?.readyState==='open')peer.send(JSON.stringify(msg))
+    seat.receive(msg)
    })
    dialogue.update(d.dialogue139)
   }
   port.postMessage(d)
  }
- function connection(){
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]})
-  peers.add(pc)
-  pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)){peers.delete(pc);pc.close()}}
-  return pc
- }
- async function accept({key,sdp,actor}){
-  if(pending.has(key)||closed)return
-  pending.add(key)
-  const pc=connection()
-  let channelGuard=false
-  pc.ondatachannel=({channel:c})=>{
-   if(channelGuard){c.close();return}
-   channelGuard=true
-   let remote
-   c.onopen=()=>{
-    if(closed)return c.close()
-    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market,workshop172:garage}))},false,actor.id,actor)
-    if(remote)records.set(actor.id,actor)
-    if(!remote){c.send(JSON.stringify({error:'Room full or actor already present'}));c.close()}
-   }
-   c.onmessage=e=>{
-    if(typeof e.data!=='string'||e.data.length>4096)return
-    try{remote?.receive(JSON.parse(e.data))}catch{c.close()}
-   }
-   c.onclose=()=>{remote?.leave();pc.close();peers.delete(pc)}
-  }
-  try{
-   setTimeout(()=>{if(pc.connectionState!=='connected'){pc.close();peers.delete(pc)}},45000)
-   await pc.setRemoteDescription({type:'offer',sdp})
-   await api('answer',{key,sdp:await describe(pc,'answer')})
-  }catch{pc.close();peers.delete(pc)}
-  finally{pending.delete(key)}
- }
  async function ready(e){
   if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data!=='orsa-ready'||!e.ports[0])return
   removeEventListener('message',ready)
   port=e.ports[0]
+  const scene=garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
+  const session=crypto.randomUUID(),queue=[]
+  let seq=0,active=0,lastAngle
+  seat={
+   leave:()=>api('fieldFrame',{session,scene,seq:seq+1,leave:true}).catch(()=>{}),
+   receive:m=>{
+    if(m.cmd==='look'||m.cmd==='input'){
+     if(!m.steps?.length&&m.a===lastAngle)return
+     lastAngle=m.a
+    }
+    if(queue.length>=180)return finish('Connection stalled. Reopen the field.')
+    queue.push(m)
+    active=performance.now()+900
+    if(wake)wake()
+   }
+  }
   port.onmessage=({data})=>{
    if(data.returnToTable)return park()
-   if(resume)return
-   if(data.cmd==='sync127'&&seat){
-    if(info.practice)return port.postMessage({report:'Open a live session to sync Personnel'})
-    if(busy)return
+   if(!resume)seat.receive(data)
+  }
+  let wake
+  while(!closed){
+   const started=performance.now(),commands=queue.splice(0,32)
+   const request={scene,session,seq:++seq,start:seq===1,commands}
+   let result
+   for(let retry=0;!closed;retry++){
+    try{result=await api('fieldFrame',request);break}
+    catch(err){
+     if(retry>=3||err.status<500||!navigator.onLine&&retry>=2)return finish(err.message)
+     await wait(300*(retry+1))
+    }
+   }
+   if(closed)return
+   const {packet,messages,records}=result
+   packet.events=[]
+   for(const m of messages){
+    if(m.events)packet.events.push(...m.events)
+    else if(m.dialogue139!==undefined)packet.dialogue139=m.dialogue139
+   }
+   display(packet)
+   for(const m of messages)if(m.chat||m.report)display(m)
+   if(records&&!busy){
     busy=true
     ;(async()=>{
      let count=0
      try{
-      for(const rec of structuredClone(world.records())){
-       const a=records.get(rec.file)
-       if(!a?.version)continue
-       const result=await api('sync127',{...rec,version:a.version})
-       a.version=result.version;world.saved(rec.file,a.version);count++
+      if(info.practice)throw Error('Open a live session to sync Personnel')
+      for(const rec of records){
+       if(!rec.version)continue
+       const result=await api('sync127',rec)
+       seat.receive({cmd:'synced194',file:rec.file,version:result.version})
+       count++
       }
-      port.postMessage({report:count?'Personnel synced · '+count:'No linked sheets online'})
-     }catch(e){port.postMessage({report:count+' synced · '+e.message})}
+      display({report:count?'Personnel synced · '+count:'No linked sheets online'})
+     }catch(e){display({report:count+' synced · '+e.message})}
      finally{busy=false}
     })()
-    return
    }
-   if(seat)seat.receive(data)
-   else if(peer?.readyState==='open')peer.send(JSON.stringify(data))
+   const pace=resume||document.hidden?550:active>performance.now()||packet.online>1?105:400
+   const delay=Math.max(0,pace-(performance.now()-started))
+   if(delay)await new Promise(resolve=>{
+    const done=()=>{clearTimeout(timer);wake=null;resolve()}
+    timer=setTimeout(done,delay)
+    if(pace===400&&!queue.length)wake=done
+   })
   }
-  try{
-   if(closed)return
-   if(info.gm){
-    const arrival=garage&&!previousGarage
-    const scene=arrival?'arrival':garage?'workshop':market?'market':'yard'
-    const initial=await api('sceneLoad',{scene})
-    if(closed)return
-    if(!Number.isInteger(initial.version))throw Error('Server saves unavailable. Reload the table.')
-    const legacyKey=(garage?'workshop172/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
-    const legacy=initial.version?null:localStorage.getItem(legacyKey)
-    let previous=null,layout=null
-    if(arrival&&!initial.version){
-     const rehearsal=await api('sceneLoad',{scene:'workshop'})
-     previous=rehearsal.raw||legacy
-     if(!rehearsal.version&&legacy){
-      const copy=JSON.parse(legacy)
-      if(copy.version!==115)throw Error('Unknown workshop save format')
-      if(!copy.checkpoint)copy.checkpoint=JSON.parse(localStorage.getItem('service-layout-172')||'null')
-      await api('sceneWrite',{scene:'workshop',version:0,raw:JSON.stringify(copy),writeId:crypto.randomUUID()})
-     }
-    }else if(!initial.version){
-     try{layout=JSON.parse(localStorage.getItem(garage?'service-layout-172':market?'market-layout-141':'orsa-layout-127'))}catch{}
-    }
-    if(closed)return
-    saves=fieldStore(scene,initial,api)
-    world=room({...saves,read:()=>initial.raw||(arrival?null:legacy),layout,
-      previous:arrival?()=>previous:null},false,directory)
-    records.set(info.actor.id,info.actor)
-    seat=world.join(display,true,'',info.actor)
-    world.persist()
-    if(!await saves.flush(true))throw Error(saves.status())
-    if(closed)return
-    timer=setInterval(()=>{if(token!==localStorage.getItem("bm.seat.v1"))return leave();world.broadcast()},33)
-    while(!closed){
-     if(!info.practice){
-      try{for(const offer of (await api('poll')).offers)accept(offer)}
-      catch(e){if(e.status&&e.status<500||token!==localStorage.getItem('bm.seat.v1'))throw e}
-     }
-     await wait(1800)
-    }
-   }else{
-    if(waiting){if(firstTalk!==undefined)waiting.dialogue139=firstTalk;display(waiting);waiting=null}
-    while(!closed){await wait(8000);if(!closed)await api('poll',{key})}
-   }
-  }catch(err){finish(err.message)}
  }
  try{
   directory=(await api('list')).actors||[]
   if(closed)return
-  info=await api('enter')
+  info=await api('fieldEnter')
   scope=info.scope
+  // Import pre-server saves once, without ever replacing a shared scene.
   if(info.gm){
-   status.textContent="Choose a scene. Progress saves to your crew’s server."
+   for(const [name,prefix] of [['workshop','workshop172'],['market','market141'],['yard','orsa127']]){
+    const legacy=localStorage.getItem(prefix+'/'+scope.split('/')[0]+'/'+info.actor.id)
+    if(!legacy||name==='workshop'&&info.workshop)continue
+    if((await api('sceneLoad',{scene:name})).version)continue
+    try{
+     await api('sceneWrite',{scene:name,version:0,raw:legacy,writeId:crypto.randomUUID()})
+    }catch(e){if(e.status!==409)throw e}
+    if(name==='workshop')info.workshop=true
+   }
+  }
+  status.textContent='Choose a shared field · Progress saves on the server.'
+  {
    market=await new Promise(resolve=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    const archive=info.workshop||localStorage.getItem('workshop172/'+scope.split('/')[0]+'/'+info.actor.id)
+    const archive=info.gm&&info.workshop
     for(const [title,desc,value] of [['Last Service','Chapter 1 · Crew arrival · Bay 01','garage'],...(archive?[['Previous workshop','Separate rehearsal save','previous']]:[]),['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
@@ -291,45 +241,19 @@ button.onclick=async()=>{
    if(market==='garage'||previousGarage){
     garage=true;market=false
    }
-   if(market||garage){
-    const script=garage?'workshop172':'market141'
-    await import('./'+script+'.js?v=193')
-    globalThis.activeMarket141=garage?globalThis.fieldScene172:globalThis.market141
-    try{room=(await import('./room127.js?v=193&'+script)).room}finally{delete globalThis.activeMarket141}
-   }
   }
   let html
-  if(closed)return
-  if(!info.gm){
-    status.textContent='Waiting for the GM to open Exploration & Combat…'
-    const pc=connection();key=crypto.randomUUID()
-    peer=pc.createDataChannel('orsa')
-    peer.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)finish(d.error);else if(port)display(d);else{waiting=d;if(d.dialogue139!==undefined)firstTalk=d.dialogue139}}
-    peer.onclose=()=>finish('GM disconnected. Reopen to reconnect.')
-    await api('offer',{key,sdp:await describe(pc,'offer')})
-    for(let i=0;i<40&&!closed;i++){
-     const {answer}=await api('poll',{key})
-     if(answer){await pc.setRemoteDescription({type:'answer',sdp:answer});break}
-     await wait(1200)
-    }
-    for(let i=0;i<100&&!closed&&!waiting;i++)await wait(120)
-    if(!closed&&!waiting)return finish('No direct connection. Check that the GM is in the field and try again.')
-
-   if(closed)return
-   market=!!waiting.market141
-   garage=!!waiting.workshop172
-  }
   html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
   if(market||garage){
    status.textContent=garage?'Unpacking workshop…':'Unpacking Market Row…'
-   const sprites=await api('market142')
+   const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=193">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=193">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=194">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=194">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=193">','<script src="'+location.origin+(garage?'/workshop172.js?v=193':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=193">')
-  status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=194">','<script src="'+location.origin+(garage?'/workshop172.js?v=194':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=194">')
+  status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')

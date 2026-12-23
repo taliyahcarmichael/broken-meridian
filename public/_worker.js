@@ -962,13 +962,15 @@ return {act,view,allowed}
 async function orsa116(db,q,user,body,send,fail){
  const {crew,id,gm}=user
  const live=await q('SELECT status,round FROM bm_'+crew+'_vtt_live WHERE id=1').first().catch(()=>null)
- if(live?.status!=='Live'&&!gm)return fail('Ask the GM to open the table.',403)
- if(!gm){
+ const hosted=['fieldEnter','fieldPack','fieldArt','fieldFrame'].includes(body.action)
+ if(live?.status!=='Live'&&!gm&&!hosted)return fail('Ask the GM to open the table.',403)
+ if(!gm&&!hosted){
   const member=await q("SELECT 1 FROM bm_"+crew+"_vtt_seats s JOIN bm_links l ON (s.hero=l.file OR s.hero=l.seat) WHERE l.crew=? AND l.seat=? AND s.round=?",crew,id,live.round).first()
   if(!member)return fail('Join the live table with your linked Personnel actor first.',403)
  }
  const scope=crew+'/'+(live?.status==='Live'?live.round:'practice')
- const now=Date.now(),{action,key,sdp}=body
+ const now=Date.now(),{key,sdp}=body
+ const action=hosted?({fieldPack:'pack',fieldArt:'market142'})[body.action]||body.action:body.action
  const slotOf=w=>{
   const label=String(w[0]).toLowerCase()
   const index=['ak','mk 23','870','flare','smoke','p89','457','mp5','uzi','m4s90','sawed','auto-5','m4'].findIndex(n=>label.includes(n))
@@ -981,6 +983,17 @@ async function orsa116(db,q,user,body,send,fail){
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','Recon','Survival','Tech','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
   return {id:row.id,version:row.version,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
+ }
+ if(hosted){
+  if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
+  const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
+  if(!a)return fail('Link a Personnel sheet to your seat first.',403)
+  if(action==='fieldEnter'){
+   await db.prepare('CREATE TABLE IF NOT EXISTS field193(crew TEXT, scene TEXT, version INTEGER NOT NULL, raw TEXT NOT NULL, write_id TEXT NOT NULL, updated INTEGER, PRIMARY KEY(crew,scene))').run()
+   const workshop=gm&&!!await q("SELECT 1 FROM field193 WHERE crew=? AND scene='workshop'",crew).first()
+   return send({scope,gm:!!gm,actor:a,workshop,practice:live?.status!=='Live'})
+  }
+  if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail)
  }
  if(action==='sync127'){
   if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
@@ -1005,11 +1018,11 @@ async function orsa116(db,q,user,body,send,fail){
  if(action==='market142'||action==='pack'||action==='enter'){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Combat & Exploration is private to the playtest table.',403)
   if(action==='market142'){
-   if(scope!==body.scope)return fail('Table changed',403)
+   if(!hosted&&scope!==body.scope)return fail('Table changed',403)
    return send(marketArt142())
   }
   if(action==='pack'){
-   if(scope!==body.scope||!Number.isInteger(body.part)||body.part<0||body.part>13)return fail('Invalid request',403)
+   if(!hosted&&scope!==body.scope||!Number.isInteger(body.part)||body.part<0||body.part>13)return fail('Invalid request',403)
    const row=await q('SELECT bytes FROM orsa117_pack WHERE part=?',body.part).first()
    if(!row)return fail('Asset unavailable',503)
    return new Response(new Uint8Array(row.bytes),{headers:{'Content-Type':'application/octet-stream','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
@@ -1037,11 +1050,11 @@ async function orsa116(db,q,user,body,send,fail){
   if(new TextEncoder().encode(raw).length>1000000)return fail('Scene too large',413)
   let state
   try{state=JSON.parse(raw)}catch{return fail('Invalid scene',400)}
-  if(state?.version!==115||!state.grid||!['units','layout','list','profiles','integrity','marks','bots'].every(k=>Array.isArray(state[k]))||
+  if(state?.runtime194||state?.version!==115||!state.grid||!['units','layout','list','profiles','integrity','marks','bots'].every(k=>Array.isArray(state[k]))||
     !!state.tractor!==['arrival','workshop'].includes(scene))return fail('Wrong scene format',400)
   const changed=version===0?
    await q('INSERT INTO field193(crew,scene,version,raw,write_id,updated) VALUES(?,?,1,?,?,?) ON CONFLICT(crew,scene) DO NOTHING RETURNING version',crew,scene,raw,writeId,now).first():
-   await q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? RETURNING version',raw,writeId,now,crew,scene,version).first()
+   await q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? AND write_id<>\'host\' RETURNING version',raw,writeId,now,crew,scene,version).first()
   if(changed)return send(changed)
   const retry=await q('SELECT version FROM field193 WHERE crew=? AND scene=? AND version=? AND write_id=? AND raw=?',crew,scene,version+1,writeId,raw).first()
   return retry?send(retry):fail('Field changed on another device. Reopen it.',409)
