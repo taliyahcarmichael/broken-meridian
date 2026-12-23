@@ -11,8 +11,8 @@ function roomHeader(doc){
  const back=doc.createElement('button')
  back.type='button'
  back.id='returnTable'
- back.textContent='↩ Return to tabletop'
- back.setAttribute('aria-label','Return to tabletop')
+ back.textContent=roomActive?'↩ Campaign room':'↩ Return to tabletop'
+ back.setAttribute('aria-label',back.textContent)
  back.onclick=()=>{openView('table');toolButton?.focus({preventScroll:true})}
  const style=doc.createElement('style')
  style.textContent=`
@@ -64,8 +64,15 @@ function openView(room,hash=''){
  else if(hash&&$(room).contentWindow)$(room).contentWindow.location.hash=hash
  active=room;$(room).hidden=false
  document.body.classList.toggle('reading',room==='paper')
- if(room==='office')$('office').contentWindow?.refreshDossier?.(hash.slice(1))
- if(room==='paper'&&user)loadNews()
+ if(room==='office'&&hash!=='#watch')$('office').contentWindow?.refreshDossier?.(hash.slice(1))
+ if(room==='paper'&&user){
+  $(user.role==='GM'?'gmLogin':'playerLogin').textContent=roomActive?'Campaign room':user.role==='GM'?'Open GM desk':'Enter tabletop'
+  loadNews()
+ }
+ if(tools.includes(room)){
+  const back=$(room).contentDocument?.querySelector('#returnTable')
+  if(back){back.textContent=roomActive?'↩ Campaign room':'↩ Return to tabletop';back.setAttribute('aria-label',back.textContent)}
+ }
  document.body.classList.toggle('atTable',tools.includes(room)||room==="table"&&!!toolButton)
  tabs.forEach(t=>t.setAttribute('aria-pressed',t.dataset.open===active))
  if(room==='table'&&!$('table').hasAttribute('src'))$('table').src=user.role==='GM'?'/gm':'/play'
@@ -153,7 +160,7 @@ $('access').onsubmit=async e=>{
   const token=action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
   const row=await api(null,token)
   if(requestedRole&&row.role!==requestedRole)throw Error('That key belongs to a '+row.role+' seat. Use '+row.role+' login.')
-  key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';render(row);account()
+  key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';render(row);newSeat=action.value!=='resume';openView('table')
  }catch(e){$('error').textContent=e.message}finally{$('submit').disabled=false}
 }
 
@@ -174,7 +181,7 @@ async function restore(enter=false){
 }
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==$('table').contentWindow)return
- if(e.data==='exit'){openView('paper');$('table').removeAttribute('src')}
+ if(e.data==='exit'){watch=null;roomActive=false;openView('paper');$('table').removeAttribute('src')}
  if(e.data==='crew')account()
  if(e.data==='office')openView('office')
  if(e.data?.dossier&&/^[a-f0-9-]{36}$/.test(e.data.dossier))openView('office','#'+e.data.dossier)
@@ -216,6 +223,7 @@ $('table').addEventListener('load',()=>{
  const doc=$('table').contentDocument
  toolButton=null
  if(!doc||doc.URL==='about:blank')return
+ mountWatch(doc)
  const attach=()=>{
   const bar=doc.querySelector('.vdesk .bar,body>section>header')
   if(!bar)return false
@@ -231,7 +239,8 @@ kit.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
  kit.hidePopover()
- if(b===$('deploy'))terminal(device.hidden)
+ if(b===$('toWatch'))campaignRoom(true)
+ else if(b===$('deploy'))terminal(device.hidden)
  else if(b===$('crewAccess'))account()
  else if(b.dataset.view)openView(b.dataset.view)
 })
@@ -328,4 +337,132 @@ $('pressForm').onsubmit=async e=>{
 }
 window.addEventListener('focus',()=>{if(user&&active==='paper'&&!$('editor').open)loadNews()})
 
-action.onchange();openView('paper');if(key)restore()
+// Keep the live tabletop and its chat mounted while the operator is at the desk.
+let watch,watchDoc,roomActive=false,newSeat=false
+function watchHint(watchStatus){
+ if(newSeat)watchStatus='Save your return key in Account'
+ watch?.contentWindow?.postMessage({watchStatus},location.origin)
+}
+function campaignRoom(show){
+ if(!watch?.isConnected)return
+ roomActive=show
+ watch.hidden=!show
+ watchDoc.querySelector('.conversation')?.toggleAttribute('data-watch',show)
+ watchDoc.documentElement.classList.toggle('nightWatch',show)
+ if(show)watch.focus()
+ else $('table').contentWindow.focus()
+}
+function mountWatch(doc){
+ watchDoc=doc
+ const gm=doc.querySelector('#gmTable')
+ const style=doc.createElement('style')
+ style.textContent=`
+ #watch162{position:fixed;inset:0;z-index:1000000;width:100vw;height:100dvh;max-width:none;display:block;border:0;background:#100f0c;pointer-events:auto}
+ #watch162[hidden]{display:none!important}
+ html.nightWatch body.station :is(.vdesk,section)>.conversation:not([hidden]){
+ position:fixed!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;z-index:1000001!important;display:block!important;pointer-events:auto!important;--fill:calc(100dvh - 16px)!important}
+ html.nightWatch body.station :is(.vdesk,section)>.conversation:not(.mini):not([hidden]){width:min(334px,calc(100vw - 16px))!important}
+ html.nightWatch body.station :is(.vdesk,section)>.conversation.mini:not([hidden]){top:auto!important;bottom:6px!important;width:auto!important}
+ @media(min-width:971px){
+ html.nightWatch:has(.conversation:not(.mini):not([hidden])) #watch162{width:calc(100vw - 350px);box-shadow:350px 0 #10110f}
+ }
+ html.nightWatch body.station .table-social{visibility:hidden}
+ html.nightWatch body.station .conversation:not(.mini):not([hidden]){background:#161710}
+ html.nightWatch #gmTable.wide .vdesk>.rail{visibility:hidden}
+ #waitReturn{position:fixed;bottom:16px;right:16px;z-index:8}
+ html.nightWatch #waitReturn,body:has(>section:not([hidden])) #waitReturn{display:none}
+ html.nightWatch body.station .vdesk>.bar,html.nightWatch body.station>section>header{visibility:hidden}
+ html.nightWatch body.station{background:#10110f}
+ `
+ doc.head.append(style)
+ watch=doc.createElement('iframe')
+ watch.title='Campaign room · Port Sava'
+ watch.id='watch162';watch.src='/watch162'
+ watch.onload=()=>{
+  const chat=doc.querySelector('.conversation')
+  watchHint(!chat||chat.hidden||chat.closest('section[hidden]')?'Waiting for table · '+user.name:user.name+' · '+user.role)
+ }
+ if(!gm){
+  const back=doc.createElement('button')
+  back.id='waitReturn';back.textContent='↩ Campaign room';back.onclick=()=>campaignRoom(true);doc.body.append(back)
+ }
+ const host=gm?.querySelector('.vdesk')||gm||doc.body
+ host.append(watch)
+ campaignRoom(true)
+ const chatStyle=doc.createElement('style')
+ chatStyle.textContent='@media(min-width:971px){:host(.conversation[data-watch]:not(.mini)) .panel{height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important}}'
+ const update=()=>{
+  const chat=doc.querySelector('.conversation')
+  if(!chat||watchDoc!==doc)return
+  chat.toggleAttribute('data-watch',roomActive)
+  if(chat.shadowRoot&&!chatStyle.isConnected)chat.shadowRoot.append(chatStyle)
+  const waiting=chat.hidden||chat.closest('section[hidden]')
+  watchHint(waiting?'Waiting for table · '+user.name:user.name+' · '+user.role)
+ }
+ update()
+ new MutationObserver(update).observe(doc.body,{subtree:true,attributeFilter:['hidden']})
+ gm?.addEventListener('cancel',e=>{if(roomActive)e.preventDefault()})
+}
+async function fromDesk(action){
+ if(action==='seat'){newSeat=false;watchHint(user.name+' · '+user.role);account();return}
+ if(action==='table'){campaignRoom(false);return}
+ if(action==='terminal'){
+  terminal(true)
+  const open=()=>{
+   const doc=$('terminal').contentDocument
+   if(!device.hidden&&!doc.querySelector('main.open'))doc.querySelector('#cover')?.click()
+  }
+  if($('terminal').contentDocument?.querySelector('#cover'))open()
+  else $('terminal').addEventListener('load',open,{once:true})
+  return
+ }
+ if(action==='combat'){
+  const bar=watchDoc.querySelector('.vdesk .bar,body>section>header')
+  const field=Array.from(bar?.querySelectorAll('button')||[]).find(b=>/^(Combat & Exploration|Resume field)/i.test(b.textContent.trim()))
+  if(!field){watchHint('Field controls unavailable · Open Tabletop');return}
+  field.click()
+  return
+ }
+ if(action==='office'||action==='kit'){
+  let target=''
+  try{
+   const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op:'list'}),signal:AbortSignal.timeout(5000)})
+   if(!res.ok)throw Error()
+   const data=await res.json()
+   const mine=data.actors.filter(a=>a.seat===data.id&&a.canEdit)
+   if(mine.length>1){
+    const picker=$('watchFiles'),list=picker.querySelector('div')
+    list.replaceChildren()
+    for(const actor of mine){
+     const pick=document.createElement('button')
+     pick.textContent=actor.name||'Unnamed'
+     pick.onclick=()=>{picker.close();deskFile(actor.id,action)}
+     list.append(pick)
+    }
+    picker.showModal();return
+   }
+   target=mine[0]?.id||''
+  }catch{watchHint('Register unavailable · Opening local files')}
+  if(active==='table'&&roomActive)deskFile(target,action)
+  return
+ }
+ if(['paper','chart','archives'].includes(action))openView(action)
+}
+function deskFile(target,action){
+ openView('office','#watch')
+ const f=$('office')
+ const start=()=>{
+  const w=f.contentWindow
+  const show=()=>w.openWatchFile(target,action==='kit'?3:0)
+  if(w.openWatchFile)show()
+  else w.addEventListener('watchready',show,{once:true})
+ }
+ if(f.contentDocument?.querySelector('#jacket'))start()
+ else f.addEventListener('load',start,{once:true})
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||!watch||e.source!==watch.contentWindow||active!=='table'||!roomActive)return
+ fromDesk(e.data?.watch162)
+})
+
+action.onchange();openView('paper');if(key)restore(true)
