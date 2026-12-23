@@ -64,7 +64,7 @@ function render(){
   const total=loc=>f.gear.reduce((n,g)=>n+(g[3]===loc?Number(g[1])*Number(g[2]):0),0)+f.arms.reduce((n,w)=>n+(w[13]===loc?Number(w[12]):0),0)
   main+='<div class="row69">'+action('items196','＋ Items')+'<small>Combat '+total('Combat')+' U · Pack '+total('Backpack')+' U</small></div>'
  }
- if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p class="supply196">'+esc(g[1])+' × <b>'+esc(g[0])+'</b> · '+esc(g[3])+' · '+esc(g[2])+' U each<small>'+esc(g[4])+'</small></p>').join('')||'<p>No equipment recorded</p>')
+ if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · REL '+esc(w[5])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p class="supply196">'+esc(g[1])+' × <b>'+esc(g[0])+'</b> · '+esc(g[3])+' · '+esc(g[2])+' U each<small>'+esc(g[4])+'</small></p>').join('')||'<p>No equipment recorded</p>')
  if(tab==='Log')main+=feed()+(a.canEdit&&selected!=='example'?action('confirm','Unlink from crew'):'')
  return main
 }

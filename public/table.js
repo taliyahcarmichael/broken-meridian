@@ -411,10 +411,11 @@ function mountStation219(doc,bar){
  let rev=-1,latest,muted=-1
  function open(){
   if(!tray.open)tray.showModal()
-  if(!screen.hasAttribute('src'))screen.src='/rolling-station?live=1&v=219'
+  if(!screen.hasAttribute('src'))screen.src='/rolling-station?live=1&v=220'
   else screen.contentWindow.refreshStation?.()
   badge.hidden=true
  }
+ window.openStation220=open
  entry.onclick=badge.onclick=open
  tray.onclose=()=>{badge.hidden=true;muted=screen.contentWindow.stationRevision?.()??rev}
  async function watch(){
@@ -474,7 +475,7 @@ function mountWatch(doc){
  doc.head.append(style)
  watch=doc.createElement('iframe')
  watch.title='Campaign room · Port Sava'
- watch.id='watch162';watch.src='/watch162?v=214'
+ watch.id='watch162';watch.src='/watch162?v=220'
  watch.onload=()=>{
   watch.contentDocument.body.classList.toggle('gm163',!!gm)
   const chat=doc.querySelector('.conversation')

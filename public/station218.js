@@ -115,7 +115,8 @@ function draw(){
  $('#portrait').src=p.photo
  $('figcaption').textContent=p.call
  $('#spec').innerHTML='<small>'+esc(p.role)+'</small>'+[['Operator',p.call],['Test',s.skill],['Base dice',pool(p,{...s,mod:0,help:0}).map(n=>'D'+n).join(' + ')],['Modifier',s.mod>0?'+'+s.mod:s.mod],['Support','+'+s.help]].map(([k,v])=>'<div>'+k+'<b>'+esc(v)+'</b></div>').join('')
- $('#queue').innerHTML='<h3>ROLL ORDER</h3>'+s.party.map((id,i)=>'<div class="list"><img alt="" src="'+crew[id].photo+'">'+esc(crew[id].call)+'<b>'+(s.history[i]?s.history[i].total+' / 4':i===s.index?'ACTIVE':'WAIT')+'</b></div>').join('')
+ if(p.equipment)$('#spec').innerHTML+='<div>'+esc(p.equipment.name)+' <b>REL '+p.equipment.rel+'</b></div>'
+ $('#queue').innerHTML='<h3>ROLL ORDER</h3>'+s.party.map((id,i)=>'<div class="list"><img alt="" src="'+crew[id].photo+'">'+esc(crew[id].call)+(s.road?' · '+esc(s.road.checks[i].job):'')+'<b>'+(s.history[i]?s.history[i].total+' / 4':i===s.index?'ACTIVE':'WAIT')+'</b></div>').join('')
  $('#order').innerHTML='<small>'+esc(s.skill)+' &nbsp; / &nbsp; '+(s.index+1)+' OF '+s.party.length+'</small>'+esc(s.title)
  $('#right h3').textContent=watch?'COUNTER':'HAND CONTROL'
  $('.grip').hidden=watch
@@ -141,7 +142,7 @@ function rest(r){
  $('#needle').style.transform='rotate('+(-76+38*(r?.total||0))+'deg)'
  const cost=r?.values.filter(v=>v===1).length||0
  const attr=Object.keys(skills).find(k=>skills[k].includes(s.skill))||s.skill
- const risk=['STR','AGL'].includes(attr)?'damage':'stress'
+ const risk=person().equipment?esc(person().equipment.name)+' reliability':['STR','AGL'].includes(attr)?'damage':'stress'
  const status=r?(r.total?'SUCCESS × '+r.total:'FAILURE'):'AWAITING ROLL'
  $('#result').className=r?(r.total?'good':'bad'):''
  $('#result').innerHTML=status+'<small>'+(done?'Result logged':r?.pushed?'Pushed · '+cost+' '+risk:r?(cost&&s.allow&&s.skill!=='CUF'&&r.values.some(v=>v>1&&v<6)&&!(s.mode==='Opposed'&&s.index===1)?cost+' locked 1 · '+risk+' if pushed':'Test resolved'):esc(person().call)+' · '+dice.map(n=>'D'+n).join(' + '))+'</small>'
@@ -209,12 +210,23 @@ function animate(r,remote=false,demo=false){
  anim=requestAnimationFrame(frame)
 }
 const opt=(l,v)=>l.map(k=>'<option '+(k===v?'selected':'')+'>'+k+'</option>').join('')
+function equipment220(){
+ const box=$('#equipment')
+ const prior=Object.fromEntries([...box.querySelectorAll('select')].map(el=>[el.dataset.member,el.value]))
+ const motor=draft.skill==='Driving'
+ const physical=['STR','AGL',...skills.STR,...skills.AGL].includes(draft.skill)
+ box.innerHTML=physical&&draft.allow?draft.party.map(i=>{
+  const p=crew[i],list=p.options.filter(a=>motor?!a.key.startsWith('arm:'):a.key.startsWith('arm:'))
+  if(!list.length)return ''
+  return '<label>'+esc(p.call)+' · Push cost<select data-member="'+i+'"><option value="">Character damage</option>'+list.map(a=>'<option value="'+esc(a.key)+'" '+(prior[i]===a.key?'selected ':'')+(a.rel<=0?'disabled':'')+'>'+esc(a.name)+' · REL '+a.rel+'</option>').join('')+'</select></label>'
+ }).join(''):''
+}
 function setup(){
  draft=structuredClone(s)
  $('#panel').innerHTML='<h3>DISPATCH &nbsp; / &nbsp; GAME MASTER</h3><h1>Request a roll</h1><label>Operation<input maxlength="74" id="title" value="'+esc(s.title)+'"></label><div class="grid"><label>Test<select id="skill">'+opt([...Object.values(skills).flat(),...Object.keys(skills),'CUF'],s.skill)+'</select></label><label>Resolution<select id="mode">'+opt(['Individual','Sequential','Assisted','Opposed','Challenge'],s.mode)+'</select></label><label>Difficulty · die steps<select id="mod">'+opt([-4,-3,-2,-1,0,1,2,3,4],s.mod)+'</select></label><label>Helpers · +1 each<select id="help">'+opt([0,1,2,3],s.help)+'</select></label><label>Push<select id="allow">'+opt(['Allow','Disable'],s.allow?'Allow':'Disable')+'</select></label><label>Challenge goal<select id="target">'+opt([1,2,3,4,5,6,7,8,9,10],s.target)+'</select></label></div><h3>PERSONNEL &nbsp; / &nbsp; SELECT IN ROLL ORDER</h3><div class="grid" id="cards"></div><div class="row"><small id="hint"></small>'+button('send','Send request','chosen')+'</div>'
  if(live){
   $('#help').parentElement.insertAdjacentHTML('afterend','<label id="allyLabel">Friendly fighter in sight<select id="ally"><option>No</option><option>Yes</option></select></label>')
-  $('#panel').insertAdjacentHTML('beforeend','<p>Public rolls. Pushing applies damage or stress to the linked character. For equipment checks, disable Push and resolve reliability separately.</p>')
+  $('#cards').insertAdjacentHTML('afterend','<div class="grid" id="equipment"></div><small>Each final 1 on a push costs one point of the selected equipment’s reliability, or personal damage or stress if no equipment is selected.</small>')
  }
  $('#panel').onchange=cards
  cards()
@@ -233,6 +245,7 @@ function cards(){
   const j=draft.party.indexOf(i)
   return button('pick'+i,'<img src="'+p.photo+'" alt=""><div>'+(j<0?'':(j+1)+' · ')+esc(p.call)+'<small>'+pool(p,draft).map(n=>'D'+n).join(' + ')+'</small></div>','card '+(j>=0?'chosen':''))
  }).join('')
+ if(live)equipment220()
  $('#hint').textContent=cu?(draft.help?'CUF · Morale when rated':'CUF only · No friendly fighter in sight'):mode==='Opposed'?'Active first · Defender wins ties':mode==='Assisted'?'Select the lead roller':draft.party.length+' selected'
  $('[data-id=send]').disabled=!draft.party.length||(mode==='Opposed'&&draft.party.length!==2)
 }
@@ -241,10 +254,11 @@ function results(){
  let heading=sum+' successes · '+s.history.length+' / '+s.party.length+' complete'
  if(s.mode==='Opposed'&&done)heading=crew[s.party[s.history[0].total>s.history[1].total?0:1]].call+' wins'
  if(s.mode==='Challenge')heading=sum+' / '+s.target+' successes'+(sum>=s.target?' · Passed':done?' · Failed':'')
+ if(s.road)heading=s.settled?'Shift recorded · '+(s.event||'The Long Road'):'Shift pending · GM can retry settlement or cancel.'
  $('#panel').innerHTML='<h3>AFTER ACTION &nbsp; / &nbsp; '+esc(s.skill)+'</h3><h1>'+esc(s.title)+'</h1><p>'+esc(heading)+'</p><progress value="'+(s.mode==='Challenge'?sum:s.history.length)+'" max="'+(s.mode==='Challenge'?s.target:s.party.length)+'"></progress>'+s.party.map((id,i)=>{
  const p=crew[id],r=s.history[i]
- return '<div class="list"><img alt="" src="'+p.photo+'">'+esc(p.call)+'<b>'+(r?r.values.join(' + ')+(r.pushed?' · PUSHED':'')+' &nbsp; / &nbsp; '+r.total+' SUCCESS':i===s.index?'PENDING':'QUEUED')+'</b></div>'
- }).join('')+'<div class="row">'+(live?(isGM?button('new','New request','chosen'):'')+button('archive','Roll history'):button('gm','Configure')+button(done?'again':'player',done?'Repeat test':'Return to roller','chosen'))+'</div>'
+ return '<div class="list"><img alt="" src="'+p.photo+'">'+esc(p.call)+(s.road?' · '+esc(s.road.checks[i].job):'')+'<b>'+(r?r.values.join(' + ')+(r.pushed?' · PUSHED · '+r.cost+' '+esc(r.field)+(r.rel!=null?' · REL '+r.rel:''):'')+' &nbsp; / &nbsp; '+r.total+' SUCCESS':i===s.index?'PENDING':'QUEUED')+'</b></div>'
+ }).join('')+'<div class="row">'+(live?(isGM?(s.road&&!s.settled?button('settle','Retry settlement','chosen'):button('new','New request','chosen')):'')+button('archive','Roll history'):button('gm','Configure')+button(done?'again':'player',done?'Repeat test':'Return to roller','chosen'))+'</div>'
 }
 function reset(o){
  s={...o,index:0,history:[],serial:s.serial+1,roll:null}
@@ -315,10 +329,10 @@ function notice(message){
 }
 function liveNav(){
  $('nav').innerHTML=(pending?button('turn',mine?'Your roll':'Watch',view!=='archive'?'chosen':''):isGM?button('new','Request',view==='gm'?'chosen':''):'')+
-  button('archive','History',view==='archive'?'chosen':'')+(isGM&&pending?button('cancel','Cancel request','push'):'')+button('exit','Close ×')
+  button('archive','History',view==='archive'?'chosen':'')+(isGM&&(pending||latest.road&&!latest.settled&&!latest.cancelled)?button('cancel','Cancel request','push'):'')+button('exit','Close ×')
 }
 function archive(){
- $('#panel').innerHTML='<h3>ROLL HISTORY · LAST 40</h3>'+(latest.log.length?latest.log.map(r=>'<div class="log"><b>#'+r.serial+' · '+esc(r.title)+' · '+esc(r.call)+'</b>'+esc(r.skill)+' · '+(r.old?r.old.join(' / ')+' → ':'')+r.values.join(' / ')+' · '+r.total+' successes'+(r.pushed?' · PUSHED · '+r.cost+' '+r.field:'')+'</div>').join(''):'<p>Waiting for a GM request.</p>')
+ $('#panel').innerHTML='<h3>ROLL HISTORY · LAST 40</h3>'+(latest.log.length?latest.log.map(r=>'<div class="log"><b>#'+r.serial+' · '+esc(r.title)+' · '+esc(r.call)+'</b>'+esc(r.skill)+' · '+(r.old?r.old.join(' / ')+' → ':'')+r.values.join(' / ')+' · '+r.total+' successes'+(r.pushed?' · PUSHED · '+r.cost+' '+esc(r.field)+(r.rel!=null?' · REL '+r.rel:''):'')+'</div>').join(''):'<p>Waiting for a GM request.</p>')
 }
 function assignment(p){
  return {...p,photo:'/api/sheets/'+encodeURIComponent(p.file)+'?portrait=1'}
@@ -326,13 +340,14 @@ function assignment(p){
 function applyLive(data,action){
  if(data.unchanged||data.rev<revision)return
  if(data.people)roster=data.people.map(assignment)
+ const keepLog=view==='archive'&&action==='watch'&&latest?.serial===data.state.serial
  const prev=latest
  const changed=data.rev!==revision
  revision=data.rev;latest=data.state;isGM=data.gm;mine=data.canRoll
  pending=!!latest.members&&!latest.cancelled&&latest.index<latest.party.length
  if(!changed&&action==='watch')return
  ready=true
- if(action==='new'||(!latest.members||latest.cancelled)&&isGM){
+ if((action==='new'&&!(latest.road&&!latest.settled&&!latest.cancelled))||(!latest.members||latest.cancelled)&&isGM){
   crew.splice(0,crew.length,...roster)
   s={title:'',skill:'Driving',party:crew.length?[0]:[],allow:true,help:0,mode:'Individual',mod:0,target:3,serial:latest.serial+1}
   view='gm'
@@ -343,9 +358,11 @@ function applyLive(data,action){
   crew.splice(0,crew.length,...latest.members.map(assignment))
   view=pending?(mine?'player':'spectator'):'results'
  }
+ if(keepLog)view='archive'
  draw()
+ if(changed&&latest.settled&&latest.road)localStorage.setItem('road.changed',String(Date.now()))
  if(pending&&changed&&prev?.serial!==latest.serial)mechanical('request')
- if(pending&&s.roll&&s.roll.at!==prev?.roll?.at)animate(s.roll)
+ if(!keepLog&&pending&&s.roll&&s.roll.at!==prev?.roll?.at)animate(s.roll)
  if(view==='gm'&&!crew.length)$('#hint').textContent='Link a character through Actors first.'
 }
 async function apiLive(action,fields={}){
@@ -368,15 +385,17 @@ function liveClick(id){
  if(id==='archive'){view='archive';draw();return true}
  if(id==='turn'){view=mine?'player':'spectator';draw();return true}
  if(id==='cancel'){if(confirm('Cancel this request for the entire crew? Accepted rolls and push costs will remain.'))submitLive('cancel');return true}
+ if(id==='settle'){submitLive('settle');return true}
  if(id==='new'){submitLive('new');return true}
  if(id==='send'){
   cards()
   const {skill,mod,allow,mode,target,help}=draft
-  submitLive('start',{skill,mod,allow,mode,target,help,morale:!!help,title:$('#title').value.trim()||skill,files:draft.party.map(i=>crew[i].file)})
+  const gear=draft.party.map(i=>$('#equipment select[data-member="'+i+'"]')?.value||'')
+  submitLive('start',{gear,skill,mod,allow,mode,target,help,morale:!!help,title:$('#title').value.trim()||skill,files:draft.party.map(i=>crew[i].file)})
   return true
  }
  if(id==='accept'){submitLive('accept');return true}
- if(id==='push'){if(confirm('Push once? Each final 1 applies damage or stress directly to this character.'))roll(true);return true}
+ if(id==='push'){if(confirm(person().equipment?'Push once? Each final 1 reduces '+person().equipment.name+' reliability by 1.':'Push once? Each final 1 applies damage or stress directly to this character.'))roll(true);return true}
  return views.includes(id)||['again','demo','back'].includes(id)
 }
 if(live){

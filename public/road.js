@@ -375,7 +375,7 @@ async function startShift(op='shift'){
  modal(decision?'Confirm outcome':'Next shift',(decision?line('Decision',op==='free'?'Safe passage':op==='trade'?'Trade fuel':'Detour'):line('Next stop',next.name+' · '+ +(next.km-current().km).toFixed(2)+' km'))+
  '<form id="shift214"><label>Last Service transport<select id="car214"></select></label>'+
  (decision?'':select('Activity','pace',[next.mode<2?'March to waypoint':'Travel to waypoint','Stay here'],null)+select('On arrival','event',['Quiet passage','Checkpoint encounter'],null))+
- '<div id="cost214"></div><h3>Personnel</h3>'+crew+'<p>Each traveller uses one carried food ration and one water ration (2 L) per 24 hours. Stored gear is excluded. A failed drive still uses six hours and provisions.</p><p id="warning214" role="alert"></p></form>',btn('commit',decision?'Confirm decision':'Resolve shift','primary'))
+ '<div id="cost214"></div><h3>Personnel</h3>'+crew+'<p>Each traveller uses one carried food ration and one water ration (2 L) per 24 hours. Stored gear is excluded. Assigned checks go to linked players. Pushing Driving risks vehicle reliability. The shift settles after the last accepted roll. A failed drive still uses six hours and provisions.</p><p id="warning214" role="alert"></p></form>',btn('commit',decision?'Confirm decision':'Request shift rolls','primary'))
  const form=$('#shift214'),pick=vehicleOptions(form,stock,s)
  form.onsubmit=e=>{e.preventDefault();advance()}
  function preview(){
@@ -414,6 +414,12 @@ async function advance(){
  shiftIntent=null;writing=true;document.body.inert=true;statusRoad('Resolving…')
  try{
   const result=await travelRequest(intent)
+  if(result.waiting){
+   close();statusRoad('Awaiting rolls')
+   toast('Roll request #'+result.serial+' · Waiting for the crew')
+   openRolls220()
+   return
+  }
   trips=result.trips;rev=result.rev;switchTrip(trips.length-1)
   statusRoad('Saved');localStorage.setItem('road.changed',String(Date.now()))
   toast(result.event+' · '+result.spent+' L spent · '+result.fed.length+' provisioned')
@@ -527,3 +533,31 @@ window.addEventListener('storage',e=>{if(e.key==='road.changed')refreshDesk();if
 window.addEventListener('focus',refreshDesk)
 document.addEventListener('visibilitychange',refreshDesk)
 setInterval(refreshDesk,10000)
+
+function openRolls220(){
+ if(window.top.openStation220)return window.top.openStation220()
+ const overlay=document.createElement('dialog')
+ overlay.style.cssText='padding:0;width:98vw;max-width:98vw;height:96dvh;max-height:96dvh;overflow:hidden'
+ overlay.innerHTML='<iframe title="Rolling Station" style="width:100%;height:100%;border:none" src="/rolling-station?live=1&v=220"></iframe>'
+ overlay.onclose=()=>{overlay.remove();refreshDesk()}
+ document.body.append(overlay);overlay.showModal()
+}
+const rollBadge220=document.createElement('button')
+rollBadge220.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#e5bb78;color:#161710;z-index:20'
+rollBadge220.hidden=true;rollBadge220.onclick=openRolls220;document.body.append(rollBadge220)
+let cursor220=-1
+async function checkRolls220(){
+ if(!authorized||document.hidden||!live)return
+ try{
+  const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'station219',action:'watch',rev:cursor220})})
+  if(!res.ok)return
+  const data=await res.json()
+  if(data.unchanged||data.rev<cursor220)return
+  cursor220=data.rev
+  const state=data.state
+  rollBadge220.hidden=!state.road||state.cancelled||state.settled||!!window.top.openStation220
+  rollBadge220.textContent=(data.canRoll?'Roll requested · ':'Rolling Station · ')+state.skill
+  if(state.settled)refreshDesk()
+ }catch{}
+}
+setInterval(checkRolls220,3200)

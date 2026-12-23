@@ -1,10 +1,10 @@
 // node server/deploy.mjs /tmp/field.mjs && node tests/travel214.cjs /tmp/field.mjs
 const {DatabaseSync}=require('node:sqlite'),fs=require('node:fs'),assert=require('node:assert/strict')
 const source=fs.readFileSync(process.argv[2],'utf8')
-const run=new Function(source.slice(source.indexOf('async function journey205('))+';return journey205')()
+const run=new Function(source.slice(source.indexOf("const stationTables219"),source.indexOf("async function personnel69"))+source.slice(source.indexOf('async function journey205('))+';return journey205')()
 const sql=new DatabaseSync(':memory:')
-sql.exec(`CREATE TABLE seats(id,crew,token);CREATE TABLE bm_links(file,crew);CREATE TABLE files(id,name,data,version,updated);CREATE TABLE field193(crew,scene,version,raw,updated);
-INSERT INTO bm_links VALUES('p','crew');INSERT INTO bm_links VALUES('d','crew');`)
+sql.exec(`CREATE TABLE seats(id,crew,token);CREATE TABLE bm_links(file,crew,seat);CREATE TABLE files(id,name,data,version,updated);CREATE TABLE field193(crew,scene,version,raw,updated);
+INSERT INTO bm_links VALUES('p','crew','a');INSERT INTO bm_links VALUES('d','crew','b');`)
 let beforeBatch
 const db={prepare(s){const st=sql.prepare(s);let args=[];return {bind(...a){args=a;return this},first(){return Promise.resolve(st.get(...args))},all(){return {results:st.all(...args)}},run(){return st.run(...args)}}},
  async batch(list){beforeBatch?.();beforeBatch=null;sql.exec('BEGIN');try{const results=list.map(q=>q.all());sql.exec('COMMIT');return results}catch(e){sql.exec('ROLLBACK');throw e}}}
@@ -21,7 +21,17 @@ const file=id=>JSON.parse(sql.prepare('select data from files where id=?').get(i
 const fleet=()=>JSON.parse(sql.prepare('select raw from field193').get().raw)
 async function check(){
  await seed()
- const post=body=>call('POST',body)
+ // Exercise settlement retries with fixed accepted faces in the isolated database.
+ let pass=true
+ const post=async body=>{
+  const r=await call('POST',body)
+  if(!r.ok||!(await r.clone().json()).waiting)return r
+  const stage=JSON.parse(sql.prepare('select data from bm_crew_vtt_station').get().data)
+  stage.history=stage.road.checks.map(c=>({values:c.job==='Driving'?(pass?[12,10]:[1,1]):[6]}))
+  stage.index=stage.history.length
+  sql.prepare('update bm_crew_vtt_station set data=?').run(JSON.stringify(stage))
+  return call('POST',body)
+ }
  assert.equal((await call('POST',{op:'stores'},'b')).status,403)
  const stores=await (await post({op:'stores'})).json()
  assert.equal(stores.cars[1].burn,8.24)
@@ -37,8 +47,7 @@ async function check(){
  assert.equal(file('p').gear[1][1],2)
  sql.exec("UPDATE field193 SET raw=json_set(raw,'$.runtime194.state.truck173.fuel',98)")
  beforeBatch=()=>sql.exec("UPDATE field193 SET version=version+1,raw=json_set(raw,'$.other',42)")
- const random=Math.random
- Math.random=()=>.95
+
  let outcome=await (await post(shift)).json()
  assert.equal(outcome.spent,8.24)
  assert.equal(outcome.trips[0].clock,'04:05')
@@ -55,10 +64,10 @@ async function check(){
  await post(shift)
  assert.equal(fleet().tractor.swift.fuel,80)
  assert.equal(file('p').gear[0][1],1)
- Math.random=()=>0
+ pass=false
  await post({...shift,rev:3})
  assert.equal(fleet().tractor.swift.fuel,80)
- Math.random=random
+ pass=true
  for(let rev=4;rev<=5;rev++)assert.equal((await post({...shift,rev,drive:false})).status,200)
  assert.equal(file('p').gear.length,0)
  for(let rev=6;rev<=8;rev++)assert.equal((await post({...shift,rev,drive:false})).status,200)

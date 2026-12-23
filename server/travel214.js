@@ -1,8 +1,8 @@
 // The GM submits an intent. Resolve against the saved route, not client totals or dice.
-async function travel214(req,db,crew,send){
+async function travel214(req,db,crew,send,accepted=null){
  const fail=(error,status=400)=>send({error},status)
  const q=(sql,...args)=>db.prepare(sql).bind(...args)
- const input=await req.json().catch(()=>null)
+ const input=accepted?.road.intent||await req.json().catch(()=>null)
  if(!input||!['stores','shift','free','trade','detour'].includes(input.op))return fail('Invalid journey command.')
  const {op,rev,key,drive,encounter}=input
  const die=g=>({A:12,B:10,C:8,D:6})[g]||0
@@ -49,7 +49,8 @@ async function travel214(req,db,crew,send){
  if(!car&&key!=='foot')return fail('Vehicle unavailable. Open Last Service to initialise the fleet.')
  const driving=!decision&&drive&&car&&!(next.mode<2)
  const driver=t.tasks.indexOf('Driving')
- if(driving&&(driver<0||car.disabled))return fail('Assign a driver and repair any disabled vehicle before driving.')
+ const broke=driving&&accepted?.history[0]?.rel===0
+ if(driving&&(driver<0||car.disabled&&!broke))return fail('Assign a driver and repair any disabled vehicle before driving.')
  if(!decision&&drive&&t.tasks.some(j=>['Fishing','Foraging','Scrounging'].includes(j)))return fail('Gathering requires a stop. Change assignments or stay here.')
  const distance=driving?next.km-stop.km:0
  const cost=decision?(op==='trade'?12:op==='detour'?6:0):driving?Math.ceil(distance*car.burn*(next.terrain==='Rough'?2:1)*10)/100:0
@@ -82,11 +83,12 @@ async function travel214(req,db,crew,send){
  const time='Day '+t.day+' · '+t.clock
  function roll(i,job){
   const p=party[i],[attr,skill,icon]=jobs[job]
-  const sizes=[p.grades[attr],p.grades[skill]].filter(Boolean)
-  const dice=sizes.map(n=>1+Math.floor(Math.random()*n))
+  const result=accepted.history[accepted.road.checks.findIndex(check=>check.post===i)]
+  const dice=result.values
   const hits=dice.reduce((a,d)=>a+(d>=10?2:d>=6?1:0),0)
   const detail=attr+' D'+p.grades[attr]+' + '+skill+(p.grades[skill]?' D'+p.grades[skill]:' (untrained)')
   const mark={name:job,person:i,icon,time,dice,text:p.name+' · '+detail+' · '+hits+' success'+(hits===1?'':'es')}
+  if(result.pushed)mark.text+=' · Pushed · '+result.cost+' '+result.field+(result.rel===0?' · Breakdown':'')
   if(hits&&['Fishing','Foraging'].includes(job)){
    const f=edit(p),food=f.gear.find(r=>match(r,'Food')&&+r[1]<=9997)
    if(food||f.gear.length<300){
@@ -108,7 +110,12 @@ async function travel214(req,db,crew,send){
    if(!Object.hasOwn(jobs,job))return fail('Choose a valid shift assignment.')
    if((job!=='Driving'||driving)&&!party[i].grades[jobs[job][0]])return fail('Set '+jobs[job][0]+' on '+party[i].name+'’s sheet first.')
   }
-  if(drive&&(!driving||roll(driver,'Driving'))){
+  const checks=t.tasks.flatMap((job,post)=>job==='Driving'&&!driving?[]:[{post,job,skill:jobs[job][1]}]).sort((a,b)=>Number(b.job==='Driving')-Number(a.job==='Driving'))
+  if(checks.length&&!accepted){
+   const road={checks,intent:{op,rev,key,cost,drive:!!drive,encounter:!!encounter,files}}
+   return station219(db,q,{gm:true,crew},{action:'start',files:checks.map(c=>files[c.post]),title:('The Long Road · '+(drive?next.name:'Camp')).slice(0,74),mode:'Sequential',skill:checks[0].skill,mod:0,help:0,target:1,allow:true},send,fail,road)
+  }
+  if(drive&&(!driving||roll(driver,'Driving')&&!broke)){
    moved=true;t.progress++;next.time=time
    if(encounter){next.encounter=true;next.text='A barrier cuts across the road.'}
   }
@@ -134,11 +141,13 @@ async function travel214(req,db,crew,send){
  const motor=root+(key==='swift'?'.swift':'')
  const keys=[motor+'.fuel',motor+'.engine',motor+'.tyres',root+'.trailer.attached',root+'.damage199',root+'.kit',root+'.payload','$.runtime194.state.truck173.engine']
  const paths=keys.map(path=>"'"+path+"'").join(',')
+ const table='bm_'+crew+'_vtt_station'
  const batch=[q(`UPDATE road_campaign SET data=?,rev=rev+1 WHERE crew=? AND rev=?
   AND (SELECT count(*) FROM json_each(?) p JOIN files f ON f.id=json_extract(p.value,'$[0]') AND f.version=json_extract(p.value,'$[1]')
   JOIN bm_links l ON l.file=f.id WHERE l.crew=?)=?
+  ${accepted?`AND EXISTS(SELECT 1 FROM ${table} WHERE id=1 AND json_extract(data,'$.serial')=? AND json_extract(data,'$.cancelled') IS NULL AND json_extract(data,'$.settled') IS NULL)`:''}
   ${car?`AND EXISTS(SELECT 1 FROM field193 WHERE crew=? AND scene='arrival' AND (version=? OR json_extract(raw,${paths})=json_extract(?,${paths})))`:''} RETURNING rev`,
-  snapshot,crew,rev,checks,crew,party.length,...(car?[crew,field.version,field.raw]:[]))]
+  snapshot,crew,rev,checks,crew,party.length,...(accepted?[accepted.serial]:[]),...(car?[crew,field.version,field.raw]:[]))]
  for(const [id,f] of changes){
   const version=party.find(p=>p.id===id).version
   if(f.lastIssue196!==version)f.fieldBase196=version
@@ -149,6 +158,7 @@ async function travel214(req,db,crew,send){
   const path=key==='swift'?'.swift.fuel':'.fuel'
   batch.push(q(`UPDATE field193 SET raw=json_replace(raw,'$.tractor${path}',?,'$.runtime194.state.truck173${path}',?),version=version+1,updated=? WHERE crew=? AND scene='arrival' AND ${current}`,t.fuel,t.fuel,Date.now(),crew,...args))
  }
+ if(accepted)batch.push(q(`UPDATE ${table} SET rev=rev+1,data=json_set(data,'$.settled',1,'$.event',?) WHERE id=1 AND json_extract(data,'$.serial')=? AND ${current}`,event,accepted.serial,...args))
  const result=await db.batch(batch)
  if(!result[0].results.length)return fail('The fleet, crew or journey changed. Review and retry. Nothing spent.',409)
  return send({trips,rev:rev+1,spent,fed,event})

@@ -344,7 +344,45 @@ async function gazette67(req,db,origin){
 }
 
 const stationTables219=new Set()
-async function station219(db,q,user,b,send,fail){
+// Snapshot only the relevant reliability data for the roller.
+async function fleet220(q,crew){
+ let row
+ try{row=await q("SELECT version,raw FROM field193 WHERE crew=? AND scene='arrival'",crew).first()}catch{return []}
+ if(!row)return []
+ const data=JSON.parse(row.raw),v=data.runtime194?.state?.truck173||data.tractor
+ return ['tractor','swift'].filter(k=>k==='tractor'?v:v?.swift).map(k=>({key:k,name:k==='tractor'?'Mastodon':'Swift',rel:v.damage199?.[k]?.rel??5}))
+}
+async function wear220(q,crew,player,cost){
+ const eq=player.equipment
+ if(eq.key.startsWith('arm:')){
+  const index=Number(eq.key.slice(4))
+  const row=await q("SELECT version,json_extract(data,'$.arms') arms FROM files WHERE id=?",player.file).first()
+  const item=JSON.parse(row?.arms||'[]')?.[index]
+  if(!item||item[13]==='Stored'||item[0]!==eq.name||!(+item[5]>0))return null
+  const rel=Math.max(0,+item[5]-cost)
+  return {rel,check:"EXISTS(SELECT 1 FROM files WHERE id=? AND version=?)",args:[player.file,row.version],
+   update:"UPDATE files SET data=json_set(data,'$.arms["+index+"][5]',?),version=version+1,updated=? WHERE id=?",values:[rel,Date.now(),player.file]}
+ }
+ const row=await q("SELECT version,raw FROM field193 WHERE crew=? AND scene='arrival'",crew).first()
+ if(!row)return null
+ const data=JSON.parse(row.raw),v=data.runtime194?.state?.truck173||data.tractor
+ const k=eq.key
+ if(!v||k==='swift'&&!v.swift||v.damage199?.[k]?.wreck)return null
+ const rel=Math.max(0,(v.damage199?.[k]?.rel??5)-cost)
+ for(const truck of [data.tractor,data.runtime194?.state?.truck173]){
+  if(!truck)continue
+  const motor=k==='swift'?truck.swift:truck
+  if(!motor)continue
+  truck.damage199??={}
+  const d=truck.damage199[k]??={front:1,side:1,rear:1,leak:false}
+  d.rel=rel;d.cause='Pushed driving'
+  if(!rel){motor.running=false;motor.speed=motor.steer=0}
+ }
+ return {rel,check:"EXISTS(SELECT 1 FROM field193 WHERE crew=? AND scene='arrival' AND version=?)",args:[crew,row.version],
+  update:"UPDATE field193 SET raw=?,version=version+1,updated=? WHERE crew=? AND scene='arrival'",values:[JSON.stringify(data),Date.now(),crew]}
+}
+
+async function station219(db,q,user,b,send,fail,road=null){
  const {id,crew,gm}=user,table='bm_'+crew+'_vtt_station'
  if(!stationTables219.has(table))await db.prepare('CREATE TABLE IF NOT EXISTS '+table+'(id INTEGER PRIMARY KEY,rev INTEGER,data TEXT)').run()
  stationTables219.add(table)
@@ -371,30 +409,57 @@ function pool(p,o){
 }
  const roster=async()=>{
   await db.prepare('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)').run()
+  const motors=await fleet220(q,crew)
   const fields=ratings.map((key,i)=>"json_extract(f.data,'$.\""+key+"\"') AS r"+i)
-  const rows=await q("SELECT l.file,l.seat,f.name,json_extract(f.data,'$.call') callsign,json_extract(f.data,'$.role') role,"+fields.join(',')+" FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name",crew).all()
+  const rows=await q("SELECT l.file,l.seat,f.name,json_extract(f.data,'$.arms') arms,json_extract(f.data,'$.call') callsign,json_extract(f.data,'$.role') role,"+fields.join(',')+" FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name",crew).all()
   return rows.results.map(r=>{
    const p={file:r.file,seat:r.seat,call:String(r.callsign||r.name||'Unnamed').slice(0,60),role:String(r.role||'Crew').slice(0,60)}
+   const arms=JSON.parse(r.arms||'[]')
+   p.options=[...motors,...(Array.isArray(arms)?arms:[]).flatMap((a,i)=>Array.isArray(a)&&a[13]!=='Stored'&&Number.isInteger(+a[5])&&+a[5]>=0?[{key:'arm:'+i,name:String(a[0]),rel:+a[5]}]:[])]
    ratings.forEach((key,i)=>{if(['A','B','C','D'].includes(r['r'+i]))p[key]=r['r'+i]})
    return p
   })
  }
  const active=()=>state.party&&state.index<state.party.length&&!state.cancelled
  const reply=(v,people)=>send({rev:v,gm:!!gm,canRoll:!!active()&&state.members[state.index].seat===id,
-  state:{...state,members:state.members?.map(({seat,...p})=>p)},people:people?.map(({seat,...p})=>p)})
+  state:{...state,road:state.road?{checks:state.road.checks}:undefined,receipt:undefined,members:state.members?.map(({seat,...p})=>p)},people:people?.map(({seat,...p})=>p)})
  if(b.action==='watch'||b.action==='open')return reply(rev,b.action==='open'&&gm?await roster():undefined)
- if(b.rev!==rev)return fail('Station changed. Refreshing.',409)
+ if(!road&&b.rev!==rev)return fail('Station changed. Refreshing.',409)
  let receipt=null,cost=0,field,player
+ if(b.action==='settle'){
+  if(!gm||active()||!state.road||state.cancelled||state.settled)return fail('No pending shift',409)
+  const result=await travel214(null,db,crew,send,state)
+  if(!result.ok)return result
+  state.settled=true;state.event=(await result.json()).event
+  return reply(rev+1)
+ }
  if(b.action==='start'){
   if(!gm)return fail('GM only',403)
-  if(active())return fail('Finish or cancel this request first.',409)
+  if(active()||state.road&&!state.cancelled&&!state.settled){
+   if(road&&JSON.stringify(road.intent)===JSON.stringify(state.road?.intent)){
+    if(active())return send({waiting:true,serial:state.serial})
+    return travel214(null,db,crew,send,state)
+   }
+   return fail('Finish or cancel the pending GM roll first.',409)
+  }
   const {mode,skill,files,mod,help,allow,target,title}=b
-  if(!['Individual','Sequential','Assisted','Opposed','Challenge'].includes(mode)||!ratings.includes(skill)||skill==='morale'||typeof title!=='string'||!title.trim()||title.length>74||!Array.isArray(files)||!files.length||files.length>24||new Set(files).size!==files.length||(['Individual','Assisted'].includes(mode)&&files.length!==1)||(mode==='Opposed'&&files.length!==2)||![mod,help,target].every(Number.isInteger)||Math.abs(mod)>4||help<0||help>3||target<1||target>10)return fail('Invalid roll request')
+  if(!['Individual','Sequential','Assisted','Opposed','Challenge'].includes(mode)||!ratings.includes(skill)||skill==='morale'||typeof title!=='string'||!title.trim()||title.length>74||!Array.isArray(files)||!files.length||files.length>30||new Set(files).size!==files.length||(['Individual','Assisted'].includes(mode)&&files.length!==1)||(mode==='Opposed'&&files.length!==2)||![mod,help,target].every(Number.isInteger)||Math.abs(mod)>4||help<0||help>3||target<1||target>10)return fail('Invalid roll request')
   const list=await roster(),members=files.map(f=>list.find(p=>p.file===f))
-  if(members.some(p=>!p||!p[Object.keys(skills).find(a=>skills[a].includes(skill))||skill]))return fail('Check linked sheets and attribute grades.')
-  state={serial:state.serial+1,log:state.log,title,mode,skill,mod:skill==='CUF'?0:mod,help:skill==='CUF'?(b.morale?1:0):mode==='Assisted'?help:0,allow:allow===true&&skill!=='CUF',members,party:members.map((p,i)=>i),index:0,roll:null,history:[]}
+  for(const [i,p] of members.entries()){
+   const test=road?.checks[i].skill||skill
+   const attr=Object.keys(skills).find(a=>skills[a].includes(test))||test
+   if(!p?.[attr])return fail('Check linked sheets and attribute grades.')
+   const key=road?(test==='Driving'?road.intent.key:''):b.gear?.[i]
+   if(key){
+    const eq=p.options.find(e=>e.key===key)
+    if(!eq||eq.rel<=0||!(test==='Driving'?['tractor','swift'].includes(key):['STR','AGL'].includes(attr)&&key.startsWith('arm:')))return fail('Choose serviceable equipment for this test.')
+    p.equipment=eq
+   }
+   delete p.options
+  }
+  state={road,serial:state.serial+1,log:state.log,title,mode,skill,mod:skill==='CUF'?0:mod,help:skill==='CUF'?(b.morale?1:0):mode==='Assisted'?help:0,allow:allow===true&&skill!=='CUF',members,party:members.map((p,i)=>i),index:0,roll:null,history:[]}
  }else{
-  if(!active())return fail('Request closed',409)
+  if(!active()&&!(state.road&&!state.settled&&!state.cancelled&&b.action==='cancel'))return fail('Request closed',409)
   player=state.members[state.index]
   const prev=state.roll
   if(b.action==='cancel'){
@@ -403,10 +468,14 @@ function pool(p,o){
   }else{
    if(player.seat!==id||!await q('SELECT file FROM bm_links WHERE crew=? AND file=? AND seat=?',crew,player.file,id).first())return fail('Another operator has this roll.',403)
    if(b.action==='accept'&&prev){
+    prev.skill=state.skill
     state.history.push(prev)
     state.log=[{serial:state.serial,title:state.title,skill:state.skill,call:player.call,...prev},...state.log].slice(0,40)
     state.index++
-    if(active())state.roll=null
+    if(active()){
+     state.roll=null
+     if(state.road)state.skill=state.road.checks[state.index].skill
+    }
    }else{
     const push=b.action==='push'
     if(push?(!prev||prev.pushed||!state.allow||(state.mode==='Opposed'&&state.index===1)||!prev.values.some(v=>v>1&&v<6)):(b.action!=='roll'||prev))return fail('Roll unavailable',409)
@@ -430,12 +499,25 @@ function pool(p,o){
    }
   }
  }
- const save=q('INSERT INTO '+table+'(id,rev,data) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET rev=excluded.rev,data=excluded.data WHERE rev=? RETURNING rev',rev+1,JSON.stringify(state),rev)
+ const wear=cost&&player.equipment?await wear220(q,crew,player,cost):null
+ if(cost&&player.equipment){
+  if(!wear)return fail('Equipment unavailable. Check the selected item before pushing.',409)
+  player.equipment.rel=wear.rel
+  state.roll.field=player.equipment.name+' reliability'
+  state.roll.rel=wear.rel
+ }
+ const save=q('INSERT INTO '+table+'(id,rev,data) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET rev=excluded.rev,data=excluded.data WHERE rev=?'+(wear?' AND '+wear.check:'')+' RETURNING rev',rev+1,JSON.stringify(state),rev,...(wear?.args||[]))
  if(cost){
-  const apply=q("UPDATE files SET data=json_set(data,'$."+field+"',min(6,coalesce(json_extract(data,'$."+field+"'),0)+?)),version=version+1,updated=? WHERE id=? AND EXISTS(SELECT 1 FROM "+table+" WHERE rev=? AND json_extract(data,'$.receipt')=?) AND EXISTS(SELECT 1 FROM bm_links WHERE file=? AND seat=? AND crew=?)",cost,Date.now(),player.file,rev+1,receipt,player.file,id,crew)
+  const apply=wear?q(wear.update+" AND EXISTS(SELECT 1 FROM "+table+" WHERE rev=? AND json_extract(data,'$.receipt')=?)",...wear.values,rev+1,receipt):q("UPDATE files SET data=json_set(data,'$."+field+"',min(6,coalesce(json_extract(data,'$."+field+"'),0)+?)),version=version+1,updated=? WHERE id=? AND EXISTS(SELECT 1 FROM "+table+" WHERE rev=? AND json_extract(data,'$.receipt')=?) AND EXISTS(SELECT 1 FROM bm_links WHERE file=? AND seat=? AND crew=?)",cost,Date.now(),player.file,rev+1,receipt,player.file,id,crew)
   const [saved]=await db.batch([save,apply])
   if(!saved.results.length)return fail('Roll already changed',409)
  }else if(!await save.first())return fail('Roll already changed',409)
+ if(road)return send({waiting:true,serial:state.serial})
+ if(state.road&&b.action==='accept'&&!active()){
+  const result=await travel214(null,db,crew,send,state)
+  if(result.ok){state.settled=true;state.event=(await result.json()).event;return reply(rev+2)}
+  state.warning='Shift pending. GM must recheck supplies and retry from The Long Road.'
+ }
  return reply(rev+1)
 }
 
