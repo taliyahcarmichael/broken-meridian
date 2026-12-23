@@ -2022,6 +2022,7 @@ function needs188(p){
  const food=Math.ceil(p.food??85),water=Math.round(100-(p.thirst??10))
  return '<div style="padding:2px 0;border-top:1px solid #47616a">'+bar('FOOD',food,food<20?'#ff8069':'#f1c27e',food+'%')+bar('HYDRATION',water,water<20?'#ff8069':'#78cee8',water+'%')+bar('WEIGHT',100*load.kg/load.limit,load.over?'#ff8069':'#c5d4ca',load.kg+'/'+load.limit+' kg')+
  (p.outfit?.face?bar('FILTER',filter190(p),filter190(p)<=20?'#ff805c':'#8dd9bf',filter190(p)?filter190(p)+'%':'REPLACE'):'')+
+ (p.outfit?.outer===3?'<div style="font:10px monospace;color:#ffd181">HAZMAT · DOSE −80%'+(p.outfit.face?'':' · NO MASK')+'</div>':'')+
  (p.bag?.geiger?bar('RAD '+(p.radRate||0).toFixed(1)+'/s',100*(p.dose||0)/90,p.radRate||p.dose>=30?'#ffb456':'#8dd9bf',Math.ceil(p.dose||0)+' RU'):'')+
  [p.airRisk>12?(p.outfit?.face&&p.filterLife?'FILTERING':'TOXIC AIR')+' · '+p.airRisk+'%':'',p.dose>=90?'Severe weakness · nausea':p.dose>=30?'Weakness · nausea':'',...Object.keys(p.conditions||{}).filter(k=>p.conditions[k].active).map(k=>rig173.hazards[k]?.symptom)].filter(Boolean).map(t=>'<div style="color:#ffad71;font:bold 11px monospace;padding:2px 0">'+t+'</div>').join('')+'</div>'
 }
@@ -2185,13 +2186,30 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
     z = -1,
     k = !1,
     R;
-  function mt(V, N, j, nt, ht, $ = []) {
+  // Sample ambient illumination across the vehicle, independent of floor albedo and normals.
+  function mt(V, N, j, nt, ht, $ = [], vehicle=null) {
+    const shapes=vehicle?[vehicle,vehicle.trailer].map((t,i)=>({
+      x:t.x,y:t.y,c:Math.cos(t.a),s:Math.sin(t.a),w:i?157:73,h:i?35:38
+    })):[]
+    function body(x,y){
+      for(let i=0;i<shapes.length;i++){
+       const t=shapes[i],dx=x-t.x,dy=y-t.y
+       if(Math.abs(dx*t.c+dy*t.s)<=t.w&&Math.abs(dy*t.c-dx*t.s)<=t.h)return true
+      }
+      return false
+    }
+    function ambient(x,y){
+      if(!vehicle||!body(x,y))return a[y*mapWidth187+x]
+      let sum=0
+      for(let i=-12;i<=12;i+=6)for(let j=-12;j<=12;j+=6)sum+=a[(y+i)*mapWidth187+x+j]||0
+      return Math.max(.34,sum/25)
+    }
     v !== j && (u.fill(0), (v = j), (_ = ""));
     let { x: xt, y: Y, a: ut, nv: Dt } = V,
       w = N.filter((st) => st.light),
       ct = ht && nt - ht.time < 100 ? ht : null,
       Ut = [
-        sky175.day,...$.map((st) => st.id),
+        sky175.day,vehicle?.x,vehicle?.y,vehicle?.a,...$.map((st) => st.id),
         $.some((st) => st.slot === 3 || st.age < 550 || st.fade < 1)
           ? Math.floor(nt / 85)
           : 0,
@@ -2266,7 +2284,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
         p[pe] = S * G;
         let B = Dt
             ? 1
-            : Math.max(sky175.day?1.18:0,0.58 * (1 - $e(24, 84, _t)), a[2 * st * mapWidth187 + 2 * Q]),
+            : Math.max(sky175.day?1.18:0,0.58 * (1 - $e(24, 84, _t)), ambient(2*Q,2*st)),
           A = p[pe] * Math.max(B * (Dt ? 1 : 0.85), ue ? 0.81 : 0);
         (A > 0.27 && (u[pe] = 1),
           (At[pe * 4 + 3] = Math.min(At[pe * 4 + 3], 231 * (1 - A))));
@@ -2364,14 +2382,15 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
             Rt > 0.24 && (u[G] = 1));
           let me = (Vt * mapWidth187 + ue) * 4,
             Ce = Math.sqrt(B + 841),
-            Ae = -pe * n[me] + St * n[me + 1] + 29 * n[me + 2],
+            metal=vehicle&&body(ue,Vt),
+            Ae = metal?29:-pe * n[me] + St * n[me + 1] + 29 * n[me + 2],
             Mr = Math.max(0.45, Math.min(2.5, Ae / 29)) * 1.32,
             O =
               11 +
               61 *
                 Math.max(
                   0,
-                  (Ae + Ce * n[me + 2]) / Math.sqrt(2 * Ce * (Ce + 29)),
+                  (Ae + Ce * (metal?1:n[me + 2])) / Math.sqrt(2 * Ce * (Ce + 29)),
                 ) **
                   8 +
               be * 38,
@@ -2391,7 +2410,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
                     : 0.726);
             f.data[yt + Zt] += Math.max(
               0,
-              mp(o[me + Zt] + Ze) - e.data[me + Zt],
+              metal?mp((97*Mr+O)*Rt*(Zt===0?1:Zt===1?.91:.72)):mp(o[me + Zt] + Ze) - e.data[me + Zt],
             );
           }
           f.data[yt + 3] = 255;
@@ -2624,6 +2643,7 @@ const visor181=(()=>{
     button.disabled=worn||!owned
     if(worn)button.style.opacity='1'
     button.innerHTML='<small style="margin:0;color:#ebc789">'+(worn?'EQUIPPED':owned?'EQUIP':'NOT FOUND')+'</small><b>'+label+'</b><br>Warm '+signed(w)+' · Cool '+signed(c)+'<br>Rain '+d+'%'
+    if(slot==='outer'&&i===3)button.innerHTML+='<br>−80% dose · Mask separate'
     if(slot==='face'){
      button.innerHTML='<small>'+(worn?'EQUIPPED':owned?'EQUIP':'NOT FOUND')+'</small><b>'+label+'</b><br>'+(i?'Toxic air only':'No protection')
     }
@@ -3006,7 +3026,7 @@ const frames186=new WeakMap()
 function dress186(sprite,actor,legs=false){
  if(!truck173||!sprite||actor.npc)return
  const outfit=actor.outfit||{},outer=outfit.outer||0
- const key=legs?10*(outfit.legs||0)+(outfit.feet||0):100*(outfit.face||0)+10*outer+(outfit.torso||0)
+ const key=legs&&outer===3?300:legs?10*(outfit.legs||0)+(outfit.feet||0):100*(outfit.face||0)+10*outer+(outfit.torso||0)
  let cache=frames186.get(sprite)
  if(!cache&&!key)return
  if(!cache){
@@ -3028,7 +3048,7 @@ function dress186(sprite,actor,legs=false){
  const img=ctx.getImageData(0,0,w,h),pixels=img.data
  const cx=Math.round(sprite.anchor.x*w),cy=Math.round(sprite.anchor.y*h)
  const shirt=[null,[212,182,128],[179,86,65]][outfit.torso||0]
- const jacket=[null,[231,159,52],[132,174,191]][outer]
+ const jacket=[null,[231,159,52],[132,174,191],[235,170,50]][outer]
  const trousers=[null,[191,165,112],[109,131,146]][outfit.legs||0]
  const boots=[null,[178,123,66],[188,200,205]][outfit.feet||0]
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -3037,13 +3057,17 @@ function dress186(sprite,actor,legs=false){
   const lum=(pixels[i]+2*pixels[i+1]+pixels[i+2])/4
   if(lum<19)continue
   let tint
-  if(legs)tint=Math.abs(dy+.5)>=h*.27?boots:trousers
+  if(legs)tint=outer===3?(Math.abs(dy+.5)>=h*.27?[52,61,57]:jacket):Math.abs(dy+.5)>=h*.27?boots:trousers
   else{
    // Preserve head, hands, weapon and any carried equipment.
+   if(outer===3&&dx<12&&dy>=-8&&dy<=7){
+    tint=dx>=9?[49,54,48]:dx>7&&dy>=-3&&dy<=1?[242,220,138]:jacket
+   }else{
    if(dx>10||dy< -6||dy>7||dx<4&&dy<5||pixels[i]>pixels[i+1]*1.6&&pixels[i]>85)continue
    tint=jacket||shirt
    if(outer===2&&dy>=4&&dx<7)tint=[225,211,171]
    if(outer===1&&dy===1&&dx>5)tint=[245,224,147]
+   }
   }
   if(!tint)continue
   const shade=Math.min(1.25,lum/104+.12)
@@ -3058,6 +3082,16 @@ function dress186(sprite,actor,legs=false){
    ctx.fillStyle=outer===2?'#655746':'#543c21';ctx.fillRect(x,y,1,2)
    ctx.fillStyle=outer===2?(n%2?'#d1b592':'#f1dbb3'):'#f8c458';ctx.fillRect(x,y,1,1)
   }
+  ctx.globalCompositeOperation='source-over'
+ }
+ if(outer===3&&!legs){
+  ctx.globalCompositeOperation='source-atop'
+  for(const d of [-1,1]){
+   ctx.fillStyle='#423d2b';ctx.fillRect(cx+(d===1?5:-7),cy-5,2,10)
+   ctx.fillStyle='#fff0a1';ctx.fillRect(cx+(d===1?5:-7),cy+1,2,2)
+  }
+  ctx.fillStyle='#232b2a';ctx.fillRect(cx-3,cy+3,6,3)
+  ctx.fillStyle='#e5b446';ctx.fillRect(cx-2,cy+4,4,1)
   ctx.globalCompositeOperation='source-over'
  }
  if(outfit.face&&!legs){
@@ -3118,10 +3152,26 @@ function ambience179(time,muted){
   motor179={tones,engine,layers,last:-200}
  }
  const audio=motor179
+ const rate=!muted&&!document.hidden&&F&&!F.paused&&truck173&&T.bag?.geiger?T.radRate:0
+ if(rate>0&&O.state==='running'){
+  if(!audio.click){
+   const buf=O.createBuffer(1,Math.floor(O.sampleRate*.016),O.sampleRate),samples=buf.getChannelData(0)
+   for(let i=0;i<samples.length;i++){
+    const t=i/O.sampleRate
+    samples[i]=(.38*Math.sin(13200*t)+.48*(Math.random()*2-1))*Math.exp(-420*t)
+   }
+   audio.click=buf
+  }
+  if(time>=(audio.nextClick||0)){
+   const source=O.createBufferSource()
+   source.buffer=audio.click;source.connect(O.destination);source.start()
+   audio.nextClick=time+(850+300*Math.random())/(.5+rate*8)
+  }
+ }else audio.nextClick=0
  if(time-audio.last<65&&!muted)return
  audio.last=time
  const off=muted||document.hidden||!F||F.paused
- const speed=Math.min(1,Math.abs(truck173?.speed||0)/96)
+ const speed=Math.min(1,Math.abs(truck173?.speed||0)/152)
  const rev=34+speed*43+Math.sin(time/125)*.65
  for(const {osc,harmonic} of audio.tones)osc.frequency.setTargetAtTime(rev*harmonic,O.currentTime,.09)
  const range=truck173?Math.hypot(T.x-truck173.x,T.y-truck173.y):999
@@ -3142,7 +3192,7 @@ function easeTruck179(time){
  const v=truck173
  if(!v)return
  const dt=time-previous179;previous179=time
- const blend=1-Math.exp(-dt/52)
+ const blend=1-Math.exp(-dt/38)
  function ease(a,b){
   if(!a||dt>240||Math.hypot(a.x-b.x,a.y-b.y)>90)return b
   const mix=(x,y)=>Math.abs(x-y)<.001?y:x+(y-x)*blend
@@ -3187,4 +3237,6 @@ function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.des
    rt=pos.x;Z=pos.y
   }
  }
- K+=(Rt-K)*at;let q=K*Math.max(1.15,Math.min(I/620,pt/350)),Xt=bt-I/2,Qt=be-pt/2,$t=Math.min(.34,115*q/(Math.hypot(Xt,Qt)||1));U+=(rt+Xt*$t/q-U)*at,b+=(Z+Qt*$t/q-b)*at;let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q),renderRain175(Te,zt,q,y),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T);dress186(S,T,true);let zf=0,Vf=0,Xc=0;for(let[le,Se,Ji]of[...Wr,...F.fields.filter(Nr=>Nr.slot===3).map(Nr=>[Nr.x,Nr.y,160])]){let Nr=rt-le,Fi=Z-Se,Gi=Math.hypot(Nr,Fi),Fn=1-Gi/Ji;Gi<1||Fn<=Xc||trace137(le,Se,Math.atan2(Fi,Nr),Gi,235,eye137(T))<Gi||(Xc=Fn,zf=Nr/Gi,Vf=Fi/Gi)}let Xf=(T.prone?5:14)*Xc;Ot.position.set(Ft+zf*Xf*q,gt+(2+Vf*Xf)*q),Ot.rotation=dt+Math.PI/2,Ot.scale.set(q*1.32),Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),G.tint=P.get(F.id)>y?16734266:16777215,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:dt)+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(i=>document.querySelector("#pause").textContent=i.message);})();
+ const driving191=!!F&&!!view179&&truck173?.seats[0]===F.id
+ const lead191=driving191?Math.max(-145,Math.min(55,view179.speed*.85-42)):0
+ K+=((driving191?Rt*.76:Rt)-K)*at;let q=K*Math.max(1.15,Math.min(I/620,pt/350)),Xt=bt-I/2,Qt=be-pt/2,$t=Math.min(.34,115*q/(Math.hypot(Xt,Qt)||1));U+=(rt+(driving191?lead191*Math.cos(view179.a):Xt*$t/q)-U)*at,b+=(Z+(driving191?lead191*Math.sin(view179.a):Qt*$t/q)-b)*at;let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields,view179)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q),renderRain175(Te,zt,q,y),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T);dress186(S,T,true);let zf=0,Vf=0,Xc=0;for(let[le,Se,Ji]of[...Wr,...F.fields.filter(Nr=>Nr.slot===3).map(Nr=>[Nr.x,Nr.y,160])]){let Nr=rt-le,Fi=Z-Se,Gi=Math.hypot(Nr,Fi),Fn=1-Gi/Ji;Gi<1||Fn<=Xc||trace137(le,Se,Math.atan2(Fi,Nr),Gi,235,eye137(T))<Gi||(Xc=Fn,zf=Nr/Gi,Vf=Fi/Gi)}let Xf=(T.prone?5:14)*Xc;Ot.position.set(Ft+zf*Xf*q,gt+(2+Vf*Xf)*q),Ot.rotation=dt+Math.PI/2,Ot.scale.set(q*1.32),Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),G.tint=P.get(F.id)>y?16734266:16777215,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:dt)+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(i=>document.querySelector("#pause").textContent=i.message);})();

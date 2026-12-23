@@ -64,7 +64,19 @@ globalThis.fieldScene172=(()=>{
  }
  put(1948,129,40,43,'pallet_5')
  put(2004,125,33,42,'dumpster_opened')
- const lights=[[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[930,269,105,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
+ // Leave both turning sweeps and the bypass open.
+ for(const [x,y] of [[1480,108],[1560,108],[1640,108],[150,959],[229,959],[308,959],[1520,795],[1600,795]]){
+  put(x,y,53,47,x===1560||x===308?'pallet_3':x===229||x===1600?'pallet_5':'pallet_9')
+  put(x+4,y+51,33,26,x===1480||x===1520?'pallet_11':'pallet_8')
+  put(x+39,y+52,24,24,'barrel_top_2')
+ }
+ for(const x of [488,568,728])put(x,951,52,97,'car_1')
+ put(1678,742,75,161,'concrete_truck1')
+ for(const [x,y] of [[1740,116],[1680,192],[1608,906],[1534,899],[810,1010],[133,1055]]){
+  put(x,y,24,24,'barrel_top_1');put(x+26,y+2,24,24,'barrel_top_2')
+ }
+ for(let x=145;x<1800;x+=195)put(x,1448,68,68,'tree_3_1')
+ const lights=[[1604,215,162,1],[1638,753,152,0],[652,1007,155,1],[1588,1295,168,0],[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[930,269,105,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
  [485,387,155,0],[791,408,164,1],[495,693,163,1],[814,683,152,0],[314,723,133,0],
  [1006,561,154,0],[1091,178,168,1],[1021,816,137,1],[138,559,135,0],[381,258,118,1],[1375,408,188,0],[1836,722,195,1],[1024,1248,185,0],[471,968,173,1]]
  const panels=[[313,410,'Workshop main',16],[516,285,'Stores',1],[958,169,'Office',2],[394,734,'Inspection pits',4],[963,557,'Yard',8]]
@@ -157,6 +169,81 @@ globalThis.fieldScene172=(()=>{
    for(let j=0;j<7;j++)stamp('paper_'+[1,3,5][r(3)],x+r(70)-35,y+r(44)-22,r(7),.9,.7)
   }
   for(let i=0;i<400;i++)shade(r(width),r(height),12+r(70),i%4?'#100e2440':'#9e895f21')
+  // Recessed loading pads with expansion joints, wheel stops and diagonal markings.
+  for(const [x,y,w,h] of [[1440,86,350,164],[1492,723,294,222],[100,928,770,166]]){
+   tile(x,y,w,h,'concrete_',19)
+   t(x,y,w,h,'#24292d55')
+   for(let i=0;i<w;i+=80){
+    t(x+i,y,2,h,'#211d1c66');t(x+i+2,y,1,h,'#ccc19d42')
+    t(x+i+5,y+4,62,2,'#dab36699')
+   }
+   for(let j=0;j<h;j+=54)t(x,y+j,w,1,'#211d1c66')
+   for(let i=0;i<w-14;i+=14)for(let j=0;j<7;j++)
+    t(x+i+j,y+h-10+j,7,1,'#e6ad4ba1')
+   for(let i=0;i<12;i++)stamp('stain_misc_5',x+r(w),y+r(h),r(6),.6,.62)
+  }
+  for(const x of [466,546,626,706,786]){
+   t(x,943,3,117,'#e3d6ad99');t(x+13,942,54,6,'#332e2a');t(x+14,942,52,2,'#ba965e')
+  }
+  // Flush weigh deck, guide stripes and tyre wear on the through lane.
+  for(const y of [540,1058]){
+   const x=y===540?1380:1030
+   t(x,y-47,364,94,'#151b1ddd')
+   for(let i=0;i<12;i++){
+    const u=x+2+30*i
+    t(u,y-45,29,90,'#44484a');t(u,y-45,1,90,'#77776c')
+    for(let j=0;j<17;j++)t(u+2,y-42+j*5,25,2,'#343736')
+    for(const side of [-1,1]){
+     t(u,y+side*41,27,3,i%2?'#b48b4e':'#262521')
+     t(u+4,y+side*36,2,2,'#999787')
+     stamp('decal_tire_'+(1+r(4)),u+16,y+side*26+r(3),Math.PI/2,.83,.37)
+    }
+   }
+   for(let i=0;i<12;i++)for(const side of [-1,1])
+    for(let j=0;j<9;j++)t(x+14+i*28+j,y+side*(51+j),8,1,'#e8b35b7a')
+  }
+  for(const y of [1198,1310])for(let x=96;x<1780;x+=29)
+   stamp('decal_tire_'+(1+r(4)),x,y+r(4),Math.PI/2,.92,.19)
+  for(let y=185;y<1370;y+=29)for(let x of [1868,1974])
+   stamp('decal_tire_'+(1+r(4)),x+r(4),y,0,.92,.22)
+  for(const [x,y] of [[1930,523],[1698,211],[1008,913],[134,1232],[1450,843],[313,1018]]){
+   shade(x,y,88,'#130e0ddb')
+   for(let i=0;i<9;i++)stamp('stain_misc_1',x+r(114)-57,y+r(86)-43,r(6),.6+r(7)/10,.54)
+  }
+  for(let i=0;i<24;i++)stamp('bush_1_'+(1+r(2)),1070+r(360),79+r(57),r(6),.4+r(60)/100)
+  for(let i=0;i<38;i++){
+   const x=1817+r(210),y=138+r(1174)
+   stamp('decal_crack_'+(1+r(12)),x,y,r(7),.75,.68)
+  }
+  // South freight siding. Twin rails set into the apron.
+  for(let x=80;x<2020;x+=14){
+   t(x,1380,6,46,'#241e1b');t(x+1,1380,4,45,'#624736')
+   for(const dy of [1387,1415])t(x-1,dy-2,8,8,'#221f1e')
+  }
+  for(const y of [1387,1415]){
+   t(70,y,1970,5,'#181c1e');t(70,y,1970,3,'#85634e');t(70,y,1970,1,'#b8b5a5')
+  }
+  for(const y of [1098,1365])for(let x=99;x<1780;x+=48)stamp('drainage_center_48x8_1',x,y,0,1,.74)
+  for(let i=0;i<100;i++){
+   const x=90+r(1950),y=1428+r(22)
+   stamp('bush_1_'+(1+r(2)),x,y,r(6),.35+r(50)/100)
+  }
+  for(const [x,y] of [[1890,605],[1448,1104],[721,1311],[1700,515],[400,1186],[1440,297]]){
+   stamp('decals_puddle_4',x,y,.23,1.9,.62)
+   stamp('decals_puddle_6',x+28,y+5,.3,1.4,.5)
+   for(let i=0;i<6;i++)stamp('paper_1',x+r(90)-45,y+r(60)-30,r(6),.8,.7)
+  }
+  for(const y of [403,707])for(let x=1120;x<1750;x+=124){
+   t(x,y,66,2,'#d1b27b88');t(x,y+(y<500?-19:0),2,20,'#d1b27b88')
+  }
+  for(let i=0;i<14;i++){
+   t(1762,350+28*i,34,9,'#eadcb353')
+   t(1842+i*12,1134,6,36,'#eadcb35a')
+  }
+  for(const [x,y] of [[1450,80],[1789,219],[1890,548],[1740,917],[626,1002],[1014,1326]]){
+   stamp('stain_petrol',x,y,0,1,.65)
+   for(let i=0;i<4;i++)stamp('tire_1',x+r(76)-38,y+r(30)-15,r(6),.85,.85)
+  }
   t(0,0,width,height,'#15172724')
  }
  function signs(c,t,re){
@@ -166,6 +253,11 @@ globalThis.fieldScene172=(()=>{
   }
   c.save();c.font='bold 32px monospace';c.fillStyle='#ead3a675'
   c.fillText('FREIGHT  /  03',1244,374);c.fillText('SOUTH ACCESS',642,1230)
+  c.font='bold 17px monospace'
+  for(const [name,x,y] of [['DISPATCH',1478,281],['WEIGHBRIDGE',1478,620],['AXLE CHECK',1144,990],['MOTOR POOL',480,1135],['SIDING 04',1240,1343]]){
+   c.fillStyle='#e1c79598';c.fillText(name,x,y)
+  }
+  c.font='bold 32px monospace'
   c.fillText('01',862,460);c.fillText('02',862,671)
   c.restore()
  }
@@ -443,32 +535,44 @@ globalThis.fieldScene172.tractor=(()=>{
    Object.assign(p,transform(next,q.x,q.y))
   }
  }
- const leavingBay=v=>v.trailer?.attached&&v.x<1150&&v.x>780&&v.y>377&&v.y<725&&Math.cos(v.a)>.9&&Math.cos(v.trailer.a)>.96
+ const leavingBay=v=>v.trailer?.attached&&v.x<1270&&v.x>780&&v.y>377&&v.y<725&&Math.cos(v.a)>.9&&Math.cos(v.trailer.a)>.96
  const contacts=new WeakMap()
  function drive(v,p,u,ps,blocks,turn,impact){
   if(!v.running||v.seats[0]!==p.id||turn>=0&&p.left<=0){v.speed=0;return 0}
   const dock=docking(v),reverse=u[1]>0
-  let target=reverse?-48:u[1]<0?96:0
+  let target=reverse?-58:u[1]<0?(u[2]===148?152:114):0
   const assist=reverse&&dock&&dock.angle>.53&&Math.abs(dock.y)<42
   if(assist)target=-Math.min(48,Math.max(0,(-dock.x-4)*1.6))
   if(u[2]===42)target=Math.max(-18,Math.min(26,target))
   const approach=(x,to,step)=>x+Math.max(-step,Math.min(step,to-x))
-  v.steer=approach(v.steer,u[0],(u[0]?4:6)/120)
-  v.speed=approach(v.speed,target,(v.speed*target<0?260:!target?215:145)/120)
+  const steer=Math.max(-1,Math.min(1,u[0]))
+  v.steer=approach(v.steer,steer,(!steer?7:v.steer*steer<0?8:4.8)/120)
+  v.speed=approach(v.speed,target,(v.speed*target<0?325:!target?212:148)/120)
   if(assist)v.speed=Math.max(v.speed,target)
   if(!v.speed)return 0
   const stop=()=>{v.speed=0;return 0}
   const d=Math.sign(v.speed)*Math.min(Math.abs(v.speed)/120,turn>=0?p.left:Infinity)
-  // Ease the steering lock near maximum articulation instead of stalling the rig.
-  let yaw=v.steer*d/110
-  if(d>0&&v.trailer?.attached){
-   // Keep the trailer centred until the tractor clears the workshop jambs.
-   if(leavingBay(v)&&Math.sin(v.a)*yaw>=0)yaw*=Math.max(.02,Math.min(1,(v.x-1080)/70))
-   const bend=Math.atan2(Math.sin(v.a-v.trailer.a),Math.cos(v.a-v.trailer.a))
-   if(bend*yaw>0)yaw*=Math.max(.17,Math.min(1,(.97-Math.abs(bend))*3))
+  // Roll about the drive bogie. Steering angle drops with speed.
+  const bend=v.trailer?.attached?Math.atan2(Math.sin(v.a-v.trailer.a),Math.cos(v.a-v.trailer.a)):0
+  const lock=1/(90+Math.max(0,Math.abs(v.speed)-70)*.65)
+  let curvature=v.steer*lock
+  if(v.trailer?.attached){
+   const follow=Math.sin(bend)/(reach+97)
+   if(d<0){
+    // Countersteer when reversing so neutral input brings the rig back in line.
+    curvature=follow+bend*.006+curvature*.56
+   }
+   if(d>0&&leavingBay(v)&&Math.sin(v.a)*curvature>=0)
+    curvature*=Math.min(1,Math.max(.025,(v.x-1130)/140))
+   if(bend*d*(curvature-follow)>0){
+    const margin=Math.min(1,Math.max(0,(.85-Math.abs(bend))/.36))
+    curvature=follow+(curvature-follow)*margin
+   }
   }
-  const a=v.a+yaw
-  const next={...transform({...v,a:(a+v.a)/2},d,0),a}
+  const yaw=curvature*d,a=v.a+yaw
+  const pivot=38*scale
+  const next={x:v.x+d*Math.cos(v.a+yaw/2)+pivot*(Math.cos(a)-Math.cos(v.a)),
+              y:v.y+d*Math.sin(v.a+yaw/2)+pivot*(Math.sin(a)-Math.sin(v.a)),a}
   const pedestrians=ps.filter(t=>!t.deck&&!seated(v,t.id)&&!t.action?.leap)
   // Separating axes of the rotating frame and each fixed obstacle.
   const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s)
@@ -644,7 +748,7 @@ globalThis.fieldScene172.tractor=(()=>{
      r(x-2,y,5,1,'#20273170');r(x-1,y,1,1,'#f5e6bf75')
     }
    }
-   for(let k=0;k<260;k++){
+   for(let k=0;k<72;k++){
     const x=(k*73)%276-138,y=(k*k*17+k*13)%63-31
     r(x,y,1+k%5,1,k%3?'#30262338':'#ece4cb44')
    }
@@ -989,7 +1093,7 @@ globalThis.fieldScene172.tractor=(()=>{
 ;if(typeof Image!=='undefined'){
  const r=globalThis.fieldScene172.tractor
  const ink='#15191d',steel='#555f60',edge='#aca891',bone='#d1c6a8',gold='#d59e52',blue='#56b4c2',red='#944335'
- const reuse={gen:'generator_medium_1',fridge:'fridge_1_top',tools:'toolbox_small_1',crate:'box_wood_1',tank:'street_water_container_1'}
+ const reuse={tools:'toolbox_small_1',crate:'box_wood_1'}
  r.icon=(c,k)=>{
   const [,w,h]=r.catalog[k],sprite=r.frames?.[reuse[k]]
   c.save();c.imageSmoothingEnabled=false;c.translate(-Math.floor(w/2),-Math.floor(h/2))
@@ -1001,6 +1105,38 @@ globalThis.fieldScene172.tractor=(()=>{
   else{
    if(k!=='shower')frame()
    switch(k){
+    case 'gen':
+     frame('#aa7037');b(2,2,20,13,ink);b(3,3,8,11,'#aa4833')
+     o(7,6,3,'#542e27');o(7,6,2,edge);b(4,11,6,2,gold)
+     for(let i=4;i<14;i+=2)b(12,i,6,1,edge)
+     b(19,4,2,9,steel);b(19,4,2,2,red)
+     for(const y of [0,15])b(1,y,22,2,'#393638')
+     break
+    case 'tank':
+     frame('#495e64');b(2,2,24,14,'#8dafa9');b(3,3,22,3,'#c0caba')
+     for(const x of [5,21]){b(x,1,3,16,ink);b(x,2,1,14,steel)}
+     o(14,9,5,steel);o(14,9,4,ink);o(14,9,3,blue);b(13,7,3,1,bone);break
+    case 'fridge':
+     frame('#babdb5');b(2,2,14,13,'#8a9995');b(2,2,14,3,bone)
+     b(2,6,14,1,ink);b(3,8,2,6,steel);b(4,8,1,5,bone)
+     b(12,3,3,2,blue);b(1,15,16,2,steel);break
+    case 'clean':case 'ac':
+     frame(k==='ac'?'#adafa4':'#43706c')
+     o(8,8,7,steel);o(8,8,6,ink)
+     for(let j=0;j<4;j++){
+      c.save();c.translate(8,8);c.rotate(j*Math.PI/2);b(0,-5,2,4,edge);b(2,-4,1,2,bone);c.restore()
+     }
+     o(8,8,2,steel);o(8,8,1,bone)
+     b(15,3,w-17,10,ink);for(let y=4;y<13;y+=2)b(16,y,w-18,1,edge)
+     b(w-5,1,3,2,'#83e6aa');break
+    case 'filter':
+     frame('#667974');b(2,2,13,8,ink)
+     for(let x=3;x<=12;x+=3){b(x,3,2,6,bone);b(x,4,1,5,'#908668')}
+     b(14,3,2,6,blue);break
+    case 'heat':
+     frame('#624c42');b(2,2,16,9,ink)
+     for(let x=3;x<=13;x+=3){b(x,3,2,7,'#b64423');b(x,4,1,5,'#ffbc5c')}
+     o(16,4,1,edge);b(15,8,2,1,red);break
     case 'single':case 'double':
      frame('#614d3a');b(2,2,w-4,h-4,bone)
      for(let y=3;y<h-5;y+=13){b(3,y,8,10,edge);b(3,y,7,9,'#e2d9bf')}
@@ -1030,7 +1166,10 @@ globalThis.fieldScene172.tractor=(()=>{
      for(let x=3;x<15;x+=2)b(x,7,1,2,edge);b(1,-4,1,6,ink);break
     case 'plate':
      frame('#585849');for(let x of [3,24]){b(x,0,3,h,ink);b(x+1,1,1,h-2,gold)}b(9,3,10,1,edge);break
-    case 'water':case 'boiler':
+    case 'boiler':
+     frame('#5f5145');o(8,8,7,ink);o(8,8,6,'#a66646');o(8,8,4,bone)
+     b(8,5,1,4,red);b(3,13,3,3,blue);b(10,13,3,3,red);break
+    case 'water':
      for(let x=3;x<w-3;x+=5){b(x,2,4,h-4,k==='water'?bone:'#9f7152');b(x,2,4,2,k==='water'?blue:red);b(x+2,4,1,h-7,edge)}break
     default:
      b(2,3,w-4,h-5,ink)
@@ -1483,11 +1622,13 @@ globalThis.fieldScene172.tractor=(()=>{
    if(v.running)emit(rig.point(v,-10,-31),0)
    if(v.engine<3)emit(rig.point(v,51,3*Math.sin(time/220)),3-v.engine)
   }
-  cloud=cloud.filter(a=>time-a.born<a.life)
+  cloud=cloud.filter(a=>time>=a.born&&time-a.born<a.life)
   c.save()
   for(const a of cloud){
    const t=(time-a.born)/a.life
-   c.globalAlpha=(1-t)*(a.damage?.18+.075*a.damage:.23)
+   const px=a.x+t*a.dx,py=a.y+t*a.dy
+   if(!a.damage&&rig.inside(v,{x:px,y:py},0))continue
+   c.globalAlpha=(1-t)*(a.damage?.18+.075*a.damage:.15)
    c.fillStyle=a.damage>1?'#302e2b':a.damage?'#777771':'#b6b7b2'
    const size=2+Math.floor(t*(a.damage?13:8))
    c.fillRect(Math.round(a.x+t*a.dx-size/2),Math.round(a.y+t*a.dy-size/2),size,size)
@@ -1530,7 +1671,7 @@ globalThis.fieldScene172.tractor=(()=>{
  const clothing={
   face:[['Unmasked',0,0,0],['Gas mask',0,0,0]],
   torso:[['Field shirt',3,1,0],['Desert tunic',1,5,0],['Wool pullover',8,-3,0]],
-  outer:[['No jacket',0,0,0],['Rain shell',3,-2,75],['Winter parka',15,-8,55]],
+  outer:[['No jacket',0,0,0],['Rain shell',3,-2,75],['Winter parka',15,-8,55],['Hazmat suit',6,-6,95]],
   legs:[['Cargo trousers',3,0,5],['Linen trousers',1,3,0],['Thermal trousers',8,-4,15]],
   feet:[['Field boots',2,0,10],['Vented shoes',0,2,0],['Snow boots',5,-2,20]]
  }
@@ -1543,12 +1684,12 @@ globalThis.fieldScene172.tractor=(()=>{
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
  const medicalGoods={cartridge:['Mask filter','FILT'],geiger:['Geiger counter','RAD'],radmed:['Rad purge','RX'],fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
- const packKg={face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,feet1:.7,feet2:1.5}
+ const packKg={face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
  function loadout(v,p){
   const limit=(p.strDie||8)*6
-  let kg=(p.outfit?.face?.8:0)+(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
+  let kg=(p.outfit?.outer===3?4:0)+(p.outfit?.face?.8:0)+(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
   for(const [k,n] of Object.entries(p.bag||{}))kg+=n*(packKg[k]??.8)
   for(const [i,owned] of (p.owned||[]).entries())if(owned){
    kg+=weaponKg[i]||0
@@ -1599,6 +1740,10 @@ globalThis.fieldScene172.tractor=(()=>{
   'Overalls':{torso1:1,legs1:1}
  }
  function seedGarments(list){
+  for(const o of list)if(!o.hazmat191){
+   if(['Crew lockers','Mechanic lockers'].includes(o.name))o.stock.outer3=2
+   o.hazmat191=true
+  }
   for(const o of list)if(!o.protection190){
    if(o.name==='Crew lockers')Object.assign(o.stock,{face1:2,cartridge:4,geiger:1})
    if(o.name==='Mechanic lockers')Object.assign(o.stock,{face1:2,cartridge:4})
@@ -1688,7 +1833,7 @@ globalThis.fieldScene172.tractor=(()=>{
    const unfiltered=Math.max(0,dt*toxic-filtered)
    p.inhaled=Math.max(0,(p.inhaled||0)-1.5*(toxic?filtered/toxic:dt))+unfiltered
    p.radRate=radiationAt(v.radMode,p)
-   p.dose=Math.min(150,(p.dose||0)+p.radRate*dt)
+   p.dose=Math.min(150,(p.dose||0)+p.radRate*dt*(p.outfit?.outer===3?.2:1))
    if(p.dose>=30){
     p.energy=Math.min(p.energy,p.dose>=90?15:40)
     p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
