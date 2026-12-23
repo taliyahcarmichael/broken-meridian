@@ -101,7 +101,9 @@
 .field156 #controls #batt{background-image:var(--battery158)!important}
 .field156 #controls button:is(:hover,[aria-pressed=true]){filter:brightness(1.35)}
 .field156 #controls #power[aria-pressed=true]:after{content:'';position:absolute;bottom:14%;left:38%;width:24%;height:7%;background:#ffb150;box-shadow:0 0 .45cqw #eb7e28}
-.field156 #keys:before{inset:31% 4.5% 3.5%;background:var(--tray158) center/100% 100%;box-shadow:inset 0 1.3cqw 1.8cqw #080604;clip-path:polygon(2% 0,98% 0,100% 6%,100% 93%,98% 100%,2% 100%,0 93%,0 6%)}
+.field156 #keys:before{opacity:.38;inset:31% 4.5% 3.5%;background:var(--tray158) center/100% 100%;box-shadow:inset 0 1.3cqw 1.8cqw #080604;clip-path:polygon(2% 0,98% 0,100% 6%,100% 93%,98% 100%,2% 100%,0 93%,0 6%)}
+.field156 #keys:hover:before{opacity:.09;background:var(--tray158) center/100% 100%}
+.field156 #controls #cipher:disabled{filter:brightness(.82);cursor:help;opacity:1;font-size:1.75cqw}
 .field156 #bank :is(#radio,#broadcast) b{background:var(--label158) center/100% 100% no-repeat!important;bottom:-4.45cqw}
 </style>
 <style>
@@ -175,8 +177,6 @@ kbd:active,kbd.pressed{transform:translateY(.5cqw);box-shadow:none;background:#5
 dialog{padding:0;border:3px solid #a28450;background:#101e17;border-radius:20px;width:min(92vw,850px);height:min(84dvh,760px);color:#cfecd4;box-shadow:0 0 0 5px #211809,0 0 0 6px #796645,0 25px 90px #000}
 dialog::backdrop{background:#090803cf}
 dialog[open]{display:flex;flex-direction:column}
-dialog #display{gap:16px;padding:clamp(14px,4vw,42px);font-size:clamp(17px,2vw,21px);min-height:0}
-dialog #display div{font-size:clamp(11px,1.6vw,15px)}
 dialog button{padding:12px}
 @media(max-width:720px){header,footer{gap:8px;font-size:10px;letter-spacing:0;padding:9px}header strong{font-size:16px}header:before,footer:after,header i{display:none}header button,footer button{font-size:14px;letter-spacing:0;padding:7px}header a{margin-left:auto}#rig{width:min(84vw,88dvh)}footer{flex-wrap:wrap;justify-content:center}footer i{display:none}#state{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){#base,#lid{transition:none}#display{animation:none!important}}
@@ -184,7 +184,7 @@ dialog button{padding:12px}
 #tube,#keys,#controls,#bank{position:relative;z-index:1}
 #cover:hover{color:#e4ce97;filter:brightness(1.05)}
 #deck{background:linear-gradient(180deg,#15140fc9,transparent 24%),var(--metal);background-blend-mode:normal,multiply}
-@media(max-width:720px){#glass{cursor:pointer}#read{font-size:16px;padding:10px 18px}}
+@media(max-width:720px){#glass{cursor:pointer}}
 main{background:radial-gradient(ellipse at 40% 21%,#d9b07818,#100c09a8 62%,#050403ee),linear-gradient(#141711a8,#14141096),var(--timber) center/910px}
 #base{transform:translateY(-22cqw) rotateX(29deg)}
 .panel,#cover,#deck,.front{background:linear-gradient(116deg,#ffc68316,#230f07a1),var(--walnut) center/cover;background-blend-mode:normal;border:.55cqw solid #643e23;border-radius:.8cqw;box-shadow:inset 0 0 3cqw #130805,inset 0 0 0 .22cqw #1c0d06,0 1px .25cqw black}
@@ -293,9 +293,6 @@ kbd{border:.45cqw solid #d4b978;background:radial-gradient(circle at 50% 65%,#34
 @keyframes roll{to{background-position:0 100%}}
 @keyframes snow{to{background-position:297px 137px}}
 @keyframes blink{50%{opacity:0}}
-dialog #display{background:radial-gradient(ellipse,#303412,#151707);font-size:clamp(18px,2vw,22px);padding:clamp(16px,3vw,40px);gap:12px}
-dialog #display div{font-size:clamp(12px,1.45vw,16px)}
-dialog #display article{scrollbar-width:thin;text-transform:none;font:clamp(16px,1.55vw,20px)/1.65 mono,monospace}
 #controls{inset:0;pointer-events:none;z-index:2}
 #controls .meter{left:79.4%;top:47.55%;width:13.75%;height:20%;filter:none}
 #controls .meter svg{width:100%;height:100%;overflow:visible}
@@ -575,7 +572,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
 </div></div></div>
 <div id="cone"></div><div id="controls"><button id="batt" title="Hold to test battery charge" aria-pressed="false">BATT TEST</button><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><g stroke="#674322" fill="none"><path d="M40.16 70 A46 46 0 0 1 119.84 70"/><path stroke="#9b2916" stroke-width="4" d="M40.16 70 A46 46 0 0 1 53 55.8"/><path d="M39.30 69.50L45.36 73.00"/><path d="M45.07 61.55L48.04 64.23"/><path d="M52.37 54.98L54.73 58.21"/><path d="M60.88 50.06L62.51 53.72"/><path d="M70.23 47.03L71.06 50.94"/><path d="M80.00 46.00L80.00 53.00"/><path d="M89.77 47.03L88.94 50.94"/><path d="M99.12 50.06L97.49 53.72"/><path d="M107.63 54.98L105.27 58.21"/><path d="M114.93 61.55L111.96 64.23"/><path d="M120.70 69.50L114.64 73.00"/></g><g font-family="serif" font-weight="bold" fill="#402710" font-size="11" text-anchor="middle"><text x="51" y="81">0</text><text x="80" y="65">50</text><text x="108" y="81">100</text></g><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
-<div class="switches"><button id="power">Power</button><button id="focus">Read</button></div>
+<div class="switches"><button id="power">Power</button><button id="cipher" disabled title="Encryption and decryption · planned" aria-label="Cipher mode, coming later">Cipher</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
 </div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="9"><svg viewBox="0 0 36 400" preserveAspectRatio="none" aria-hidden="true">
@@ -588,11 +585,10 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <path stroke="#582416" stroke-width="5" d="M13 22h10M13 30h10M11 117h14M9 217h18"/>
 <rect x="5" y="314" width="26" height="48" rx="3" fill="url(#rib48)"/><path stroke="#ffcf87" d="M8 304h20M6 369h24M10 211h16M12 112h12"/></svg><span id="extend" role="slider" aria-label="Antenna length" tabindex="0" aria-valuemin="23" aria-valuemax="49" title="Pull to extend"></span>
 </div></div></div></div>
-<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="read" hidden>Read screen</button><button id="toggle">Open case</button></footer>
+<footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="toggle">Open case</button></footer>
 </main>
-<dialog aria-label="Dispatch reader"><button id="return">Return to terminal ×</button></dialog>
 <dialog id="card" aria-label="Station card"><h2>FIELD FREQUENCIES · 0378</h2><small>Bell Rock signal office · Receiver copy</small><ul></ul><p>1. Power up. Flip LISTEN, choose the band, then turn TUNE for tenths and FINE for hundredths of a MHz.</p><p>2. Swing the aerial sideways. Pull its tip to extend it. Watch the needle and listen for the static to fade.</p><p>3. Match the other operator’s exact frequency. Flip BROADCAST, type, then press Send or Ctrl + Enter. Leave LISTEN on for replies.</p><p>All channels are public. Hold BATT TEST to read the inner scale.</p><button id="shut48">Return</button></dialog><script>
-const $=q=>document.querySelector(q),main=$('main'),reader=$('dialog'),display=$('#display'),article=$('article');
+const $=q=>document.querySelector(q),main=$('main'),display=$('#display'),article=$('article');
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
  const c=document.createElement('canvas'),g=c.getContext('2d')
@@ -691,17 +687,14 @@ function progress(){
 }
 function wholeRows(){
  article.style.maxHeight='';
- if(!reader.open){
   const line=parseFloat(getComputedStyle(article).lineHeight);
   article.style.maxHeight=Math.max(1,Math.floor((article.clientHeight+.3)/line))*line+'px'
- }
  progress()
 }
 let snapTimer;
 article.onscroll=()=>{
  progress();clearTimeout(snapTimer);
- if(!reader.open)snapTimer=setTimeout(()=>{
-  if(reader.open)return;
+ snapTimer=setTimeout(()=>{
   const line=parseFloat(getComputedStyle(article).lineHeight);
   article.scrollTop=Math.round(article.scrollTop/line)*line
  },140)
@@ -710,26 +703,13 @@ new ResizeObserver(wholeRows).observe(display);document.fonts.ready.then(wholeRo
 function power(on){
  main.classList.toggle('on',on);document.body.classList.toggle('on',on);
  $('#power').setAttribute('aria-pressed',on);display.inert=!on;
- for(const id of ['up','down','focus'])$('#'+id).disabled=!on;
- $('#read').hidden=!on;
+ for(const id of ['up','down'])$('#'+id).disabled=!on;
  $('#state').textContent=on?'RECEIVING · BELL ROCK':opened?'STANDBY':'CASE SECURED · 0378'
 }
 function scrollByPage(sign){clickSound('key1');article.scrollBy({top:sign*(article.clientHeight-parseFloat(getComputedStyle(article).lineHeight)),behavior:reduced.matches?'instant':'smooth'})}
 $('#up').onclick=()=>scrollByPage(-1);$('#down').onclick=()=>scrollByPage(1);
-let lastScroll=0;
-function moveDisplay(parent){
- const percent=article.scrollTop/Math.max(1,article.scrollHeight);
- const fitted=article.scrollHeight<=article.clientHeight;
- if(parent===reader)lastScroll=article.scrollTop;
- parent.prepend(display);wholeRows();
- article.scrollTop=parent!==reader&&fitted?lastScroll:percent*article.scrollHeight;
- progress()
-}
-$('#focus').onclick=$('#read').onclick=()=>{leave();reader.showModal();moveDisplay(reader);article.focus()};
-$('#return').onclick=()=>reader.close();
-reader.onclose=()=>moveDisplay($('#glass'));
 document.onkeydown=e=>{
- if($('#card').open||!writer.hidden||reader.open||!opened)return;
+ if($('#card').open||!writer.hidden||!opened)return;
  if(e.key==='Escape')toggle();
  if(main.classList.contains('on')&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
 }
@@ -770,7 +750,7 @@ draft.oninput=e=>{
  countDraft();strike(key);pulse(key)
 };
 function compose(){
- if(!online||reader.open)return;
+ if(!online)return;
  writer.hidden=false;display.style.visibility='hidden';display.inert=true;main.classList.add('writing');
  notice();countDraft();draft.focus({preventScroll:true})
 }
@@ -793,7 +773,7 @@ $('#keys').onclick=e=>{const key=e.target.dataset.key;key?typeKey(key):compose()
 $('#write').onclick=compose;$('#done').onclick=leave;
 $('#glass').onclick=e=>{if(writer.hidden&&!writer.contains(e.target))compose()};
 document.addEventListener('keydown',e=>{
- if($('#card').open||!online||reader.open||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+ if($('#card').open||!online||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
  if(!writer.hidden&&e.key==='Escape'){e.preventDefault();leave();return}
  if(e.target===draft||e.key.length!==1||e.key===' '&&e.target.closest('button,a'))return;
  e.preventDefault();typeKey(e.key)
