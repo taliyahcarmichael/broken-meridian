@@ -157,13 +157,17 @@ globalThis.fieldScene172.tractor=(()=>{
  const cabInside=(v,p,r=9)=>{const q=local(v,p);return Math.abs(q.x)<65*scale+r&&Math.abs(q.y)<34*scale+r}
  // Hitch is just aft of the bumper. The axle group follows the drawbar.
  const hitch=v=>point(v,-68,0)
- const eye=t=>transform(t,110,0)
- const flatbed=(v,a)=>({...transform({...hitch(v),a},-110,0),a,attached:true})
+ const eye=t=>transform(t,200,0)
+ const tanker=(v,a)=>({...transform({...hitch(v),a},-200,0),a,kind:"tanker",attached:true})
  function onDeck(t,p,r){
   const q=local(t,p)
-  return Math.abs(q.x)<68+r&&Math.abs(q.y)<37+r
+  return Math.abs(q.x)<160+r&&Math.abs(q.y)<40+r
  }
- const inside=(v,p,r=9)=>cabInside(v,p,r)||!!(v.trailer&&onDeck(v.trailer,p,r))
+ function outsideLevel(t,p){
+  const q=local(t,p)
+  return Math.abs(q.y)>23||q.x>138||q.x<(p.deck===1?-98:-139)
+ }
+ const inside=(v,p,r=9)=>p.deck&&v.trailer?outsideLevel(v.trailer,p):cabInside(v,p,r)||!!(v.trailer&&onDeck(v.trailer,p,r))
  function overlaps(t,w,h,b,W,H){
   for(const a of [t.a,b.a]){
    const q=local({...t,a},b)
@@ -176,23 +180,47 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function obstructed(t,blocks,people){
   const c=Math.abs(Math.cos(t.a)),s=Math.abs(Math.sin(t.a))
-  return Math.abs(t.x-640)+68*c+37*s>620||Math.abs(t.y-448)+68*s+37*c>428||
-   blocks.some(([x,y,w,h])=>overlaps(t,68,37,{x:x+w/2,y:y+h/2,a:0},w/2,h/2))||
+  return Math.abs(t.x-640)+160*c+40*s>620||Math.abs(t.y-448)+160*s+40*c>428||
+   blocks.some(([x,y,w,h])=>overlaps(t,160,40,{x:x+w/2,y:y+h/2,a:0},w/2,h/2))||
    people.some(p=>onDeck(t,p,11))
  }
  const seated=(v,id)=>v?.seats.includes(id)
  const held=(v,id)=>v?.hose===id||v?.loose.some(t=>t.by===id)
  function create(saved){
-  return {x:760,y:449,a:0,doors:[false,false],hood:false,engine:3,glass:true,lights:false,
+  // Upgrade the short flatbed in older workshop saves.
+  let base={x:870,y:449,a:0,...saved}
+  if(base.trailer?.kind!=='tanker'){
+   if(base.x===760&&base.y===449&&base.a===0)base.x=870
+   let t=tanker(base,base.a)
+   const solids=[...fieldScene172.walls,...fieldScene172.props]
+   if(base.trailer?.attached===false||obstructed(t,solids,[])){
+    for(const y of [449,655]){
+     const park={...tanker({x:870,y,a:0},0),attached:false}
+     if(!overlaps(base,74,39,park,160,40)){t=park;break}
+    }
+   }
+   base.trailer=t
+  }
+  return {doors:[false,false],hood:false,engine:3,glass:true,lights:false,
    lamps:[true,true],tyres:wheels.map(()=>2),fuel:9,stock:140,
-   loose:[[310,672],[315,698],[287,680],[285,711],[389,473],[641,748]].map(([x,y],i)=>({x,y,hp:2,id:i})),
-   serial:6,trailer:{...flatbed({x:760,y:449,a:0},0),attached:!saved||saved.x===760&&saved.y===449&&saved.a===0},...saved,seats:[null,null],hose:null,running:false,steer:0}
+   loose:[[310,672],[315,698],[287,680],[285,711],[393,530],[641,748]].map(([x,y],i)=>({x,y,hp:2,id:i})),
+   serial:6,...base,seats:[null,null],hose:null,running:false,steer:0}
  }
  function save(v){return {...v,loose:v.loose.map(({by,...t})=>t),hose:null,seats:[null,null],running:false}}
  function beams(v){return v?.lights?sides.flatMap((s,i)=>v.lamps[i]?[{...point(v,67,s*22),a:v.a+s*.05,light:true}]:[]):[]}
  function options(v,p){
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
+  const tankBody=v.trailer
+  if(tankBody&&seat<0&&!hand&&v.hose!==p.id){
+   const rear=transform(tankBody,-160,0),hatch=transform(tankBody,-68,0)
+   if(p.deck){
+    if(dist(p,hatch)<29)add(p.deck===1?'roof':'enter',hatch,'Access hatch',p.deck===1?'Climb to roof':'Enter tanker')
+    if(p.deck===2&&dist(p,rear)<39&&(!v.running||!tankBody.attached))add('ground',rear,'Rear ladder','Climb down')
+    return out
+   }
+   if((!v.running||!tankBody.attached)&&dist(p,rear)<38)add('climb',rear,'Rear ladder','Climb onto tanker')
+  }
   const cab={...point(v,0,0),w:0,h:0},cap=point(v,-3,32),tank='Diesel · '+Math.floor(v.fuel)+'/90 L'
   const door=(i,pos)=>add('door'+i,pos,i?'Passenger':'Driver',v.doors[i]?'Close door':'Open door')
   if(seat>=0){
@@ -217,9 +245,9 @@ globalThis.fieldScene172.tractor=(()=>{
   if(!v.running){
    const t=v.trailer
    if(t&&!hand&&dist(p,eye(t))<52){
-    if(t.attached)add('detach',eye(t),'Flatbed','Unhitch trailer')
-    else if(dist(eye(t),hitch(v))<13&&Math.cos(t.a-v.a)>.65)add('attach',eye(t),'Flatbed','Hitch trailer')
-    else add('align',eye(t),'Flatbed','Back truck up to coupling')
+    if(t.attached)add('detach',eye(t),'Tanker','Unhitch trailer')
+    else if(dist(eye(t),hitch(v))<13&&Math.cos(t.a-v.a)>.65)add('attach',eye(t),'Tanker','Hitch trailer')
+    else add('align',eye(t),'Tanker','Back truck up to coupling')
    }
    sides.forEach((s,i)=>{
     const pos=point(v,21,s*32)
@@ -283,12 +311,20 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!--p.bag.parts)delete p.bag.parts
   }
   switch(key.replace(/\d+$/,'')){
+   case 'climb':case 'enter':case 'roof':case 'ground':{
+    const deck={climb:2,enter:1,roof:2,ground:0}[key]
+    const dest=transform(v.trailer,key==='ground'?-179:key==='climb'?-133:-68,0)
+    if(!deck&&!clear(dest.x,dest.y))return 'Ladder exit blocked'
+    if(ps.some(a=>a!==p&&(a.deck||0)===deck&&dist(a,dest)<18))return 'Ladder occupied'
+    Object.assign(p,dest,{deck,vx:0,vy:0,watch:null,push:null,aimed:false,prone:false})
+    break
+   }
    case 'detach':v.trailer.attached=false;break
    case 'align':return row.label
    case 'attach':{
-    const t=flatbed(v,v.trailer.a)
-    if(obstructed(t,blocks,ps.filter(a=>!seated(v,a.id))))return 'Trailer blocked'
-    v.trailer=t;break
+    const t=tanker(v,v.trailer.a)
+    if(obstructed(t,blocks,ps.filter(a=>!a.deck&&!seated(v,a.id))))return 'Trailer blocked'
+    carry(v.trailer,t,ps);v.trailer=t;break
    }
    case 'door':v.doors[i]=!v.doors[i];break
    case 'sit':v.seats[i]=p.id;p.crouch=p.prone=false;p.search=-1;break
@@ -318,6 +354,12 @@ globalThis.fieldScene172.tractor=(()=>{
   sync(v,ps)
   return row.label
  }
+ function carry(t,next,ps){
+  for(const p of ps)if(p.deck){
+   const q=local(t,p)
+   Object.assign(p,transform(next,q.x,q.y))
+  }
+ }
  function drive(v,p,u,ps,blocks,turn){
   if(!v.running||v.seats[0]!==p.id||turn>=0&&p.left<=0)return 0
   v.steer=u[0]
@@ -334,11 +376,12 @@ globalThis.fieldScene172.tractor=(()=>{
     })||ps.some(t=>!seated(v,t.id)&&inside(next,t,11)))return 0
   const t=v.trailer
   if(t?.attached){
-   const pin=hitch(next),angle=Math.atan2(pin.y-t.y,pin.x-t.x)
+   const pin=hitch(next),axle=transform(t,-97,0),angle=Math.atan2(pin.y-axle.y,pin.x-axle.x)
    if(Math.cos(angle-a)<.63)return 0
-   next.trailer=flatbed(next,angle)
-   if(obstructed(next.trailer,blocks,ps.filter(t=>!seated(v,t.id))))return 0
-  }else if(t&&overlaps(next,65*scale,34*scale,t,68,37))return 0
+   next.trailer=tanker(next,angle)
+   if(obstructed(next.trailer,blocks,ps.filter(t=>!t.deck&&!seated(v,t.id))))return 0
+   carry(t,next.trailer,ps)
+  }else if(t&&overlaps(next,65*scale,34*scale,t,160,40))return 0
   Object.assign(v,next);sync(v,ps)
   v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200)
   if(!v.fuel)v.running=false
@@ -377,7 +420,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(key==='engine'&&v.engine){label=--v.engine?'ENGINE HIT':'ENGINE OUT';if(!v.engine)v.running=false}
   return {len:d,label}
  }
- return {scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
+ return {local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
 })()
 
 ;if(typeof Image!=='undefined'){
@@ -404,7 +447,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(shadow){c.globalCompositeOperation='source-in';c.fillStyle='#05081599';c.fillRect(0,0,64,64)}
  }
- rig.paint=function(c,v,time,players,hover){
+ rig.paint=function(c,v,time,players,hover,deck=0){
   if(!v)return
   c.save();c.imageSmoothingEnabled=false
   const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -446,31 +489,70 @@ globalThis.fieldScene172.tractor=(()=>{
   if(v.trailer){
    const t=v.trailer
    c.save();c.translate(Math.round(t.x),Math.round(t.y));c.rotate(t.a)
-   r(-66,-29,138,69,'#09091077')
+   const dark='#252b30',rim='#aba58c',red='#953e30'
+   r(-158,-30,323,71,'#09091088')
+   r(-159,-28,322,56,black)
    for(const side of [-1,1]){
-    const beam=[[61,side*24],[105,0]]
-    line(beam,8,black);line(beam,5,steel);line(beam,1,edge)
-    for(const x of [-14,14]){
-     const y=side*30
+    line([[144,side*24],[196,0]],9,black)
+    line([[144,side*24],[196,0]],5,steel)
+    line([[144,side*24],[196,0]],1,edge)
+    for(const x of [-124,-97,-70]){
+     const y=side*33
      r(x-12,y-7,24,14,black)
-     for(let k=-10;k<=10;k+=3)r(x+k,y-6,2,12,'#34343b')
+     for(let k=-10;k<=10;k+=3)r(x+k,y-6,2,12,'#363638')
+    }
+    r(-140,side*34-3,86,7,dark);r(-139,side*34-2,84,2,edge)
+    r(-161,side*25-5,5,10,black);r(-160,side*25-3,3,6,'#ef6246')
+   }
+   disc(200,0,6,black);disc(200,0,4,edge);disc(200,0,2,t.attached?brass:black)
+   // Rounded steel end caps and bands, shaded across the cylinder.
+   for(let y=-35;y<=35;y++){
+    const z=Math.sqrt(1-(y/35)**2),w=136+Math.round(21*z)
+    const b=Math.round(48+95*z-23*y/35+27*Math.exp(-((y+12)**2)/36))
+    r(-w,y,2*w,1,'rgb('+b+','+(b+2)+','+(b-6)+')')
+    r(-w,y,2,1,dark);r(w-2,y,2,1,dark)
+    for(const x of [-110,-38,39,111]){
+     r(x-2,y,5,1,'#20273170');r(x-1,y,1,1,'#f5e6bf75')
     }
    }
-   disc(110,0,6,black);disc(110,0,4,edge);disc(110,0,2,t.attached?brass:black)
-   r(-68,-31,136,62,black);r(-66,-29,132,58,steel)
-   for(let j=0;j<8;j++){
-    const y=-24+j*6
-    r(-62,y,124,6,'#342f2c');r(-62,y,124,5,['#716253','#65584e','#786957'][j%3])
-    for(let k=0;k<11;k++)r(-61+(j*47+k*29)%110,y+k%5,4+k%8,1,k%2?'#43362f77':'#c2a78255')
-    for(const x of [-59,-21,20,58])r(x,y+2,2,1,black)
+   for(let k=0;k<260;k++){
+    const x=(k*73)%276-138,y=(k*k*17+k*13)%63-31
+    r(x,y,1+k%5,1,k%3?'#30262338':'#ece4cb44')
    }
-   for(const side of [-1,1]){
-    const y=side*27
-    r(-65,y-2,130,1,edge);r(-29,y-4,58,8,black);r(-28,y-3,56,6,'#454d51')
-    r(-26,y-3,52,1,edge)
-    for(let x=-60;x<=60;x+=15){r(x,y-1,4,3,black);r(x,y-1,3,1,edge)}
-    r(-68,side*19-4,4,8,'#702920');r(-68,side*19-3,2,5,'#df6643')
-    for(let x of [-52,48])r(x,y,6,2,brass)
+   if(deck===1){
+    // Rear reservoir stays closed. The dry compartment has recessed floor plates.
+    r(-111,-30,251,60,black);r(-107,-28,244,56,'#41474a')
+    for(let x=-105;x<135;x+=30){
+     r(x,-24,29,48,'#756e60');r(x,-23,29,1,rim)
+     for(let y=-20;y<=20;y+=5)r(x,y,29,1,'#575347')
+     for(const y of [-21,20])for(const dx of [2,25])r(x+dx,y,2,2,dark)
+    }
+    for(const side of [-1,1]){
+     r(-106,side*27-2,241,4,steel);r(-106,side*27-1,241,1,rim)
+     for(let x=-102;x<135;x+=30)r(x,side*27-3,3,6,dark)
+    }
+    r(-113,-30,7,60,dark);r(-110,-29,2,58,rim)
+    for(let y=-26;y<26;y+=7)r(-112,y,4,3,brass)
+   }else{
+    for(const side of [-1,1]){
+     r(-138,side*29-2,276,4,dark);r(-138,side*29-2,276,1,rim)
+     for(let x=-136;x<=136;x+=34){
+      r(x-2,side*29-3,5,6,black);r(x-1,side*29-2,3,3,edge)
+     }
+    }
+    for(let x=-135;x<135;x+=5)r(x,-6,2,12,'#24303538')
+   }
+   // Reservoir identification stripe and water drop stencil.
+   r(-124,-31,5,62,'#31596caa')
+   for(let y=-7;y<=5;y++){const w=y<0?Math.floor((y+8)*.7):Math.round(Math.sqrt(25-y*y));r(-135-w,y,2*w+1,1,'#d7e2ce')}
+   disc(-68,0,16,dark);disc(-68,0,14,rim);disc(-68,0,12,black)
+   for(const x of [-68,-155]){
+    for(const side of [-1,1]){
+     r(x+side*8-2,-12,4,24,black);r(x+side*8-1,-11,2,22,brass)
+    }
+    for(let y=-9;y<=9;y+=6){
+     r(x-7,y,15,3,dark);r(x-7,y,15,1,rim)
+    }
    }
    c.restore()
   }

@@ -81,7 +81,7 @@ prop(243, 330, 38, 49, "dumpster_opened");
 for (const [x, y] of [[75, 326], [72, 577], [101, 741], [216, 777], [72, 815], [295, 725]]) prop(x - 30, y - 30, 60, 60, "tree_3_1");
 }
 function spawn() {
-  return { x: 640, y: 448, vx: 0, vy: 0, distance: 0 };
+  return { x: rig173?420:640, y: rig173?432:448, vx: 0, vy: 0, distance: 0 };
 }
 function step(p, dx, dy, speed) {
   const n = Math.hypot(dx, dy) || 1;
@@ -176,6 +176,7 @@ function clear(x, y, t, standing = false) {
 }
 function sees(p, t, players, fields = []) {
   if (p === t) return true;
+  if((p.deck===1)!==(t.deck===1))return false;
   const x = t.x - p.x, y = t.y - p.y, d = Math.hypot(x, y);
   if (d > (p.nv ? vision.nv : vision.far) || !visible137(p,t)) return false;
   if (obscured(p, t, fields)) return false;
@@ -947,7 +948,7 @@ function room(storage = null, all = false, directory = []) {
     }
     if (op === "place") deploy(m);
     if (op === "move" && t && clearSpot(x, y) && !t.action && t.rider < 0 && t.carrying < 0 && !t.drag) {
-      Object.assign(t, { x, y, vx: 0, vy: 0 });
+      Object.assign(t, { x, y, deck:0, vx: 0, vy: 0 });
       epoch++;
     }
     if (op === "settings" && t?.npc) {
@@ -1117,7 +1118,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1332,7 +1333,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1427,6 +1428,12 @@ function room(storage = null, all = false, directory = []) {
         }
       }
     }
+    if(truck173&&player.berth){
+      const {x,y,deck}=player.berth
+      Object.assign(player,rig173.transform(truck173.trailer,x,y),{deck})
+    }
+    player.deck=player.deck||0
+    if(!player.deck){
     if (!npc && (!clearSpot(player.x, player.y, 9) || roster().some((t) => Math.hypot(player.x - t.x, player.y - t.y) < 18))) {
       for (let k = 0; k < 200; k++) {
         const x = 640 + (k % 15 - 7) * 23, y = 448 + (Math.floor(k / 15) - 6) * 23;
@@ -1446,6 +1453,7 @@ function room(storage = null, all = false, directory = []) {
           break relocate
         }
       }
+    }
     }
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
@@ -1584,6 +1592,7 @@ function room(storage = null, all = false, directory = []) {
           }
         }
         if (p.action || m.cmd === "input") return;
+        if(p.deck&&['vault','quick','search','door','panel','switch','take','lift','drag','lock','force'].includes(m.cmd))return
         if(m.cmd==='holster'&&!p.drag&&p.carrying<0&&p.rider<0){
           p.holstered=!p.holstered;p.watch=p.push=null;p.aimed=false;work175(p);p.job175=280;p.sling175=true
           note(p,p.holstered?'Holstered · B to draw':'Weapon drawn');broadcast();return
