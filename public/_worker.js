@@ -347,9 +347,14 @@ async function personnel69(req,db,origin){
   await db.batch([q('INSERT INTO bm_tests(crew,report) VALUES(?,?)',crew,report),q('DELETE FROM bm_tests WHERE crew=? AND id NOT IN (SELECT id FROM bm_tests WHERE crew=? ORDER BY id DESC LIMIT 30)',crew,crew)])
   return send({})
  }
- if(op!=='change')return fail('Unknown action')
+ if(op!=='change'&&op!=='issue196')return fail('Unknown action')
  const {field,value,index}=body
- if(['Starving','Dehydrated','Sleep deprived','Hypothermic'].includes(field)&&typeof value==='boolean')f[field]=value
+ if(op==='issue196'){
+  try{stores196().issue(f,body.item,body.count)}catch(e){return fail(e.message,400)}
+  if(f.lastIssue196!==row.version)f.fieldBase196=row.version
+  f.lastIssue196=row.version+1
+ }
+ else if(['Starving','Dehydrated','Sleep deprived','Hypothermic'].includes(field)&&typeof value==='boolean')f[field]=value
  else if(['damage','stress'].includes(field)&&Number.isInteger(value)&&value>=0&&value<=6)f[field]=value
  else if(field==='loaded'&&Number.isInteger(index)&&f.arms[index]&&Number.isInteger(value)&&value>=0&&value<=Number(f.arms[index][4]))f.arms[index][3]=value
  else return fail('Invalid change')
@@ -612,11 +617,23 @@ function solution81(s,a,t,v,g){
  const mod=-band+(dist?end.type[2]-Number(v.prone):-g.quick)+Number(from.high&&!end.high)
  return {dist,band,mod}
 }
+function reloads196(f,g){
+ if(!g)return []
+ const named=[],generic=[]
+ for(const item of f.gear||[]){
+  if(!(Number(item[1])>=1)||item[3]==='Stored')continue
+  const match=/^(?:Spare magazine|Ammo belt|Reload) · (.+)$/i.exec(item[0])
+  if(match){
+   if(match[1].toLowerCase()===String(g.w[0]).toLowerCase())named.push(item)
+  }else if(/spare mag/i.test(item[0]))generic.push(item)
+ }
+ return [...named,...generic]
+}
 function refresh(u,f){
  u.weapons87=weapons87(f).slice(0,2).map(w=>String(w[0]).slice(0,40))
  const g=gun(f,u)
  u.rel=g?Math.max(0,parseInt(g.w[5]||'4')):0;u.jam=!!(u.slot87?f.pistolJam87:f.jam79);u.rof=g?.rof||0;u.stress=+f.stress||0;u.damage=+f.damage||0;u.cap=Math.ceil(((grade(f.AGL)||8)+(grade(f.STR)||8))/4)
- u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=Number(f.gear?.find(item=>/spare mag/i.test(item[0]))?.[1]||0)
+ u.down=u.damage>=u.cap;u.weapon=g?.name;u.ammo=g?.ammo;u.range=g?.range;u.spares=reloads196(f,g).reduce((n,row)=>n+Number(row[1]),0)
 }
 async function act(db,q,table,user,b,send,fail){
  const result=await q('SELECT s.data,s.version,l.round,l.status FROM '+table+'stage s JOIN '+table+"live l ON l.id=1 WHERE s.id=1").first()
@@ -812,8 +829,8 @@ async function act(db,q,table,user,b,send,fail){
     if(b.cmd==='fast')spend();else u.slow=false
     note('Spent '+b.cmd+' action')
    }else if(b.cmd==='reload'){
-    const g=gun(f,u),spare=f.gear?.find(item=>/spare mag/i.test(item[0])&&+item[1]>=1)
-    if(!g||g.ammo||!spare||!(+g.w[4]>0))return fail('Requires an empty weapon and a spare magazine.')
+    const g=gun(f,u),spare=reloads196(f,g)[0]
+    if(!g||g.ammo||!spare||!(+g.w[4]>0))return fail('Requires an empty weapon and a matching reload.')
     const roll=test(f,'Ranged Combat',0)
     const loaded=roll.hits||u.slow
     if(roll.hits||!u.slow)spend();else u.slow=false
@@ -982,7 +999,7 @@ async function orsa116(db,q,user,body,send,fail){
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','Recon','Survival','Tech','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
-  return {id:row.id,version:row.version,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
+  return {id:row.id,version:row.version,fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
  }
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)

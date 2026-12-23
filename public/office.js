@@ -396,6 +396,14 @@ function arrange(){
  book.replaceChildren(left,right,...book.querySelectorAll('datalist'))
  $('.folio').textContent='PO / 0'+(tab+1)
 }
+const stock196=stores196()
+const openStock196=quartermaster196(book,async(item,count)=>{
+ if(!pc||remote)throw Error('Choose an editable dossier.')
+ current=stock196.issue(pc,item.id,count)
+ tab=item.key==='arms'?4:3
+ draw();save();sound('key2')
+ return pc.name||'New recruit'
+})
 function draw(){
  rosterView()
  if(!$('.markers button')){
@@ -404,6 +412,12 @@ function draw(){
  document.querySelectorAll('.markers button').forEach((el,i)=>el.setAttribute('aria-current',i===tab))
  book.innerHTML='<div class="bar">Form PO / 0'+(tab+1)+' &nbsp; · &nbsp; '+tabs[tab]+' <span id="stamp"></span></div><div class="title"><h1></h1><a href="/archives" target="_blank" rel="noopener">Codex ↗︎</a></div>'+page(tab)+places()
  arrange();heading();derived()
+ if(!remote&&(tab===3||tab===4)){
+  const issue=document.createElement('button')
+  issue.type='button';issue.textContent='＋ Items'
+  issue.onclick=e=>{e.stopPropagation();openStock196()}
+  book.querySelector('.title').append(issue)
+ }
  if(remote)book.querySelectorAll('input,textarea,select,button:not([data-slot]):not([data-test])').forEach(el=>el.disabled=true)
  book.classList.toggle('guest',remote)
  book.classList.remove('enter');void book.offsetHeight;book.classList.add('enter')

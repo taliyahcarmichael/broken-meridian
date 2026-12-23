@@ -1,0 +1,24 @@
+#stores196{position:fixed;inset:64px 14px auto auto;margin:0;width:min(410px,calc(100vw - 28px));height:min(735px,calc(100dvh - 88px));box-sizing:border-box;padding:14px;color:#e9e2cb;background:linear-gradient(140deg,#282f2c,#131918 84%);border:1px solid #887655;box-shadow:0 14px 50px #0009;font:15px/1.3 system-ui;z-index:99999;text-align:left}
+#stores196:popover-open{display:flex;flex-direction:column;gap:10px}
+#stores196 :is(input,select,button){min-width:0;width:auto;margin:0;padding:7px 9px;background:#151c1b;color:inherit;border:1px solid #505b54;border-radius:2px;font:14px system-ui;cursor:pointer;box-shadow:none;text-align:left;letter-spacing:normal;text-transform:none}
+#stores196 :is(button:hover,button:focus-visible){background:#364139;border-color:#d5b574}
+#stores196 :is(.cap196,.filter196,.line196){display:flex;justify-content:space-between;align-items:center;gap:7px}
+#stores196 strong{display:block;font: bold 24px Georgia;color:#fff1d2}
+#stores196 small,#stores196 em,#stores196 .line196{color:#ddb978;font:12px monospace;letter-spacing:.05em;text-transform:uppercase}
+#stores196 .filter196>*{flex:1}
+#stores196 input[type=number]{width:57px}
+#stores196 .list196{flex:1;overflow:auto;scrollbar-color:#87734e #161a17}
+#stores196 .list196 button{display:grid;grid-template-columns:1fr auto;gap:3px;width:100%;margin-bottom:5px;padding:10px 12px;cursor:grab;background:#242d29}
+#stores196 .list196 button:hover{background:#364139}
+#stores196 .list196 b{font-size:16px;grid-column:1}
+#stores196 .list196 span{grid-column:1/-1;font-size:13px;color:#c4cbbc}
+#stores196 footer{position:static;display:block;height:auto;padding:8px 0 0;background:none;border-top:1px solid #766746;color:#bcbba9;font:13px/1.4 system-ui}
+#stores196 output{display:block;color:#f2cc83}
+.over196{outline:3px solid #e5bb62!important;outline-offset:-4px}
+#personnel69 .person69:hover{border-color:#e5bb62}
+#spells,.vdesk .bar button.spells196{display:none!important}
+@media(max-width:850px){
+#stores196{inset:auto 5px 5px auto;width:calc(100vw - 10px);height:46dvh;gap:4px!important;padding:7px}
+#stores196 .cap196 small,#stores196 footer div{display:none}
+body:has(#stores196:popover-open) #personnel69{max-height:calc(52dvh - 66px)}
+}

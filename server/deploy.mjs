@@ -5,6 +5,7 @@ const engine=read('room127.js').split('export {')[0]
 const field=readFileSync('server/field.js','utf8')
 // Each invocation gets fresh map globals, including collision and lighting state.
 writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runtime
+${read('stores196.js')}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
  if(scene==='arrival'||scene==='workshop'){

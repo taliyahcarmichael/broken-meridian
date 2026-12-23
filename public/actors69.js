@@ -60,7 +60,11 @@ function render(){
  '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log'].map(k=>action('tab',k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
  if(tab==='Tests')main+='<div class="tests69">'+Object.entries(attrs).map(([attr,[name,...skills]])=>'<div>'+test(attr,name)+skills.map(k=>test(k,k,attr)).join('')+'</div>').join('')+'</div><div class="row69">'+test('CUF','Coolness under fire')+test('morale','Morale')+'</div><p>'+esc(f.special)+'</p>'
  if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+(f.wounds.map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
- if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p>'+esc(g[1])+' × '+esc(g[0])+' · '+esc(g[3])+'</p>').join('')||'<p>No equipment recorded</p>')
+ if(tab==='Kit'){
+  const total=loc=>f.gear.reduce((n,g)=>n+(g[3]===loc?Number(g[1])*Number(g[2]):0),0)+f.arms.reduce((n,w)=>n+(w[13]===loc?Number(w[12]):0),0)
+  main+='<div class="row69">'+action('items196','＋ Items')+'<small>Combat '+total('Combat')+' U · Pack '+total('Backpack')+' U</small></div>'
+ }
+ if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p class="supply196">'+esc(g[1])+' × <b>'+esc(g[0])+'</b> · '+esc(g[3])+' · '+esc(g[2])+' U each<small>'+esc(g[4])+'</small></p>').join('')||'<p>No equipment recorded</p>')
  if(tab==='Log')main+=feed()+(a.canEdit&&selected!=='example'?action('confirm','Unlink from crew'):'')
  return main
 }
@@ -102,7 +106,7 @@ window.bmActor=id=>{
  if(!/^[a-f0-9-]{36}$/.test(id))return false
  show(id);return true
 }
-const close=()=>{panel.hidePopover();++ticket}
+const close=()=>{document.querySelector('#stores196:popover-open')?.hidePopover();panel.hidePopover();++ticket}
 const button=()=>[...document.querySelectorAll('.vdesk .bar button,body>section>header button')].find(b=>b.textContent.trim()==='Actors')
 document.addEventListener('click',e=>{
  if(original||!e.target.closest('button')||e.target.closest('button')!==button())return
@@ -111,6 +115,7 @@ document.addEventListener('click',e=>{
 },true)
 window.addEventListener('keydown',e=>{
  if(!panel.matches(':popover-open')||document.querySelector('dialog:modal:not(#gmTable)'))return
+ if(e.key==='Escape'&&document.querySelector('#stores196:popover-open')){e.preventDefault();e.stopImmediatePropagation();document.querySelector('#stores196').hidePopover();return}
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}
 },true)
 function roll(key){
@@ -136,6 +141,7 @@ panel.onclick=async e=>{
  if(!b||posting)return
  const {do:op,val}=b.dataset
  notice.textContent=''
+ if(op==='items196')return openItems196()
  if(op==='reset'){practice=sample();history=[];return show('example')}
  if(op==='close')return close()
  if(op==='refresh'||op==='roster'||op==='open')return show(op==='open'?val:op==='roster'?'':selected)
@@ -170,5 +176,45 @@ panel.onclick=async e=>{
  }catch(err){alertUser(err);await refresh()}
  finally{posting=false}
 }
+const catalogue196=stores196()
+const items196=quartermaster196(panel,async(item,count,to)=>{
+ if(posting)throw Error('Wait for the previous save.')
+ const file=to||selected
+ if(!file||manager)throw Error('Select a character or drop onto their name.')
+ const person=data?.actors.find(a=>a.id===file)
+ if(file!=='example'&&!person?.canEdit)throw Error('Only the owner or GM can issue items.')
+ posting=true;++ticket
+ try{
+  if(file==='example')catalogue196.issue(practice,item.id,count)
+  else await api('issue196',{file,version:file===selected&&sheet?.file.id===file?sheet.version:person.version,item:item.id,count})
+  selected=file;tab='Kit';notice.textContent=''
+  await refresh()
+  const added=[...panel.querySelectorAll('.weapon69 b,.supply196 b')].reverse().find(el=>el.textContent===item.name)
+  added?.scrollIntoView({block:'nearest'})
+  added?.parentElement.animate([{background:'#8c6a38'},{background:'transparent'}],800)
+  return file==='example'?'Practice only':person.name
+ }catch(e){await refresh();throw e}
+ finally{posting=false}
+})
+function openItems196(){
+ if(!panel.matches(':popover-open'))show()
+ items196(document.querySelector('#gmTable:modal')||document.body)
+}
+function toolbar196(){
+ const bar=document.querySelector('.vdesk .bar,body>section>header')
+ if(!bar)return
+ for(const b of bar.querySelectorAll('button')){
+  if(b.textContent.trim()==='Spells')b.classList.add('spells196')
+  if(b.textContent.trim()==='Items')b.dataset.stores196=''
+ }
+}
+toolbar196()
+new MutationObserver(changes=>{
+ if(changes.some(c=>c.target.closest?.('.bar,header')||[...c.addedNodes].some(n=>n.nodeType===1&&(n.matches('.bar,header')||n.querySelector('.bar,header')))))toolbar196()
+}).observe(document.body,{subtree:true,childList:true})
+document.addEventListener('click',e=>{
+ if(!e.target.closest('[data-stores196],#items'))return
+ e.preventDefault();e.stopImmediatePropagation();openItems196()
+},true)
 setInterval(()=>{if(selected!=='example'&&panel.matches(':popover-open')&&!document.hidden&&!posting&&!manager&&!document.querySelector('#diceTray'))refresh(false)},3500)
 })()

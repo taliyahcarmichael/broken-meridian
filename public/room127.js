@@ -1560,7 +1560,7 @@ function room(storage = null, all = false, directory = []) {
     let player,s
     if(resume){s={...resume,send};player=s.p;npc=player.npc?player:null}
     else {
-    if (actor?.version && actor.version !== profiles.get(key)?.sheetVersion) profiles.delete(key);
+    if (actor?.version && actor.version !== profiles.get(key)?.sheetVersion && !(actor.fieldBase196 && profiles.get(key)?.sheetVersion>=actor.fieldBase196 && profiles.get(key)?.sheetVersion<actor.version)) profiles.delete(key);
     player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       player.owned = kit.map((_, i) => i === player.slot || i === 1);
