@@ -1,0 +1,40 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Cinderback · The Broken Meridian</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090e11;color:#ecdfc8;font:14px monospace}main{max-width:1080px;margin:auto;padding:4vh 4vw}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header,small,footer{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.14em;color:#c6aa7b}article{margin:24px 0;display:grid;grid-template-columns:3fr 2fr;border:1px solid #44443d;background:linear-gradient(130deg,#212b30,#111619);box-shadow:0 22px 62px #0006}section{padding:9%}canvas{width:100%;align-self:center;background:#10191f}h1{font:normal clamp(36px,4.5vw,66px) Georgia;margin:12px 0 6px}p{font:18px/1.55 Georgia;color:#d3cdbf;margin:22px 0}button{background:#0b101680;border:1px solid #444d50;color:#cfd9d7;font:bold 13px monospace;padding:10px 12px;cursor:pointer;flex:1 1 26%}button[aria-pressed=true],button:hover{border-color:#bd9961;color:#ffd591;background:#a5763433}input{accent-color:#e5b16e;width:100%;margin:16px 0}footer{color:#8fa59f;font-size:11px}nav{margin-bottom:24px}@media(max-width:730px){article{display:block}canvas{display:block;max-height:48vh;object-fit:contain}section{padding:22px}p{font-size:16px}main{padding:16px}}
+</style><main><header>The Broken Meridian <span>Field guide &nbsp; / &nbsp; 001</span></header><article><canvas width=576 height=576></canvas><section><small>Mutant &nbsp; / &nbsp; Toxic forest</small><h1>Cinderback</h1><p>Watch the amber growths on its shoulder. When they dip, the opposite claw is already coming up.</p><nav></nav><label><small>Facing</small><input type=range min=-180 max=180 value=144></label><button id=scale>Show at field scale</button></section></article><footer><span id=status></span>Orsa &nbsp; • &nbsp; Survey detachment</footer></main>
+<script src="cinderback140.js"></script><script>
+const cv=document.querySelector('canvas'),c=cv.getContext('2d'),bg=document.createElement('canvas')
+bg.width=bg.height=576
+let seed=457,rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+for(let y=0;y<576;y+=2)for(let x=0;x<576;x+=2){
+ const v=Math.round(66+rand()*15-Math.hypot(x-265,y-255)*.148+Math.sin(x*.05+y*.04)*3+(x%96===0||y%96===0?-11:0))
+ c.fillStyle='rgb('+v+','+(v+9)+','+(v+13)+')';c.fillRect(x,y,2,2)
+}
+for(let j=0;j<230;j++){
+ let x=rand()*576,y=rand()*576
+ for(let i=0;i<17;i++){c.fillStyle=rand()<.6?'#10162240':'#86908530';c.fillRect(x+rand()*13,y+rand()*12,rand()*4,rand()*3)}
+}
+c.strokeStyle='#bcd7cb50';c.setLineDash([2,7]);c.beginPath();c.arc(288,288,232,0,Math.PI*2);c.stroke()
+bg.getContext('2d').drawImage(cv,0,0)
+const modes=['cycle','idle','run','strike','hit','fall'],seq=['idle','run','strike','idle','hit','strike','fall'],dur={idle:2400,run:460,strike:720,hit:310,fall:620}
+let start=0,mode,field=false
+for(let m of modes){
+ let b=document.createElement('button');b.textContent=m.toUpperCase();document.querySelector('nav').append(b)
+ b.onclick=()=>{mode=m;start=performance.now();for(let other of document.querySelectorAll('nav button'))other.setAttribute('aria-pressed',other===b)}
+ if(m==='cycle')b.click()
+}
+scale.onclick=()=>{field=!field;scale.textContent=field?'Inspect specimen':'Show at field scale'}
+function loop(now){
+ let t=Math.max(0,now-start),state=mode
+ if(mode==='cycle'){
+ for(let m of seq){let d=m==='run'?1840:m==='fall'?1650:dur[m];if(t<d){state=m;break}t-=d}
+ if(state==='cycle'){start=now;state='idle';t=0}
+ }
+ const img=cinder140.frame(state,state==='run'||state==='idle'?t/dur[state]%1:Math.min(1,t%(dur[state]+850)/dur[state]))
+ document.getElementById('status').textContent=state+'  /  '+(field?'Field scale':'Specimen view')
+ c.drawImage(bg,0,0);c.save();c.translate(288,288);c.rotate(document.querySelector('input').value*Math.PI/180);c.imageSmoothingEnabled=false
+ const w=field?62:576
+ c.shadowColor='#000c';c.shadowBlur=field?4:18;c.shadowOffsetY=field?3:15;c.drawImage(img,-w/2,-w/2,w,w);c.restore();requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)
+</script></html>
