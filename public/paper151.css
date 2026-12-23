@@ -122,3 +122,55 @@
 @media(prefers-reduced-motion:reduce){
  .field150 .closed #jacket{transition:none}
 }
+
+/* Restrict the night palette to the three new folder stocks. */
+.field150[data-stock=olive]{
+ --card:#464d30;--cut:#262d1c;--lip:#70774a;--coverInk:#e0d29e;
+ --page:#bcaf8c;--well:#cfc19d;--line:#857957;--text:#191b11;
+ --print:#2b301e;--stamp:#662517;--stripe:#aea27f
+}
+.field150[data-stock=kraft]{
+ --card:#694729;--cut:#392715;--lip:#986837;--coverInk:#f0d4a0;
+ --page:#b99d75;--well:#cdb187;--line:#805b37;--text:#1e140e;
+ --print:#432316;--stamp:#581f11;--stripe:#ad8f66
+}
+.field150[data-stock=carbon]{
+ --card:#303631;--cut:#171e1b;--lip:#555e4d;--coverInk:#d9d3af;
+ --page:#a4aa95;--well:#b7bca6;--line:#6c745c;--text:#101711;
+ --print:#1c2a20;--stamp:#552318;--stripe:#969e87
+}
+@scope (.field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft])){
+ :scope main{background:repeating-linear-gradient(135deg,#ffffff03 0 2px,transparent 2px 6px),#11130f!important;border-color:#383729}
+ :scope main :is(header,footer){background:#12140f;color:#d4b787}
+ :scope main .metal{background:#1b1e18!important;border-color:#504d38;box-shadow:inset 0 2px #35392a,3px 4px #080a08!important}
+ :scope main :is(#new,.plate){background:#b89a65!important;color:#171711!important;box-shadow:inset 0 2px #d7b47d,inset 0 -4px #73512e!important}
+ :scope #list .drawer{background:#22251e!important;box-shadow:inset 0 2px #414331,0 2px #11130f}
+ :scope #list .drawer span{background:#9c9070;color:#1b180e}
+ :scope #list .drawer[aria-pressed=true] span{background:#d1af73}
+ :scope #list .drawer[aria-pressed=true]{border-color:#977548}
+ :scope #jacket .front{background:linear-gradient(90deg,var(--cut) 0 1%,transparent 1% 9%,var(--cut) 9% 9.6%,var(--lip) 9.6% 10.2%,transparent 10.2%),linear-gradient(color-mix(in srgb,var(--card) 68%,transparent) 0 100%),var(--pulp,none),var(--card)!important;background-blend-mode:normal,normal,soft-light,normal!important}
+ :scope #jacket .front .bureau{border-color:var(--coverInk);color:var(--coverInk)}
+ :scope #jacket .front .seal29{opacity:.92;color:var(--coverInk)}
+ :scope #jacket #seal svg{fill:var(--coverInk)}
+ :scope #jacket .front .category{background:var(--coverInk);color:var(--cut)}
+ :scope #jacket .front #jname{color:var(--coverInk);text-shadow:2px 2px var(--cut)!important}
+ :scope #jacket .front #jstatus{background:transparent;color:var(--coverInk);box-shadow:none}
+ :scope #jacket .front .jopen{background:#181b13;color:#ebcb8d;border:2px solid #a38858;box-shadow:2px 3px var(--cut)}
+ :scope #jacket:hover .front .jopen{background:#d3ad6f;color:#211c11}
+ :scope #jacket #jphoto{background:var(--well);box-shadow:4px 5px #0a0d09aa}
+ :scope .workspace .markers button:not([aria-current=true]):not(:hover){background:var(--cut);color:var(--coverInk);border-left-color:var(--lip)}
+ :scope .workspace .markers button:not([aria-current=true]):not(:hover) small{color:#c3b38d}
+ :scope .workspace .markers button[aria-current=true]{border-left-color:#90381f;color:var(--text)}
+ :scope .leaf :is(.bar,.caption,.title,label,small,.test-grade){color:var(--print)}
+ :scope .leaf .bar span{color:var(--stamp);border-color:var(--stamp)}
+ :scope .leaf .row button[data-test],:scope .leaf a{color:var(--stamp)}
+ :scope .leaf .track button{background:var(--stripe);border-color:var(--print)}
+ :scope .leaf #damage button.filled{background:#822f20;box-shadow:inset 0 3px #a65335}
+ :scope .leaf #stress button.filled{background:#855615;box-shadow:inset 0 3px #b38231}
+ :scope .leaf :is(.manifest button,.row button[data-test]):focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+ :scope .leaf .manifest button[aria-current=true]{background:var(--print);color:#f5c77d}
+ :scope .leaf .manifest button[aria-current=true] span{color:#ffedc7}
+ :scope .steps span{background:var(--cut);color:var(--coverInk)}
+ :scope .steps .here{background:var(--page)!important;color:var(--text)!important;box-shadow:inset 0 4px var(--stamp)!important}
+ :scope .dim .folder,:scope .dim .stack{filter:brightness(.84) saturate(.72)}
+}
