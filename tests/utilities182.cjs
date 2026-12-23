@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 require('../public/workshop172.js')
 const r=fieldScene172.tractor,v=r.create()
-const p={id:1,health:4,energy:50,deck:1,...r.transform(v.trailer,0,0)}
+const p={bag:{food:1},id:1,health:4,energy:50,deck:1,...r.transform(v.trailer,0,0)}
 const act=key=>r.use(v,p,key,[p],()=>true)
 const fit=(k,loc='inside')=>Object.assign(v.kit.find(a=>a.k===k),{loc,x:0,y:0,rot:0})
 const tick=(day=false)=>r.simulate(v,10,{day,rain:0},[p])

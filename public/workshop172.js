@@ -1502,6 +1502,28 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
+ const medicalGoods={scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
+ const packKg={food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,feet1:.7,feet2:1.5}
+ const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
+ const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
+ function loadout(v,p){
+  const limit=(p.strDie||8)*6
+  let kg=(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
+  for(const [k,n] of Object.entries(p.bag||{}))kg+=n*(packKg[k]??.8)
+  for(const [i,owned] of (p.owned||[]).entries())if(owned){
+   kg+=weaponKg[i]||0
+   kg+=i===3||i===4?(p.loaded?.[i]||0)*.4:Math.ceil((p.reserve?.[i]||0)/magazine[i])*.75
+  }
+  const carried=r.hand(v,p)
+  if(carried)kg+=r.mass(carried)
+  if(p.carrying>=0)kg+=70
+  if(p.drag)kg+=25
+  const ratio=kg/limit,burden=Math.max(0,ratio-.5)
+  const injury=p.fracture==='Leg'?(p.splinted ? .85 : .6):1
+  const speed=Math.max(.45,1-burden*.44)*injury
+  return {kg:Math.round(kg*10)/10,limit,speed,drain:1+burden*1.8,over:ratio>1,canRun:ratio<=1&&injury===1}
+ }
+ Object.assign(r,{medicalGoods,loadout})
  function thermal(v,dt,grid,players){
   const outside=Number.isFinite(grid.temp)?grid.temp:(grid.day?32:7)-(grid.rain||0)*4
   const heat=v.kit.some(a=>a.k==='heat'&&a.powered)
@@ -1537,6 +1559,12 @@ globalThis.fieldScene172.tractor=(()=>{
   'Overalls':{torso1:1,legs1:1}
  }
  function seedGarments(list){
+  for(const o of list)if(!o.medic188){
+   if(o.name==='First aid bench')Object.assign(o.stock,{scope:1,thermometer:1,splint:2,medbag:1})
+   if(o.name==='Crew lockers')Object.assign(o.stock,{splint:1,thermometer:1})
+   if(o.name==='Mechanic lockers')Object.assign(o.stock,{scope:1,med:2})
+   o.medic188=true
+  }
   for(const o of list){
    if(!Object.hasOwn(caches,o.name)||o.clothing186)continue
    for(const [key,n] of Object.entries(caches[o.name]))o.stock[key]=(o.stock[key]||0)+n
@@ -1547,6 +1575,8 @@ globalThis.fieldScene172.tractor=(()=>{
  function simulate(v,seconds,grid,players){
   const dt=Math.max(0,seconds)
   for(const p of players)if(!p.npc&&p.health>0){
+   p.food=Math.max(0,(p.food??85)-dt/36)
+   if(p.food<10||p.illness)p.energy=Math.min(p.energy??60,35)
    p.thirst=Math.min(100,(p.thirst??10)+dt/24)
    p.bladder=Math.min(100,(p.bladder??0)+dt/36)
    p.bowel=Math.min(100,(p.bowel??0)+dt/54)
@@ -1601,7 +1631,7 @@ globalThis.fieldScene172.tractor=(()=>{
  function drink(p){
   p.thirst=Math.max(0,(p.thirst??10)-30)
   p.bladder=Math.min(100,(p.bladder||0)+15)
-  p.energy=Math.min(60,(p.energy||0)+3)
+  p.energy=Math.min(100,(p.energy||0)+3)
   return 'Drank 0.5 L'
  }
  function hot(v,a){const heater=indoor(v,'boiler');return a?.hot!==false&&heater?.powered}
@@ -1688,7 +1718,9 @@ globalThis.fieldScene172.tractor=(()=>{
   if(cmd==='cook'){
    const gas=indoor(v,'gas')
    if(!gas||gas.grams<25||sink.gas===false)return 'Connect a filled gas cylinder'
-   gas.grams-=25;p.energy=Math.min(60,p.energy+8);p.bowel=Math.min(100,(p.bowel||0)+12);return 'Cooked · 25 g gas used'
+   if(!p.bag?.food)return 'Need a field ration'
+   if(!--p.bag.food)delete p.bag.food
+   gas.grams-=25;p.food=Math.min(100,(p.food??85)+65);p.energy=Math.min(100,p.energy+60);p.bowel=Math.min(100,(p.bowel||0)+12);return 'Cooked · 25 g gas used'
   }
   if(cmd==='sipMain'||cmd==='sipSink'||cmd==='wash'){
    const error=water(v,cmd==='sipMain'?{source:-1}:sink,cmd==='wash'?1:.5)
