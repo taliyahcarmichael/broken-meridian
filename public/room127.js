@@ -15,6 +15,7 @@ function wall(x, y, w, h) {
   add(x, y, w, h, 4);
 }
 const street141=globalThis.activeMarket141;
+const rig173=street141?.tractor;let truck173
 if(street141)street141.build(wall,prop);else{
 wall(256, 48, 720, 16);
 wall(256, 64, 16, 125);
@@ -92,7 +93,7 @@ function step(p, dx, dy, speed) {
   for (const axis of ["x", "y"]) {
     const v = axis === "x" ? "vx" : "vy";
     p[axis] += p[v] * dt;
-    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
+    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
       p[axis] = axis === "x" ? x : y;
       p[v] = 0;
     }
@@ -182,6 +183,7 @@ function sees(p, t, players, fields = []) {
   if (x * Math.cos(p.a) + y * Math.sin(p.a) < d * Math.cos(vision.angle)) return false;
   if (d <= vision.dark || p.nv || t.light) return true;
   for (const f of fields) if (f.slot === 3 && Math.hypot(t.x - f.x, t.y - f.y) < 108 && visible137(f,t,12)) return true;
+  if (truck173&&rig173.beams(truck173).some(q=>Math.hypot(t.x-q.x,t.y-q.y)<vision.reach&&Math.cos(Math.atan2(t.y-q.y,t.x-q.x)-q.a)>Math.cos(vision.beam)&&visible137(q,t,gun137(q))))return true;
   if (ambientAt(t) > 0.14 + 0.28 * d / vision.far) return true;
   for (const q of players) {
     if (!q.light || q !== p && !sees(p, q, [], fields)) continue;
@@ -777,7 +779,7 @@ function move(p, input, turn) {
 function room(storage = null, all = false, directory = []) {
   let grid = { off: 0, broken: 0, locked: true, forced: false };
   switchGrid(grid);
-  let loot = worldLoot();
+  let loot = worldLoot();truck173=rig173?.create();let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
   terrainState(integrity);
   function mark(t, a, kind, amount = 1) {
@@ -819,7 +821,7 @@ function room(storage = null, all = false, directory = []) {
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
   const presets = { Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
-    return Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < 1256 && y < 872 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
+    return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < 1256 && y < 872 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
   function deploy(m, restore = false) {
     const { x, y, type } = m;
@@ -1022,8 +1024,9 @@ function room(storage = null, all = false, directory = []) {
     w.a = a;
     w.loaded[w.slot] = --w.ammo;
     const dice = roll(w, d, t), hits = count(dice);
-    const label = hits ? strike(t, w.slot, hits, w) : "MISS";
-    events.push({ serial: ++serial, id: w.id, x: w.x, y: w.y, slot: w.slot, a, len: d, dice, label });
+    const bodyHit=truck173&&rig173.hit(truck173,w,d,d,t)
+    const label=bodyHit?bodyHit.label:hits?strike(t,w.slot,hits,w):"MISS";
+    events.push({ serial: ++serial, id: w.id, x: w.x, y: w.y, slot: w.slot, a, len:bodyHit?.len??d, dice, label });
     return true;
   }
   const count = (d) => d.reduce((sum, n) => sum + Number(n >= 6) + Number(n >= 10), 0);
@@ -1083,7 +1086,7 @@ function room(storage = null, all = false, directory = []) {
         const data = JSON.parse(raw);
         if (data.version !== 115) throw Error("Unknown save");
         for (const [key, gear2] of data.profiles) profiles.set(key, gear2);
-        savedNPC = data.units;
+        truck173=rig173?.create(data.tractor);savedNPC = data.units;
         installLayout(data.layout || []);
         grid = data.grid;
         switchGrid(grid);
@@ -1111,7 +1114,7 @@ function room(storage = null, all = false, directory = []) {
       profiles.set(s.key, { sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
-    const raw = JSON.stringify({ version: 115, layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
+    const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
     if (raw === lastSave) return;
     try {
       storage.write(raw);
@@ -1255,11 +1258,25 @@ function room(storage = null, all = false, directory = []) {
     b.a = Math.atan2(t.y - b.y, t.x - b.x);
     const dice = [1 + Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 8)];
     const hits = dice.reduce((n, r) => n + Math.floor(r / 6) + Number(r === 10), 0);
-    if (hits) strike(t, 0, hits, b);
-    events.push({ serial: ++serial, id: b.id, slot: 0, x: b.x, y: b.y, a: b.a, len: d(t), dice, label: hits ? "HIT" : "MISS" });
+    const sentryHit=truck173&&rig173.hit(truck173,b,d(t),d(t),t);if (hits&&!sentryHit) strike(t, 0, hits, b);
+    events.push({ serial: ++serial, id: b.id, slot: 0, x: b.x, y: b.y, a: b.a, len:sentryHit?.len??d(t), dice, label:sentryHit?sentryHit.label:hits ? "HIT" : "MISS" });
   }
   function broadcast() {
     const now = paused ? started : performance.now();
+    if(truck173){
+      const v=truck173,ps=roster()
+      if(!paused&&v.hose==='plug'){
+       const amount=Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6)
+       const fill=Math.min(90-v.fuel,v.stock,amount)
+       v.stock-=fill;v.fuel+=fill
+      }
+      pumpClock=now
+      for(const p of ps)if(!p.health){
+       if(rig173.seated(v,p.id))Object.assign(p,rig173.point(v,21,v.seats[0]===p.id?-49:49))
+       rig173.release(v,p)
+      }
+      rig173.sync(v,ps)
+    }
     if (!paused) think(now);
     if (!paused) for (const s of seats.values()) advance(s.p, now);
     if (!paused && turn < 0 && now >= nextFire && hostile) sentry(now);
@@ -1318,7 +1335,7 @@ function room(storage = null, all = false, directory = []) {
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
-      client.send({ dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
+      client.send({ tractor:truck173, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
   }
@@ -1431,7 +1448,7 @@ function room(storage = null, all = false, directory = []) {
     if (!npc) {if(talk)talkVersion++;broadcast()}
     return {
       leave() {
-        care.release(s.p);
+        if(truck173)rig173.release(truck173,s.p);care.release(s.p);
         persist();
         if (!seats.delete(id)) return;
         if(talk)talkVersion++;
@@ -1515,6 +1532,14 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         if (turn !== -1 && turn !== id) return;
+        if(truck173&&m.cmd==='tractor'){
+          if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast)return
+          note(p,rig173.use(truck173,p,m.key,roster(),clearSpot))
+          if(turn>=0)p.fast=false
+          broadcast();return
+        }
+        const seated173=truck173&&rig173.seated(truck173,id),held173=truck173&&rig173.held(truck173,id)
+        if((seated173||held173)&&m.cmd!=='input')return
         if (m.cmd === "input" && Array.isArray(m.steps) && m.steps.length <= 36) {
           s.credit = Math.min(48, s.credit + (now - s.last) * 0.12);
           s.last = now;
@@ -1522,7 +1547,7 @@ function room(storage = null, all = false, directory = []) {
             if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 148].includes(u[2]) || u[3] !== p.ack + 1) break;
             p.ack++;
             if (s.credit >= 1) {
-              const moved = move(p, u, turn);
+              const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn):move(p,held173?[u[0],u[1],42]:u,turn);
               if (moved && turn >= 0) {
                 p.watch = null;
                 p.aimed = false;
@@ -1766,7 +1791,9 @@ function room(storage = null, all = false, directory = []) {
         dice.splice(0, 2, ...roll(p, len, target));
         p.push = null;
         p.aimed = false;
-        const lamp = lampAim(p, p.a, m.distance, len, grid.broken);
+        const hit173=truck173&&rig173.hit(truck173,p,len,m.distance,target)
+        if(hit173){len=hit173.len;target=null}
+        const lamp = hit173?-1:lampAim(p, p.a, m.distance, len, grid.broken);
         let label = "CLEAR";
         if (lamp >= 0) {
           const [x, y] = lamps[lamp];
@@ -1776,7 +1803,7 @@ function room(storage = null, all = false, directory = []) {
           switchGrid(grid);
           mark({ x, y }, p.a, "glass", 2);
           label = "LIGHT OUT";
-        } else if (!target) label = damageProp(p, len, gun);
+        } else if(hit173) label=hit173.label;else if (!target) label = damageProp(p, len, gun);
         if (target?.hp) {
           const hits = dice.reduce((n, r) => n + Math.floor(r / 6) + Number(r === 10), 0);
           if (hits) {
