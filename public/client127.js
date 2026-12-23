@@ -2493,7 +2493,13 @@ const visor181=(()=>{
  strong{color:#8ae5d6;font:600 12px monospace;letter-spacing:1.5px}
  small{display:block;color:#bbcaca;margin:6px 0 9px}
  output{position:absolute;white-space:pre-line;padding:10px 14px;border-left:3px solid #e9b66f;line-height:1.6;max-width:285px}
- </style><canvas hidden></canvas><nav hidden></nav><aside hidden><strong>ENGINEERING</strong><small></small><button>Fit / edit</button> <button>Exit</button></aside><output hidden></output>`
+ aside,output,aside button{font:600 12px monospace;border-radius:0;border:2px solid #54747a;background:#0b1b22f7;box-shadow:inset 0 0 0 2px #050f14,4px 4px #050a0d99}
+ aside{border-left:5px solid #82cdbe;max-width:min(440px,85vw)}
+ aside button{background:#193139;padding:7px 10px}
+ aside small{font-size:12px;line-height:1.55}
+ aside div{display:flex;gap:10px;margin:8px 0 12px;flex-wrap:wrap}
+ output{white-space:pre-line;line-height:1.55;border-left:5px solid #ecb56c}
+ </style><canvas hidden></canvas><nav hidden></nav><aside hidden><strong>▰ ENGINEERING</strong><small></small><div><span style="color:#ffcc54">■ POWER</span><span style="color:#50ccff">■ WATER</span><span style="color:#ff836e">■ HOT</span><span style="color:#d7a4ff">■ GAS</span><span style="color:#96ecc5">■ AIR</span></div><button>Fit / edit</button> <button>Exit</button></aside><output hidden></output>`
  document.body.append(host)
  const nav=panel.querySelector('nav'),bar=panel.querySelector('aside'),tip=panel.querySelector('output')
  const [edit,exit]=bar.querySelectorAll('button')
@@ -2507,6 +2513,8 @@ const visor181=(()=>{
  function fieldScene182(){
   return [[270,365,105,46,'Workshop generator'],[250,757,70,38,'Workshop generator'],[486,761,92,33,'Battery rack'],[570,757,59,40,'Diesel pump'],[770,753,83,33,'Equipment stores'],[886,756,42,36,'Water cistern']]
  }
+ const hiddenDeck=a=>a.loc==='inside'&&T.deck!==1||a.loc==='roof'&&T.deck===1
+ const utility=a=>rig173.socket(a)||['drum','gas','kitchen','tank','shower'].includes(a.k)
  function trace(v,ox,oy,scale){
   if(hud.width!==innerWidth||hud.height!==innerHeight){hud.width=innerWidth;hud.height=innerHeight}
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,hud.width,hud.height)
@@ -2522,12 +2530,20 @@ const visor181=(()=>{
   outline(v.x,v.y,150,79,v.a,'#67edde',11)
   outline(v.trailer.x,v.trailer.y,320,78,v.trailer.a,'#67edde',26)
   for(const item of v.kit){
-   if(['rack','hand'].includes(item.loc)||item.loc==='inside'&&T.deck!==1||item.loc==='roof'&&T.deck===1)continue
+   if(['rack','hand'].includes(item.loc)||hiddenDeck(item)&&!utility(item))continue
    const base=item.loc==='floor'?null:['cab','chassis'].includes(item.loc)?v:v.trailer
    const pos=base?rig173.transform(base,item.x,item.y):item
    const [w,h]=rig173.size(item)
+   if(hiddenDeck(item)){
+    ctx.save();ctx.globalAlpha=.68;ctx.imageSmoothingEnabled=false
+    ctx.translate(pos.x,pos.y);ctx.rotate(base.a+(item.rot||0)*Math.PI/2)
+    rig173.icon(ctx,item.k);ctx.restore()
+    ctx.setLineDash([4/scale,3/scale])
+   }
    outline(pos.x,pos.y,w+1,h+1,base?.a,item.powered?'#97ff98':item.on?'#ff9964':'#f9ce77')
+   ctx.setLineDash([])
   }
+  rig173.routes(ctx,v,a=>rig173.transform(a.loc==='chassis'?v:v.trailer,a.x,a.y),scale)
  }
  const paths={
   tools:'M14 7a5 5 0 0 0-6-5l3 4-4 4-4-3a5 5 0 0 0 6 6l8 8a3 3 0 0 0 4-4l-8-8Z',
@@ -2597,13 +2613,17 @@ const visor181=(()=>{
   }
  },true)
  function inspect(v,world){
-  const t=rig173.local(v.trailer,world),b=rig173.local(v,world)
+  const t=rig173.local(v.trailer,world),b=rig173.local(v,world),hits=[]
   for(const item of v.kit){
-   if(['rack','hand'].includes(item.loc)||item.loc==='inside'&&T.deck!==1||item.loc==='roof'&&T.deck===1)continue
+   if(['rack','hand'].includes(item.loc)||hiddenDeck(item)&&!utility(item))continue
    const pt=item.loc==='floor'?world:['chassis','cab'].includes(item.loc)?b:t
    const [w,h]=rig173.size(item)
-   if(Math.abs(pt.x-item.x)<=w/2+2&&Math.abs(pt.y-item.y)<=h/2+2)return rig173.info(v,item)
+   if(Math.abs(pt.x-item.x)<=w/2+2&&Math.abs(pt.y-item.y)<=h/2+2){
+    const text=(item.loc==='inside'?'INTERIOR · ':item.loc==='roof'?'ROOF · ':'')+rig173.info(v,item)
+    if(hiddenDeck(item))hits.push(text);else hits.unshift(text)
+   }
   }
+  if(hits.length)return hits.join("\n")
   if(Math.abs(t.x)<=163&&Math.abs(t.y)<=43)return rig173.vehicleInfo(v,false)
   if(Math.abs(b.x)<=77&&Math.abs(b.y)<=41)return rig173.vehicleInfo(v,true)
   if(Math.hypot(world.x-770,world.y-755)<42)return 'Equipment stores · '+v.kit.filter(i=>i.loc==='rack').length+' items'

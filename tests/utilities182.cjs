@@ -12,6 +12,9 @@ shower.source=drum.id
 drum.litres=10
 heater.on=true
 tick()
+assert.ok(!light.powered&&!heater.powered)
+for(const a of [light,heater,solar,gen])assert.equal(act("wire:"+battery.id+":"+a.id),"Cable connected")
+tick()
 assert.ok(light.powered&&battery.wh<500)
 assert.match(act('showerWater'),/Hot shower/)
 assert.equal(drum.litres,0)
