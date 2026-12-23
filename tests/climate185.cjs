@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 require('../public/workshop172.js')
-const r=fieldScene172.tractor,v=r.create(),p={id:1,health:4,energy:60}
+const r=fieldScene172.tractor,v=r.create(),p={id:1,bag:{outer2:1,outer1:1,torso2:1},health:4,energy:60}
 const use=key=>r.use(v,p,key,[p],()=>true)
 const tick=(temp,dt=60,rain=0)=>r.simulate(v,dt,{temp,rain,day:true},[p])
 const pin=r.eye(v.trailer)

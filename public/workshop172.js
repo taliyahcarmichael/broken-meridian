@@ -1489,7 +1489,24 @@ globalThis.fieldScene172.tractor=(()=>{
    if(Math.abs(p.exposure)>=50)p.energy=Math.min(p.energy??60,Math.abs(p.exposure)>=85?25:45)
   }
  }
- Object.assign(r,{clothing,comfort})
+ const garments={}
+ for(const [slot,items] of Object.entries(clothing)){
+  items.forEach(([name],i)=>{if(i)garments[slot+i]=[name,{torso:'TOP',outer:'COAT',legs:'LEG',feet:'BOOT'}[slot]]})
+ }
+ const caches={
+  'Crew lockers':{outer2:1,legs2:1},
+  'Night shift provisions':{torso2:1,feet2:1},
+  'Mechanic lockers':{outer1:1,feet1:1},
+  'Overalls':{torso1:1,legs1:1}
+ }
+ function seedGarments(list){
+  for(const o of list){
+   if(!Object.hasOwn(caches,o.name)||o.clothing186)continue
+   for(const [key,n] of Object.entries(caches[o.name]))o.stock[key]=(o.stock[key]||0)+n
+   o.clothing186=true
+  }
+ }
+ Object.assign(r,{clothing,comfort,garments,seedGarments})
  function simulate(v,seconds,grid,players){
   const dt=Math.max(0,seconds)
   for(const p of players)if(!p.npc&&p.health>0){
@@ -1582,6 +1599,13 @@ globalThis.fieldScene172.tractor=(()=>{
   const [cmd,id,arg]=key.split(':'),a=v.kit[+id]
   if(cmd==='wear'){
    if(!Object.hasOwn(clothing,id)||!/^\d$/.test(arg)||!clothing[id][+arg])return 'Invalid garment'
+   const old=p.outfit?.[id]||0,key=id+arg
+   if(old===+arg)return 'Already equipped'
+   if(+arg&&!(p.bag?.[key]>0))return 'Find this garment first'
+   p.bag??={}
+   if(!+arg&&old&&Object.entries(p.bag).reduce((n,[k,v])=>n+v*(k==='parts'?2:1),0)>=24)return 'Pack full'
+   if(+arg&&!--p.bag[key])delete p.bag[key]
+   if(old)p.bag[id+old]=(p.bag[id+old]||0)+1
    p.outfit={...p.outfit,[id]:+arg}
    return 'Equipped · '+clothing[id][+arg][0]
   }
