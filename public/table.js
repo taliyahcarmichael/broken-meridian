@@ -6,7 +6,7 @@ const tools=['chart','archives','office','studio']
 const tabs=[...document.querySelectorAll('[data-open]')]
 function roomHeader(doc){
  const header=doc.querySelector('header')
- if(!header)return
+ if(!header||header.querySelector("#home213"))return
  header.querySelectorAll('a[href]').forEach(a=>a.remove())
  const back=doc.createElement('button')
  back.type='button'
@@ -34,6 +34,13 @@ function roomHeader(doc){
  header.append(back)
 }
 document.addEventListener('contextmenu',e=>e.preventDefault())
+// Tools can return as soon as their headers parse, even while assets are loading.
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.data!=='campaign-home'||!tools.includes(active)||e.source!==$(active)?.contentWindow)return
+ if(!user){openView('paper');return}
+ openView('table')
+ campaignRoom(true)
+})
 function frame(room,hash=''){
  const f=document.createElement('iframe')
  f.title=room==='terminal'?'Field terminal':room
@@ -45,7 +52,7 @@ function frame(room,hash=''){
   else if(tools.includes(room))roomHeader(doc)
   doc.addEventListener('click',e=>{
    const a=e.target.closest('a[href]')
-   if(!a||a.origin!==location.origin)return
+   if(!a||a.id==="home213"||a.origin!==location.origin)return
    const page=a.pathname.slice(1)
    if(!page||page==='terminal'||tools.includes(page)&&page!==room){
     e.preventDefault();e.stopImmediatePropagation()
