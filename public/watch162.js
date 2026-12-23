@@ -60,8 +60,6 @@ function night(){
  const base=dc.getImageData(0,0,width,height),rgb=light.data,nightFrame=dc.createImageData(width,height),d=nightFrame.data
  for(let i=0;i<rgb.length;i+=4){
   const x=(i/4%width)*900/width,y=Math.floor(i/4/width)*507/height
-  const outside=y<148&&x>280&&x<720&&y<Math.max(122,148-Math.max(0,24-Math.abs(x-574))*2)&&
-   (x>324||x>302+y*.17)&&!(x>688&&y>114)
   const distance=((x-278)/207)**2+((y-203)/172)**2
   const pool=1/(1+distance)
   const flame=Math.max(0,1-((x-278)/67)**2-((y-157)/85)**2)
@@ -72,12 +70,9 @@ function night(){
   const ambient=.24+.15*rim
   const lamp=.72*pool+.16*flame
   const cold=(r*.39+g*.45+b*.16)*ambient*(1-.94*Math.min(1,flame*2))
-  d[i]=cold*.57;d[i+1]=cold*.72;d[i+2]=cold*.88;d[i+3]=255
+  d[i]=cold*.57;d[i+1]=cold*.72;d[i+2]=cold*.88;d[i+3]=rgb[i+3]
   rgb[i]=d[i]+r*lamp;rgb[i+1]=d[i+1]+g*lamp*.91;rgb[i+2]=d[i+2]+b*lamp*.75
-  if(outside){
-   const v=r>130&&r>b*2 ? .82 : .61
-   for(let c=0;c<3;c++)d[i+c]=rgb[i+c]=[r,g,b][c]*v
-  }
+
  }
  natural.width=width;natural.height=height;natural.getContext("2d").putImageData(base,0,0)
  day.putImageData(light,0,0)
@@ -215,8 +210,6 @@ function scene(t){
  const hour=world?+world.time.slice(0,2):0,sky=world?.weather||'Cloudy'
  const night=hour<5||hour>=20,twilight=hour<8||hour>=17,rain=sky==='Rain',dust=sky==='Dust storm',snow=sky==='Snow',clear=sky==='Clear'
  const tint=night?'#081323':dust?'#d68b44':!clear?'#8fa9bd':twilight?'#ffc571':'#ffebc3'
- const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x|0,y|0,w,h)}
- const disk=(x,y,r,col)=>{for(let j=-r;j<=r;j++){const w=Math.sqrt(r*r-j*j)|0;rect(x-w,y+j,w*2+1,1,col)}}
  ctx.save()
  if(!night&&natural.width>300){
   ctx.globalAlpha=(clear?(twilight?.52:.78):snow?.69:.55)*(lit?.53:1)
@@ -227,57 +220,82 @@ function scene(t){
   ctx.globalAlpha=.095;ctx.fillStyle=spill;ctx.fillRect(0,0,900,507);ctx.globalAlpha=1
   ctx.globalCompositeOperation='source-over'
  }
- ctx.beginPath()
- for(const [x,w] of [[281,105],[397,108],[516,96],[623,91]]){
-  ctx.rect(x,0,w,20)
-  if(x===281){ctx.moveTo(296,31);ctx.lineTo(386,31);ctx.lineTo(386,139);ctx.lineTo(319,139);ctx.lineTo(310,86);ctx.lineTo(291,63);ctx.closePath()}
-  else if(x===516){ctx.rect(x,31,w,88);ctx.rect(x,119,33,26);ctx.rect(605,119,7,26)}
-  else if(x===623){ctx.rect(x,31,w,95);ctx.rect(706,126,8,19)}
-  else ctx.rect(x,31,w,114)
- }
- ctx.clip()
- const painted=port(sky,night,twilight,hour)
- if(painted)ctx.drawImage(painted,270,0,450,150)
- if(clear&&night){
-  disk(541,48,7,'#dfd6b8');disk(544,46,6,'#253042');disk(563,39,3,'#b49770')
- }else if(clear)disk(hour<12?349:548,twilight?72:46,8,'#fff1bb')
- for(let i=0;i<92;i++)rect(277+(i*97+t*5)%445,112+i*19%33,i%6+1,1,night?'#839fac18':'#cacece34')
- const iron='#131a20'
- const ship=268+(t*3+206)%465
-
- rect(ship,120,48,5,iron);rect(ship+9,113,15,8,iron);rect(ship+16,105,2,12,iron);rect(ship+18,115,3,2,'#f9bd68')
- if(dust)rect(270,0,470,147,'#bd77397c')
- for(let i=0;i<170;i++){
-  const y=(i*41+t*(snow?12+i%16:130+i%11*18))%162-12,x=280+i*83%440-y*.09
-  if(rain)rect(x,y,1,3+i%7,'#c6edff49')
-  if(snow)rect(x+Math.sin(t+i)*4,y,2,2,'#f4f8ffb0')
-  if(dust)rect(280+(i*31+t*155)%440,i*53%146,4+i%11,1,'#fed59766')
- }
  ctx.restore()
+ view(t,sky,night,twilight,hour)
 }
 const equipment=$('#equipment')
 let instrumentKey=''
-// Preserve the painted cranes, rooflines, windows and water under the weather.
-let plateKey='',plate
-function port(sky,night,twilight,hour){
- const key=[sky,night,twilight,hour<12].join()
- if(key===plateKey)return plate
- if(!image.naturalWidth)return
- plateKey=key;plate=document.createElement('canvas');plate.width=900;plate.height=300
- const c=plate.getContext('2d')
- c.drawImage(image,-540,0,1800,1014)
- const pixels=c.getImageData(0,0,900,300),d=pixels.data,src=d.slice()
- const hue=night?[0,0,0]:sky==='Dust storm'?[171,93,36]:sky!=='Clear'?[88,100,108]:twilight?[185,108,51]:[105,128,141]
+const harbour=new Image()
+const daylightPort=document.createElement('canvas')
+harbour.onload=()=>{
+ // Remove the amber window glow and its reflections from the daytime plate.
+ daylightPort.width=900;daylightPort.height=300
+ const c=daylightPort.getContext('2d')
+ c.drawImage(harbour,0,0,900,300)
+ const frame=c.getImageData(0,0,900,300),d=frame.data
  for(let i=0;i<d.length;i+=4){
-  const y=Math.floor(i/3600)/2,x=i/4%900/2+270
-  const k=i
-  const skyMask=Math.min(1,Math.max(0,(src[k+2]-16)/33))
-  const exposure=(y<110?.12+.88*skyMask:.16+skyMask*.22)
-  const glow=Math.exp(-(((x-(hour<12?350:548))/65)**2+((y-62)/45)**2))
-  for(let j=0;j<3;j++)d[i+j]=src[k+j]*(night?.84:1)+hue[j]*exposure+(sky==='Clear'?glow*skyMask*(night?12:[66,40,15][j]):0)
+  if(!d[i+3])continue
+  const glow=Math.max(0,Math.min(1,(d[i]-d[i+2])/30))
+  const l=Math.min(70,d[i+1]*.16+21)
+  for(let j=0;j<3;j++)d[i+j]=(d[i+j]*1.55+5)*(1-glow)+(l+4*j)*glow
  }
- c.putImageData(pixels,0,0)
- return plate
+ c.putImageData(frame,0,0)
+ if(showing)draw()
+}
+harbour.src='/harbour210.webp'
+const outside=$('#exterior').getContext('2d')
+function view(t,sky,night,twilight,hour){
+ const c=outside
+ const clear=sky==='Clear',dust=sky==='Dust storm',snow=sky==='Snow',rain=sky==='Rain'
+ c.save();c.setTransform(2,0,0,2,-540,0)
+ const hues=night?['#040710','#1a2738']:dust?['#392621','#bc7440']:snow?['#455669','#bcc4c6']:!clear?['#253040','#72818b']:twilight?['#392f42','#da874d']:['#2b4b66','#b8caca']
+ const g=c.createLinearGradient(0,0,0,119)
+ g.addColorStop(0,hues[0]);g.addColorStop(1,hues[1]);c.fillStyle=g;c.fillRect(270,0,450,150)
+ function dot(x,y,r,col){
+  c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+ }
+ if(clear){
+  if(night){
+   for(let i=0;i<62;i++)dot(279+(i*103)%437,i*31%77,.43,'#f3f0d688')
+   dot(540,48,7,'#ddd4b7');dot(543,46,6,'#101b28');dot(565,38,3,'#b58e6a')
+  }else{
+   const time=hour+Number(world.time.slice(3))/60
+   const x=319+23*(time-5),y=83-63*Math.sin(Math.PI*(time-5)/15)
+   const glow=c.createRadialGradient(x,y,5,x,y,67)
+   glow.addColorStop(0,'#ffe8ad98');glow.addColorStop(1,'#ffc87c00')
+   c.fillStyle=glow;c.fillRect(x-67,y-67,134,134);dot(x,y,8,'#ffedbf')
+  }
+ }
+ for(let i=0;i<(clear?8:42);i++){
+  const x=202+(i*71+t*(dust?8:1.3))%570,y=i*47%88
+  const fog=c.createRadialGradient(x,0,0,x,0,48)
+  fog.addColorStop(0,night?'#677e930a':'#b7bab71a');fog.addColorStop(1,'#aaaaaa00')
+  c.save();c.translate(0,y);c.scale(1,.21);c.fillStyle=fog;c.fillRect(x-48,-48,96,96);c.restore()
+ }
+ if(harbour.naturalWidth&&daylightPort.width===900){
+  c.save()
+  c.drawImage(daylightPort,270,0,450,150)
+  if(night||twilight||dust||rain){
+   c.globalAlpha=night?1:twilight?.72:.35
+   c.drawImage(harbour,270,0,450,150)
+  }
+  c.restore()
+ }
+ for(let i=0;i<92;i++){
+  c.fillStyle=night?'#839fac1b':'#cacece32';c.fillRect(277+(i*97+t*5)%445,125+i*19%22,i%6+1,.6)
+ }
+ const ship=244+(t*3+206)%500
+ c.fillStyle='#101820';c.fillRect(ship,133,33,3);c.fillRect(ship+6,129,10,5);c.fillRect(ship+9,123,1,8)
+ c.fillStyle='#f9bd68';c.fillRect(ship+12,130,2,1)
+ c.fillStyle=dust?'#bd773990':snow?'#bcd1df35':rain?'#536d8125':night?'#00000026':'#958e751f'
+ c.fillRect(270,0,450,150)
+ for(let i=0;i<195;i++){
+  const y=(i*41+t*(snow?12+i%16:130+i%11*18))%162-12,x=280+i*83%440-y*.09
+  if(rain){c.fillStyle='#c6edff49';c.fillRect(x,y,.6,3+i%7)}
+  if(snow)dot(x+Math.sin(t+i)*4,y,1,'#f4f8ffb0')
+  if(dust){c.fillStyle='#fed59766';c.fillRect(280+(i*31+t*155)%440,i*53%146,4+i%11,1)}
+ }
+ c.restore()
 }
 const detail={clock:[356,186,74],therm:[755,47,88],calendar:[662,169,109]}
 const tubeTop=24,tubeBottom=72
@@ -344,6 +362,7 @@ function inspect(id){
  const label=node('strong','')
  const render=()=>{
   const k=540/size;c.setTransform(k,0,0,k,270-x*k,270-y*k)
+  c.drawImage(outside.canvas,270,0,450,150)
   c.drawImage(image,0,0,900,507)
   if(world)readings(c,next)
   label.textContent=!world?'Awaiting departure orders':clock?next.time:temp?next.temp+' °C  /  '+next.weather:dateLabel(next.date)
