@@ -6,8 +6,6 @@
 }
 #paper.print146 .issue{
  background:
-  linear-gradient(90deg,#b19a76,#b19a76 3px,#cab48e 3px,#cab48e 6px) center/6px 100% no-repeat,
-  linear-gradient(#ad9774,#ad9774 3px,#cbb58e 3px,#cbb58e 6px) center/100% 6px no-repeat,
   var(--pulp,none) repeat,#bfaa85;
  border:3px solid #957c54;border-radius:0;
  box-shadow:inset 0 0 0 3px #ae9670,inset 0 0 0 6px #b69f7b,0 3px #705936,0 6px #ac9268,0 9px #070904;
