@@ -42,13 +42,17 @@ const image=$('#room img'),dim=$('#shade'),dc=dim.getContext('2d')
 function night(){
  const {width,height}=dim
  dc.drawImage(image,0,0,width,height)
- // Snap the lit desk to a fixed pixel grid and keep the lamp as the only bright source.
+ // Soften single-pixel steps once at native resolution, before applying either light state.
  const day=$('#day').getContext('2d'),light=dc.getImageData(0,0,width,height)
- const rgb=light.data
+ const rgb=light.data,source=rgb.slice(),stride=4*width
  for(let i=0;i<rgb.length;i+=4){
   const x=(i/4%width)/width,y=Math.floor(i/4/width)/height
   const falloff=.92-.48*((x-.34)**2+(y-.46)**2)
-  for(let c=0;c<3;c++)rgb[i+c]=Math.round(rgb[i+c]*falloff/5)*5
+  const interior=i>=stride&&i<rgb.length-stride&&i%stride!==0&&i%stride!==stride-4
+  for(let j=i;j<i+3;j++){
+   const adjacent=interior?(source[j-4]+source[j+4]+source[j-stride]+source[j+stride])/4:source[j]
+   rgb[j]=(source[j]*.72+adjacent*.28)*falloff
+  }
  }
  day.putImageData(light,0,0)
  dc.putImageData(light,0,0)
