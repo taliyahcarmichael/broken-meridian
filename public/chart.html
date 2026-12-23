@@ -219,7 +219,7 @@ footer{font-size:11px}
 #logbook #legs li{display:flex}
 #orders label:last-child{grid-column:1/-1}
 @media(max-width:760px){#logbook{max-height:calc(100% - 58px)}}
-</style><link rel="stylesheet" href="/chart155.css"></head>
+</style><link rel="stylesheet" href="/chart155.css"><style>#keyRows .primarySeal a{background:#24201e;box-shadow:inset 0 0 0 2px var(--dye)}#keyRows .primarySeal canvas{width:32px;height:32px}#crest{object-fit:contain}</style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ Gazette</a></header>
 <div id="bay"><button id="plans" title="Route clipboard and live sharing">Routes · Share</button>
@@ -277,7 +277,7 @@ footer{font-size:11px}
 <button id="world">World overview</button><canvas id="locator" width="320" height="200" aria-label="World position. Click to reposition."></canvas></aside>
 <footer><span id="coords"></span><span class="gap"></span><span id="status">SELECT A STATION</span><span class="gap"></span><span id="edition">PHYSICAL · 03</span></footer>
 </main>
-<script src="/insignia.js"></script><script>
+<script src="/insignia.js?v=seals201"></script><script>
 const fieldDevices={
  republic:['The Six Guns','The six barrels stand for the grounded carriers. The sea beneath the bow survives only on the seal.'],
  rill:['The Common Gate','Two hooks cross below the raised gate. The upper towns can lift it together. Endwater keeps the closing wheel.'],
@@ -461,11 +461,11 @@ function closestDistrict(){
 }
 const parties={
  vardessia:['The Order of the Black Eagle','#87433D','vardess','Sky Knights fly from Vardess. Ground patrols turn back at Return Post.'],
- industrial:['Volkov Federation','#486572','korel','Rodina carries the council. Korel is its overhaul yard. Follow the Great Circuit for the other settlements.'],
+ industrial:['The Volkov Federation','#486572','korel','Rodina carries the council. Korel is its overhaul yard. Follow the Great Circuit for the other settlements.'],
  synod:['Ilyan Houses','#716080','ilyat','Ilyat and the high ward circuit. The houses travel under local agreements.'],
  'free-ports':['Free Ports','#47786E','sava','Port Sava and the harbour patrol. The League’s offshore rescue service is separate.'],
- banners:['Pirate Clans','#45413E','sound','Hook Sound crews hold individual landings. The dotted Sava route marks reported raids and escorts.'],
- kharadi:['Kharazim','#B18A49','south','The Hidden People trade between Nine Wells and Marrow. No household routes are shown.'],
+ banners:['The Pirate Clans','#59382E','sound','Hook Sound crews hold individual landings. The dotted Sava route marks reported raids and escorts.'],
+ kharadi:['The Kharazim','#464072','south','The Hidden People trade between Nine Wells and Marrow. No household routes are shown.'],
  republic:['Republic of Veskar','#617039','veskar','The six carriers and the convoy corridor. Filling rights at West Spring are contested.'],
  local:['Independent','#AE9E80','brasswell','Local households and councils. A contract with a distant power does not transfer ownership.']
 };
@@ -476,6 +476,7 @@ for(const [key,[name,,ink,,,,kind,,,,,brief]] of Object.entries(minorPowers)){
 }
 const devices={},stamps=[],ledger=$('#factions'),keyRows=$('#keyRows');
 let focusKey='';
+const majorKeys=['vardessia','industrial','kharadi','banners'];
 function strength(key){return !focusKey||focusKey===key?1:.2}
 function chooseParty(key){
  focusKey=focusKey===key?'':key;
@@ -490,17 +491,19 @@ function chooseParty(key){
   for(const d of links)menu.add(new Option(d[1],d[0]));
   menu.onchange=()=>{const dest=links.find(d=>d[0]===menu.value);if(dest)fieldVisit(dest);if(W<760)ledger.open=false};
   $('#focusTag').textContent=parties[key][0]+' ×';
+  if(key==='industrial')railLayer.setAttribute('aria-pressed','true');
   fieldVisit(districts.find(d=>d[0]===parties[key][2]));
   if(W<760)ledger.open=false
  }else draw()
 }
 function buildKey(){
- for(const [key,[name,col]] of Object.entries(parties)){
-  if(['rill','ninth','kord'].includes(key)){
-   const title=document.createElement('h4');title.textContent={rill:'Minor nations',ninth:'Military remnants',kord:'Warlords'}[key];keyRows.append(title)
+ for(const key of [...majorKeys,...Object.keys(parties).filter(k=>!majorKeys.includes(k))]){
+  const [name,col]=parties[key];
+  if(['vardessia','synod','rill','ninth','kord'].includes(key)){
+   const title=document.createElement('h4');title.textContent={vardessia:'Major factions',synod:'Enclaves',rill:'Minor nations',ninth:'Military remnants',kord:'Warlords'}[key];keyRows.append(title)
   }
   const row=document.createElement('div');
-  row.style.setProperty('--dye',col);
+  row.style.setProperty('--dye',col);if(majorKeys.includes(key))row.className='primarySeal';
   const icon=document.createElement(key==='local'?'span':'a');
   if(key!=='local'){icon.href='#region-'+parties[key][2];icon.title='Survey '+name;
    icon.onclick=e=>{
@@ -516,7 +519,7 @@ function buildKey(){
     const brush=sheet.getContext('2d'),scale=184/Math.max(img.naturalWidth,img.naturalHeight);
     brush.drawImage(img,(192-img.naturalWidth*scale)/2,(192-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
     const pixels=brush.getImageData(0,0,192,192),p=pixels.data;
-    for(let j=0;j<p.length;j+=4){
+    if(!majorKeys.includes(key))for(let j=0;j<p.length;j+=4){
      p[j+3]=Math.min(255,Math.max(0,(p[j]-28)*(fieldDevices[key]?1.95:1.4)))*p[j+3]/255;
      p[j]=255;p[j+1]=238;p[j+2]=195
     }
@@ -534,18 +537,18 @@ function stamp(c,key,x,y,size,caption,opacity=1,post){
  if((!devices[key]&&key!=='republic'&&!minorPowers[key])||x<-size||x>W+size||y<-size||y>H+size)return;
  const [name,col]=parties[key],r=size/2;
  c.save();c.translate(x,y);c.globalAlpha=opacity*strength(key);
- c.fillStyle=col;c.strokeStyle='#392817';c.lineWidth=1.4;
+ c.fillStyle=majorKeys.includes(key)?'#241f1c':col;c.strokeStyle=col;c.lineWidth=2;
  c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();c.stroke();
  c.strokeStyle='#f4dfadab';c.lineWidth=.85;c.beginPath();c.arc(0,0,r-2.3,0,Math.PI*2);c.stroke();
- if(!devices[key]){c.fillStyle='#ffe8be';c.font='bold '+Math.round(r*.87)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(minorPowers[key]?.[1]||'VI',0,1)}else c.drawImage(devices[key],-r*.79,-r*.79,size*.79,size*.79);
+ if(!devices[key]){c.fillStyle='#ffe8be';c.font='bold '+Math.round(r*.87)+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(minorPowers[key]?.[1]||'VI',0,1)}else {const span=size*(majorKeys.includes(key) ? .88 : .79);c.drawImage(devices[key],-span/2,-span/2,span,span)}
  if(caption){
   c.font=('bold 11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.textBaseline='middle';
   const w=c.measureText(caption).width+12;
   c.fillStyle='#34291f';c.fillRect(-w/2,r-1,w,17);c.fillStyle='#f6e5be';c.fillText(caption,0,r+8)
  }
- c.restore();stamps.push({key,x,y,r,post})
+ stamps.push({key,x,y,r,post,half:caption?(c.measureText(caption).width+12)/2:0});c.restore()
 }
-function stampAt(p){return stamps.find(b=>Math.hypot(b.x-p[0],b.y-p[1])<b.r+1)}
+function stampAt(p){return stamps.find(b=>Math.hypot(b.x-p[0],b.y-p[1])<b.r+1||(b.half&&Math.abs(p[0]-b.x)<b.half&&p[1]>=b.y+b.r-1&&p[1]<=b.y+b.r+16))}
 function drawBadges(c,used,taken){
  const groups=[...regionalSeals,[4,'republic'],[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports'],[24,'vardessia'],[11,'banners'],[41,'banners'],[22,'kharadi']];
  for(const [i,key] of groups){
@@ -555,8 +558,8 @@ function drawBadges(c,used,taken){
   let caption=size===30||W<520?'':parties[key][0].toUpperCase();
   if(caption&&i===11)caption='CLAN ACTIVITY';
   if(caption&&i===41)caption='PIRATE CLANS';
-  if(caption&&i===22)caption='KHARADI TRADE';
-  const w=caption?caption.length*7+12:size;
+  if(caption&&i===22)caption='KHARAZIM TRADE';
+  const w=caption?Math.max(size,caption.length*7.6+14):size;
   for(const [dx,dy] of [[0,-size/2-30],[0,size/2+42],[size+20,-size],[ -size-20,-size]]){
    if(y+dy<size/2||y+dy>H-size/2-17||x+dx<w/2||x+dx>W-w/2||used(x+dx,y+dy,w,size+21))continue;
    stamp(c,key,x+dx,y+dy,size,caption,1,i);taken.push([x+dx,y+dy,w,size+21]);break
@@ -621,7 +624,8 @@ function inkClaims(c,path){
   path(line,'#ebd9abbd',3.5/s);path(line,'#5e361e',1.6/s,[9/s,3/s,2/s,3/s])
  }
  c.lineCap='round';
- for(const [key,line] of [['banners',tracks[4].slice(tracks[4].findIndex(p=>p[0]===1302&&p[1]===351))],['kharadi',tracks[12]],['kharadi',tracks[5].slice(tracks[5].findIndex(p=>p[0]===955&&p[1]===2320))]]){
+ const fromStation=(line,id)=>{const [x,y]=nodes[id];const j=line.findIndex(p=>Math.hypot(p[0]-x,p[1]-y)<.01);return j<0?[]:line.slice(j)};
+ for(const [key,line] of [['banners',fromStation(tracks[4],10)],['kharadi',tracks[12]],['kharadi',fromStation(tracks[5],21)]]){
   c.globalAlpha=strength(key);path(line,'#ffe6b988',5/s);
   path(line,parties[key][1],4/s,[.1/s,8/s])
  }
@@ -810,7 +814,7 @@ mountLamp()
 $('#rest').onclick=()=>lastPost<0?$('#brief').click():station(lastPost)
 $('#brief').onclick=()=>showDistrict(closestDistrict()||district||districts[0])
 function showDistrict(d){
- lastPost=-1;$('#crest').hidden=true;$('#rest em').textContent='Regional survey'
+ lastPost=-1;const badge=$('#crest');badge.hidden=!insignia[d[8]];if(!badge.hidden){badge.src=insignia[d[8]];badge.style.setProperty('--ink',parties[d[8]]?.[1]||'#543c2b')}$('#rest em').textContent='Regional survey'
 
  if(!on(political)||zoom<4||!closestDistrict())fieldVisit(d);
  selected=-1;$('#index').value='';rule(false);
@@ -873,13 +877,13 @@ function railNames(c){
   if(!railShown(i))continue;
   const [x,y]=screen(nodes[i]),big=greatCircuit.major.includes(i);
   if(x< -60||x>W+60||y< -30||y>H+30)continue;
-  if(on(political)&&zoom>=4&&visiblePost(i)&&s>=.16)continue;
+  if(zoom>=4&&visiblePost(i)&&s>=.16)continue;
   const r=big?6:4;c.fillStyle='#31251e';c.fillRect(x-r,y-r,r*2,r*2);
   c.fillStyle=i===hover||i===selected?'#ffc465':'#f7e1af';c.fillRect(x-r+2,y-r+2,r*2-4,r*2-4);
   if(big){c.fillStyle='#933321';c.fillRect(x-2,y-2,4,4)}
   if(!big&&s<.065&&i!==hover||W<530&&zoom<1.7&&i!==hover)continue;
   const name=nodes[i][2].toUpperCase();c.font='bold '+(big?12:10)+'px '+(fieldChart.active?'OrsaGrid, monospace':'monospace');
-  const tw=c.measureText(name).width+10,ty=y+(i===28&&on(political)&&zoom<4?-34:i===greatCircuit.ids.severny?18:-17);
+  const tw=c.measureText(name).width+10,ty=y+(i===28&&on(political)&&zoom<4?18:i===greatCircuit.ids.severny?18:-17);
   railLabels.push({id:i,x,y:ty,w:tw/2});c.fillStyle='#29231ff0';c.fillRect(x-tw/2,ty-9,tw,18);c.fillStyle='#ffe6b5';c.fillText(name,x,ty);
  }
  c.restore()
@@ -959,19 +963,21 @@ function draw(){
  if(!politicalView&&zoom>=4&&zoom<12)sectors.forEach(([x,y,label])=>text(label.toUpperCase(),x,y-500,14/s,ink));
  if(zoom<4&&!on(political)){c.fillStyle='#8a2715';c.fillRect(800-4/s,500-4/s,8/s,8/s);if(W>530)text('CENTRAL SURVEY',800,500-10/s,11/s,ink)}
  c.restore();
- railKey.style.display=on(railLayer)?'block':'none';
+ railKey.style.display=on(railLayer)&&greatCircuit.legs.some(l=>l.points.some(v=>{const [x,y]=screen(Array.isArray(v)?v:nodes[v]);return x>=0&&x<=W&&y>=0&&y<=H}))?'block':'none';
  if(on(railLayer))railLines(c);
  if(zoom<4&&on(political)){
  for(const {posts,key} of overseas){
-  const [x,y]=screen(nodes[posts[0]]);
+  if(greatCircuit.stops.includes(posts[0])&&on(railLayer))continue;  const [x,y]=screen(nodes[posts[0]]);
   c.save();c.globalAlpha=strength(key);c.fillStyle=parties[key][1];c.strokeStyle='#efddb6';c.lineWidth=1.4;
   c.beginPath();c.arc(x,y,W<560?4:6,0,Math.PI*2);c.fill();c.stroke();c.restore()
  }
- for(const [i,k] of [[23,'vardessia'],[28,'industrial'],[29,'synod'],[10,'free-ports']]){
-  let [x,y]=screen(nodes[i]);
-  if(i===10)y-=Math.max(34,60-1200*s);
-  if(i===23)y+=18;
-  stamp(c,k,x,y,W<560?32:52,W*zoom>1450?parties[k][0].toUpperCase():'',.87,i)
+ const size=W<560?32:52;
+ for(const [i,k,dx,dy] of [[23,'vardessia',-.66,-.64],[28,'industrial',.86,-.04],[22,'kharadi',-.46,.82],[41,'banners',.7,-.54]]){
+  const [u,v]=screen(nodes[i]);if(u<0||u>W||v<0||v>H)continue;
+  const x=u+dx*size,y=v+dy*size;
+  path([[u,v],[x,y]],'#36251d',2);ring(u,v,3,'#392b21','#ffdeb0');
+  const short={vardessia:'BLACK EAGLE',industrial:'VOLKOV',banners:'PIRATE CLANS',kharadi:'KHARAZIM TRADE'};
+  stamp(c,k,x,y,size,W*zoom>1550?short[k]:'',1,i)
  }
  }
  function ring(x,y,r,stroke,fill,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
@@ -1675,7 +1681,7 @@ map.onpointerup=e=>{
  if(armed)return dropPin(fresh(armed,p));
  if(!ruling&&railHit(p)>=0)return station(railHit(p));
  if(!ruling&&stampAt(p))return station(stampAt(p).post)
- if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);if(target>0)return station([0,23,28,29][target]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
+ if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
  cursor=i<0?world(p):nodes[i].slice(0,2);
  if(pencil){
@@ -1739,7 +1745,7 @@ function overseasAt(p){
 function hitSector(p){
  if(zoom>=4)return -1;
  let best=32,found=-1;
- [sectors[0],...(on(political)?[nodes[23],nodes[28],nodes[29]]:[])].forEach((a,i)=>{let [x,y]=screen(a),d=Math.hypot(p[0]-x,p[1]-y);if(d<best){best=d;found=i}});
+  if(Math.hypot(...screen(sectors[0]).map((v,j)=>v-p[j]))<best)found=0;
  return found
 }
 $('#focusTag').onclick=()=>chooseParty(focusKey);
