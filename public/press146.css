@@ -6,11 +6,13 @@
 }
 #paper.print146 .issue{
  background:
-  linear-gradient(90deg,#46301816,transparent 5%,transparent 49.5%,#563c2110 49.95%,#ffe2a313 50.12%,transparent 51%,transparent 95%,#46301816),
+  var(--pulp,none) 0 0/512px 512px repeat,
+  linear-gradient(0deg,transparent 49.3%,#40271012 49.92%,#ffe9b721 50.08%,transparent 50.8%),
+  linear-gradient(90deg,#46301816,transparent 5%,transparent 48.9%,#563c211d 49.93%,#ffe2a32b 50.1%,transparent 51.1%,transparent 95%,#46301816),
   radial-gradient(ellipse at 46% 30%,#cbb893ad,#b29c79ba),
   url(/stock.webp) center/cover,#c1af8e;
- background-blend-mode:normal,normal,multiply;
- border:2px solid #a18a5b;border-radius:0;box-shadow:0 4px #756344,0 7px #98815c,0 11px #070904;
+ background-blend-mode:soft-light,normal,normal,normal,multiply;
+ border:2px solid #a18a5b;border-radius:0;box-shadow:inset 0 0 25px #56310a29,0 4px #756344,0 7px #98815c,0 11px #070904;
  padding:0 clamp(14px,2.3vw,40px)
 }
 #paper.print146 .issue:after{display:none}
