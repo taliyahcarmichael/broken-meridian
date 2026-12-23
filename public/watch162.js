@@ -339,7 +339,7 @@ function inspect(id){
  const rev=state.rev,next={...world},edit=world&&state.gm&&!offline
  const [x,y,size]=detail[id]
  const face=node('canvas','');face.width=face.height=540
- face.style.cssText='display:block;max-width:100%;width:258px;margin:12px auto;border:2px solid #594936;touch-action:none'
+ face.style.cssText='display:block;position:relative;pointer-events:auto;height:auto;max-width:100%;width:258px;margin:12px auto;border:2px solid #594936;touch-action:none'
  const c=face.getContext('2d')
  const label=node('strong','')
  const render=()=>{
