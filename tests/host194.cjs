@@ -27,6 +27,7 @@ const request=(id,action,data={})=>handler(db,(s,...a)=>db.prepare(s).bind(...a)
  const run=(id,seq,commands=[],leave=false)=>request(id,'fieldFrame',{scene,session:tokens[id],seq,start:seq===1,commands,leave})
  const first=await run('p',1)
  assert.equal(first.packet.online,1)
+ if(scene==='arrival')assert.deepEqual((await request('p','fieldFleet')).cars.map(c=>c.tank),[55,90])
  const {epoch}=first.packet
  const step={cmd:'input',epoch,steps:[[1,0,88,1]]}
  const next=await run('p',2,[step])

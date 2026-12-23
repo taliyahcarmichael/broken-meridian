@@ -241,9 +241,9 @@ footer{font-size:11px}
 <div><button id="framePlan">Fit route</button><button id="clearPlan">New</button><button id="discard">Delete copy</button></div>
 <div id="forecast"></div>
 <details id="storesPlan"><summary>Party &amp; supplies</summary>
-<small>Estimates use four shifts per day. Each started day budgets one food and one water ration per person. Starts at morning. Travel rounds up per leg. Adjust distances for roads and detours. No inventory is spent.</small>
+<small>Estimates use four shifts per day. Each started day budgets one food and one water ration per person. Select departure shift below. Travel rounds up per leg. Adjust distances for roads and detours. No inventory is spent.</small>
 <section id="manifest"></section>
-<small>Vehicle figures are editable examples. Off-road driving doubles fuel use. Enter vehicle speeds before terrain. Drive · rough applies terrain automatically. Road legs assume a usable road. Straight-line samples cannot verify crossings. Check encounters by shift, road use and light. Roll Driving each shift and again when entering new off-road terrain. Daylight estimates exclude mishaps and night penalties.</small></details>
+<small>Choose a preset or Custom. Off-road driving doubles fuel use. Enter vehicle speeds before terrain. Drive · rough applies terrain automatically. Road legs assume a usable road. Straight-line samples cannot verify crossings. Check encounters by shift, road use and light. Roll Driving each shift and again when entering new off-road terrain. Night speed halves, rounded up in hexes. Towing and overload each halve speed and double fuel. Estimates exclude mishaps.</small></details>
 <details id="halts"><summary>Stops &amp; field notes</summary>
 <select id="waypoint" aria-label="Choose stop"></select>
 <section id="orders"></section></details>
@@ -1313,7 +1313,30 @@ function framePoints(pts){
  jump(Math.min(...xs)+dx/2,Math.min(...ys)+dy/2,Math.max(1,Math.min(32,.72*W/base/(dx||1),.7*H/base/(dy||1))));
  book.hidden=true
 }
-const defaults={party:4,food:12,water:12,fuel:40,road:60,rough:30,burn:2};
+// Chapter 5 vehicle profiles, with Last Service tank and crew conversions.
+const profiles199=[
+ ['Custom',0,0,0,0],['Swift · diesel',90,40,2,55],
+ ['Mastodon · diesel',60,10,4,90],['Mastodon + tanker',60,10,4,90],
+ ['Pickup · petrol',90,40,2,100],['Light truck · petrol',80,10,3,150],['Heavy truck · diesel',60,10,4,300]
+]
+function travel199(plan,km,weight,rough,start){
+ const penalty=(plan.vehicle===3?2:1)*(plan.overload?2:1)
+ const speed=Math.max(1,Number(rough?plan.rough:plan.road)||1)/penalty
+ const night=Math.min(speed,Math.ceil(speed/20)*10)
+ const used=km/10*plan.burn*penalty*(rough?2:1)*(plan.alcohol?2:1)
+ let left=km*weight,n=0,nights=0
+ // Skip full four-shift cycles, preserving partial progress through slow hexes.
+ const cycles=Math.max(0,Math.floor((left-1e-8)/(speed*3+night)))
+ n=4*cycles;nights=cycles;left-=cycles*(speed*3+night)
+ while(left>1e-8){
+  const dark=(start+n)%4===3
+  left-=dark?night:speed
+  if(dark)nights++
+  n++
+ }
+ return {speed:speed/weight,used,shifts:n,nights}
+}
+const defaults={party:4,food:12,water:12,fuel:55,road:90,rough:40,burn:2,vehicle:1,tank:55,overload:0,alcohol:0,start199:0,disabled199:0};
 let kitPlan={...defaults},stopIndex=0;
 const modeList=['March · road','March · rough','Drive · road','Drive · rough'];
 const haltList=['Pass through','Supply stop','Camp & sleep','Scout ahead','Repair','Lay low'];
@@ -1338,7 +1361,43 @@ function fields(target,obj,defs){
  }
 }
 function manifest(){
- fields($('#manifest'),kitPlan,[['party','People',null,1,500],['food','Food rations'],['water','Water rations'],['fuel','Fuel · litres','decimal'],['road','Road km / shift','decimal',1],['rough','Rough km / shift','decimal',1],['burn','Litres / 10 km','decimal']])
+ const labels=profiles199.map(p=>p[0])
+ const target=$('#manifest')
+ fields(target,kitPlan,[['vehicle','Vehicle',labels],['party','People',null,1,500],['food','Food rations'],['water','Water rations'],['fuel','Fuel · litres','decimal',0,kitPlan.tank||999999],['road','Road km / shift','decimal',1],['rough','Rough km / shift','decimal',1],['burn','Litres / 10 km','decimal'],['overload','Load',['Rated','Up to 50% over']],['alcohol','Fuel type',['Standard','Alcohol conversion']],['start199','Depart',['Morning','Day','Evening','Night']]])
+ const field=k=>target.querySelector('[data-key="'+k+'"]')
+ for(const k of ['road','rough','burn'])field(k).readOnly=!!kitPlan.vehicle
+ field('vehicle').oninput=()=>{
+  const id=+field('vehicle').value,[,road,rough,burn,tank]=profiles199[id]
+  Object.assign(kitPlan,{vehicle:id,tank,disabled199:0})
+  if(id)Object.assign(kitPlan,{road,rough,burn,fuel:tank})
+  manifest();forecast()
+ }
+ const note=document.createElement('small')
+ note.style.gridColumn='1/-1'
+ note.textContent=(kitPlan.tank?'Tank '+kitPlan.tank+' L · ':'')+(kitPlan.vehicle===3?'Towing · half speed, double burn. ':'')+(kitPlan.disabled199?'Disabled · repair before departure.':'')
+ const button=document.createElement('button')
+ button.type='button';button.textContent='Read Last Service vehicles'
+ button.style.gridColumn='1/-1'
+ button.onclick=async()=>{
+  button.disabled=true
+  try{
+   const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'fieldFleet'})})
+   const data=await res.json()
+   if(!res.ok)throw Error(data.error||'Could not read vehicles')
+   for(const car of data.cars){
+    const b=document.createElement('button')
+    b.type='button';b.style.gridColumn='1/-1'
+    b.textContent=profiles199[car.vehicle][0]+' · '+car.fuel.toFixed(1)+' L · REL '+car.rel+(car.disabled199?' · disabled':'')
+    b.onclick=()=>{
+     const [,road,rough,burn]=profiles199[car.vehicle]
+     Object.assign(kitPlan,car,{road,rough,burn,alcohol:0,overload:0})
+     manifest();forecast()
+    }
+    target.append(b)
+   }
+  }catch(e){note.textContent=e.message;button.disabled=false}
+ }
+ target.append(button,note)
 }
 function editStop(){
  const stop=steps[stopIndex];
@@ -1364,8 +1423,8 @@ function forecast(){
  function advance(count,activity,i){
   // Aggregate whole days on very long journeys.
   while(count>0){
-   const offset=time%4,chunk=offset===0&&count>=4?4*Math.floor(count/4):Math.min(count,4-offset);
-   if(!offset){
+   const offset=(kitPlan.start199+time)%4,chunk=offset===0&&count>=4?4*Math.floor(count/4):Math.min(count,4-offset);
+   if(!offset||!time){
     const n=Math.ceil(chunk/4);days+=n;food-=party*n;water-=party*n;
     if(food<0)warn('food',i,'Food short before this stop');
     if(water<0)warn('water',i,'Water short before this stop')
@@ -1376,7 +1435,7 @@ function forecast(){
    }
    if(activity==='sleep')slept=true;
    time+=chunk;count-=chunk;
-   if(time%4===0){
+   if((time+kitPlan.start199)%4===0){
     if(!slept)warn('sleep',i,'Full day without sleep');
     slept=false;march=0
    }
@@ -1388,24 +1447,27 @@ function forecast(){
    const km=stop.km||range(steps[i-1].at,stop.at),mode=stop.mode||0;
    const sample=legGround(steps[i-1].at,stop.at,km,mode);
    terrainLine='\n'+sample.summary;
-   if(mode===3)terrainLine+='\nEffective pace '+(rough/sample.weight).toFixed(1)+' km/shift · '+sample.changes+' terrain changes';
+
    if(sample.water)warn('crossing',i,'Water along plotted line. Verify bridge, ferry or amphibious passage before relying on ETA.');
    if(sample.rift)warn('rift',i,'Scar crossing needs a verified pass.');
    distance+=km;
    if(mode>=2){
-    const used=km/10*burn*(mode===3?2:1);
-    fuel-=used;spent+=used;
+    const trip=travel199(kitPlan,km,sample.weight,mode===3,time+kitPlan.start199)
+    if(kitPlan.disabled199)warn('disabled',i,'Vehicle needs repair. ETA assumes repairs completed.')
+    terrainLine+='\n'+profiles199[kitPlan.vehicle][0]+' · '+trip.speed.toFixed(1)+' km/shift daylight · '+trip.used.toFixed(1)+' L · '+trip.shifts+' shifts ('+trip.nights+' night) · '+(trip.shifts+(mode===3?sample.changes:0))+' Driving checks'
+    fuel-=trip.used;spent+=trip.used;
     if(fuel<-.00001)warn('fuel',i,'Fuel short en route')
-   }
-   advance(Math.ceil(km*sample.weight/[20,10,road,rough][mode]),mode<2?'march':'drive',i)
+    advance(trip.shifts,'drive',i)
+   }else advance(Math.ceil(km/[20,10][mode]),'march',i)
   }
   const entry=$('#legs').children[i]?.firstElementChild;
   if(entry){
-   const arrive='D'+(Math.floor(time/4)+1)+' '+['AM','Day','Eve','Night'][time%4];
+   const arrive='D'+(Math.floor((time+kitPlan.start199)/4)+1)+' '+['AM','Day','Eve','Night'][(time+kitPlan.start199)%4];
    entry.textContent=(i+1)+' · '+stop.name+' / '+arrive+'\n'+(i?((stop.km||range(steps[i-1].at,stop.at)).toFixed(1)+' km · '+reading(steps[i-1].at,stop.at).split(' / ')[1]):coord(stop.at))+(stop.halt?' · '+haltList[stop.halt]+' ×'+(stop.wait||0):'')+terrainLine
   }
   if(stop.halt&&!stop.wait)warn('empty',i,'No shifts assigned to activity');
   food+=stop.meals||0;water+=stop.drinks||0;fuel+=stop.gas||0;
+  if(kitPlan.tank&&fuel>kitPlan.tank){fuel=kitPlan.tank;warn('overflow',i,'Fuel limited to tank capacity')}
   advance(stop.wait||0,stop.halt===2?'sleep':'halt',i)
  });
  out.textContent=distance.toFixed(1)+' km · '+time+' shifts · '+days+(days===1?' travel day':' travel days')+'\n'+(days*party)+' food + '+(days*party)+' water · '+spent.toFixed(1)+' L used\nBalance  '+food+' food · '+water+' water · '+fuel.toFixed(1)+' L';
@@ -1415,7 +1477,7 @@ function dossier(){
  return {name:planTitle.value.trim()||'Field route',steps,stores:kitPlan,source:source.value,trust:trust.value,evidence:evidence.value}
 }
 function restoreDetails(r){
- kitPlan={...defaults,...r.stores};manifest();stopIndex=0;
+ kitPlan={...defaults,...(r.stores?{vehicle:0,tank:0}:{}),...r.stores};manifest();stopIndex=0;
  source.value=r.source||'Party orders';trust.value=r.trust||'Unverified';evidence.value=r.evidence||''
 }
 $('#derive').onclick=()=>{
@@ -1499,7 +1561,7 @@ function addStop(p){
  const pin=pinAt(p),i=stampAt(p)?.post??nearest(p);
  const at=pin?pin.at.slice():i>=0?nodes[i].slice(0,2):world(p);
  if(steps.length&&range(steps.at(-1).at,at)<.001)return;
- steps.push({at,name:pin?.name||(i>=0?nodes[i][2]:'Point '+(steps.length+1)),mode:steps.at(-1)?.mode||0});
+ steps.push({at,name:pin?.name||(i>=0?nodes[i][2]:'Point '+(steps.length+1)),mode:steps.at(-1)?.mode??2});
  if(steps.length>=80){plotting=false;book.hidden=false}
  routeUI()
 }

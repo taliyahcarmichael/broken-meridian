@@ -339,10 +339,11 @@ globalThis.fieldScene172.tractor=(()=>{
   const s=v.swift
   if(!s||p.deck||v.seats.includes(p.id))return false
   const seat=s.seats.indexOf(p.id),cap=transform(s,-40,22)
-  const tank='Swift · '+s.fuel.toFixed(1)+'/55 L'
+  const tank='Swift · '+s.fuel.toFixed(1)+'/'+capacity199(v,'swift')+' L'
   if(seat>=0){
    if(!seat){
     if(s.running)add('swiftStop',p,tank,'Stop engine')
+    else if(disabled(v,'swift'))add('swiftStatus',p,tank,'Repair running gear')
     else if(!s.engine||!s.fuel||v.hose==='swift')add('swiftStatus',p,tank,!s.engine?'Repair engine':!s.fuel?'Refuel':'Disconnect hose')
     else add('swiftStart',p,tank,'Start engine · WASD drive')
     add('swiftLights',p,'Swift headlights',s.lights?'Lights off':'Lights on')
@@ -385,7 +386,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function driveSwift(v,p,u,ps,blocks,turn,impact){
   const s=v.swift
-  if(s.seats[0]!==p.id||!s.running||turn>=0&&p.left<=0)return 0
+  if(disabled(v,"swift")||s.seats[0]!==p.id||!s.running||turn>=0&&p.left<=0)return 0
   const approach=(x,t,k)=>x+Math.max(-k/120,Math.min(k/120,t-x))
   const target=u[1]>0?(u[2]===42?-20:-72):u[1]<0?(u[2]===42?32:u[2]===148?225:155):0
   s.speed=approach(s.speed,target,!target?300:s.speed*target<0?410:205)
@@ -438,6 +439,12 @@ globalThis.fieldScene172.tractor=(()=>{
  function options(v,p){
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
+  if(!held(v,p.id)&&!seated(v,p.id))for(const k of Object.keys(kit().bays)){
+   const state=v.damage199?.[k]||{rel:5,front:1,side:1,rear:1},pos=kit().hatch(v,k)
+   if(!kit().accessible(v,k,p))continue
+   if(state.rel<5||state.leak||['front','side','rear'].some(f=>!state[f])||v.kit.some(a=>(a.broken199||a.intact199===false)&&partBay(a)===k))
+    add('service199:'+k,pos,kit().bays[k].name+' · REL '+state.rel+'/5','Repair damage · 1 spare part')
+  }
   if(swiftChoices(v,p,add))return out
   const secondary=[]
   const gearAction=(key,obj,name,label)=>{
@@ -463,13 +470,13 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    if((!v.running||!tankBody.attached)&&dist(p,rear)<38)add('climb',rear,'Rear ladder','Climb onto tanker')
   }
-  const cab={...point(v,0,0),w:0,h:0},cap=point(v,-3,32),tank='Diesel · '+Math.floor(v.fuel)+'/90 L'
+  const cab={...point(v,0,0),w:0,h:0},cap=point(v,-3,32),tank='Diesel · '+Math.floor(v.fuel)+'/'+capacity199(v,'tractor')+' L'
   const door=(i,pos)=>add('door'+i,pos,i?'Passenger':'Driver',v.doors[i]?'Close door':'Open door')
   if(seat>=0){
    if(!seat&&docking(v)?.ready)add('attach',cab,'Coupling','Connect trailer')
    if(!v.running&&v.doors[seat])door(seat,cab)
    if(!seat&&!v.doors[seat]){
-    const fail=v.line==='tap'&&v.trailer.attached?'Disconnect water hose':!v.engine?'Engine damaged':v.hood?'Close hood':v.hose==='plug'?'Disconnect hose':!v.fuel?'Tank empty':v.tyres.some(h=>!h)?'Check tyres':v.doors.some(Boolean)?'Close doors':''
+    const fail=disabled(v,'tractor')?'Repair running gear':v.line==='tap'&&v.trailer.attached?'Disconnect water hose':!v.engine?'Engine damaged':v.hood?'Close hood':v.hose==='plug'?'Disconnect hose':!v.fuel?'Tank empty':v.tyres.some(h=>!h)?'Check tyres':v.doors.some(Boolean)?'Close doors':''
     if(!fail||v.running)add('start',cab,v.running&&leavingBay(v)&&v.speed>=0?'Bay assist · Drive ahead to turn':tank,v.running?'Stop engine · WASD drive':'Start engine')
     else add('status',cab,tank,fail)
     add('lights',cab,'Headlights',v.lights?'Lights off':'Lights on')
@@ -557,6 +564,11 @@ globalThis.fieldScene172.tractor=(()=>{
   if(v.hose===p.id)v.hose=null
   for(const t of v.loose)if(t.by===p.id)delete t.by
  }
+ function partBay(a){
+  if(a.loc==='cargo')return a.bay
+  if(['cab','chassis'].includes(a.loc))return 'tractor'
+  if(['inside','roof','side'].includes(a.loc))return 'tanker'
+ }
  function use(v,p,key,ps,clear,blocks=[]){
   if(typeof key!=='string'||key.length>80)return 'Invalid action'
   if(/^(wear|pipe|utility|relieve|wire|unwire):/.test(key))return kit().action(v,p,key)
@@ -566,6 +578,23 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
+  if(key.startsWith('service199:')){
+   if(!p.bag.parts)return 'Need spare parts'
+   const k=key.split(':')[1],state=condition(v,k),body=k==='swift'?v.swift:v
+   const face=['front','side','rear'].find(f=>!state[f])
+   if(state.leak)state.leak=false
+   else if(state.rel<5){
+    state.rel++
+    if(k!=='tanker')body.engine=Math.max(body.engine,Math.ceil(state.rel*3/5))
+   }else if(face)state[face]=1
+   else{
+    const item=v.kit.find(a=>partBay(a)===k&&(a.broken199||a.intact199===false))
+    if(!item)return 'No repairs needed'
+    item.broken199=false;item.intact199=true;item.rel199=item.k==='radio'?1:5
+   }
+   if(!--p.bag.parts)delete p.bag.parts
+   return 'Serviced · REL '+state.rel+'/5'
+  }
   if(key.startsWith('swift'))return swiftUse(v,p,key,ps,clear,row)
   const result=kit().action(v,p,key)||kit().use178(v,p,key)
   if(result)return result
@@ -647,7 +676,7 @@ globalThis.fieldScene172.tractor=(()=>{
  function drive(v,p,u,ps,blocks,turn,impact){
   if(v.swift?.seats.includes(p.id))return driveSwift(v,p,u,ps,blocks,turn,impact)
   if(v.seats[0]!==p.id)return 0
-  if(!v.running||turn>=0&&p.left<=0){v.speed=0;return 0}
+  if(disabled(v,"tractor")||!v.running||turn>=0&&p.left<=0){v.speed=0;return 0}
   const dock=docking(v),reverse=u[1]>0
   let target=reverse?-58:u[1]<0?(u[2]===148?152:114):0
   const assist=reverse&&dock&&dock.angle>.53&&Math.abs(dock.y)<42
@@ -717,69 +746,172 @@ globalThis.fieldScene172.tractor=(()=>{
   if(turn>=0)p.left=Math.max(0,p.left-Math.abs(d))
   return Math.abs(d)
  }
- function hit(v,p,len,aim,target){
-  if(v.swift){
-   const s=v.swift,q=local(s,p),a=p.a-s.a
+ // Vehicle damage is stored outside the moving trailer pose, which is rebuilt on every turn.
+ function condition(v,key){
+  v.damage199??={}
+  return v.damage199[key]??={front:1,side:1,rear:1,rel:5,leak:false}
+ }
+ function capacity199(v,key){
+  return (key==='swift'?55:90)/(v.damage199?.[key]?.leak?2:1)
+ }
+ function disabled(v,key){
+  return v.damage199?.[key]?.rel===0||key==='tractor'&&v.trailer.attached&&v.damage199?.tanker?.rel===0
+ }
+ function intercept(v,p,len){
+  let best
+  for(const [key,body,w,h] of [['tractor',v,65*scale,34*scale],['swift',v.swift,59,24],['tanker',v.trailer,160,40]]){
+   if(!body||key==='tanker'&&p.deck)continue
+   const q=local(body,p),a=p.a-body.a,c=Math.cos(a),s=Math.sin(a)
    const slab=(x,d,r)=>Math.abs(d)<1e-8?Math.abs(x)<=r?[-Infinity,Infinity]:[Infinity,-Infinity]:[(-r-x)/d,(r-x)/d].sort((a,b)=>a-b)
-   const [x,X]=slab(q.x,Math.cos(a),59),[y,Y]=slab(q.y,Math.sin(a),24)
-   const near=Math.max(0,x,y)
-   if(near<=Math.min(X,Y,len)&&!swiftInside(s,p,0)){
-    const main=hitTractor(v,p,Math.max(0,near-.01),aim,null)
-    if(main)return main
-    if(q.x+Math.cos(a)*near>33){
-     s.engine=Math.max(0,s.engine-1)
-     if(!s.engine){s.running=false;s.speed=0}
-     return {len:near,label:'SWIFT ENGINE'}
+   const [x,X]=slab(q.x,c,w),[y,Y]=slab(q.y,s,h),entry=Math.max(x,y)
+   if(entry<0||entry>Math.min(X,Y,len)||best&&best.len<=entry)continue
+   const face=Math.abs(q.x)>=Math.abs(q.y)?q.x>=0?'front':'rear':'side'
+   const along=q.x+c*entry,across=q.y+s*entry
+   const plate=v.kit.find(i=>i.k==='plate'&&i.loc===(key==='tractor'?'cab':key==='tanker'?'side':'none')&&
+    Math.abs(i.x-along)<=16&&Math.abs(i.y-across)<=5&&i.intact199!==false)
+   best={key,body,face,plate,len:entry,along,across}
+  }
+  return best
+ }
+ function hit(v,p,len,aim,target,ctx={}){
+  const strike=intercept(v,p,len)
+  if(!strike)return
+  const {key,body,face,plate,along,across}=strike
+  const die=ctx.die||((n)=>1+Math.floor(Math.random()*n))
+  const done=label=>({len:strike.len,label})
+  if(ctx.preview)return strike
+  if(ctx.hits==null)return done(plate?"ARMOUR":"STEEL")
+  const hits=ctx.hits
+  if(!hits)return done('MISS')
+  const state=condition(v,key),base=ctx.base??2,mod=ctx.mod??0
+  const rating=state[face]+(plate?1:0)
+  const armour=rating?Math.max(0,rating+mod):0
+  const raw=base+hits-1,deflected=armour>=base+2
+  const pen=!deflected&&raw>armour
+  const result=[face.toUpperCase(),pen?'PEN '+(raw-armour):'ARMOUR']
+  if(plate&&!pen)result.push('PLATE')
+  if(ctx.called&&key==='tractor'&&!plate){
+   const q=local(v,{x:p.x+aim*Math.cos(p.a),y:p.y+aim*Math.sin(p.a)})
+   if(aim<=len&&Math.abs(q.x/scale-37)<=6&&Math.abs(q.y/scale)<=25&&v.glass){v.glass=false;return done('GLASS BROKEN')}
+   if(aim<=len&&Math.abs(q.x/scale-61)<=5&&Math.abs(Math.abs(q.y/scale)-22)<=6){v.lamps[q.y<0?0:1]=false;return done('LIGHT OUT')}
+  }
+  const people=ctx.people||[],crew=people.filter(t=>t.health>0&&(key==='tanker'?t.deck===1:body.seats.includes(t.id)))
+  const exposed=people.filter(t=>t.health>0&&(key==='tanker'?t.deck===2:body.seats.includes(t.id)&&body.doors?.[body.seats.indexOf(t.id)]))
+  const pick=items=>items.length?items[die(items.length)-1]:null
+  const box=ctx.box
+  const stored=v.kit.filter(a=>a.bay===key&&a.loc==='cargo')
+  const stock=Object.keys(box?.stock||{}).filter(k=>box.stock[k]>0)
+  const ammo=stock.filter(k=>['ak','shell','pistol','smoke','flare'].includes(k))
+  const cargo=stock.filter(k=>!ammo.includes(k))
+  const arms=Object.keys(box?.arms||{})
+  const external=v.kit.filter(a=>key==='tanker'?a.loc==='roof':key==='tractor'&&a.loc==='chassis')
+  const radio=[...external,...v.kit.filter(a=>key==='tanker'&&a.loc==='inside')].find(a=>a.k==='radio'&&!a.broken199)
+  const stop=()=>{
+   if(key==='tanker'&&!v.trailer.attached)return
+   const motor=key==='swift'?body:v
+   motor.running=false;motor.speed=motor.steer=0
+  }
+  function mobility(n,part){
+   const loss=Math.min(state.rel,n)
+   state.rel-=loss
+   state.cause=part
+   if(part==='engine')body.engine=Math.min(body.engine,Math.ceil(state.rel*3/5))
+   if(!state.rel)stop()
+   result.push(part.toUpperCase()+' REL '+state.rel)
+   return loss
+  }
+  function wound(t,n){
+   result.push((body.seats?.[0]===t.id?'DRIVER':'PASSENGER')+' '+(ctx.wound?.(t,n)||'HIT'))
+   return Math.min(n,ctx.crit||3)
+  }
+  function breakGear(a,n){
+   a.rel199??=a.k==='radio'?1:5
+   const used=Math.min(n,a.rel199)
+   a.rel199-=used
+   result.push(a.k.toUpperCase()+' REL '+a.rel199)
+   if(!a.rel199){
+    a.broken199=true;a.on=a.powered=false
+    v.wires=v.wires.filter(pair=>!pair.includes(a.id))
+   }
+   return used
+  }
+  let row=die(10)
+  if(!pen){
+   if(row===1&&face!=='side')row=1+die(9)
+   if(row===1){
+    const loss=Math.max(0,raw-Math.max(0,Math.ceil(rating/2)+mod))
+    if(loss){
+     mobility(loss,'wheel')
+     if(key==='tractor'){
+      const idx=wheels.map(([x,y],i)=>({i,d:Math.hypot(along-x*scale,across-y*scale)})).filter(t=>v.tyres[t.i]).sort((a,b)=>a.d-b.d)[0]?.i
+      if(idx!=null){v.tyres[idx]=Math.max(0,v.tyres[idx]-loss);if(!v.tyres[idx])stop()}
+     }
     }
-    return {len:near,label:'SWIFT'}
+   }else if(row===4&&radio)breakGear(radio,raw)
+   else if(row===5||row===6){
+    const available=external.filter(a=>!a.broken199)
+    if(available.length)breakGear(pick(available),raw)
+   }else if((row===7||row===8)&&exposed.length)wound(pick(exposed),raw)
+   else if(row>=9){
+    result.push('RICOCHET')
+    for(const t of people)if(exposed.includes(t)||!t.deck&&!seated(v,t.id)&&dist(body,t)<=200)ctx.check?.(t,false)
+   }
+   return done(result.join(' · '))
+  }
+  if(die(6)===1){
+   if(plate)plate.intact199=false
+   else state[face]=Math.max(0,state[face]-1)
+   result.push('ARMOUR −1')
+  }
+  const passengers=crew.filter(t=>body.seats?.[0]!==t.id)
+  let left=raw-armour
+  for(;row>=1&&left>0;row--){
+   if(row===10&&radio)left-=breakGear(radio,left)
+   if(row===7)while(left&&passengers.length){
+    const t=pick(passengers);passengers.splice(passengers.indexOf(t),1)
+    left-=wound(t,left)
+   }
+   if(row===6){
+    const driver=crew.find(t=>t.id===body.seats?.[0])
+    if(driver)left-=wound(driver,left)
+   }
+   if(row===5){
+    const item=pick([...stored.filter(a=>!a.broken199),...cargo,...arms.map(i=>'gun'+i)])
+    if(typeof item==='object'&&item)left-=breakGear(item,left)
+    else if(item){
+     const gun=item.startsWith('gun'),slot=item.slice(3)
+     const pool=box.condition199??={}
+     const used=Math.min(left,pool[item]??5)
+     pool[item]=(pool[item]??5)-used;left-=used
+     if(!pool[item]){
+      if(gun)delete box.arms[slot]
+      else if(!--box.stock[item])delete box.stock[item]
+      delete pool[item]
+     }
+     box.version++;result.push('CARGO '+item+' '+(pool[item]?'DAMAGED':'LOST'))
+    }
+   }
+   if(row===4&&ammo.length){
+    for(const k of ammo){
+     box.stock[k]=left>=2?0:Math.floor(box.stock[k]/2)
+     if(!box.stock[k])delete box.stock[k]
+    }
+    result.push(left>=2?'AMMO LOST':'AMMO HALVED');left=Math.max(0,left-2);box.version++
+   }
+   if(row===3&&state.rel)left-=mobility(left,'suspension')
+   if(row===2&&key!=='tanker'&&body.engine){
+    mobility(left,'engine');left=0
+   }
+   if(row===1&&!state.leak){
+    state.leak=true
+    if(key==='tanker'){v.water=Math.min(v.water,kit().capacity(v));result.push('WATER LEAK')}
+    else{body.fuel=Math.min(body.fuel,capacity199(v,key));result.push('FUEL LEAK')}
    }
   }
-  return hitTractor(v,p,len,aim,target)
+  for(const t of crew)if(t.health>0)ctx.check?.(t,true)
+  return done(result.join(' · '))
  }
- function hitTractor(v,p,len,aim,target){
-  const q=local(v,p),a=p.a-v.a,c=Math.cos(a),s=Math.sin(a)
-  // Only plates crossed by the shot protect the vehicle.
-  let shield=Infinity
-  for(const panel of v.kit)if(panel.loc==='cab'||panel.loc==='side'){
-   const body=panel.loc==='cab'?v:v.trailer,u=local(body,p),angle=p.a-body.a
-   const dx=Math.cos(angle)||1e-9,dy=Math.sin(angle)||1e-9
-   const x=(panel.x-u.x)/dx,y=(panel.y-u.y)/dy
-   const entry=Math.max(0,x-15/Math.abs(dx),y-3.5/Math.abs(dy))
-   if(entry<=Math.min(len,x+15/Math.abs(dx),y+3.5/Math.abs(dy)))shield=Math.min(shield,entry)
-  }
-  if(shield<Infinity&&target&&v.seats.includes(target.id))return {len:shield,label:'ARMOUR'}
-  // A shot into an occupied cab meets the windscreen from the front.
-  if(target&&v.seats.includes(target.id)){
-   const front=q.x>35*scale&&Math.abs(q.y)<q.x
-   if(front&&v.glass){v.glass=false;return {len:Math.max(0,(37*scale-q.x)/c),label:'GLASS BROKEN'}}
-   if(front||v.doors[q.y<0?0:1])return
-  }
-  const parts=[]
-  function box(x,y,w,h,key){
-   x*=scale;y*=scale;w*=scale;h*=scale
-   const X=[(x-w-q.x)/(c||1e-9),(x+w-q.x)/(c||1e-9)],Y=[(y-h-q.y)/(s||1e-9),(y+h-q.y)/(s||1e-9)]
-   const d=Math.max(Math.min(...X),Math.min(...Y),0),end=Math.min(Math.max(...X),Math.max(...Y))
-   if(d<=end&&d<=len)parts.push({d,end,key})
-  }
-  wheels.forEach(([x,y],i)=>{if(v.tyres[i])box(x,y,11,6,'tyre'+i)})
-  sides.forEach((s,i)=>{if(v.lamps[i])box(61,22*s,5,6,'lamp'+i)})
-  if(v.glass)box(37,0,6,25,'glass')
-  box(53,0,11,21,'engine')
-  box(16,0,15,27,'cab');box(-30,0,30,17,'frame')
-  parts.sort((a,b)=>a.d-b.d)
-  // An aimed hit on the glass or a lamp clears the low bonnet.
-  const part=parts.find(b=>b.key!=='cab'&&b.key!=='frame'&&aim>=b.d&&aim<=b.end&&aim<=len&&b.d-parts[0].d<34)||parts[0]
-  if(shield<Infinity&&(!part||shield<=part.d))return {len:shield,label:"ARMOUR"}
-  if(!part)return
-  const {key,d}=part,i=Number(key.at(-1))
-  let label='STEEL'
-  if(key.startsWith('tyre')){label=--v.tyres[i]?'TYRE HIT':'FLAT TYRE';if(!v.tyres[i])v.running=false}
-  if(key.startsWith('lamp')){v.lamps[i]=false;label='LIGHT OUT'}
-  if(key==='glass'){v.glass=false;label='GLASS BROKEN'}
-  if(key==='engine'&&v.engine){label=--v.engine?'ENGINE HIT':'ENGINE OUT';if(!v.engine)v.running=false}
-  return {len:d,label}
- }
- return {hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
+ return {condition,capacity199,disabled,intercept,hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
 })()
 
 ;if(typeof Image!=='undefined'){
@@ -1101,7 +1233,7 @@ globalThis.fieldScene172.tractor=(()=>{
  const hand=(v,p)=>v.kit.find(a=>a.loc==='hand'&&a.by===p.id)
  const count=(v,loc)=>v.kit.filter(i=>i.loc===loc&&i.k==='plate').length
  const burden=v=>count(v,'cab')+(v.trailer.attached?count(v,'side'):0)
- const capacity=v=>600+(v.kit.some(i=>i.k==='tank'&&i.loc==='inside')?120:0)
+ const capacity=v=>(v.damage199?.tanker?.leak?300:600)+(v.kit.some(i=>i.k==='tank'&&i.loc==='inside')?120:0)
  const waterName=v=>r.quality(v)+' · Water · '+Math.floor(v.water)+' / '+capacity(v)+' L'
  function tick(v,dt){
   if(v.line!=='tap'||dt<=0)return
@@ -1187,21 +1319,21 @@ globalThis.fieldScene172.tractor=(()=>{
   const spec=bays[key],body=key==='swift'?v.swift:key==='tractor'?v:v.trailer
   const locations=key==='swift'?[]:truck?['chassis','cab']:['inside','roof','side']
   const items=v.kit.filter(a=>locations.includes(a.loc))
-  const armour=items.filter(a=>a.k==='plate').length
+  const state=v.damage199?.[key]||{front:1,side:1,rear:1,rel:5}
   const load=cargoKg(v,key)
   const kg=items.reduce((sum,a)=>sum+mass(a),spec.base+load+(spec.tank?body.fuel*.84:v.water))
   const lines=[spec.name+' · '+Math.round(kg).toLocaleString('en')+' kg est.',
    'Cargo '+Number(load.toFixed(2))+' / '+spec.limit+' kg · '+(parked(v,key)?'Parked':'Engine on'),
-   'Base armour F / S / R   1 / 1 / 1',
-   'Side plates · Left '+items.filter(a=>a.k==='plate'&&a.y<0).length+' / Right '+items.filter(a=>a.k==='plate'&&a.y>0).length,
+   'Armour F / S / R   '+[state.front,state.side,state.rear].join(' / '),'REL '+state.rel+'/5'+(r.disabled(v,key)?' · DISABLED':'')+(state.leak?' · LEAK':'')+(state.cause&&state.rel<5?' · '+state.cause:''),
+   'Side plates · Left '+items.filter(a=>a.k==='plate'&&a.intact199!==false&&a.y<0).length+' / Right '+items.filter(a=>a.k==='plate'&&a.intact199!==false&&a.y>0).length,
    items.length+' fittings · '+(key==='swift'?'Rear hatch':key==='tractor'?'Right chassis locker':'Right side locker')]
   if(spec.tank){
    const factor=fuelFactor(v,key),perL=(key==='swift'?1/.014:60)/factor
    lines.push('Engine '+body.engine+'/3 · '+body.seats.filter(i=>i!=null).length+'/2 aboard',
-    'Diesel '+body.fuel.toFixed(1)+' / '+spec.tank+' L · '+perL.toFixed(1)+' m/L',
+    'Diesel '+body.fuel.toFixed(1)+' / '+r.capacity199(v,key)+' L · '+perL.toFixed(1)+' m/L',
     'Est. '+Math.floor(body.fuel*perL)+' m remaining · +'+Math.round((factor-1)*100)+'% fuel')
-   if(key==='tractor')lines.push(v.trailer.attached?'Tanker attached':'Driving solo')
-  }else lines.push(waterName(v),(body.attached?'Attached':'Detached')+' · +'+Math.round(3*armour+15*load/spec.limit)+'% fuel when towed')
+   lines.push(key==='swift'?'Map · 90/40 km per shift · 2/4 L per hex':v.trailer.attached?'Towing · 30/5 km per shift · 8/16 L per hex':'Solo · 60/10 km per shift · 4/8 L per hex')
+  }else lines.push(waterName(v),(body.attached?'Attached':'Detached')+' · +'+Math.round(3*items.filter(a=>a.k==='plate').length+15*load/spec.limit)+'% fuel when towed')
   return lines.join('\n')
  }
  function mounts(k,loc){
@@ -1885,7 +2017,7 @@ globalThis.fieldScene172.tractor=(()=>{
 ;(()=>{
  const r=globalThis.fieldScene172.tractor
  const draw={light:18,boiler:900,fridge:90,clean:55,filter:20,heat:600,ac:650,camera:12,radio:15,water:35}
- const installed=a=>['inside','roof','chassis'].includes(a.loc)
+ const installed=a=>!a.broken199&&['inside','roof','chassis'].includes(a.loc)
  const circuit=(v,a)=>a.loc==='chassis'&&!v.trailer.attached?'truck':'tanker'
  const indoor=(v,k)=>v.kit.find(a=>a.k===k&&a.loc==='inside')
  function setup(v){
@@ -1901,7 +2033,7 @@ globalThis.fieldScene172.tractor=(()=>{
   v.bus??={}
   return v
  }
- const socket=a=>!!a&&installed(a)&&!!(draw[a.k]||['gen','solar','cell'].includes(a.k))
+ const socket=a=>!!a&&!a.broken199&&installed(a)&&!!(draw[a.k]||['gen','solar','cell'].includes(a.k))
  const linked=(v,i,j)=>v.wires.some(pair=>pair.includes(i)&&pair.includes(j))
  function networks(v,items){
   const groups=new Map(items.map(a=>[a.id,new Set([a])]))
