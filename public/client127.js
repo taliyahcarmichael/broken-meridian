@@ -1342,9 +1342,9 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
  <small>Right-click placed cover to edit. Height and base use field units.</small>
  <div class="row"><button data-do="paint">Draw</button><button data-do="undo">Undo</button></div></details>
  <details><summary>Campaign</summary>
- <div class="row"><button data-do="save">Save layout</button><button data-do="restore">Load layout</button></div>
+ <small id="server193" aria-live="polite"></small><div class="row"><button data-do="save">Save layout</button><button data-do="restore">Load layout</button></div>
  <div class="row"><button data-do="sync">Sync sheets</button></div>
- <small>Layouts save in this browser. Sync updates live Personnel records.</small></details>
+ <small>Scene progress saves automatically on the server. Save layout records NPCs and terrain. Sync updates Personnel.</small></details>
  <small style="padding:10px 3px 3px">Drag to move · Wheel to zoom<br>Tab to possess · Right-click for options</small>
  </div></div>
  <div class="glass menu128" hidden></div>
@@ -1421,7 +1421,7 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
     power: "Switch the selected electrical circuit on or off",
     paint: "Place the selected terrain on the map. Right-click to stop.",
     undo: "Remove the most recent terrain addition",
-    save: "Save NPC placements and edited terrain on this device",
+    save: "Save NPC placements and edited terrain on the server",
     restore:
       "Replace NPCs and edited terrain from the saved layout outside combat",
     sync: "Write health, stress, ammo and equipment to connected Personnel sheets",
@@ -1646,28 +1646,11 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
           ) && t({ cmd: "sync127" });
           return;
         }
-        if (w === "save")
-          return (
-            localStorage.setItem(
-              (street141?street141.layoutKey||"market-layout-141":"orsa-layout-127"),
-              JSON.stringify({
-                layout: m.layout,
-                units: m.desk.units
-                  .filter((ct) => ct.npc)
-                  .map((ct) => ({ ...ct, name: m.calls[ct.id] })),
-              }),
-            ),
-            ht("Encounter layout saved on this browser")
-          );
-        if (w === "restore") {
-          let ct = JSON.parse(
-            localStorage.getItem((street141?street141.layoutKey||"market-layout-141":"orsa-layout-127")) || "null",
-          );
-          if (!ct || m.turn >= 0)
-            return ht("Save a layout first and end combat");
-          confirm("Replace NPCs and edited terrain with the saved layout?") &&
-            nt("restore", { data: ct });
-          return;
+        if(w==='save')return nt('checkpoint193')
+        if(w==='restore'){
+          if(!m.desk.hasCheckpoint||m.turn>=0)return ht('Save a layout first and end combat')
+          if(confirm('Replace NPCs and edited terrain with the saved layout?'))nt('recall193')
+          return
         }
         (w === "remove" && (!j()?.npc || !confirm("Remove selected NPC?"))) ||
           nt(w === "clear" ? "settings" : w, {
@@ -1947,6 +1930,11 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
         refreshDesk());
       ((s("[data-do=pause]").textContent = w.paused ? "Resume" : "Pause"),
         Dt());
+    }
+    const save193=s('#server193')
+    if(save193&&save193.textContent!==w.saveStatus){
+     save193.textContent=w.saveStatus
+     save193.style.color=/conflict|failed|rejected/i.test(w.saveStatus)?'#ff936d':'#86cdbc'
     }
     if(!Ut){tip175.hidden=true;closePopup()}
     for(const [selector,value] of [['#day175',+!!w.grid.day],['#rain175',w.grid.rain||0],['#temp185',w.grid.temp??'auto'],['#rad190',w.grid.radiation||'local'],['#air189',w.grid.air||'local'],['#cistern189',+!!w.grid.cleanCistern]]){

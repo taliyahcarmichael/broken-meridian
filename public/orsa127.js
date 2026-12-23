@@ -1,4 +1,5 @@
-import {room as yardRoom} from './room127.js?v=192'
+import {fieldStore} from './fieldStore193.js?v=193'
+import {room as yardRoom} from './room127.js?v=193'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Exploration & Combat'
@@ -70,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=192"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=193"></script>'
 }
 async function describe(pc,kind){
  await pc.setLocalDescription(await (kind==='offer'?pc.createOffer():pc.createAnswer()))
@@ -83,13 +84,14 @@ button.onclick=async()=>{
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,key,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
- let garage=false,market=false,room=yardRoom,waiting,firstTalk
+ let saves,previousGarage=false,garage=false,market=false,room=yardRoom,waiting,firstTalk
  const records=new Map(),peers=new Set(),pending=new Set()
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
  }
  function park(){
   if(closed||resume||!stage.open)return
+  world?.persist();saves?.flush(true)
   frame.contentWindow.postMessage('field-suspend',location.origin)
   stage.close()
   button.textContent='Resume field · F8'
@@ -105,19 +107,37 @@ button.onclick=async()=>{
   resetNav()
   if(closed)return
   closed=true;clearInterval(timer)
+  document.removeEventListener('visibilitychange',background193)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
   dialogue?.close();peers.forEach(p=>p.close());seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
+  if(saves){
+   const done=saves.close()
+   button.disabled=true
+   done.then(ok=>{
+    button.disabled=false
+    if(!ok&&!dialog.open){
+     status.textContent=saves.status()+' · Latest changes were not saved.'
+     dialog.showModal();end=()=>{dialog.close();end=null}
+    }
+   })
+  }
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
  }
+ function background193(){
+  if(document.hidden&&saves){world?.persist();saves.flush(true)}
+ }
+ document.addEventListener('visibilitychange',background193)
  const leave=()=>finish()
  end=leave;addEventListener('pagehide',leave)
  async function api(action,extra={}){
-  if(closed||token!==localStorage.getItem('bm.seat.v1'))throw Error('Session changed')
-  const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:action==='list'?'list':'orsa116',scope,action,...extra})})
+  if((closed&&action!=='sceneWrite')||token!==localStorage.getItem('bm.seat.v1'))throw Error('Session changed')
+  const body=JSON.stringify({op:action==='list'?'list':'orsa116',scope,action,...extra})
+  const keepalive=action==='sceneWrite'&&(closed||document.hidden)&&new TextEncoder().encode(body).length<63000
+  const r=await fetch('/api/actors',{method:'POST',keepalive,signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body})
   const data=await r.json()
-  if(!r.ok)throw Error(data.error||'Connection failed')
+  if(!r.ok)throw Object.assign(Error(data.error||'Connection failed'),{status:r.status})
   return data
  }
  function display(d){
@@ -203,13 +223,41 @@ button.onclick=async()=>{
   try{
    if(closed)return
    if(info.gm){
-    const save=(garage?'workshop172/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
-    world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)},false,directory)
+    const arrival=garage&&!previousGarage
+    const scene=arrival?'arrival':garage?'workshop':market?'market':'yard'
+    const initial=await api('sceneLoad',{scene})
+    if(closed)return
+    if(!Number.isInteger(initial.version))throw Error('Server saves unavailable. Reload the table.')
+    const legacyKey=(garage?'workshop172/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
+    const legacy=initial.version?null:localStorage.getItem(legacyKey)
+    let previous=null,layout=null
+    if(arrival&&!initial.version){
+     const rehearsal=await api('sceneLoad',{scene:'workshop'})
+     previous=rehearsal.raw||legacy
+     if(!rehearsal.version&&legacy){
+      const copy=JSON.parse(legacy)
+      if(copy.version!==115)throw Error('Unknown workshop save format')
+      if(!copy.checkpoint)copy.checkpoint=JSON.parse(localStorage.getItem('service-layout-172')||'null')
+      await api('sceneWrite',{scene:'workshop',version:0,raw:JSON.stringify(copy),writeId:crypto.randomUUID()})
+     }
+    }else if(!initial.version){
+     try{layout=JSON.parse(localStorage.getItem(garage?'service-layout-172':market?'market-layout-141':'orsa-layout-127'))}catch{}
+    }
+    if(closed)return
+    saves=fieldStore(scene,initial,api)
+    world=room({...saves,read:()=>initial.raw||(arrival?null:legacy),layout,
+      previous:arrival?()=>previous:null},false,directory)
     records.set(info.actor.id,info.actor)
     seat=world.join(display,true,'',info.actor)
+    world.persist()
+    if(!await saves.flush(true))throw Error(saves.status())
+    if(closed)return
     timer=setInterval(()=>{if(token!==localStorage.getItem("bm.seat.v1"))return leave();world.broadcast()},33)
     while(!closed){
-     if(!info.practice)for(const offer of (await api('poll')).offers)accept(offer)
+     if(!info.practice){
+      try{for(const offer of (await api('poll')).offers)accept(offer)}
+      catch(e){if(e.status&&e.status<500||token!==localStorage.getItem('bm.seat.v1'))throw e}
+     }
      await wait(1800)
     }
    }else{
@@ -224,12 +272,13 @@ button.onclick=async()=>{
   info=await api('enter')
   scope=info.scope
   if(info.gm){
-   status.textContent="Choose a scene. Each keeps its own saved field."
+   status.textContent="Choose a scene. Progress saves to your crew’s server."
    market=await new Promise(resolve=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [title,desc,value] of [['Last Service','Chapter 1 · Abandoned garage','garage'],['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
+    const archive=info.workshop||localStorage.getItem('workshop172/'+scope.split('/')[0]+'/'+info.actor.id)
+    for(const [title,desc,value] of [['Last Service','Chapter 1 · Crew arrival · Bay 01','garage'],...(archive?[['Previous workshop','Separate rehearsal save','previous']]:[]),['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.innerHTML='<b>'+title+'</b><br><small>'+desc+'</small>'
@@ -238,14 +287,15 @@ button.onclick=async()=>{
     status.after(chooser)
    })
    if(closed)return
-   if(market==='garage'){
+   previousGarage=market==='previous'
+   if(market==='garage'||previousGarage){
     garage=true;market=false
    }
    if(market||garage){
     const script=garage?'workshop172':'market141'
-    await import('./'+script+'.js?v=192')
+    await import('./'+script+'.js?v=193')
     globalThis.activeMarket141=garage?globalThis.fieldScene172:globalThis.market141
-    try{room=(await import('./room127.js?v=192&'+script)).room}finally{delete globalThis.activeMarket141}
+    try{room=(await import('./room127.js?v=193&'+script)).room}finally{delete globalThis.activeMarket141}
    }
   }
   let html
@@ -276,9 +326,9 @@ button.onclick=async()=>{
    const sprites=await api('market142')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=192">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=192">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=193">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=193">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=192">','<script src="'+location.origin+(garage?'/workshop172.js?v=192':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=192">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=193">','<script src="'+location.origin+(garage?'/workshop172.js?v=193':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=193">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

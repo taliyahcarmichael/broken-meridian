@@ -904,7 +904,10 @@ function move(p, input, turn) {
   return d;
 }
 function room(storage = null, all = false, directory = []) {
+  const arrival=!!(rig173&&storage?.previous)
+  let waitingForCrew=arrival,checkpoint=storage?.layout||null
   let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
+  if(arrival)Object.assign(grid,{day:true,temp:21,air:'local',radiation:'local'})
   switchGrid(grid);
   let loot = worldLoot();truck173=rig173?.create();let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
@@ -1119,6 +1122,13 @@ function room(storage = null, all = false, directory = []) {
       applyDoors(doors)
       if(gates[index].lock && m.open) grid.locked=false
     }
+    if(op==='checkpoint193'){
+      checkpoint=structuredClone({layout,units:roster().filter(p=>p.npc).map(p=>({
+        name:calls[p.id],type:p.type,mode:p.mode,side:p.side,route:p.route,x:p.x,y:p.y,slot:p.slot
+      }))})
+      persist();storage?.flush?.(true);return
+    }
+    if(op==='recall193'&&checkpoint){referee({op:'restore',data:checkpoint});persist();storage?.flush?.(true);return}
     if (op === "restore" && turn < 0 && Array.isArray(m.data?.units) && Array.isArray(m.data.layout) && !roster().some((t2) => t2.carrying >= 0 || t2.drag || t2.action)) {
       for (const t2 of roster()) if (t2.npc) seats.delete(t2.id);
       setControl(0, false, true);
@@ -1219,10 +1229,23 @@ function room(storage = null, all = false, directory = []) {
   if (storage) {
     try {
       const raw = storage.read();
+      if(arrival&&!raw){
+        const old=storage.previous()
+        if(old){
+          const previous=JSON.parse(old)
+          if(previous.version!==115)throw Error('Unknown workshop save')
+          for(const [key,profile] of previous.profiles){
+            const {x,y,a,berth,deck,...gear}=profile
+            profiles.set(key,gear)
+          }
+        }
+      }
       if (raw) {
         const data = JSON.parse(raw);
         if (data.version !== 115) throw Error("Unknown save");
         for (const [key, gear2] of data.profiles) profiles.set(key, gear2);
+        checkpoint=data.checkpoint||checkpoint
+        waitingForCrew=arrival&&!!data.waitingForCrew
         truck173=rig173?.create(data.tractor);savedNPC = data.units;
         installLayout(data.layout || []);
         grid = data.grid;
@@ -1238,6 +1261,7 @@ function room(storage = null, all = false, directory = []) {
         lastSave = raw;
       }
     } catch {
+      if(storage?.flush)throw Error('Could not load field. Existing save left unchanged.')
       saveStatus = "Save unavailable";
       storage = null;
     }
@@ -1248,10 +1272,10 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
-    const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
+    const raw = JSON.stringify({ version: 115, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
     if (raw === lastSave) return;
     try {
       storage.write(raw);
@@ -1407,6 +1431,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function broadcast() {
     const now = paused ? started : performance.now();
+    if(waitingForCrew&&(!overview||[...seats.values()].some(s=>!s.gm&&!s.p.npc)))waitingForCrew=false
     if(truck173){
       const v=truck173,ps=roster()
       if(!paused&&v.hose==='plug'){
@@ -1414,7 +1439,7 @@ function room(storage = null, all = false, directory = []) {
        const fill=Math.min(90-v.fuel,v.stock,amount)
        v.stock-=fill;v.fuel+=fill
       }
-      if(!paused){const elapsed=Math.min(.5,(now-pumpClock)/1000);v.cleanCistern=!!grid.cleanCistern
+      if(!paused&&!waitingForCrew){const elapsed=Math.min(.5,(now-pumpClock)/1000);v.cleanCistern=!!grid.cleanCistern
        rig173.tick(v,elapsed);rig173.simulate(v,elapsed,grid,ps)
        for(const container of loot.list)if(container.stock.fresh)rig173.spoil(container,container.stock,elapsed)}
       pumpClock=now
@@ -1425,7 +1450,7 @@ function room(storage = null, all = false, directory = []) {
       rig173.sync(v,ps)
     }
     if (!paused) think(now);
-    if (!paused) for (const s of seats.values()) advance(s.p, now);
+    if (!paused) for (const s of seats.values()) {if(waitingForCrew)s.p.clock=now;else advance(s.p, now)}
     if (!paused && turn < 0 && now >= nextFire && hostile) sentry(now);
     for (const { p } of seats.values()) {
       if (!p.health) {
@@ -1478,12 +1503,12 @@ function room(storage = null, all = false, directory = []) {
       });
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
-      const desk = client.gm ? { overview, preview, control,
+      const desk = client.gm ? { overview, preview, control,hasCheckpoint:!!checkpoint,
         items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
-      client.send({ tractor:truck173, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
+      client.send({ tractor:truck173, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
   }
@@ -1560,6 +1585,17 @@ function room(storage = null, all = false, directory = []) {
           player.slot = k;
           player.owned[k] = true;
           player.loaded[k] = Math.min(kit[k].cap, actor.ammo[ix]);
+        }
+      }
+    }
+    if(arrival&&!npc&&!Number.isFinite(profiles.get(key)?.x)){
+      // Stagger the party across the clear aisle between the two bays.
+      const spots=[[458,549],[495,527],[500,568],[536,529],[540,568],[580,548],[620,548]]
+      for(let j=0;j<spots.length;j++){
+        const [x,y]=spots[(id+j)%spots.length]
+        if(clearSpot(x,y,12)&&!roster().some(t=>Math.hypot(t.x-x,t.y-y)<25)){
+          Object.assign(player,{x,y,a:-Math.PI/2,holstered:true})
+          break
         }
       }
     }
@@ -2016,7 +2052,7 @@ function room(storage = null, all = false, directory = []) {
       }
     };
   }
-  return { join, broadcast, saved: (file, v) => {
+  return { join, broadcast, persist, saved: (file, v) => {
     for (const s of seats.values()) if (s.file === file) s.version = v;
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {

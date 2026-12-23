@@ -1020,9 +1020,32 @@ async function orsa116(db,q,user,body,send,fail){
   await q('DELETE FROM orsa116 WHERE expires<=?',now).run()
   const a=await actor(id)
   if(!a&&!gm)return fail('Link a Personnel sheet to your seat first.',403)
-  return send({scope,gm:!!gm,actor:a||{name:user.name,id:'gm'},practice:live?.status!=='Live'})
+  const workshop=gm&&!!await q("SELECT 1 FROM field193 WHERE crew=? AND scene='workshop'",crew).first().catch(()=>null)
+  return send({scope,workshop,gm:!!gm,actor:a||{name:user.name,id:'gm'},practice:live?.status!=='Live'})
  }
  if(body.scope!==scope)return fail('Table changed. Reopen Combat & Exploration.',409)
+ if(action==='sceneLoad'||action==='sceneWrite'){
+  if(!gm||!await q('SELECT 1 FROM orsa117_access WHERE crew=?',crew).first())return fail('GM required',403)
+  const {scene,raw,version,writeId}=body
+  if(!['arrival','workshop','market','yard'].includes(scene))return fail('Unknown field',400)
+  if(action==='sceneLoad'){
+   await db.prepare('CREATE TABLE IF NOT EXISTS field193(crew TEXT, scene TEXT, version INTEGER NOT NULL, raw TEXT NOT NULL, write_id TEXT NOT NULL, updated INTEGER, PRIMARY KEY(crew,scene))').run()
+   const row=await q('SELECT version,raw FROM field193 WHERE crew=? AND scene=?',crew,scene).first()
+   return send(row||{version:0,raw:null})
+  }
+  if(typeof raw!=='string'||!Number.isSafeInteger(version)||version<0||typeof writeId!=='string'||!/^[-a-f0-9]{36}$/.test(writeId))return fail('Invalid save',400)
+  if(new TextEncoder().encode(raw).length>1000000)return fail('Scene too large',413)
+  let state
+  try{state=JSON.parse(raw)}catch{return fail('Invalid scene',400)}
+  if(state?.version!==115||!state.grid||!['units','layout','list','profiles','integrity','marks','bots'].every(k=>Array.isArray(state[k]))||
+    !!state.tractor!==['arrival','workshop'].includes(scene))return fail('Wrong scene format',400)
+  const changed=version===0?
+   await q('INSERT INTO field193(crew,scene,version,raw,write_id,updated) VALUES(?,?,1,?,?,?) ON CONFLICT(crew,scene) DO NOTHING RETURNING version',crew,scene,raw,writeId,now).first():
+   await q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? RETURNING version',raw,writeId,now,crew,scene,version).first()
+  if(changed)return send(changed)
+  const retry=await q('SELECT version FROM field193 WHERE crew=? AND scene=? AND version=? AND write_id=? AND raw=?',crew,scene,version+1,writeId,raw).first()
+  return retry?send(retry):fail('Field changed on another device. Reopen it.',409)
+ }
  if(action==='poll'&&gm){
   const rows=(await q('SELECT seat,nonce,offer FROM orsa116 WHERE scope=? AND expires>? AND answer IS NULL LIMIT 4',scope,now).all()).results
   const offers=[]
