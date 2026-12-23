@@ -746,6 +746,23 @@ function worldLoot(saved = null) {
 
   if (saved) list.splice(0, list.length, ...saved);
   rig173?.seedGarments(list);
+  if(rig173)for(const [bay,spec] of Object.entries(rig173.bays)){
+    if(list.some(o=>o.bay===bay))continue
+    add2('cargo',0,0,12,12,spec.name+' cargo',{})
+    list.at(-1).bay=bay
+  }
+  function positionBay(o){
+    if(!o.bay)return
+    const v=truck173,pos=rig173.hatch(v,o.bay)
+    o.x=pos.x-6;o.y=pos.y-6
+    v.payload??={}
+    v.payload[o.bay]=rig173.cargoMass(o)
+    o.kg=rig173.cargoKg(v,o.bay)
+    o.limit=rig173.bays[o.bay].limit
+  }
+  function syncCargo(){
+    if(truck173)for(const o of list)if(o.bay)positionBay(o)
+  }
   function fallen(t) {
     if(t.type==="Cinderback") return;
     const existing = list.find((o) => o.body === t.id);
@@ -772,6 +789,10 @@ function worldLoot(saved = null) {
     }
   }
   function near(p, o, fields) {
+    if(o.bay){
+      positionBay(o)
+      if(!rig173.accessible(truck173,o.bay,p)||rig173.held(truck173,p.id))return false
+    }
     const x = Math.max(o.x, Math.min(p.x, o.x + o.w)), y = Math.max(o.y, Math.min(p.y, o.y + o.h));
     const d = Math.hypot(x - p.x, y - p.y);
     return d <= 35 && !obscured(p, { x, y }, fields) && ray(p.x, p.y, Math.atan2(y - p.y, x - p.x), d) >= d - 0.01;
@@ -779,6 +800,7 @@ function worldLoot(saved = null) {
   function snapshot(p, fields, visible) {
     const options = [], ground = [];
     for (const o of list) {
+      if(o.bay)positionBay(o)
       const { stock, arms, packedDust, ...data } = o;
       const empty = !Object.keys(stock).length && !Object.keys(arms).length;
       const center = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
@@ -807,7 +829,14 @@ function worldLoot(saved = null) {
       return;
     }
     const quick=m.cmd==="quick";
-    if(m.version!==o.version)return;
+    if(m.version!==o.version){if(o.bay)note(p,'Cargo changed · try again');return}
+    if(o.bay&&m.cmd==='store'){
+      const weapon=/^gun(\d+)$/.exec(m.item)
+      const extra=weapon&&+weapon[1]>=5&&p.owned[+weapon[1]]?
+        rig173.cargoMass({stock:{},arms:{[+weapon[1]]:{reserve:p.reserve[+weapon[1]]}}}):
+        Object.hasOwn(goods,m.item)?rig173.cargoMass({stock:{[m.item]:1},arms:{}}):Infinity
+      if(o.kg+extra>o.limit+1e-6){note(p,'Cargo weight limit reached');return}
+    }
     if(quick){
       if(o.kind!=="ground"||typeof m.item!=="string"||m.item==="all"||
         !(Object.hasOwn(o.stock,m.item)||(/^gun[0-9]+$/.test(m.item)&&Object.hasOwn(o.arms,m.item.slice(3)))))return
@@ -838,7 +867,12 @@ function worldLoot(saved = null) {
       const index = slot ?? key;
       const have = dest[index] || 0;
       const free = slot === void 0 ? Math.floor((capacity - load(p.bag)) / (key === "parts" ? 2 : 1)) : gadgetSlot(slot) ? kit[slot].cap - have : kit[slot].reserve * 2 - have;
-      const amount = taking ? Math.min(o.stock[key] || 0, free) : -Math.min(have, 1);
+      let count=1
+      if(o.bay&&m.stack===true){
+        const unit=rig173.cargoMass({stock:{[key]:1},arms:{}})
+        count=unit?Math.floor((o.limit-o.kg+1e-6)/unit):have
+      }
+      const amount = taking ? Math.min(o.stock[key] || 0, Math.max(0,free)) : -Math.min(have, count);
       if (!amount) continue;
       if(rig173?.garments[key])rig173.moveResidue(taking?o:p,taking?p:o,key,Math.abs(amount),taking?have:(o.stock[key]||0))
       if(key==='fresh'){
@@ -853,10 +887,10 @@ function worldLoot(saved = null) {
       moved++;
     }
     p.ammo = p.loaded[p.slot];
-    if (moved) o.version++;
+    if (moved) {o.version++;positionBay(o)}
     return moved;
   }
-  return { snapshot, fallen, transfer, list };
+  return { snapshot, fallen, transfer, list, syncCargo };
 }
 
 // room.ts
@@ -1437,6 +1471,7 @@ function room(storage = null, all = false, directory = []) {
     const now = paused ? started : performance.now();
     if(waitingForCrew&&(!overview||[...seats.values()].some(s=>!s.gm&&!s.p.npc)))waitingForCrew=false
     if(truck173){
+      loot.syncCargo()
       const v=truck173,ps=roster()
       if(!paused&&v.hose==='swift'){
        const fill=Math.min(55-v.swift.fuel,v.stock,Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6))
@@ -2097,6 +2132,7 @@ function room(storage = null, all = false, directory = []) {
       turn=-1;order=[];epoch++;overview=true;control=0;preview=false
     }
   }
+  loot.syncCargo()
   return { join, broadcast, persist, saved: (file, v) => {
     for (const s of seats.values()) if (s.file === file) s.version = v;
     persist();

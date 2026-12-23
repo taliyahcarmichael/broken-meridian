@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=197"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=198"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -253,9 +253,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=197">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=197">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=198">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=198">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=197">','<script src="'+location.origin+(garage?'/workshop172.js?v=197':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=197">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=198">','<script src="'+location.origin+(garage?'/workshop172.js?v=198':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=198">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

@@ -403,7 +403,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   Object.assign(s,next,{contacts:touched})
   sync(v,ps)
-  s.fuel=Math.max(0,s.fuel-Math.abs(d)*.014/20)
+  s.fuel=Math.max(0,s.fuel-Math.abs(d)*.014/20*kit().fuelFactor(v,"swift"))
   if(!s.fuel){s.running=false;s.speed=0}
   if(turn>=0)p.left=Math.max(0,p.left-Math.abs(d))
   return Math.abs(d)
@@ -712,7 +712,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   contacts.set(v,touched)
   Object.assign(v,next);sync(v,ps)
-  v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200*(1+.03*kit().burden(v)))
+  v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200*kit().fuelFactor(v,"tractor"))
   if(!v.fuel)v.running=false
   if(turn>=0)p.left=Math.max(0,p.left-Math.abs(d))
   return Math.abs(d)
@@ -1065,7 +1065,19 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    c.restore()
   }
-  if(!v.preview){paintSwift(c,v.swift);rig.effects(c,v,time,players[0])}
+  if(!v.preview){
+   paintSwift(c,v.swift)
+   for(const bay of Object.keys(rig.bays)){
+    if(bay==='swift'&&!v.swift)continue
+    const h=rig.hatch(v,bay),body=bay==='swift'?v.swift:bay==='tanker'?v.trailer:v
+    c.save();c.translate(h.x,h.y);c.rotate(body.a+(bay==='swift'?Math.PI/2:0))
+    c.fillStyle='#171d1f';c.fillRect(-8,-3,16,6)
+    c.fillStyle='#8a9692';c.fillRect(-7,-2,14,2)
+    c.fillStyle=rig.parked(v,bay)?'#e6ae54':'#844634';c.fillRect(-3,-1,6,3)
+    c.restore()
+   }
+   rig.effects(c,v,time,players[0])
+  }
  }
 }
 
@@ -1131,13 +1143,66 @@ globalThis.fieldScene172.tractor=(()=>{
   if(r.socket(a))msg+=' · '+(v.wires.some(pair=>pair.includes(a.id))?a.live?'Live':'Unpowered':'Unwired')
   return [msg,r.describe(v,a)].filter(Boolean).join(' · ')
  }
+ // Ratings for the Meridian conversions. One field metre is twenty pixels.
+ const bays={
+  swift:{name:'Swift',limit:105,base:1820,tank:55},
+  tractor:{name:'Mastodon',limit:180,base:7800,tank:90},
+  tanker:{name:'Tanker',limit:600,base:4700}
+ }
+ function hatch(v,key){
+  if(key==='swift')return r.transform(v.swift,-60,0)
+  if(key==='tractor')return r.transform(v,-31,39)
+  return r.transform(v.trailer,48,41)
+ }
+ function parked(v,key){
+  if(key==='swift')return !v.swift.running
+  return !v.running||key==='tanker'&&!v.trailer.attached
+ }
+ function accessible(v,key,p){
+  return !p.deck&&!p.drag&&!(p.rider>=0)&&!(p.carrying>=0)&&!r.seated(v,p.id)&&
+   parked(v,key)&&near(p,hatch(v,key),38)
+ }
+ function cargoKg(v,key){
+  let kg=v.payload?.[key]||0
+  for(const a of v.kit)if(a.loc==='cargo'&&a.bay===key)kg+=mass(a)
+  return Math.round(kg*1000)/1000
+ }
+ function fuelFactor(v,key){
+  if(key==='swift')return 1+.15*cargoKg(v,key)/bays.swift.limit
+  const tow=v.trailer.attached
+  return 1+.03*burden(v)+.10*cargoKg(v,'tractor')/bays.tractor.limit+
+    (tow ? .15*cargoKg(v,'tanker')/bays.tanker.limit:0)
+ }
+ function cargoActions(v,p,add){
+  const item=hand(v,p)
+  for(const key of Object.keys(bays)){
+   if(!accessible(v,key,p))continue
+   const pos=hatch(v,key),name=bays[key].name+' cargo'
+   if(item)add('stow:'+key,pos,name,'Stow '+catalog[item.k][0]+' · '+mass(item)+' kg')
+   else for(const a of v.kit)if(a.loc==='cargo'&&a.bay===key)add('unload:'+a.id,pos,name,'Lift '+catalog[a.k][0]+' · '+mass(a)+' kg')
+  }
+ }
  function vehicleInfo(v,truck){
-  const items=v.kit.filter(a=>truck?['chassis','cab'].includes(a.loc):['inside','roof','side'].includes(a.loc))
+  const key=truck==='swift'?'swift':truck?'tractor':'tanker'
+  const spec=bays[key],body=key==='swift'?v.swift:key==='tractor'?v:v.trailer
+  const locations=key==='swift'?[]:truck?['chassis','cab']:['inside','roof','side']
+  const items=v.kit.filter(a=>locations.includes(a.loc))
   const armour=items.filter(a=>a.k==='plate').length
-  const weight=items.reduce((sum,a)=>sum+mass(a),truck?7800+v.fuel*.84:4700+v.water)
-  const fuel=1+.03*burden(v)
-  return (truck?'Tractor':'Tanker')+' · '+Math.round(weight).toLocaleString('en')+' kg est.\n'+armour+' armour plates · '+items.length+' fittings\n'+
-   (truck?'Engine '+v.engine+'/3 · '+v.fuel.toFixed(1)+' L diesel\n'+(60/fuel).toFixed(1)+' m/L · +'+3*burden(v)+'% fuel':waterName(v)+'\n'+(v.trailer.attached?'Attached':'Parked')+' · +'+3*armour+'% when towed')
+  const load=cargoKg(v,key)
+  const kg=items.reduce((sum,a)=>sum+mass(a),spec.base+load+(spec.tank?body.fuel*.84:v.water))
+  const lines=[spec.name+' · '+Math.round(kg).toLocaleString('en')+' kg est.',
+   'Cargo '+Number(load.toFixed(2))+' / '+spec.limit+' kg · '+(parked(v,key)?'Parked':'Engine on'),
+   'Base armour F / S / R   1 / 1 / 1',
+   'Side plates · Left '+items.filter(a=>a.k==='plate'&&a.y<0).length+' / Right '+items.filter(a=>a.k==='plate'&&a.y>0).length,
+   items.length+' fittings · '+(key==='swift'?'Rear hatch':key==='tractor'?'Right chassis locker':'Right side locker')]
+  if(spec.tank){
+   const factor=fuelFactor(v,key),perL=(key==='swift'?1/.014:60)/factor
+   lines.push('Engine '+body.engine+'/3 · '+body.seats.filter(i=>i!=null).length+'/2 aboard',
+    'Diesel '+body.fuel.toFixed(1)+' / '+spec.tank+' L · '+perL.toFixed(1)+' m/L',
+    'Est. '+Math.floor(body.fuel*perL)+' m remaining · +'+Math.round((factor-1)*100)+'% fuel')
+   if(key==='tractor')lines.push(v.trailer.attached?'Tanker attached':'Driving solo')
+  }else lines.push(waterName(v),(body.attached?'Attached':'Detached')+' · +'+Math.round(3*armour+15*load/spec.limit)+'% fuel when towed')
+  return lines.join('\n')
  }
  function mounts(k,loc){
   if(k!=='plate')return []
@@ -1185,6 +1250,7 @@ globalThis.fieldScene172.tractor=(()=>{
    }
   }
   if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+(p.taint?'Contaminated · ':'')+p.canteen+'/5 L','Drink 0.5 L')
+  cargoActions(v,p,add)
   if(!item&&p.deck===1){
    const shower=v.kit.find(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26))
    if(shower){
@@ -1204,6 +1270,20 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function use(v,p,key){
   const item=hand(v,p),zones=access(v,p)
+  if(key.startsWith('stow:')){
+   const bay=key.slice(5)
+   if(!item||!bays[bay]||!accessible(v,bay,p))return 'Move to a parked cargo bay'
+   if(cargoKg(v,bay)+mass(item)>bays[bay].limit)return 'Cargo weight limit reached'
+   Object.assign(item,{loc:'cargo',bay,by:null,on:false,powered:false})
+   return 'Stowed '+catalog[item.k][0]
+  }
+  if(key.startsWith('unload:')){
+   const a=v.kit[Number(key.slice(7))]
+   if(item||!a||a.loc!=='cargo'||!accessible(v,a.bay,p))return 'Cargo unavailable'
+   delete a.bay
+   Object.assign(a,{loc:'hand',by:p.id})
+   return 'Carrying '+catalog[a.k][0]
+  }
   if(key.startsWith('lift:')){
    const a=v.kit[Number(key.split(':')[1])]
    if(item||!a||!(a.loc==='floor'?!p.deck&&near(p,a,30):zones[a.loc]))return 'Equipment unavailable'
@@ -1250,7 +1330,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   return key.endsWith('Water')?waterName(v):'Equipment put away'
  }
- Object.assign(r,{service,mass,sources,outlet,freeVent,info,vehicleInfo,catalog,hand,stock,tick,options178:options,use178:use,capacity,burden,valid,access,mounts,allowed,size,bounds,source,tap,rack})
+ Object.assign(r,{bays,hatch,parked,accessible,cargoKg,fuelFactor,service,mass,sources,outlet,freeVent,info,vehicleInfo,catalog,hand,stock,tick,options178:options,use178:use,capacity,burden,valid,access,mounts,allowed,size,bounds,source,tap,rack})
 })()
 
 ;if(typeof Image!=='undefined'){
@@ -1395,7 +1475,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   c.restore()
   for(const a of v.kit){
-   if(a.loc==='hand'||a.loc==='rack'||(a.loc==='inside'&&deck!==1)||(a.loc==='roof'&&deck===1))continue
+   if(a.loc==='cargo'||a.loc==='hand'||a.loc==='rack'||(a.loc==='inside'&&deck!==1)||(a.loc==='roof'&&deck===1))continue
    const base=a.loc==='floor'?null:['cab','chassis'].includes(a.loc)?v:v.trailer
    const pos=base?r.transform(base,a.x,a.y):a
    if(a.k==='light'&&a.powered){
@@ -1869,7 +1949,14 @@ globalThis.fieldScene172.tractor=(()=>{
   const speed=Math.max(.45,1-burden*.44)*injury
   return {kg:Math.round(kg*10)/10,limit,speed,drain:1+burden*1.8,over:ratio>1,canRun:ratio<=1&&injury===1}
  }
- Object.assign(r,{medicalGoods,loadout})
+ function cargoMass(o){
+  let kg=0
+  const rounds={ak:.025,pistol:.02,shell:.045,smoke:.4,flare:.4}
+  for(const [k,n] of Object.entries(o.stock))kg+=n*(rounds[k]??packKg[k]??.8)
+  for(const [i,w] of Object.entries(o.arms))kg+=weaponKg[i]+Math.ceil(w.reserve/magazine[i])*.75
+  return Math.round(kg*1000)/1000
+ }
+ Object.assign(r,{medicalGoods,loadout,cargoMass})
  function thermal(v,dt,grid,players){
   const outside=Number.isFinite(grid.temp)?grid.temp:(grid.day?32:7)-(grid.rain||0)*4
   const heat=v.kit.some(a=>a.k==='heat'&&a.powered)
