@@ -170,7 +170,7 @@ function sees(p, t, players, fields = []) {
   const x = t.x - p.x, y = t.y - p.y, d = Math.hypot(x, y);
   if (d > (p.nv ? vision.nv : vision.far) || !visible137(p,t)) return false;
   if (obscured(p, t, fields)) return false;
-  if (d <= vision.near) return true;
+  if (d <= vision.near || (p.type==="Cinderback" && d<165)) return true;
   if (x * Math.cos(p.a) + y * Math.sin(p.a) < d * Math.cos(vision.angle)) return false;
   if (d <= vision.dark || p.nv || t.light) return true;
   for (const f of fields) if (f.slot === 3 && Math.hypot(t.x - f.x, t.y - f.y) < 108 && visible137(f,t,12)) return true;
@@ -615,6 +615,7 @@ function worldLoot(saved = null) {
   arm(list.at(-1), 10);
   if (saved) list.splice(0, list.length, ...saved);
   function fallen(t) {
+    if(t.type==="Cinderback") return;
     const existing = list.find((o) => o.body === t.id);
     if (existing) {
       existing.x = t.x - 13;
@@ -805,7 +806,7 @@ function room(storage = null, all = false, directory = []) {
   const roster = () => [...seats.values()].map((v) => v.p);
   const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .’'-]/gu, "").slice(0, 20);
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
-  const presets = { Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
+  const presets = { Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
     return Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < 1256 && y < 872 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
@@ -824,7 +825,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function setControl(n, watch = false, top = false) {
     const t = seats.get(n)?.p;
-    if (!t || n !== 0 && !t.npc && !watch) return;
+    if (t?.type==="Cinderback" || !t || n !== 0 && !t.npc && !watch) return;
     control = n;
     preview = watch;
     overview = top;
@@ -1033,7 +1034,17 @@ function room(storage = null, all = false, directory = []) {
       if (enemy && t.mode === "Civilian") goal = { x: 2 * t.x - enemy.x, y: 2 * t.y - enemy.y };
       else if (enemy && side(t) !== "Neutral") {
         t.a = Math.atan2(enemy.y - t.y, enemy.x - t.x);
-        if (d(enemy) <= kit[t.slot].range) {
+        if(t.type==="Cinderback"){
+          if(d(enemy)<=29){
+            t.vx=t.vy=0;
+            if(now >= (t.fireAt||0) && (turn<0||t.slow)){
+              t.fireAt=now+1550;
+              if(turn>=0)t.slow=false;
+              t.action={name:"claw",angle:t.a,target:enemy.id,progress:0,start:now,duration:720};
+            }
+            continue;
+          }
+        } else if (d(enemy) <= kit[t.slot].range) {
           t.vx = t.vy = 0;
           if (now >= (t.fireAt || 0) && t.slow && guardFire(t, enemy)) {
             t.fireAt = now + 2600;
@@ -1049,7 +1060,7 @@ function room(storage = null, all = false, directory = []) {
           continue;
         }
         t.a = Math.atan2(goal.y - t.y, goal.x - t.x);
-        for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), 42], turn);
+        for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), t.type==="Cinderback"?86:42], turn);
       }
     }
   }
@@ -1119,6 +1130,19 @@ function room(storage = null, all = false, directory = []) {
       p.x = a.x + a.dx * f;
       p.y = a.y + a.dy * f;
       p.a = a.angle;
+    }
+    if(a.name==="claw" && !a.resolved && a.progress>=.48){
+      a.resolved=true;
+      const victim=seats.get(a.target)?.p;
+      if(p.health && victim?.health && side(victim)!==side(p) && facing(p,victim) && sees(p,victim,roster(),fields)){
+        const hits=[10,8].reduce((h,n)=>h+Number(1+Math.floor(Math.random()*n)>=6),0);
+        if(hits){
+          const result=impact(victim,-1,2,hits);
+          mark(victim,p.a,result.damage?"blood":"plate",result.damage||1);
+          if(result.damage) care.hit(victim,result.damage,result.damage>=3,result.location);
+          note(victim,"Claws · "+result.text);
+        }else note(victim,"Claws evaded");
+      }
     }
     if (["strike", "takedown"].includes(a.name) && !a.resolved && a.progress >= 0.46) {
       a.resolved = true;
@@ -1269,7 +1293,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1282,7 +1306,7 @@ function room(storage = null, all = false, directory = []) {
       const desk = client.gm ? { overview, preview, control,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type, slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       client.send({ dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
@@ -1332,6 +1356,9 @@ function room(storage = null, all = false, directory = []) {
     const player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       player.owned = kit.map((_, i) => i === player.slot || i === 1);
+      if(player.type==="Cinderback"){
+        player.owned.fill(false);player.reserve.fill(0);player.loaded.fill(0);player.ammo=0;
+      }
       calls[id] = npc.name;
     }
     if (actor) {
