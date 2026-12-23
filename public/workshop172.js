@@ -1,5 +1,6 @@
 // Scene data shared by the field simulator and the normal / colour map passes.
 globalThis.fieldScene172=(()=>{
+ const width=2176,height=1536
  const walls=[],props=[],loot=[]
  const wall=(...a)=>walls.push(a)
  const put=(...a)=>props.push(a)
@@ -12,7 +13,7 @@ globalThis.fieldScene172=(()=>{
  wall(192,312,360,16);wall(676,312,156,16);wall(888,312,104,16)
  // Two full width openings onto the eastern forecourt. Rear pedestrian exit.
  wall(192,328,16,197);wall(192,587,16,213);wall(208,784,784,16)
- wall(976,328,16,54);wall(976,516,16,77);wall(976,727,16,57)
+ wall(976,328,16,26);wall(976,544,16,27);wall(976,746,16,38)
  wall(208,512,168,12);wall(208,592,168,12)
  // Racks on both sides of the central picking aisle.
  for(let j=0;j<3;j++)store(472+84*j,102,78,32,'storeshelf_metal_old_'+(j+1),
@@ -49,17 +50,23 @@ globalThis.fieldScene172=(()=>{
  put(865,738,42,36,'street_water_container_1')
  put(913,737,46,39,'pallet_3')
  // Service lane and overgrown back lot.
- put(1004,335,33,42,'dumpster_opened')
- put(1008,743,26,26,'barrel_top_2');put(1036,747,23,23,'barrel_top_1')
+ put(1004,246,33,42,'dumpster_opened')
+ put(1008,786,26,26,'barrel_top_2');put(1036,790,23,23,'barrel_top_1')
  put(360,162,53,47,'pallet_9');put(396,224,38,55,'dumpster_opened')
  put(97,385,50,43,'pallet_5')
  put(69,667,33,44,'dumpster_opened')
- for(const [x,y] of [[55,88],[108,165],[224,64],[322,87],[69,270],[311,205],[116,760],[50,826],[1042,52],[1217,114],[1222,319],[1211,803],[109,43]]){
+ for(const [x,y] of [[55,88],[108,165],[224,64],[322,87],[69,270],[311,205],[116,760],[50,826],[1042,52],[1210,48],[1847,51],[2116,106],[2123,515],[2106,1457],[1733,1484],[1158,1478],[241,1480],[109,43]]){
   put(x-34,y-34,68,68,'tree_3_1')
  }
- const lights=[[593,290,138,0],[531,143,114,1],[790,150,121,0],[930,269,105,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
+ for(const x of [264,394,524,654]){
+  put(x,858,53,47,'pallet_9')
+  put(x+59,860,35,36,'box_wood_3')
+ }
+ put(1948,129,40,43,'pallet_5')
+ put(2004,125,33,42,'dumpster_opened')
+ const lights=[[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[930,269,105,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
  [485,387,155,0],[791,408,164,1],[495,693,163,1],[814,683,152,0],[314,723,133,0],
- [1006,561,154,0],[1091,178,168,1],[1021,816,137,1],[138,559,135,0],[381,258,118,1]]
+ [1006,561,154,0],[1091,178,168,1],[1021,816,137,1],[138,559,135,0],[381,258,118,1],[1375,408,188,0],[1836,722,195,1],[1024,1248,185,0],[471,968,173,1]]
  const panels=[[313,410,'Workshop main',16],[516,285,'Stores',1],[958,169,'Office',2],[394,734,'Inspection pits',4],[963,557,'Yard',8]]
  .map(([x,y,label,bit])=>({x,y,label,bit}))
  const doors=[
@@ -77,19 +84,38 @@ globalThis.fieldScene172=(()=>{
    c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=alpha
    c.drawImage(im,-im.width*scale/2,-im.height*scale/2,im.width*scale,im.height*scale);c.restore()
   }
-  tile(0,0,1280,896,'asphalt_')
-  tile(0,0,1060,896,'concrete_',19)
-  tile(1056,0,32,896,'sidewalk_1_')
+  tile(0,0,width,height,'asphalt_')
+  tile(0,0,1060,928,'concrete_',19)
+  tile(1088,256,720,640,'concrete_',19)
+  tile(1056,0,32,340,'sidewalk_1_');tile(1056,758,32,170,'sidewalk_1_')
   tile(464,96,272,216,'tile_8_')
   tile(752,96,224,216,'wood_1_')
   tile(208,328,768,456,'concrete_',19)
   t(208,328,768,456,'#1713192f')
-  for(let y=0;y<896;y+=60)t(1161,y,2,26,'#d3c39694')
-  for(let [x,y,w,h] of [[0,0,350,128],[0,128,176,194],[0,712,178,184],[1184,0,96,896],[0,0,1060,48]]){
+  // Freight apron, bypass and south access road.
+  for(let y=84;y<1408;y+=60)t(1920,y,3,26,'#d3c39694')
+  for(let x=64;x<1810;x+=60)t(x,1264,26,3,'#d3c39694')
+  for(const x of [1824,2016])t(x,180,3,972,'#d4c49c70')
+  for(const y of [1168,1360])t(80,y,1696,3,'#d4c49c70')
+  for(let x=1120;x<=1696;x+=144){
+   t(x,259,3,56,'#d6aa667a');t(x,828,3,60,'#d6aa667a')
+  }
+  for(const y of [449,660]){
+   for(let x=986;x<1790;x+=24)for(const side of [-1,1])
+    stamp('decal_tire_'+(1+r(4)),x,y+side*33+r(4),Math.PI/2,1,.35)
+   for(const x of [1088,1280,1472]){
+    t(x,y-2,34,5,'#efe3bf80')
+    for(let i=0;i<12;i++)t(x+22+i,y-12+i,2,25-i*2,'#efe3bf80')
+   }
+  }
+  for(let i=0;i<26;i++)stamp('stain_misc_'+(i%2?1:5),1100+r(932),165+r(940),r(7),1,.45)
+  for(const [x,y] of [[1540,318],[1700,846],[935,1096],[355,969],[1953,521]])stamp('manhole_1',x,y)
+
+  for(let [x,y,w,h] of [[0,0,350,128],[0,128,176,194],[0,712,178,184],[2064,0,112,height],[0,0,2064,80],[0,1440,2064,96],[0,896,64,544]]){
    tile(x,y,w,h,'grass_')
    for(let j=0;j<w*h/550;j++)stamp('bush_3_'+(1+r(4)),x+r(w),y+r(h),r(6))
   }
-  for(let [x,y] of [[172,370],[182,688],[980,816],[371,128],[81,484],[1192,322],[986,67],[77,686],[142,139],[1222,710]]){
+  for(let [x,y] of [[172,370],[182,688],[980,816],[371,128],[81,484],[2088,322],[986,67],[77,686],[142,139],[2100,710]]){
    for(let n=0;n<12;n++)stamp('bush_1_'+(1+r(2)),x+r(58)-29,y+r(37)-19,r(6),.44+r(48)/100)
   }
   for(let y of [449,660]){
@@ -126,12 +152,12 @@ globalThis.fieldScene172=(()=>{
   for(let [x,y] of [[99,616],[363,229],[133,376],[1019,329],[749,741],[222,495],[1030,818]]){
    stamp('dirt_dump_1',x,y);stamp('dirt_dump_2',x+14,y+5)
   }
-  for(let i=0;i<116;i++)stamp('decal_crack_'+(1+r(12)),r(1280),r(896))
+  for(let i=0;i<265;i++)stamp('decal_crack_'+(1+r(12)),r(width),r(height))
   for(let [x,y] of [[607,286],[816,176],[934,254],[288,442],[711,559],[114,384],[989,292],[405,834],[1051,358]]){
    for(let j=0;j<7;j++)stamp('paper_'+[1,3,5][r(3)],x+r(70)-35,y+r(44)-22,r(7),.9,.7)
   }
-  for(let i=0;i<400;i++)shade(r(1280),r(896),12+r(70),i%4?'#100e2440':'#9e895f21')
-  t(0,0,1280,896,'#15172724')
+  for(let i=0;i<400;i++)shade(r(width),r(height),12+r(70),i%4?'#100e2440':'#9e895f21')
+  t(0,0,width,height,'#15172724')
  }
  function signs(c,t,re){
   for(const [x,y] of [[478,344],[734,347],[461,756],[772,759]]){
@@ -139,15 +165,17 @@ globalThis.fieldScene172=(()=>{
    for(let j=0;j<3;j++)c.drawImage(re.tools_1,x+29+j*7,y+j%2*3)
   }
   c.save();c.font='bold 32px monospace';c.fillStyle='#ead3a675'
+  c.fillText('FREIGHT  /  03',1244,374);c.fillText('SOUTH ACCESS',642,1230)
   c.fillText('01',862,460);c.fillText('02',862,671)
   c.restore()
  }
- return {title:'LAST SERVICE',layoutKey:'service-layout-172',notice:'SERVICE LOG<br>Collect the spares. Meet the merchant at the north weighbridge before noon.',doors,lights,panels,loot,props,walls,
+ return {width,height,title:'LAST SERVICE',layoutKey:'service-layout-172',notice:'SERVICE LOG<br>Collect the spares. Meet the merchant at the north weighbridge before noon.',doors,lights,panels,loot,props,walls,
  build(w,p){walls.forEach(a=>w(...a));props.forEach(a=>p(...a))},paint,signs}
 })()
 
 ;// Local coordinates point forward along +X. Origin is the frame midpoint.
 globalThis.fieldScene172.tractor=(()=>{
+ const {width,height}=globalThis.fieldScene172
  const pump={x:560,y:752}, sides=[-1,1], wheels=[43,-26,-51].flatMap(x=>sides.map(s=>[x,29*s]))
  const scale=1.125
  const transform=(v,x,y)=>({x:v.x+x*Math.cos(v.a)-y*Math.sin(v.a),y:v.y+x*Math.sin(v.a)+y*Math.cos(v.a)})
@@ -188,7 +216,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function obstructed(t,blocks,people){
   const c=Math.abs(Math.cos(t.a)),s=Math.abs(Math.sin(t.a))
-  return Math.abs(t.x-640)+160*c+40*s>620||Math.abs(t.y-448)+160*s+40*c>428||
+  return Math.abs(t.x-width/2)+160*c+40*s>width/2-20||Math.abs(t.y-height/2)+160*s+40*c>height/2-20||
    blocks.some(([x,y,w,h])=>overlaps(t,160,40,{x:x+w/2,y:y+h/2,a:0},w/2,h/2))||
    people.some(p=>onDeck(t,p,11))
  }
@@ -253,7 +281,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!v.running&&v.doors[seat])door(seat,cab)
    if(!seat&&!v.doors[seat]){
     const fail=v.line==='tap'&&v.trailer.attached?'Disconnect water hose':!v.engine?'Engine damaged':v.hood?'Close hood':v.hose==='plug'?'Disconnect hose':!v.fuel?'Tank empty':v.tyres.some(h=>!h)?'Check tyres':v.doors.some(Boolean)?'Close doors':''
-    if(!fail||v.running)add('start',cab,tank,v.running?'Stop engine · WASD drive':'Start engine')
+    if(!fail||v.running)add('start',cab,v.running&&leavingBay(v)&&v.speed>=0?'Bay assist · Drive ahead to turn':tank,v.running?'Stop engine · WASD drive':'Start engine')
     else add('status',cab,tank,fail)
     add('lights',cab,'Headlights',v.lights?'Lights off':'Lights on')
    }
@@ -366,7 +394,7 @@ globalThis.fieldScene172.tractor=(()=>{
     for(let k=1;k<=n;k++){
      const b={x:v.x+(dock.ring.x-dock.pin.x)*k/n,y:v.y+(dock.ring.y-dock.pin.y)*k/n,a:v.a}
      const c=Math.abs(Math.cos(b.a)),s=Math.abs(Math.sin(b.a))
-     if(Math.abs(b.x-640)+scale*(65*c+34*s)>620||Math.abs(b.y-448)+scale*(65*s+34*c)>428||
+     if(Math.abs(b.x-width/2)+scale*(65*c+34*s)>width/2-20||Math.abs(b.y-height/2)+scale*(65*s+34*c)>height/2-20||
       blocks.some(([x,y,w,h])=>overlaps(b,65*scale,34*scale,{x:x+w/2,y:y+h/2,a:0},w/2,h/2))||
       ps.some(a=>!a.deck&&!seated(v,a.id)&&cabInside(b,a,a===p?6:9)))return 'Clear the truck coupling path'
     }
@@ -415,6 +443,7 @@ globalThis.fieldScene172.tractor=(()=>{
    Object.assign(p,transform(next,q.x,q.y))
   }
  }
+ const leavingBay=v=>v.trailer?.attached&&v.x<1150&&v.x>780&&v.y>377&&v.y<725&&Math.cos(v.a)>.9&&Math.cos(v.trailer.a)>.96
  const contacts=new WeakMap()
  function drive(v,p,u,ps,blocks,turn,impact){
   if(!v.running||v.seats[0]!==p.id||turn>=0&&p.left<=0){v.speed=0;return 0}
@@ -429,13 +458,22 @@ globalThis.fieldScene172.tractor=(()=>{
   if(assist)v.speed=Math.max(v.speed,target)
   if(!v.speed)return 0
   const stop=()=>{v.speed=0;return 0}
-  const d=Math.sign(v.speed)*Math.min(Math.abs(v.speed)/120,turn>=0?p.left:Infinity),a=v.a+v.steer*d/110
+  const d=Math.sign(v.speed)*Math.min(Math.abs(v.speed)/120,turn>=0?p.left:Infinity)
+  // Ease the steering lock near maximum articulation instead of stalling the rig.
+  let yaw=v.steer*d/110
+  if(d>0&&v.trailer?.attached){
+   // Keep the trailer centred until the tractor clears the workshop jambs.
+   if(leavingBay(v)&&Math.sin(v.a)*yaw>=0)yaw*=Math.max(.02,Math.min(1,(v.x-1080)/70))
+   const bend=Math.atan2(Math.sin(v.a-v.trailer.a),Math.cos(v.a-v.trailer.a))
+   if(bend*yaw>0)yaw*=Math.max(.17,Math.min(1,(.97-Math.abs(bend))*3))
+  }
+  const a=v.a+yaw
   const next={...transform({...v,a:(a+v.a)/2},d,0),a}
   const pedestrians=ps.filter(t=>!t.deck&&!seated(v,t.id)&&!t.action?.leap)
   // Separating axes of the rotating frame and each fixed obstacle.
   const c=Math.cos(a),s=Math.sin(a),C=Math.abs(c),S=Math.abs(s)
   const X=65*scale*C+34*scale*S,Y=65*scale*S+34*scale*C
-  if(next.x<X+20||next.y<Y+20||next.x>1260-X||next.y>876-Y||
+  if(next.x<X+20||next.y<Y+20||next.x>width-20-X||next.y>height-20-Y||
     blocks.some(([x,y,w,h])=>{
      const dx=x+w/2-next.x,dy=y+h/2-next.y
      return Math.abs(dx)<X+w/2&&Math.abs(dy)<Y+h/2&&Math.abs(dx*c+dy*s)<65*scale+C*w/2+S*h/2&&Math.abs(dy*c-dx*s)<34*scale+S*w/2+C*h/2
@@ -1477,10 +1515,9 @@ globalThis.fieldScene172.tractor=(()=>{
    const inside=p.deck===1,covered=inside||r.seated(v,p.id)
    const air=inside?v.cabin:outside
    const {low,high,rain}=comfort(p.outfit)
-   const soak=covered?0:(grid.rain||0)*(1-rain/100)
-   p.wet=Math.max(0,Math.min(100,(p.wet||0)+dt*(soak>0?soak*.85:air>18?-.8:-.3)))
-   const feels=air-p.wet*.09
+   const feels=air-(covered?0:(grid.rain||0)*3*(1-rain/100))
    const strain=feels<low?feels-low:feels>high?feels-high:0
+   p.thermal=strain<=-10?'Freezing':strain<0?'Chilly':strain>=10?'Overheating':strain>0?'Hot':'Comfortable'
    const old=p.exposure||0
    const change=strain&&old*strain>=0?Math.sign(strain)*Math.min(2,Math.abs(strain)/12):-Math.sign(old)*Math.min(1.5,Math.abs(old)/Math.max(dt,.001))
    p.exposure=Math.max(-100,Math.min(100,old+dt*change))

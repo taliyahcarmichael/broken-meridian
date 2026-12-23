@@ -15,6 +15,7 @@ function wall(x, y, w, h) {
   add(x, y, w, h, 4);
 }
 const street141=globalThis.activeMarket141;
+width=street141?.width||width;height=street141?.height||height;
 const rig173=street141?.tractor;let truck173
 if(street141)street141.build(wall,prop);else{
 wall(256, 48, 720, 16);
@@ -122,7 +123,7 @@ function vaultable137(b){return !b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
 function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0){
  if(typeof z==='boolean'){z=z?160:0;to=z}
  const dx=Math.cos(a)||1e-10,dy=Math.sin(a)||1e-10,slope=(to-z)/Math.max(.001,max)
- let end=Math.min(max,((dx>0?1266:14)-x)/dx,((dy>0?882:14)-y)/dy),face=0
+ let end=Math.min(max,((dx>0?width-14:14)-x)/dx,((dy>0?height-14:14)-y)/dy),face=0
  for(let i=0;i<blocks.length;i++){
   const b=blocks[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
   let lo=Math.max(Math.min(x1,x2),Math.min(y1,y2)),hi=Math.min(Math.max(x1,x2),Math.max(y1,y2))
@@ -208,7 +209,7 @@ function vaultRoute(p) {
     const length = gap2 + (vertical ? h : w) + 13;
     const dx = vertical ? 0 : length * sign, dy = vertical ? length * sign : 0;
     const clear2 = blocks.every(([a, b, c, d]) => x === a && y === b && c === w && h === d || Math.max(p.x, p.x + dx) <= a - 9 || Math.min(p.x, p.x + dx) >= a + c + 9 || Math.max(p.y, p.y + dy) <= b - 9 || Math.min(p.y, p.y + dy) >= b + d + 9);
-    if(clear2&&p.x+dx>=24&&p.x+dx<=1256&&p.y+dy>=24&&p.y+dy<=872) return { rise:top137(b), obstacle: { x, y, w, h }, x: p.x, y: p.y, dx, dy, length, angle: Math.atan2(dy, dx) };
+    if(clear2&&p.x+dx>=24&&p.x+dx<=width-24&&p.y+dy>=24&&p.y+dy<=height-24) return { rise:top137(b), obstacle: { x, y, w, h }, x: p.x, y: p.y, dx, dy, length, angle: Math.atan2(dy, dx) };
   }
 }
 var kit = [
@@ -825,7 +826,7 @@ function room(storage = null, all = false, directory = []) {
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
   const presets = { Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
-    return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < 1256 && y < 872 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
+    return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
   function deploy(m, restore = false) {
     const { x, y, type } = m;
@@ -1019,7 +1020,7 @@ function room(storage = null, all = false, directory = []) {
     }
     if (op === "paint" && layout.length < 64 && Object.hasOwn(shapes, m.type) && Number.isFinite(x) && Number.isFinite(y)) {
       const [w, h, k] = shapes[m.type], a = Math.round(x - w / 2), b = Math.round(y - h / 2);
-      if (a < 12 || b < 12 || a + w >= 1268 || b + h >= 884) return;
+      if (a < 12 || b < 12 || a + w >= width-12 || b + h >= height-12) return;
       if (k >= 0 && (roster().some((t2) => t2.x > a - 12 && t2.x < a + w + 12 && t2.y > b - 12 && t2.y < b + h + 12) || blocks.some(([u, v, l, d]) => a < u + l && a + w > u && b < v + d && b + h > v))) return;
       installLayout([...layout, { type:m.type,x:a,y:b,...(k>=0?{height:dim137(m.height,k===6?120:300),base:dim137(m.base,0,0)}:{}) }]);
     }
@@ -1122,7 +1123,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { outfit:s.p.outfit,wet:s.p.wet,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
