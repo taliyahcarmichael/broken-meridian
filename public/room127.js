@@ -1083,7 +1083,113 @@ function room(storage = null, all = false, directory = []) {
     talkVersion++;broadcast();
   }
 
+  function burn200(t){
+    if(!t.health)return
+    const n=t.fireDie200||8,damage=count([die(n),die(n)])
+    t.fireDie200=damage?Math.min(12,n+2):0
+    t.fireWait200=10
+    if(damage)care.hit(t,damage,damage>=2,'Torso')
+    note(t,damage?'Burning · −'+damage+' HP · roll to extinguish':'Fire out')
+  }
+  function fleet200(m){
+    const v=truck173,r=rig173,k=m.vehicle
+    if(!v||!r.units200.includes(k)||m.shift!==(v.shift200||0))return
+    const d=r.condition(v,k),body=r.body200(v,k),crew=roster()
+    const grades=t=>seats.get(t?.id)?.grades
+    function report(text){
+      v.log200=[...v.log200||[],text].slice(-4)
+    }
+    if(m.task==='end'){
+      if(turn>=0)return report('End combat before advancing a fleet shift')
+      return report(r.shift200(v,crew,grades,die,note))
+    }
+    if(d.wreck)return report('Wreck · no further operation')
+    if(m.task==='scrap'&&k!=='tanker'&&!d.job&&r.parked(v,k)){
+      d.scrap=!d.scrap
+      return report(d.scrap?'Stripping authorised · start at cargo hatch':'Dismantling cancelled')
+    }
+    if(m.task==='reroute'&&d.fault==='Roadblock'){
+      d.fault=null
+      return report('Roadblock avoided · plot a different hex')
+    }
+    if(m.task==='assist'&&d.fault==='Bogged'&&k==='swift'&&v.engine&&!r.disabled(v,'tractor')&&v.fuel&&Math.hypot(v.x-body.x,v.y-body.y)<=250){
+      d.fault=null
+      return report('Mastodon pulled Swift free')
+    }
+    function damage(base,blast=0,k0=k,face0=null){
+      const k=k0,body=r.body200(v,k)
+      if(!base)return 'No damage'
+      const face=face0||(blast&&['side','rear'].includes(m.face)?m.face:'front')
+      const pos=r.transform(body,face==='side'?0:face==='front'?250:-250,face==='side'?250:0)
+      pos.a=body.a+(face==='side'?-Math.PI/2:face==='front'?Math.PI:0)
+      const contact=r.intercept(v,pos,300)
+      const label=r.hit(v,pos,300,250,null,{
+        contact:contact?.key===k?contact:{key:k,body,face,len:0,along:0,across:0},
+        base,hits:1,blast,die,people:crew,box:loot.list.find(o=>o.bay===k),
+        burn:burn200,
+        explode(power,people){
+          for(const t of people){
+            const n=4+2*power,hits=count([die(n),die(n)])
+            if(hits&&t.health){
+              const h=impact(t,1,power,hits)
+              if(h.damage)care.hit(t,h.damage,h.damage>=(power===1?2:3),h.location)
+              note(t,'Blast · '+h.text)
+            }
+          }
+        },
+        wound(t,n){
+          const h=impact(t,0,n,1)
+          if(h.damage)care.hit(t,h.damage,h.damage>=3,h.location)
+          return h.text
+        },
+        check(t,bail){
+          if(die(({A:12,B:10,C:8,D:6})[grades(t)?.CUF]||6)<6){
+            if(bail)t.bail199=true
+            else{t.suppressed=true;t.pinnedUntil=performance.now()+2000}
+          }
+        }
+      }).label
+      return label
+    }
+    if(m.task==='ram'&&k!=='tanker'){
+      const driver=seats.get(body.seats[0])?.p,other=k==='swift'?'tractor':'swift',b=r.body200(v,other)
+      const dir=r.local(body,b),q=r.local(b,body)
+      if(!driver?.health||!body.running||r.disabled(v,k)||turn>=0&&(turn!==driver.id||!driver.fast)||dir.x<0||dir.x>165||Math.abs(dir.y)>48)return report('Running vehicle and driver required · close on the other cab head-on')
+      if(turn>=0)driver.fast=false
+      const defender=seats.get(b.seats[0])?.p
+      const hit=r.rating200(grades(driver),'Driving',0,die),opposed=defender?r.rating200(grades(defender),'Driving',0,die).hits:0
+      const net=hit.hits-opposed
+      if(net<=0)return report(hit.text+' · opposed '+opposed+' · missed')
+      const front=Math.abs(q.x)>=Math.abs(q.y)?(q.x>0?'front':'rear'):'side'
+      const rear=r.condition(v,other).rear
+      const result=damage(d.rear+net-1,0,other,front)
+      report(other+' · '+result+' / '+k+' · '+damage(rear))
+    }
+    if(m.task==='blast'&&[1,2,3,4].includes(m.power)&&Number.isInteger(m.base)&&m.base>=1&&m.base<=12)
+      return report(k+' · '+damage(m.base,m.power))
+    if(m.task==='ammo'&&[0,1,2,3,4].includes(m.power)){
+      d.heavy=m.power
+      return report(k+' · '+(m.power?'Heavy ammunition declared':'Heavy ammunition removed'))
+    }
+    if(m.task==='drive'&&k!=='tanker'&&Number.isInteger(m.terrain)&&m.terrain>=0&&m.terrain<=6){
+      const driver=seats.get(body.seats[0])?.p
+      if(!driver?.health||r.disabled(v,k)||!body.engine||!body.fuel||body.tyres?.some(t=>!t))return report('Seat a driver in an operable, fuelled vehicle')
+      if(turn>=0)return report('End combat before rolling for travel')
+      if(d.lastShift===m.shift&&d.terrain===m.terrain)return report('Already checked this terrain this shift')
+      d.terrain=m.terrain;d.lastShift=m.shift;d.driven=true
+      if(k==='tractor'&&v.trailer.attached)r.condition(v,'tanker').driven=true
+      const mod=[3,1,-1,0,-1,-2,0][m.terrain]-(grid.rain===2?2:0)
+      const roll=r.rating200(grades(driver),'Driving',mod,die,m.push===true)
+      if(roll.wear){
+        d.rel=Math.max(0,d.rel-roll.wear);d.cause='Pushed driving'
+        if(!d.rel)r.halt200(v,k)
+      }
+      const result=roll.text+(!d.rel?' · breakdown':roll.hits?' · clear':' · '+r.mishap200(v,k,die(6)+die(6),m.terrain!==0,die,damage))
+      note(driver,result);report(k+' · '+result)
+    }
+  }
   function referee(m) {
+    if(m.op==='fleet200')return fleet200(m)
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
     if(op==='sky175'){
@@ -1458,6 +1564,16 @@ function room(storage = null, all = false, directory = []) {
     const crit=shotgunSlot(slot)?4:[1,5,7,8].includes(slot)?2:3
     return rig173.hit(truck173,from,len,aim,target,{
       people:roster(),box:loot.list.find(o=>o.bay===contact.key),called,
+      explode(power,people){
+        for(const t of people){
+          const n=4+2*power,hits=count([die(n),die(n)])
+          if(hits&&t.health){
+            const h=impact(t,1,power,hits)
+            if(h.damage)care.hit(t,h.damage,h.damage>=3,h.location)
+            note(t,'Ammunition blast · '+h.text)
+          }
+        }
+      },
       hits:count(dice),die,base:kit[slot].damage,crit,mod:[1,2,5,6,7,8,10,11,12].includes(slot)?1:0,
       wound(t,n){
         if(!live&&side(t)===side(from))return 'FRIENDLY SAFE'
@@ -1528,16 +1644,18 @@ function room(storage = null, all = false, directory = []) {
     if(truck173){
       loot.syncCargo()
       const v=truck173,ps=roster()
-      if(!paused&&v.hose==='swift'){
+      if(!paused&&v.hose==='swift'&&!v.damage199?.swift?.wreck){
        const fill=Math.min(rig173.capacity199(v,'swift')-v.swift.fuel,v.stock,Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6))
        v.stock-=fill;v.swift.fuel+=fill
       }
-      if(!paused&&v.hose==='plug'){
+      if(!paused&&v.hose==='plug'&&!v.damage199?.tractor?.wreck){
        const amount=Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6)
        const fill=Math.min(rig173.capacity199(v,'tractor')-v.fuel,v.stock,amount)
        v.stock-=fill;v.fuel+=fill
       }
       if(!paused&&!waitingForCrew){const elapsed=Math.min(.5,(now-pumpClock)/1000);v.cleanCistern=!!grid.cleanCistern
+       for(const state of Object.values(v.damage199||{}))if(state.fire>0&&turn<0)state.fire=Math.max(0,state.fire-elapsed)
+       if(turn<0)for(const t of ps)if(t.fireDie200&&(t.fireWait200-=elapsed)<=0)burn200(t)
        rig173.tick(v,elapsed);rig173.simulate(v,elapsed,grid,ps)
        for(const container of loot.list)if(container.stock.fresh)rig173.spoil(container,container.stock,elapsed)}
       pumpClock=now
@@ -1608,11 +1726,13 @@ function room(storage = null, all = false, directory = []) {
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
-      client.send({ tractor:truck173, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
+      client.send({ tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
+        fires200:players.filter(t=>t.fireDie200&&t.health&&Math.hypot(t.x-s.p.x,t.y-s.p.y)<=40).map(t=>({id:t.id,x:t.x,y:t.y}))}, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
   }
   function next() {
+    if(truck173&&turn>=0&&turn===order.at(-1))for(const d of Object.values(truck173.damage199||{}))if(d.fire>0)d.fire=Math.max(0,d.fire-10)
     const eligible = roster().filter((t) => !t.dead && !seats.get(t.id).dummy && t.health > 0).map((t) => t.id);
     if (turn < 0) {
       order = eligible;
@@ -1644,6 +1764,7 @@ function room(storage = null, all = false, directory = []) {
       active.movedRisk = false;
       active.left = active.suppressed ? 0 : allowance;
       active.slow = !active.suppressed;
+      if(active.fireDie200)burn200(active)
       if(active.bail199)escape199(active)
     }
     for (const { p } of seats.values()) p.vx = p.vy = 0;
@@ -1733,6 +1854,7 @@ function room(storage = null, all = false, directory = []) {
     player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||8
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
+    player.file200=actor?.id
     s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
     }
     seats.set(id, s);
@@ -1826,9 +1948,19 @@ function room(storage = null, all = false, directory = []) {
         }
         if (turn !== -1 && turn !== id) return;
         if(truck173&&m.cmd==='tractor'){
-          if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast)return
+          if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast&& !String(m.key).startsWith('extinguish:'))return
           const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
+          if(typeof m.key==='string'&&m.key.startsWith('extinguish:')){
+            if(turn>=0&&!p.slow)return
+            const who=seats.get(+m.key.split(':')[1])?.p
+            if(!who?.fireDie200||Math.hypot(who.x-p.x,who.y-p.y)>40)return
+            const check=rig173.rating200(s.grades,'Mobility',0,die)
+            if(check.hits)who.fireDie200=0
+            if(turn>=0)p.slow=false
+            note(p,check.text);broadcast();return
+          }
           const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
+          if(choice&&result?.includes('booked ·'))work175(p,true,choice.obj)
           if(!p.action&&choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
           note(p,result)

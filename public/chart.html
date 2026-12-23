@@ -1315,8 +1315,8 @@ function framePoints(pts){
 }
 // Chapter 5 vehicle profiles, with Last Service tank and crew conversions.
 const profiles199=[
- ['Custom',0,0,0,0],['Swift · diesel',90,40,2,55],
- ['Mastodon · diesel',60,10,4,90],['Mastodon + tanker',60,10,4,90],
+ ['Custom',0,0,0,0],['Swift · diesel',90,40,2,100],
+ ['Mastodon · diesel',60,10,4,300],['Mastodon + tanker',60,10,4,300],
  ['Pickup · petrol',90,40,2,100],['Light truck · petrol',80,10,3,150],['Heavy truck · diesel',60,10,4,300]
 ]
 function travel199(plan,km,weight,rough,start){
@@ -1336,7 +1336,7 @@ function travel199(plan,km,weight,rough,start){
  }
  return {speed:speed/weight,used,shifts:n,nights}
 }
-const defaults={party:4,food:12,water:12,fuel:55,road:90,rough:40,burn:2,vehicle:1,tank:55,overload:0,alcohol:0,start199:0,disabled199:0};
+const defaults={party:4,food:12,water:12,fuel:100,road:90,rough:40,burn:2,vehicle:1,tank:100,overload:0,alcohol:0,start199:0,disabled199:0};
 let kitPlan={...defaults},stopIndex=0;
 const modeList=['March · road','March · rough','Drive · road','Drive · rough'];
 const haltList=['Pass through','Supply stop','Camp & sleep','Scout ahead','Repair','Lay low'];
@@ -1477,7 +1477,10 @@ function dossier(){
  return {name:planTitle.value.trim()||'Field route',steps,stores:kitPlan,source:source.value,trust:trust.value,evidence:evidence.value}
 }
 function restoreDetails(r){
- kitPlan={...defaults,...(r.stores?{vehicle:0,tank:0}:{}),...r.stores};manifest();stopIndex=0;
+ kitPlan={...defaults,...(r.stores?{vehicle:0,tank:0}:{}),...r.stores};
+ if(kitPlan.vehicle===1&&kitPlan.tank===55)kitPlan.tank=100;
+ if([2,3].includes(kitPlan.vehicle)&&kitPlan.tank===90)kitPlan.tank=300;
+ manifest();stopIndex=0;
  source.value=r.source||'Party orders';trust.value=r.trust||'Unverified';evidence.value=r.evidence||''
 }
 $('#derive').onclick=()=>{

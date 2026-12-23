@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 require('../public/workshop172.js')
 const {tractor:r,walls,props}=fieldScene172,blocks=[...walls,...props]
 const v=r.create(),s=v.swift
-const driver={id:1,bag:{parts:1},x:799,y:612},other={id:2,bag:{},x:799,y:699},truck={id:3,bag:{}}
+const driver={id:1,health:4,bag:{parts:1},x:799,y:612},other={id:2,bag:{},x:799,y:699},truck={id:3,bag:{}}
 const crew=[driver,other,truck]
 function use(key,p=driver){
  const row=r.options(v,p).find(a=>a.key===key)
@@ -39,7 +39,8 @@ const old=r.save(v);delete old.swift
 assert(r.create(old).swift)
 Object.assign(s,{x:774,y:655,a:0,engine:1})
 Object.assign(driver,{x:849,y:655})
-use('swiftRepair')
+assert.match(r.use(v,driver,'swiftRepair',crew),/booked/)
+r.shift200(v,crew,()=>({INT:'B'}),()=>10,()=>{})
 assert.equal(s.engine,3)
 Object.assign(driver,{x:734,y:696})
 v.hose=1

@@ -8,10 +8,10 @@ assert.equal(shot(2,{hits:0}),'MISS')
 assert.ok(!v.damage199)
 assert.match(shot(2,{mod:3,hits:6}),/ARMOUR/)
 assert.equal(v.damage199.tractor.rel,5)
-v.fuel=80
+v.fuel=280
 shot(1)
-assert.equal(v.fuel,45)
-assert.equal(r.capacity199(r.create(r.save(v)),'tractor'),45)
+assert.equal(v.fuel,150)
+assert.equal(r.capacity199(r.create(r.save(v)),'tractor'),150)
 v.running=true
 shot(3,{hits:5})
 assert.equal(v.running,false)
@@ -48,11 +48,11 @@ assert.match(r.hit(v,side,200,100,null,{hits:1,base:2,die:()=>5}).label,/PLATE/)
 assert.equal(v.damage199.tractor.rel,5)
 r.hit(v,side,200,100,null,{hits:2,base:2,die:n=>n===10?3:1})
 assert.equal(v.kit.find(a=>a.loc==='cab').intact199,false)
-const tech={id:77,...r.hatch(v,'tractor'),bag:{parts:2}}
-for(let i=0;i<2;i++)assert.match(r.use(v,tech,'service199:tractor',[tech]),/Serviced/)
+const tech={id:77,health:4,...r.hatch(v,'tractor'),bag:{parts:2}}
+for(let i=0;i<2;i++){assert.match(r.use(v,tech,"service199:tractor",[tech]),/booked/);r.shift200(v,[tech],()=>({INT:"B"}),()=>7,()=>{})}
 assert.equal(v.damage199.tractor.rel,5)
 assert.equal(v.kit.find(a=>a.loc==='cab').intact199,true)
-assert.ok(!tech.bag.parts)
+assert.equal(tech.bag.parts,2)
 const t=v.trailer
 v.water=590
 r.hit(v,{x:t.x,y:t.y+100,a:-Math.PI/2},150,100,null,{hits:1,die:()=>1})

@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=199"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=200"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -117,6 +117,77 @@ button.onclick=async()=>{
   if(!r.ok)throw Object.assign(Error(data.error||'Connection failed'),{status:r.status})
   return data
  }
+ let fleetPanel
+ function updateFleet(v){
+  if(!fleetPanel){
+   const tray=document.createElement('details')
+   tray.id='vehicleDesk200'
+   tray.innerHTML=`<style>
+   #vehicleDesk200{position:fixed;right:10px;top:16%;z-index:2147483647;background:#091921f7;border:1px solid #617981;color:#d1e5df;font:12px/1.5 monospace;box-shadow:3px 4px #0007;max-height:78vh;overflow:auto;text-align:left;letter-spacing:0}
+   #vehicleDesk200 summary{cursor:pointer;color:#e6bd76;letter-spacing:1px;padding:6px 10px;font-weight:bold}
+   #vehicleDesk200 section{width:min(305px,75vw);padding:0 12px 12px}
+   #vehicleDesk200 :is(button,select,input){background:#142a34;color:#def1ea;border:1px solid #51747c;border-radius:0;font:bold 12px monospace;padding:7px;cursor:pointer;margin:4px 0}
+   #vehicleDesk200 button:hover{background:#255260}
+   #vehicleDesk200 button:disabled{opacity:.5}
+   #vehicleDesk200 output{display:block;white-space:pre-line;color:#b7dada;margin:5px 0}
+   #vehicleDesk200 hr{border:0;border-top:1px solid #40555c;margin:8px 0}
+   #vehicleDesk200 small{font:11px/1.5 monospace;color:#a1bbc1}
+   </style><summary>⚙ FLEET</summary><section>
+   <select name="unit" aria-label="Vehicle"><option value="tractor">Mastodon</option><option value="swift">Swift</option><option value="tanker">Tanker</option></select>
+   <output id="unit200"></output><hr>
+   <select name="terrain" aria-label="Driving terrain"><option>Road +3</option><option>Open +1</option><option>Woods −1</option><option>Hills ±0</option><option>Mountains −1</option><option>Swamp −2</option><option>Ruins ±0</option></select>
+   <button data-task="drive">Roll Driving</button><br>
+   <label><input name="push" type="checkbox"> Push failures · risks REL</label><br>
+   <small>Travel check for the seated driver. Heavy rain applies automatically. Fuel and distance are tracked separately.</small>
+   <hr><output id="orders200"></output>
+   <button data-task="end">End fleet shift</button><br>
+   <small>Resolves work across all vehicles. Weekly maintenance every 28 shifts. Fleet clock only.</small>
+   <div id="relief200"><button data-task="reroute">Detour</button><button data-task="assist">Tow free</button></div>
+   <hr><details><summary>IMPACT / ORDNANCE</summary>
+   <label>Blast <select name="power"><option>None</option><option>D</option><option selected>C</option><option>B</option><option>A</option></select></label>
+   <label>Damage <input name="base" type="number" min="1" max="12" value="4" style="width:44px"></label>
+   <select name="face" aria-label="Hit facing"><option>front</option><option>side</option><option>rear</option></select>
+   <button data-task="blast">Apply hit</button><br>
+   <button data-task="ammo">Declare heavy ammo</button>
+   <button data-task="ram">Ram other cab</button>
+   <button data-task="scrap">Allow stripping</button>
+   <br><small>Uses the selected blast rating. None clears the declaration. Wrecks are permanent.</small></details>
+   <hr><output id="report200"></output></section>`
+   stage.append(tray)
+   const q=s=>tray.querySelector(s),unit=q('[name=unit]')
+   let snapshot
+   const update=data=>{
+    snapshot=data
+    const k=unit.value,d=data.damage199?.[k]||{},body=k==='tractor'?data:k==='swift'?data.swift:data.trailer
+    const show=(selector,text)=>{const o=q(selector);if(o.textContent!==text)o.textContent=text}
+    show('#unit200','REL '+(d.rel??5)+'/5   '+(k==='tanker'?data.water.toFixed(1)+' L water':body.fuel.toFixed(1)+' / '+((k==='swift'?100:300)/(d.leak?2:1))+' L diesel')+'\n'+
+     [d.wreck?d.stripped?'Stripped':'Wreck':d.fault||d.cause,d.fire?'Fire':'',d.leak?'Leak':'',d.driven&&!d.maintained?'Service due':'',d.heavy?'Heavy ammo '+(' DCBA'[d.heavy]):''].filter(Boolean).join(' · '))
+    show('#orders200','WEEK '+(1+Math.floor((data.shift200||0)/28))+' / SHIFT '+(1+(data.shift200||0)%28)+'\n'+
+      (Object.entries(data.damage199||{}).filter(([,a])=>a.job).map(([key,a])=>key+' · '+a.job.type).join('\n')||'No jobs booked'))
+    show('#report200',(data.log200||[]).slice().reverse().join('\n'))
+    q('[data-task=drive]').disabled=k==='tanker'
+    q('[data-task=reroute]').hidden=d.fault!=='Roadblock'
+    q('[data-task=assist]').hidden=d.fault!=='Bogged'||k!=='swift'
+    q('[data-task=ram]').disabled=k==='tanker'||!!d.wreck
+    q('[data-task=scrap]').disabled=k==='tanker'||!!d.wreck||!!d.job
+    show('[data-task=scrap]',d.scrap?'Cancel stripping':'Allow stripping')
+   }
+   unit.onchange=()=>update(snapshot)
+   tray.onclick=e=>{
+    const task=e.target.dataset.task
+    if(!task)return
+    if(task==='scrap'&&!snapshot.damage199?.[unit.value]?.scrap&&!confirm('Allow a mechanic to permanently dismantle this vehicle at its hatch?'))return
+    if(task==='blast'&&!q('[name=power]').selectedIndex)return
+    if(task==='blast'&&!confirm('Resolve explosive hit on '+unit.value+'? This may destroy it permanently.'))return
+    seat.receive({cmd:'desk',op:'fleet200',vehicle:unit.value,task,shift:snapshot.shift200||0,
+     terrain:q('[name=terrain]').selectedIndex,push:q('[name=push]').checked,power:q('[name=power]').selectedIndex,
+     base:+q('[name=base]').value,face:q('[name=face]').value})
+   }
+   tray.ontoggle=()=>{if(!tray.open)frame.contentWindow.focus()}
+   fleetPanel=update
+  }
+  fleetPanel(v)
+ }
  function display(d){
   if(closed)return
   if(stage.style.visibility==="hidden"){
@@ -131,6 +202,7 @@ button.onclick=async()=>{
    })
    dialogue.update(d.dialogue139)
   }
+  if(d.tractor&&info.gm)updateFleet(d.tractor)
   port.postMessage(d)
  }
  async function ready(e){
@@ -253,9 +325,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=199">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=199">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=200">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=200">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=199">','<script src="'+location.origin+(garage?'/workshop172.js?v=199':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=199">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=200">','<script src="'+location.origin+(garage?'/workshop172.js?v=200':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=200">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

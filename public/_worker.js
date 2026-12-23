@@ -998,7 +998,7 @@ async function orsa116(db,q,user,body,send,fail){
   const row=await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
-  const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
+  const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Driving','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
   return {id:row.id,version:row.version,fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
  }
  if(hosted){
@@ -1010,12 +1010,12 @@ async function orsa116(db,q,user,body,send,fail){
    if(!field)return fail('Open Last Service once to initialise the fleet.',404)
    const data=JSON.parse(field.raw),v=data.runtime194?.state?.truck173||data.tractor
    const cars=[]
-   for(const [body,key,tank] of [[v.swift,'swift',55],[v,'tractor',90]]){
+   for(const [body,key,tank] of [[v.swift,'swift',100],[v,'tractor',300]]){
     if(!body)continue
     const d=v.damage199?.[key],rel=d?.rel??(body.engine?5:0)
     const tow=key==='tractor'&&v.trailer.attached
     cars.push({vehicle:key==='swift'?1:tow?3:2,tank:d?.leak?tank/2:tank,fuel:body.fuel,rel,
-     disabled199:!rel||!body.engine||body.tyres?.some(h=>!h)||tow&&v.damage199?.tanker?.rel===0?1:0})
+     disabled199:!rel||d?.fault||d?.job||!body.engine||body.tyres?.some(h=>!h)||tow&&(v.damage199?.tanker?.rel===0||v.damage199?.tanker?.job||v.damage199?.tanker?.fault)?1:0})
    }
    return send({cars})
   }
