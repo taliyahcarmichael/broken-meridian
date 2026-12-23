@@ -179,21 +179,29 @@ function obscured(p, t, fields) {
   });
 }
 var gates = [
-  { name: "Freight shutter", x: 552, y: 314, w: 124, h: 12 },
-  { name: "Dispatch door", x: 832, y: 314, w: 56, h: 12 }
+  { id:"freight", name: "Freight shutter", x: 552, y: 314, w: 124, h: 12 },
+  { id:"dispatch", lock:true, swing:{x:882,y:264,w:6,h:56}, name: "Dispatch door", x: 832, y: 314, w: 56, h: 12 }
 ];
-var leaf = [882, 264, 6, 56, 4];
-var slabs = gates.map((g) => [g.x, g.y, g.w, g.h, 4]);
+// Door geometry comes from the active map, including optional swing clearance.
+const doorShapes = gates.map(g => ({
+  closed:[g.x,g.y,g.w,g.h,4],
+  open:g.swing && [g.swing.x,g.swing.y,g.swing.w,g.swing.h,4]
+}))
 function applyDoors(mask) {
-  const j = blocks.indexOf(leaf);
-  if (mask & 2 && j < 0) blocks.push(leaf);
-  if (!(mask & 2) && j >= 0) blocks.splice(j, 1);
-  slabs.forEach((s, i) => {
-    const index = blocks.indexOf(s);
-    if (mask & 1 << i) {
-      if (index >= 0) blocks.splice(index, 1);
-    } else if (index < 0) blocks.push(s);
-  });
+  doorShapes.forEach((pair,i)=>{
+    const open=!!(mask & (1<<i))
+    for(const shape of [pair.closed,pair.open]){
+      if(!shape)continue
+      const index=blocks.indexOf(shape)
+      if(shape===(open?pair.open:pair.closed)){
+        if(index<0)blocks.push(shape)
+      }else if(index>=0)blocks.splice(index,1)
+    }
+  })
+}
+function obstructed(i,mask,people){
+  const area=mask & (1<<i)?gates[i]:gates[i].swing
+  return !!area && people.some(person=>gap(area,person)<15)
 }
 function gap(g, p) {
   return Math.hypot(Math.max(0, g.x - p.x, p.x - g.x - g.w), Math.max(0, g.y - p.y, p.y - g.y - g.h));
@@ -208,8 +216,7 @@ function nearbyGate(p) {
 function toggleGate(mask, p, people, expected) {
   const i = nearbyGate(p);
   if (i < 0 || p.action || mask !== expected) return mask;
-  if (mask & 1 << i && people.some((q) => q.hp !== 0 && gap(gates[i], q) < 15)) return mask;
-  if (i === 1 && !(mask & 2) && people.some((q) => q.hp !== 0 && gap({ x: 882, y: 264, w: 6, h: 56 }, q) < 15)) return mask;
+  if (obstructed(i, mask, people)) return mask;
   return mask ^ 1 << i;
 }
 function lampLevel(d, r) {
@@ -814,17 +821,17 @@ function room(storage = null, all = false) {
       order.splice(i, 1);
       order.splice(i - 1, 0, n);
     }
-    if (op === "power") {
-      grid.off ^= [1, 2, 4, 8, 16].includes(m.bit) ? m.bit : 16;
+    if (op === "power" && panels.some(panel=>panel.bit===m.bit)) {
+      grid.off ^= m.bit;
       switchGrid(grid);
     }
-    if (op === "gate" && [0, 1].includes(m.gate)) {
-      const g = gates[m.gate];
-      if (!roster().some((t2) => Math.abs(t2.x - g.x - g.w / 2) < g.w / 2 + 12 && Math.abs(t2.y - g.y) < g.w + 12)) {
-        doors ^= 1 << m.gate;
-        applyDoors(doors);
-        if (m.gate === 1) grid.locked = false;
-      }
+    if (op === "door") {
+      const index=gates.findIndex(g=>g.id===m.object)
+      if(index<0 || typeof m.open!=="boolean" || !!(doors & (1<<index))===m.open)return
+      if(obstructed(index,doors,roster()))return
+      doors ^= 1<<index
+      applyDoors(doors)
+      if(gates[index].lock && m.open) grid.locked=false
     }
     if (op === "restore" && turn < 0 && Array.isArray(m.data?.units) && Array.isArray(m.data.layout) && !roster().some((t2) => t2.carrying >= 0 || t2.drag || t2.action)) {
       for (const t2 of roster()) if (t2.npc) seats.delete(t2.id);
@@ -995,7 +1002,7 @@ function room(storage = null, all = false) {
       } else note(p, "Out of reach");
     }
     if (a.progress >= 1) {
-      if ((a.name === "pick" || a.name === "force") && grid.locked && nearbyGate(p) === 1) {
+      if ((a.name === "pick" || a.name === "force") && grid.locked && gates[nearbyGate(p)]?.lock) {
         grid.locked = false;
         grid.forced = a.name === "force";
         if (grid.forced) {
@@ -1130,7 +1137,10 @@ function room(storage = null, all = false) {
       });
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
-      const desk = client.gm ? { overview, preview, control, units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type, slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+      const desk = client.gm ? { overview, preview, control,
+        gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
+          open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type, slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       client.send({ desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
@@ -1469,7 +1479,7 @@ function room(storage = null, all = false) {
           return;
         }
         if (m.cmd === "door" || m.cmd === "force") {
-          if (nearbyGate(p) === 1 && grid.locked) {
+          if (gates[nearbyGate(p)]?.lock && grid.locked) {
             if (p.carrying >= 0 || m.slot !== doors) return;
             if (turn >= 0 && !p.slow) {
               note(p, "Slow action spent");
