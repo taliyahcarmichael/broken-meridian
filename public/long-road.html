@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Long Road · Broken Meridian</title><link rel="stylesheet" href="/road.css?v=1"></head>
+<title>The Long Road · Broken Meridian</title><link rel="stylesheet" href="/chart155.css"><link rel="stylesheet" href="/road.css?v=2"></head>
 <body>
 <header>
 <svg class="badge" viewBox="0 0 84 64" fill="currentColor" aria-hidden="true">
@@ -11,20 +11,21 @@
 <div class="end"><span class="test">PROTOTYPE</span><button title="Reset demo" aria-label="Reset demo" data-do="reset"></button><button title="Journey settings" aria-label="Journey settings" data-do="settings"></button></div>
 </header>
 <main>
-<section class="instruments" id="gauges"></section>
+<section id="gauges"></section>
+<section id="campaign"></section>
 <div class="board">
 <div class="left">
 <section class="map">
-<div class="title"><div><small>EXPEDITION &nbsp;/&nbsp; 01</small><h2 id="route"></h2></div><div class="tools"><button data-do="log">Journal</button><button data-do="import">Routes</button></div></div>
-<div id="viewport" tabindex="0" aria-label="Journey chart. Drag to pan. Use plus or minus to zoom."><div id="sheet"><canvas width="1900" height="940"></canvas><svg id="paths" viewBox="0 0 950 470"></svg><div id="points"></div></div></div>
+<div class="title"><div><small id="serial"></small><h2 id="route"></h2></div><div class="tools"><button data-do="log">Journal</button></div></div>
+<div id="viewport" tabindex="0" aria-label="Journey chart. Drag to pan. Use plus or minus to zoom."><div id="sheet"><svg id="paths" viewBox="0 0 950 470"></svg><div id="points"></div></div></div>
 <div class="nav"><button aria-label="Zoom in" title="Zoom in" data-do="plus">+</button><button aria-label="Zoom out" title="Zoom out" data-do="minus">−</button><button title="Fit journey" aria-label="Fit journey" data-do="fit"></button></div>
 <div class="legend"><span>Travelled</span><span>Planned</span><span>Check</span><span>Encounter</span></div>
 </section>
 <section class="crew"><div class="bar"><b>Shift assignments</b><span id="rolehint"></span></div><div id="team"></div></section>
 </div>
-<aside><div class="paper"><div id="report"></div></div><div id="actions"></div></aside>
+<aside><div id="ledger"></div><div id="actions"></div></aside>
 </div>
 </main>
 <dialog><article id="modal"></article></dialog><div id="toast" role="status"></div>
-<script src="/road-map.js?v=1"></script><script src="/road.js?v=1"></script>
+<script src="/road-map.js?v=2"></script><script src="/road.js?v=2"></script>
 </body></html>

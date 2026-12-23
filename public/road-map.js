@@ -1,77 +1,58 @@
-// Seeded relief chart. Coordinates describe the story layout, not geographic distance.
-function atlas(canvas){
- const c=canvas.getContext('2d')
- let seed=2638
- const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const grid=Array.from({length:65536},rand),mix=(a,b,t)=>a+(b-a)*t*t*(3-2*t)
- function noise(x,y,s){
-  x/=s;y/=s
-  const i=Math.floor(x)+256*Math.floor(y)
-  return mix(mix(grid[i],grid[i+1],x%1),mix(grid[i+256],grid[i+257],x%1),y%1)
- }
- const w=canvas.width,h=canvas.height,img=c.createImageData(w,h)
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const v=1.6*noise(x,y,317)+.78*noise(x,y,130)+.27*noise(x,y,68)+.083*noise(x,y,32)+.024*noise(x,y,17)
-  const ridge=v*12%1
-  const t=v*12+rand()*12-8+(ridge<.08?32:ridge<.17?10:0)
-  const i=4*(y*w+x)
-  img.data[i]=15+t;img.data[i+1]=29+t;img.data[i+2]=28+t*.77;img.data[i+3]=255
- }
- c.putImageData(img,0,0);c.scale(2,2)
- const line=(d,color,width=1,dash=[])=>{c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke(new Path2D(d))}
- const river='M520 -10 Q500 41 515 64 T488 101 Q425 122 459 143 T432 191 C360 215 443 260 376 288 S350 333 334 368 Q329 389 280 401 T228 480'
- for(const [color,n] of [['#94ae9f88',14],['#162d30',12],['#345355',9],['#6b8f8e77',1]])line(river,color,n)
- line('M393 251 Q345 205 300 231 T228 224 T129 191 T-5 165','#5d8179',3)
- for(let i=0;i<32;i++){
-  const x=rand()*950,y=rand()*470
-  for(let j=0;j<52;j++){
-   const a=rand()*6.28,r=rand()*60
-   const u=x+Math.cos(a)*r,v=y+Math.sin(a)*r*.53
-   line('M'+u+' '+v+'l3 -6 3 6m-3 -3v5','#0f1c19a8',.9)
-  }
- }
- const rail='M-5 345 L136 291 L234 290 L436 189 L535 185 L717 89 L955 104'
- line(rail,'#0c1515ab',2);line(rail,'#1017169a',6,[1,6])
- for(let i=0;i<12;i++){
-  const x=i*80
-  line('M'+x+' 0v470','#d4be8535',.65)
-  line('M0 '+x+'h950','#d4be8535',.65)
-  for(let j=0;j<6;j++)line('M'+(x-3)+' '+j*80+'h6m-3 -3v6','#c3c29c65',.8)
- }
- c.fillStyle='#d4c39365';c.font='italic 12px Georgia';c.letterSpacing='3px'
- for(const [t,x,y,a] of [['S I L T   R I D G E',70,395,-.14],['NORTH CUT',680,80,-.12],['FALLOW WOOD',460,411,.05],['K E L   R.',385,179,-.49]]){
-  c.save();c.translate(x,y);c.rotate(a);c.fillText(t,0,0);c.restore()
- }
- const g=c.createRadialGradient(475,235,100,475,235,545)
- g.addColorStop(0,'#060d090e');g.addColorStop(1,'#03080892');c.fillStyle=g;c.fillRect(0,0,950,470)
- c.translate(886,363);c.strokeStyle='#d3bd81a8';c.fillStyle=c.strokeStyle;c.beginPath();c.arc(0,0,20,0,6.29);c.stroke()
- for(let i=0;i<4;i++){line('M-4 0L0 -29L4 0','#d3bd81a8');c.fill(new Path2D('M-4 0L0 -29V0Z'));c.rotate(Math.PI/2)}
- c.fillText('N',-5,-34)
+// One 16-bit row per line of each monochrome sprite.
+const sprite={
+ start:'6000 7ce0 7ff8 7ff8 7ff8 7ff8 7ff8 73f8 6060 6000 6000 6000 6000 f000',
+ camp:'0240 03c0 0180 03c0 07e0 07e0 0ff0 0e70 1e78 1c38 3c3c 381c 781e ffff',
+ fuel:'3fc0 7fe0 7fe4 4066 4063 4063 7fe3 7fff 7ff3 7ff3 7ff3 7ff3 7fee 7fe0 fff0',
+ combat:'c003 e007 f00f 781e 3c3c 1e78 0ff0 07e0 03c0 27e4 3ffc 1c38 3c3c 762e e007 4002',
+ pirate:'07e0 1ff8 3ffc 3ffc 339c 2184 339c 3e7c 1ff8 0bd0 0000 e007 781e 0ff0 781e e007',
+ tree:'0180 0180 03c0 07e0 0ff0 03c0 07e0 0ff0 1ff8 07e0 0ff0 1ff8 3ffc 7ffe 0180 0180',
+ alert:'0180 03c0 03c0 07e0 0660 0e70 0e70 1e78 1e78 3ffc 3e7c 7e7e 7ffe ffff',
+ stop:'0180 03c0 07e0 0ff0 1ff8 3ffc 7ffe ffff 3ffc 3ffc 3c3c 3c3c 3c3c 3c3c 3c3c',
+ fish:'0000 0000 0380 87e0 cffc fffe 7ff7 3ff7 3fff 7ffe fffc c7f0 83c0 0000',
+ watch:'0000 0000 07e0 1ff8 381c 67e6 cff3 cc73 ccf3 67e6 381c 1ff8 07e0',
+ truck:'0000 0000 ffc0 fffc ffe6 ffe6 ffe3 ffe3 ffff ffff ffff 381c 2814 381c',
+ tool:'007c 00f0 01e0 01e1 01e3 01ff 03ff 07fe 0ffc 1f00 3e00 7c00 f800 d000 e000 4000',
+ cross:'0000 03c0 03c0 03c0 03c0 7ffe 7ffe 7ffe 7ffe 7ffe 7ffe 03c0 03c0 03c0 03c0',
+ sleep:'0380 0f00 1e00 3c00 7c00 7c00 7800 7800 7c00 7e00 3f02 3ffe 1ffc 0ff8 03e0',
+ water:'0180 0180 03c0 03c0 07e0 07e0 0ff0 1ff8 1ff8 3ffc 33fc 33fc 19f8 1cf8 07e0',
+ food:'0000 0000 ffff ffff 8001 bffd 9ff9 8ff1 8661 8ff1 9ff9 bffd 8001 ffff ffff',
+ route:'0000 1e0e 7f3e ff7f f77f f77f f77f f77f f77f f77f f77f f77f 7e7e 7078',
+ skull:'03c0 0ff0 1ff8 3ffc 3ffc 339c 2184 2184 339c 1ff8 0e70 07e0 05a0 05a0',
+ fire:'0100 0180 01c0 01e0 09e0 0ff0 1ff4 1ffc 3ffc 3efc 3c7c 3c3c 381c 1818 0810',
+ radio:'0180 1998 318c 6426 6db6 6426 318c 1998 0180 03c0 03c0 0660 0660 0ff0 0c30 1818',
+ sun:'0180 2184 318c 0000 07e0 0ff0 0ff0 eff7 eff7 0ff0 0ff0 07e0 0000 318c 2184 0180',
+ cloud:'0000 07c0 0fe0 1ff0 3ffc 7ffe ffff ffff 7ffe 0000 0c66 18cc 3198 0000 0c60 18c0'
 }
-// A small ink field sketch drawn directly in the report.
-function sketch(name){
- let seed=842
- const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
- const trees=(x,w,y,h)=>Array.from({length:Math.ceil(w/3)},()=>{
-  const a=x+rnd()*w,b=h*(.3+rnd()*.8)
-  return '<path transform="translate('+a+' '+y+') scale('+b/60+')" d="M0-60l-4 16 2-1-6 12 4-1-7 16 5-2-8 15 13-3v9h2v-9l13 3-8-15 5 2-7-16 4 1-6-12 2 1Z"/>'
- }).join('')
- const hatch=Array.from({length:260},()=>{let x=rnd()*360,y=105+rnd()*48;return '<path d="M'+x+' '+y+'l'+(rnd()*19+1)+' -1" stroke="#514735" opacity="'+rnd()*.6+'"/>'}).join('')
- return `<svg class="sketch" viewBox="0 0 360 154" preserveAspectRatio="xMidYMid slice" aria-label="${name} field sketch">
- <path fill="#ae9e80" d="M0 86L48 34 66 50 103 21 114 15 136 43 150 37 206 78 265 31 303 64 360 33V124H0Z"/>
- <path fill="#e7dabf" d="M66 50L114 15 136 43 115 29 108 44 109 27 83 55 87 41ZM225 63L265 31 303 64 266 40 251 57 255 45Z"/>
- <g fill="#8b826c">${trees(0,360,98,29)}</g>
- <g fill="#534e3d">${trees(0,112,116,76)}${trees(276,84,116,85)}</g>
- <path fill="#746449" d="M0 110L360 99V154H0Z"/><path fill="#d8c7a4" d="M213 100L228 100 321 154H98Z"/>
- <g fill="#272b25" stroke="#272b25"><path d="M53 122V42H55V122M39 49H68M40 45V50M65 45V50M313 113V60H315V113M303 64H327"/>
- <path fill="none" d="M0 35Q23 50 41 46Q99 86 153 59Q232 99 304 64Q340 81 360 69M65 47Q114 80 154 56"/>
- <path d="M109 111V82L126 71 151 82V110Z"/><path fill="#aa9471" d="M115 89H122V96H115ZM129 89H136V96H129Z"/>
- <path d="M149 110L155 53H158L153 110ZM185 110L179 53H176L182 110Z"/>
- <path fill="none" stroke-width="2" d="M154 59L182 104M179 59L151 104M167 51V8M162 45V23"/>
- <path d="M148 57V36L167 31 186 36V57Z"/><path fill="#ddcd9c" d="M151 39H183V48H151Z"/><path d="M161 38V49M174 38V49M143 56H190V59H143Z"/>
- <path d="M248 109V71L257 61 297 65 307 76V110Z"/><path fill="#ad9976" d="M252 78H302V106H252Z"/><path d="M259 81H270V91H259ZM273 81H281V91H273ZM287 82H298V107H287Z"/>
- <path stroke-width="3" d="M241 113V90M242 94L181 100"/><path stroke="#bfaa83" stroke-width="3" stroke-dasharray="6 5" d="M241 94L181 100"/>
- <path fill="none" d="M165 151L213 109M152 151L210 109M274 151L229 109"/>
- <path d="M0 129L98 115 164 117 102 149 0 154ZM360 120L281 114 247 117 327 154H360Z"/></g>
- ${hatch}<g fill="#272a22">${trees(0,42,140,115)}${trees(330,30,142,114)}</g></svg>`
+const labels={start:'Departure',camp:'Camp',stop:'Settlement',fuel:'Refuel',truck:'Convoy',combat:'Combat',pirate:'Pirate ambush',fish:'Fishing',tree:'Foraging',tool:'Repairs',food:'Scrounging',watch:'Recon',cross:'Medical',water:'Water',radio:'Radio',fire:'Fire',alert:'Danger',skull:'Casualty',sleep:'Rest',route:'Detour'}
+function glyph(k){
+ const d=sprite[k].split(' ').map((row,y)=>{let path=''
+ for(let x=0;x<16;x++)if(parseInt(row,16)&(1<<(15-x)))path+='M'+x+' '+y+'h1v1h-1Z'
+ return path}).join('')
+ return '<svg aria-hidden="true" class="ico" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" d="'+d+'"/></svg>'
+}
+function panorama(a){
+ const c=document.querySelector('#horizon').getContext('2d'),night=a.phase===3,storm=['Rain','Snow','Dust storm'].includes(a.sky)
+ const colors=night?['#142335','#32475c','#60787c','#384656']:a.sky==='Dust storm'?['#583d32','#92603e','#cc8141','#e4b968']:a.phase===2?['#23394a','#596574','#ba7661','#f1b966']:['#3a586a','#619399','#96b7ae','#e2d7a2']
+ let seed=202;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<4;i++){c.fillStyle=colors[i];c.fillRect(0,i*9,256,12)}
+ c.fillStyle=night?'#cedbe7':'#ffda8c'
+ for(let i=-6;i<=6;i++){const n=Math.round(Math.sqrt(40-i*i));c.fillRect(162-n,19+i,n*2,1)}
+ c.fillStyle=storm?'#3044578a':'#fdf0bb44'
+ for(let i=0;i<28;i++)c.fillRect(rnd()*256|0,rnd()*20|0,5+rnd()*36|0,1+rnd()*3|0)
+ for(let i=0;i<3;i++){
+ c.fillStyle=['#465464','#263e49','#102630'][i]
+ for(let x=0;x<256;x++){
+ const y=27+i*7+Math.sin(x*.066+i*12)*4+Math.sin(x*.14+i)*2+rnd()*2|0
+ c.fillRect(x,y,1,48)
+ if(i&&rnd()<.16){const h=rnd()*(i===2?14:6)|0;for(let j=0;j<h;j++){const w=j>>2;c.fillRect(x-w,y-h+j,1+2*w,1)}}
+ }}
+ c.fillStyle='#09181e'
+ for(const [x,y] of [[60,12],[110,21],[208,9]]){
+ c.fillRect(x,y,2,44);c.fillRect(x-4,y+3,10,2);c.fillRect(x-3,y+7,8,1)
+ }
+ for(let x=0;x<256;x++){
+ const l=x<60?[-20,60,13,12]:x<110?[60,110,12,21]:x<208?[110,208,21,9]:[208,280,9,16]
+ const f=(x-l[0])/(l[1]-l[0]);c.fillRect(x,3+l[2]+f*(l[3]-l[2])+Math.sin(f*Math.PI)*7|0,1,1)
+ }
+ if(storm){c.fillStyle='#d3e5eb66';for(let i=0;i<98;i++)c.fillRect(rnd()*256|0,rnd()*48|0,1,a.sky==='Snow'?1:3)}
 }
