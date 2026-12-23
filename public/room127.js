@@ -1557,7 +1557,7 @@ function room(storage = null, all = false, directory = []) {
           if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast)return
           const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
           const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
-          if(choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
+          if(!p.action&&choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
           note(p,result)
           if(turn>=0)p.fast=false
@@ -1572,7 +1572,13 @@ function room(storage = null, all = false, directory = []) {
             if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 148].includes(u[2]) || u[3] !== p.ack + 1) break;
             p.ack++;
             if (s.credit >= 1) {
-              const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn):move(p,held173?[u[0],u[1],42]:u,turn);
+              const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn,(npc,damage)=>{
+                npc.prone=true;npc.watch=null
+                care.hit(npc,damage,damage>=3,'Torso')
+                mark(npc,truck173.a,'blood',damage)
+                if(!npc.health)loot.fallen(npc)
+                note(p,'Vehicle impact · '+damage+' damage')
+              }):move(p,held173?[u[0],u[1],42]:u,turn);
               if(moved)p.job175=0;
               if (moved && turn >= 0) {
                 p.watch = null;

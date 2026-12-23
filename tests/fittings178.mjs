@@ -31,8 +31,8 @@ const second=lift('plate');move({x:550,y:510});place(second,'side',51,36)
 assert.equal(r.burden(v),2);v.trailer.attached=false;assert.equal(r.burden(v),1)
 v.running=true;v.seats[0]=1
 const before=v.fuel
-r.drive(v,p,[0,-1],crew,[],-1)
-assert(Math.abs(before-v.fuel-.75*1.03/1200)<1e-8)
+const travelled=r.drive(v,p,[0,-1],crew,[],-1)
+assert(Math.abs(before-v.fuel-travelled*1.03/1200)<1e-8)
 v=r.create(JSON.parse(JSON.stringify(r.save(v))))
 assert.equal(v.water,720);assert.equal(v.kit[bed].loc,'inside')
 for(const k of Object.keys(r.catalog)){

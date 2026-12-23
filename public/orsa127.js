@@ -1,4 +1,4 @@
-import {room as yardRoom} from './room127.js?v=178'
+import {room as yardRoom} from './room127.js?v=179'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Exploration & Combat'
@@ -70,7 +70,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=178"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=179"></script>'
 }
 async function describe(pc,kind){
  await pc.setLocalDescription(await (kind==='offer'?pc.createOffer():pc.createAnswer()))
@@ -90,6 +90,7 @@ button.onclick=async()=>{
  }
  function park(){
   if(closed||resume||!stage.open)return
+  frame.contentWindow.postMessage('field-suspend',location.origin)
   stage.close()
   button.textContent='Resume field · F8'
   disconnect.textContent=info.gm?'Close field':'Leave field'
@@ -121,9 +122,9 @@ button.onclick=async()=>{
  }
  function display(d){
   if(closed)return
-  if(frame.hidden){
+  if(stage.style.visibility==="hidden"){
    dialog.close()
-   frame.hidden=false
+   stage.style.removeProperty("display");stage.style.removeProperty("visibility")
    stage.showModal()
    frame.contentWindow.focus()
   }
@@ -242,9 +243,9 @@ button.onclick=async()=>{
    }
    if(market||garage){
     const script=garage?'workshop172':'market141'
-    await import('./'+script+'.js?v=178')
+    await import('./'+script+'.js?v=179')
     globalThis.activeMarket141=garage?globalThis.fieldScene172:globalThis.market141
-    try{room=(await import('./room127.js?v=178&'+script)).room}finally{delete globalThis.activeMarket141}
+    try{room=(await import('./room127.js?v=179&'+script)).room}finally{delete globalThis.activeMarket141}
    }
   }
   let html
@@ -275,9 +276,9 @@ button.onclick=async()=>{
    const sprites=await api('market142')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=178">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=178">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=179">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=179">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=178">','<script src="'+location.origin+(garage?'/workshop172.js?v=178':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=178">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=179">','<script src="'+location.origin+(garage?'/workshop172.js?v=179':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=179">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -286,10 +287,12 @@ button.onclick=async()=>{
   stage.style.cssText='position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#101216'
   stage.oncancel=e=>e.preventDefault()
   document.body.append(stage)
-  frame=document.createElement('iframe');frame.hidden=true;frame.title='Exploration & Combat'
+  frame=document.createElement('iframe');frame.title='Exploration & Combat'
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
   url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
+  // Give the renderer a real viewport during boot, before the modal is raised.
+  stage.style.display='block';stage.style.visibility='hidden'
   frame.src=url+'#table';stage.append(frame)
   setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
  }catch(err){finish(err.message)}
