@@ -74,3 +74,38 @@ output{top:20%;left:50%;transform:translateX(-50%);padding:14px;background:#181a
 .wheel button{padding:6px 2px;align-self:center;font-size:clamp(9px,2.5vw,12px)}
 .wheel button:is(:nth-child(2),:nth-child(4)){align-self:end}
 .wheel button:is(:nth-child(7),:nth-child(9)){align-self:start}
+#titleForm{margin-top:12px}
+#info>div{min-width:0;overflow-wrap:anywhere}
+#info .bar{flex-shrink:0;max-width:100%}
+#caption{position:absolute;z-index:1;padding:11px 16px;border:1px solid #b4955f;background:#151710f5;color:#f6e7c8;box-shadow:var(--edge),0 6px 14px #0007;width:max-content;max-width:min(420px,calc(100% - 25px));font:18px/1.36 Georgia,serif;overflow-wrap:anywhere}
+#caption b{display:block;font:12px/1.5 OrsaGrid,monospace;letter-spacing:1px}
+#caption div{overflow:auto;scrollbar-color:#82714f #171911}
+#caption.bubble:after{content:'';position:absolute;left:var(--tip);bottom:-7px;width:12px;height:12px;background:#151710;border:solid #b4955f;border-width:0 1px 1px 0;transform:translateX(-50%) rotate(45deg)}
+#caption.narration{text-align:center;font-style:italic;max-width:min(650px,calc(100% - 25px));padding-inline:25px}
+#fx:before,#fx:after{content:'';position:absolute;inset:0}
+#fx[data-sky=night]:before{background:#06133466}
+#fx[data-sky=dusk]:before{background:linear-gradient(#89381a26,transparent)}
+#fx.clear:after{background:linear-gradient(125deg,#ffda853d,transparent 60%)}
+#fx.rain:after{background:#1b385343}
+#fx.snow:after{background:linear-gradient(#99c5ed4d,#d2ebfa22,#d8edff59)}
+#fx.snow i{background:white;box-shadow:0 0 5px #def;animation-name:drift}
+@keyframes drift{0%{transform:translate(0,0)}50%{transform:translate(38px,60vh)}100%{transform:translate(-25px,120vh)}}
+#fx.fog:after{inset:-25%;background:radial-gradient(ellipse at 35% 50%,#eef1dca6,transparent 48%),radial-gradient(ellipse at 80% 70%,#ced6cfad,transparent 40%);animation:mist 11s ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-15%)}to{transform:translateX(15%)}}
+#fx:is(.indoors,.vehicle) i{mask-image:linear-gradient(white,transparent);filter:brightness(.8)}
+#fx:is(.indoors,.vehicle){mask-image:linear-gradient(90deg,#000,#0005 28%,#0005 72%,#000)}
+#fx.shelter{mask-image:linear-gradient(#0008,#000 40%,#0007)}
+#fx.underground{background:#100d08a8}
+#fx.underground:after{opacity:.4;animation:none}
+@media(max-width:740px),(max-height:600px){#caption{font-size:15px;padding:7px 10px}#info .bar{flex-shrink:1}}
+@media(prefers-reduced-motion:reduce){#fx i,#fx:after{animation-play-state:paused!important}}
+#reserve{margin-top:12px;padding:0 5px 5px;border:1px dashed var(--line)}
+#reserve h2{margin:8px 0}
+#reserve p{margin:3px 0;font-size:10px}
+#reserve .row button{flex:1}
+#results{max-height:32vh;overflow:auto;margin:0;scrollbar-color:#716544 #171912}
+#results button{justify-content:start;text-align:left;padding:5px}
+#results img{width:31px;height:31px}
+[draggable=true]{cursor:grab}
+.target{outline:2px dashed var(--gold);outline-offset:-2px}
+.target.over{background-color:#cab07633;outline-style:solid}

@@ -6,11 +6,17 @@ $('strong i').innerHTML=icon('flag')
 const btn=(a,label,on=false,k='')=>'<button type="button" data-a="'+a+'" class="'+(on?'chosen':'')+'">'+icon(k)+label+'</button>'
 const opts=(list,val)=>list.map(v=>'<option '+(v===val?'selected':'')+'>'+esc(v)+'</option>').join('')
 const people=['irina','orrek','pela','boro','ari','sen','kest','lena'],names=['Irina','Orrek','Pela','Boro','Ari','Sen','Kest','Lena']
+for(const id of ['dask','drenn','isen','noll','ossen','vek','venn','vol']){
+ people.push(id)
+ names.push(id[0].toUpperCase()+id.slice(1))
+}
+let query='',kind='All',drag=null
 let cast=[0,1,2],hidden=new Set(),focus=1,gm=location.hash!=='#player',open=gm&&innerWidth>1050,tab='Cast',mode='Conversation',fold=false
+let title='Bereza Station'
 let places=[['Bereza Station','bereza-station.webp'],['Korel Works','korel-station.webp'],['Port Sava','watch208.webp']],place=0,weather='Rain',setting='Indoors',light=98,time='18:42'
 let logs=[{who:'Narrator',line:'The last freight train rolls out of Bereza. A sentry steps across the tracks.'},{who:'Orrek',actor:1,line:'You came down the north road? Then you saw what happened at the bridge.'}]
 const name=i=>hidden.has(i)?'Unknown':names[i]
-const pic=i=>'<img alt="" class="'+(hidden.has(i)?'masked':'')+'" src="/personnel/'+people[i]+'.webp">'
+const pic=i=>'<img draggable="false" alt="" class="'+(hidden.has(i)?'masked':'')+'" src="/personnel/'+people[i]+'.webp">'
 const tabs=['Cast','Backdrops','Atmosphere','Actions']
 function render(){
  $('#modes').innerHTML=['Cinematic','Conversation','Radio'].map((m,i)=>btn('mode'+i,m,mode===m,['scene','talk','radio'][i])).join('')
@@ -18,38 +24,47 @@ function render(){
  $('#stage').className=mode.toLowerCase()
  $('#world').style.backgroundImage=places[place]?'url("'+places[place][1]+'")':'none'
  $('#world').style.filter='brightness('+light+'%)'
- $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO / 104.6 MHz':'THE LONG ROAD &nbsp; / &nbsp; DAY 08')+'</small><h1>'+esc(places[place]?.[0]||'Between scenes')+'</h1><small>'+setting.toUpperCase()+'</small></div><div class="bar"><b>'+esc(time)+'</b>18 OCT 0218 · AUTUMN <b>'+weather.toUpperCase()+' &nbsp; 6°C</b></div>'
- const outside=setting==='Outdoors',fx=$('#fx')
- fx.className=outside?weather.toLowerCase():''
- fx.innerHTML=outside&&['Snow','Rain'].includes(weather)?Array.from({length:95},()=>'<i style="left:'+Math.random()*104+'%;animation-duration:'+((weather==='Snow'?4:.7)+Math.random())+'s;animation-delay:-'+Math.random()*5+'s"></i>').join(''):''
- $('#cast').innerHTML=mode==='Cinematic'?'':cast.map(i=>'<button class="actor '+(i===focus?'focus':'')+'" data-a="actor'+i+'" title="Open actions"><em>'+(i===focus?(mode==='Radio'?'ON AIR':'SPEAKING'):i?'CONTACT':gm?'PLAYER':'YOU')+'</em>'+pic(i)+'<span>'+name(i)+'</span></button>').join('')
+ $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO / 104.6 MHz':'THE LONG ROAD &nbsp; / &nbsp; DAY 08')+'</small><h1>'+esc(title)+'</h1><small>'+setting.toUpperCase()+'</small></div><div class="bar"><b>'+esc(time)+'</b>18 OCT 0218 · AUTUMN <b>'+weather.toUpperCase()+' &nbsp; 6°C</b></div>'
+ conditions()
+ $('#cast').innerHTML=mode==='Cinematic'?'':cast.map(i=>'<button draggable="'+gm+'" class="actor '+(i===focus?'focus':'')+'" data-a="actor'+i+'" title="Open actions"><em>'+(i===focus?(mode==='Radio'?'ON AIR':'SPEAKING'):i?'CONTACT':gm?'PLAYER':'YOU')+'</em>'+pic(i)+'<span>'+name(i)+'</span></button>').join('')
  speech()
  panel()
 }
 function speech(){
  const msg=logs.filter(x=>!x.private||gm||x.private==='GM'||x.private==='Irina').at(-1)
- const speaker=gm?['Narrator',...cast.map(name)]:['Irina']
+ floatLine(msg)
+ const speaker=gm?['Narrator',...cast.map(i=>hidden.has(i)?'Unknown '+(i+1):name(i))]:['Irina']
  const draft=$('#say input')?.value||''
- $('#speech').innerHTML='<div class="row">'+(msg.actor!=null&&!fold?pic(msg.actor):'')+'<b>'+esc((msg.actor!=null?name(msg.actor):msg.who).toUpperCase())+'</b>'+(msg.private?' PRIVATE':'')+'<div>'+btn('history','Log')+btn('roll','Roll',false,'dice')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':'<p>'+esc(msg.line)+'</p><form id="say"><select aria-label="Speaker">'+opts(speaker,focus==null?'Narrator':name(focus))+'</select><input aria-label="Dialogue" placeholder="'+(mode==='Radio'?'Transmit…':'Speak or narrate…')+'" required maxlength="800" value="'+esc(draft)+'">'+btn('private','Whisper')+'<button class="chosen">'+(mode==='Radio'?'Send':'Speak')+'</button></form>')
+ $('#speech').innerHTML='<div class="row">'+(msg.actor!=null&&!fold?pic(msg.actor):'')+'<b>'+esc((msg.actor!=null?name(msg.actor):msg.who).toUpperCase())+'</b>'+(msg.private?' PRIVATE':'')+'<div>'+btn('history','Log')+btn('roll','Roll',false,'dice')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':'<p>'+esc(msg.line)+'</p><form id="say"><select aria-label="Speaker">'+opts(speaker,focus==null?'Narrator':speaker[cast.indexOf(focus)+1])+'</select><input aria-label="Dialogue" placeholder="'+(mode==='Radio'?'Transmit…':'Speak or narrate…')+'" required maxlength="800" value="'+esc(draft)+'">'+btn('private','Whisper')+'<button class="chosen">'+(mode==='Radio'?'Send':'Speak')+'</button></form>')
 }
 function panel(){
  const side=$('aside')
  side.hidden=!gm||!open
  if(side.hidden)return
  let html='<div class="row"><strong>DIRECTOR</strong>'+btn('director','Close ×')+'</div><nav>'+tabs.map((t,i)=>btn('tab'+i,t,t===tab,['cast','scene','sun','dice'][i])).join('')+'</nav>'
- if(tab==='Cast')html+='<h2>On stage · '+cast.length+' / 4</h2>'+cast.map(i=>'<div class="row">'+btn('focus'+i,pic(i)+'<div>'+names[i]+'<small>'+(i===focus?'In focus':'Focus')+'</small></div>',i===focus).replace('class="','class="person ')+btn('mask'+i,hidden.has(i)?'Reveal':'Mask')+btn('edit'+i,'Edit')+'</div>').join('')+'<p>Select a portrait to interact. Edit to move or dismiss a character.</p><h2>In reserve</h2><div class="grid">'+people.map((p,i)=>cast.includes(i)?'':btn('add'+i,pic(i)+'+ '+names[i])).join('')+'</div>'+btn('narrate','Narrate',false,'talk')
+ if(tab==='Cast'){
+  html+='<section id="onstage"><h2>On stage · '+cast.length+' / 4</h2>'+cast.map(i=>'<div class="row" data-id="'+i+'">'+btn('focus'+i,pic(i)+'<div>'+names[i]+'<small>'+(i===focus?'In focus':'Focus')+'</small></div>',i===focus).replace('class="','draggable="true" class="person ')+btn('mask'+i,hidden.has(i)?'Reveal':'Mask')+btn('edit'+i,'Edit')+'</div>').join('')+'</section>'
+  html+=btn('narrate','Narrate',false,'talk')+'<section id="reserve"><h2>Reserve · <span id="count"></span></h2><p>Drag here to dismiss. Drag onto the stage or click + to introduce.</p><input type="search" class="wide" id="search" placeholder="Search characters…" aria-label="Search reserve" value="'+esc(query)+'"><div class="row">'+['All','Players','NPCs'].map((v,i)=>btn('kind'+i,v,kind===v)).join('')+'</div><div class="grid" id="results"></div></section>'
+ }
  if(tab==='Backdrops')html+='<div class="grid">'+btn('upload','+ Upload')+btn('clear','Clear stage')+'</div>'+places.map(([n,u],i)=>'<button class="wide '+(i===place?'chosen':'')+'" data-a="place'+i+'"><img class="thumb" src="'+u+'" alt="">'+esc(n)+'</button><div class="row">'+btn('rename'+i,'Rename')+btn('replace'+i,'Replace')+btn('delete'+i,'Delete')+'</div>').join('')
- if(tab==='Atmosphere')html+='<h2>Scene conditions</h2><label>Time<input class="wide" id="time" type="time" value="'+time+'"></label><label>Location<select id="setting">'+opts(['Indoors','Outdoors','Vehicle','Underground','Shelter'],setting)+'</select></label><label>Weather<select id="weather">'+opts(['Clear','Rain','Snow','Fog'],weather)+'</select></label><p>Precipitation appears outdoors.</p><label>Lighting<input class="wide" id="light" type="range" min="22" max="140" value="'+light+'"></label>'
+ if(tab==='Atmosphere')html+='<h2>Scene conditions</h2><label>Time<input class="wide" id="time" type="time" value="'+time+'"></label><label>Location<select id="setting">'+opts(['Indoors','Outdoors','Vehicle','Underground','Shelter'],setting)+'</select></label><label>Weather<select id="weather">'+opts(['Clear','Rain','Snow','Fog'],weather)+'</select></label><p>Weather is strongest outdoors. Shelter softens it. Underground uses ambient colour only.</p><label>Lighting<input class="wide" id="light" type="range" min="22" max="140" value="'+light+'"></label>'
  if(tab==='Actions')html+='<h2>Scene controls</h2>'+['narrate','roll','history','combat','road','yt'].map((a,i)=>btn(a,['Narrate','Skill check','Dialogue log','Begin combat','Resume The Long Road','YouTube player'][i]).replace('class="','class="wide ')).join('')
- side.innerHTML=html
+ side.innerHTML=html.replace('<nav>', '<form id="titleForm"><input aria-label="Scene name" placeholder="Scene name" maxlength="48" required value="'+esc(title)+'"><button>Set title</button></form><nav>')
+ if(tab==='Cast')reserve()
+}
+function reserve(){
+ const ids=people.map((_,i)=>i).filter(i=>!cast.includes(i)&&(kind==='All'||(kind==='Players')===(i===0))&&names[i].toLowerCase().includes(query.trim().toLowerCase()))
+ $('#count').textContent=ids.length+' / '+(people.length-cast.length)
+ $('#results').innerHTML=ids.map(i=>btn('add'+i,pic(i)+'<div>+ '+names[i]+'<small>'+(i?'NPC':'Player')+'</small></div>').replace('class="','draggable="true" class="')).join('')||'<small>No matches</small>'
 }
 function show(title,html){
  modal.innerHTML='<div class="row"><strong>'+esc(title)+'</strong>'+btn('close','Close ×')+'</div>'+html
  modal.showModal()
 }
-function say(who,line,target){
- logs.push({who,line,private:target,actor:names.indexOf(who)>=0?names.indexOf(who):null})
- focus=cast.find(i=>name(i)===who)??null
+function say(who,line,target,actor=names.indexOf(who)){
+ if(actor>=0)who=names[actor]
+ logs.push({who,line,private:target,actor:actor>=0?actor:null})
+ focus=cast.includes(actor)?actor:null
  fold=false
  if($('#say input'))$('#say input').value=''
  modal.close()
@@ -99,6 +114,7 @@ document.onclick=e=>{
  case 'director':open=!open;break
  case 'yt':$('#youtube').hidden=!$('#youtube').hidden;$('#roles [data-a=yt]').classList.toggle('chosen',!$('#youtube').hidden);return
  case 'stop':$('#screen').replaceChildren();return
+ case 'kind':kind=['All','Players','NPCs'][i];panel();return
  case 'tab':tab=tabs[i];panel();return
  case 'mode':mode=['Cinematic','Conversation','Radio'][i];fold=i===0;break
  case 'fold':fold=!fold;break
@@ -106,7 +122,7 @@ document.onclick=e=>{
  case 'mask':hidden.has(i)?hidden.delete(i):hidden.add(i);break
  case 'edit':return show(names[i],'<div class="grid">'+btn('left'+i,'Move left')+btn('right'+i,'Move right')+btn('dismiss'+i,'Dismiss')+'</div>')
  case 'left':case 'right':{const j=cast.indexOf(i);cast.splice(j,1);cast.splice(Math.max(0,j+(cmd==='left'?-1:1)),0,i);modal.close();break}
- case 'dismiss':cast=cast.filter(x=>x!==i);if(focus===i)focus=null;modal.close();break
+ case 'dismiss':dismiss(i);modal.close();break
  case 'add':if(cast.length===4)return show('Stage full','Dismiss a character to free a position.');cast.push(i);if(mode==='Cinematic')mode='Conversation';break
  case 'actor':return interact(i)
  case 'act':{
@@ -129,11 +145,11 @@ document.onclick=e=>{
  case 'rename':return show('Rename backdrop','<form id="rename" data-i="'+i+'"><input required maxlength="42" value="'+esc(places[i][0])+'"><button>Save</button></form>')
  case 'delete':return show('Delete backdrop?', '<p>Remove '+esc(places[i][0])+' from this preview library?</p>'+btn('remove'+i,'Delete backdrop',true)+btn('close','Cancel'))
  case 'remove':release(i);places.splice(i,1);if(place===i)place=-1;else if(place>i)place--;modal.close();break
- case 'combat':case 'road':return show(cmd==='combat'?'Exploration & combat':'The Long Road','<p>'+esc(places[place]?.[0]||'Unknown')+' · '+time+' · '+weather+'</p><p>Preview ends here. Your campaign is unchanged.</p>'+btn('close','Return to scene'))
+ case 'combat':case 'road':return show(cmd==='combat'?'Exploration & combat':'The Long Road','<p>'+esc(title)+' · '+time+' · '+weather+'</p><p>Preview ends here. Your campaign is unchanged.</p>'+btn('close','Return to scene'))
  }
  render()
 }
-document.oninput=e=>{if(e.target.id==='light'){light=e.target.value;$('#world').style.filter='brightness('+light+'%)'}}
+document.oninput=e=>{if(e.target.id==='search'){query=e.target.value;reserve();return}if(e.target.id==='light'){light=e.target.value;$('#world').style.filter='brightness('+light+'%)'}}
 document.onchange=e=>{
  const v=e.target.value
  switch(e.target.id){
@@ -148,7 +164,8 @@ document.onsubmit=e=>{
  e.preventDefault()
  const f=e.target,v=f.querySelector('input')?.value.trim(),s=f.querySelector('select')?.value
  if(v==='')return
- if(f.id==='say')say(s,v)
+ if(f.id==='titleForm'){title=v;render()}
+ if(f.id==='say')say(s,v,null,gm?cast[f.querySelector('select').selectedIndex-1]??-1:0)
  if(f.id==='whisper')say(gm?'GM':'Irina',v,s)
  if(f.id==='rename'){places[f.dataset.i][0]=v;modal.close();render()}
  if(f.id==='check'){
@@ -160,5 +177,96 @@ document.onsubmit=e=>{
  if(!id)return show('YouTube','Paste a YouTube video link.')
  $('#screen').innerHTML='<iframe title="YouTube" allow="autoplay; encrypted-media" src="https://www.youtube.com/embed/'+id+'"></iframe>'
  }
+}
+function conditions(){
+ const fx=$('#fx'), key=weather+setting
+ const hour=Number(time.slice(0,2))
+ fx.dataset.sky=hour<5||hour>=20?'night':hour<8||hour>=17?'dusk':'day'
+ if(fx.dataset.key===key)return
+ fx.dataset.key=key
+ fx.className=weather.toLowerCase()+' '+setting.toLowerCase()
+ fx.replaceChildren()
+ if(setting==='Underground'||!['Snow','Rain'].includes(weather))return
+ const snow=weather==='Snow'
+ const count=setting==='Outdoors'?185:setting==='Shelter'?105:60
+ for(let i=0;i<count;i++){
+  const dot=document.createElement('i')
+  const duration=(snow?4:.55)*(1+Math.random())
+  dot.style.cssText='left:'+Math.random()*108+'%;animation-duration:'+duration+'s;animation-delay:-'+duration*Math.random()+'s;opacity:'+(0.4+Math.random()*.6)
+  fx.append(dot)
+ }
+}
+const caption=$('#caption')
+function floatLine(msg){
+ caption.hidden=!!msg.private
+ if(caption.hidden)return
+ caption.dataset.actor=msg.actor??''
+ const label=msg.actor==null?msg.who:name(msg.actor)
+ caption.innerHTML='<b>'+esc(label.toUpperCase())+'</b><div>'+esc(msg.line)+'</div>'
+ positionCaption()
+}
+function positionCaption(){
+ if(caption.hidden)return
+ const stage=$('#stage').getBoundingClientRect()
+ const actor=$('[data-a="actor'+caption.dataset.actor+'"]')?.getBoundingClientRect()
+ const top=$('#info').getBoundingClientRect().bottom-stage.y
+ const end=(actor?.top??$('#cast .actor')?.getBoundingClientRect().top??$('#speech').getBoundingClientRect().top)-stage.y-16
+ const x=actor?actor.x+actor.width/2-stage.x:stage.width/2
+ caption.className=actor?'bubble':'narration'
+ const left=Math.max(11,Math.min(x-caption.offsetWidth/2,stage.width-caption.offsetWidth-13))
+ caption.style.left=left+'px'
+ caption.style.setProperty('--tip',x-left+'px')
+ caption.lastChild.style.maxHeight=Math.min(154,Math.max(36,end-top-49))+'px'
+ caption.style.top=Math.max(top,actor?end-caption.offsetHeight:(top+end-caption.offsetHeight)/2)+'px'
+}
+const resizeCaption=new ResizeObserver(positionCaption)
+for(const id of ['#stage','#cast','#info','#speech'])resizeCaption.observe($(id))
+function dismiss(i){
+ cast=cast.filter(x=>x!==i)
+ if(focus===i)focus=null
+ query=''
+ kind='All'
+}
+function clearDrag(){
+ drag=null
+ document.querySelectorAll('.target,.over').forEach(el=>el.classList.remove('target','over'))
+}
+document.ondragstart=e=>{
+ const source=e.target.closest('[draggable="true"]')
+ if(!gm||!source)return
+ drag=Number(source.dataset.a.match(/\d+$/)[0])
+ e.dataTransfer.effectAllowed='move'
+ e.dataTransfer.setData('text/plain',String(drag))
+ if(!open||tab!=='Cast'){open=true;tab='Cast';panel()}
+ if(cast.includes(drag))$('#reserve').classList.add('target')
+ $('#cast').classList.add('target')
+ $('#onstage').classList.add('target')
+}
+document.ondragover=e=>{
+ if(drag===null)return
+ const target=e.target.closest('.target')
+ document.querySelectorAll('.over').forEach(el=>el.classList.remove('over'))
+ if(!target)return
+ e.preventDefault()
+ e.dataTransfer.dropEffect='move'
+ target.classList.add('over')
+}
+document.ondragend=clearDrag
+document.ondrop=e=>{
+ const target=e.target.closest('.target')
+ const i=drag
+ clearDrag()
+ if(!gm||i===null||!target)return
+ e.preventDefault()
+ if(target.id==='reserve')dismiss(i)
+ else{
+  if(!cast.includes(i)&&cast.length>=4)return show('Stage full','Drag someone to reserve to free a position.')
+  const over=e.target.closest('.actor,[data-id]')
+  const at=over?cast.indexOf(Number(over.dataset.id??over.dataset.a.slice(5))):cast.length
+  cast=cast.filter(x=>x!==i)
+  cast.splice(at,0,i)
+  if(mode==='Cinematic')mode='Conversation'
+ }
+ render()
 }
 render()
