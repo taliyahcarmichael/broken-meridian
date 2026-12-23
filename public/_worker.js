@@ -1067,12 +1067,33 @@ async function orsa116(db,q,user,body,send,fail){
   if(index>=0)return index===9?12:index===12?9:index
   return ({rifle:0,pistol:1,shotgun:2,smg:7})[String(w[1]).toLowerCase()]??-1
  }
+ // Initialise the test operator from her current carried items only on first deployment.
+ function natasha216(f,arms){
+  if(f.sprite!=='natasha'||f.orsa127)return f.orsa127
+  const items=(f.gear||[]).filter(row=>Array.isArray(row)&&row[3]!=='Stored')
+  const qty=label=>Math.min(99,items.reduce((n,r)=>n+(r[0]===label?Math.max(0,Math.floor(+r[1])||0):0),0))
+  const owned=Array(13).fill(false),loaded=Array(13).fill(0),reserve=Array(13).fill(0),bag={}
+  for(const row of arms){
+   const k=slotOf(row)
+   if(k<0||row[13]==='Stored')continue
+   owned[k]=true
+   const cap=[30,12,6,3,2,15,28,30,20,30,2,5,7][k]
+   loaded[k]=Math.max(0,Math.min(cap,Math.floor(+row[3])||0))
+   reserve[k]=qty('Spare magazine · '+row[0])*cap
+  }
+  const slot=owned.indexOf(true)
+  if(slot<0)return
+  for(const [key,label] of Object.entries({med:'Personal medkit',food:'Food ration',parts:'Vehicle spare part',face1:'Road mask',cartridge:'Gas mask filter',geiger:'Geiger counter'})){
+   const n=qty(label);if(n)bag[key]=n
+  }
+  return {owned,loaded,reserve,slot,helmet:qty('Steel helmet')?1:0,vest:qty('Flak jacket')?1:0,plate:false,bag}
+ }
  const actor=async seat=>{
   const row=await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Driving','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
-  return {id:row.id,version:row.version,fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
+  return {id:row.id,version:row.version,fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:natasha216(f,arms)}
  }
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)

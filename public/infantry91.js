@@ -1,6 +1,7 @@
 // Each glyph is a single pigment in the sprite. Keep moving layers independent.
-function soldier83(enemy,weapon){
+function soldier83(enemy,weapon,nat=false){
  const palette={k:'#090c16',s:'#191c29',a:'#303445',m:'#585b65',h:'#a3afb0',l:'#ecdfa6',t:'#be7950',b:'#77543e',r:'#503837',c:enemy?'#ff7354':'#51d3fe',d:enemy?'#48292e':'#273737',u:enemy?'#815049':'#4f6252',v:enemy?'#b37d64':'#8e9872',w:enemy?'#dfa780':'#c0c99f'}
+ if(nat)Object.assign(palette,{v:"#dbbe8e",u:"#9b7751",w:"#ffebbd",d:"#644936",c:"#c39749"})
  function pix(x,y,lines){
   const paths={}
   lines.split('/').forEach((row,j)=>[...row].forEach((k,i)=>{
@@ -23,8 +24,8 @@ function soldier83(enemy,weapon){
  ${pix(17,2,gun?'kkkkkkkkkkk/mahhmmaahmk/sssssssskak/........kkk':short?'kkkk/mmak/sssk':'kkkkkkkk/mahmmhmk/sssssak/.....kk')}
  ${gun?pix(10,6,'kkkkkk/kbttbk/kbrbbk/kbrbbk/kkkkkk'):''}
  </g></g>
- <g class="head83">${pix(-6,-6,'....kkkkkk/...kvwwvvvkk/..kvwwvvuvudk/.kavvvudvvvdk/ksmuuvuuuudsmk/ksavvududdkshtk/ksauuuudddkshtk/ksamudddudksbk/.ksuddududskk/..kduudddsk/...ksddssk/....kkkkk')}
- ${short?pix(-5,-5,'..kk/kudd/kduc/kdsu'):''}</g></g></g></svg>`
+ <g class="head83">${nat?(()=>{Object.assign(palette,{"k":"#24191d","z":"#522129","r":"#9e3430","o":"#d05b39","h":"#ffa962","b":"#583822","g":"#d6a04c","q":"#b5d8a3","w":"#32524a"});return '<g transform="rotate(90)">'+pix(-8,-8,"..kkk......kkk../.kzrrkk..kkrrzk./.kzorrrrrrrrozk./..krooohhooork../..kzroooooorzk../..kzrrroorrrzk../..kbbgbbbgbbbk../..kbgqgbbgqgbk../..kbgwgbbgwgbk../..kbbbbbbbbbbk../..kroorrrroork../..kooohroohook../..kzrooorrorzk../..kzzrrrrrrzzk../.kzkkzzzzzzkkzk./..k..kkkkkk..k..")+'</g>'})():pix(-6,-6,'....kkkkkk/...kvwwvvvkk/..kvwwvvuvudk/.kavvvudvvvdk/ksmuuvuuuudsmk/ksavvududdkshtk/ksauuuudddkshtk/ksamudddudksbk/.ksuddududskk/..kduudddsk/...ksddssk/....kkkkk')}
+ ${short&&!nat?pix(-5,-5,'..kk/kudd/kduc/kdsu'):''}</g></g></g></svg>`
 }
 function infantry83(frame,map,on,width,height){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -172,7 +173,7 @@ function infantry83(frame,map,on,width,height){
     if(r)clear(r)
     el.glide?.cancel();el.dataset.infantry85=""
     const enemy=p.kind==='Enemy',rest=r?.rest??(enemy?180:0)
-    el.insertAdjacentHTML('beforeend',soldier83(enemy,u.weapon||p.profile78||p.name))
+    el.insertAdjacentHTML('beforeend',soldier83(enemy,u.weapon||p.profile78||p.name,/^Natalia Dmitrievna|^Natasha\b/i.test(u.name||p.name||p.title||"")))
     r={el,svg:el.querySelector('.rig83'),p:prev||p,rest,course:rest,bearing:rest}
     rotate(r,rest);rotate(r,rest,true);rigs.set(id,r)
    }

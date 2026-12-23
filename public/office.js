@@ -99,8 +99,9 @@ function controls(){
  $('#share').hidden=remote||!!pc._key&&!pc._pending
  $('#share').textContent=pc._key?'Retry save':'Publish full sheet'
  $('#share').disabled=busy.has(pc)||pending.has(pc)
+ if(!remote&&pc.sprite==='natasha'){$('#share').hidden=false;$('#share').textContent=pc._version?'Link to campaign':'Publish & link to campaign'}
 }
-$('#share').onclick=async()=>{if(pc._key)sync(pc);else if(await ask('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
+$('#share').onclick=async()=>{if(!remote&&pc.sprite==='natasha')return enlist216(pc);if(pc._key)sync(pc);else if(await ask('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
 $('#refresh').onclick=refresh
 async function read(id){
  try{
@@ -187,6 +188,45 @@ function save(){
 window.addEventListener('beforeunload',e=>{if(dirty||busy.size||pending.size){e.preventDefault();e.returnValue=''}})
 function select(r,guest=false){remote=guest;pc=r;controls();status(guest?'Public · read only':r._pending?'Unsynced · retry save':r._key?'Saved on server':'Local draft');tab=0;if(!remote)try{localStorage.setItem('bm-office-current',r.id)}catch{};current=0;draw();closedFile()}
 function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);const list=$('#list');list.scrollLeft=list.scrollWidth;list.scrollTop=list.scrollHeight;save()}
+async function natalia216(){
+ const existing=roster.find(r=>r.sprite==='natasha'||r.serial==='VF · BZ-086')
+ if(existing)select(existing)
+ else{
+  const res=await fetch('/natasha216.json')
+  if(!res.ok)throw Error('Dossier unavailable')
+  const natalia=await res.json()
+  create({...blank(),...natalia})
+ }
+ openFile()
+ if(pc._version)await window.refreshDossier(pc.id)
+}
+async function enlist216(r){
+ const seat=localStorage.getItem('bm.seat.v1')
+ if(!seat)return status('Sign in at the Gazette, then return to link Natasha.')
+ const act=async body=>{
+  const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+seat,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const data=await res.json()
+  if(!res.ok)throw Error(data.error||'Crew unavailable')
+  return data
+ }
+ try{
+  $('#share').disabled=true
+  const current=await act({op:'list'})
+  if(current.actors.some(a=>a.id===r.id))return status('Natasha is linked to this crew.')
+  if(current.actors.some(a=>a.name===r.name))return status('A matching character already exists in Actors.')
+  if(!current.gm&&current.actors.some(a=>a.seat===current.id))return status('This seat already has a character.')
+  if(!r._key){
+   r._key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+   r._pending=true;cache(r)
+  }
+  if(!r._version||r._pending)await sync(r)
+  if(!r._version||r._pending)return
+  await act({op:'link',file:r.id,key:r._key})
+  const check=await act({op:'list'})
+  if(!check.actors.some(a=>a.id===r.id))throw Error('Link not confirmed. Check Actors.')
+  status('✓ Natasha linked · Open Actors at the table')
+ }catch(e){status(e.message)}finally{controls()}
+}
 function launch(){
  let last;try{last=localStorage.getItem('bm-office-current')}catch{}
  if(roster.length){select(roster.find(a=>a.id===last)||roster[0])}
@@ -234,7 +274,7 @@ window.openWatchFile=async(id,page)=>{
 }
 window.dispatchEvent(new Event('watchready'))
 const initial=location.hash.slice(1)
-refreshDossier(/^[a-f0-9-]{36}$/.test(initial)?initial:'')
+if(initial==='natasha')natalia216().catch(e=>status(e.message));else refreshDossier(/^[a-f0-9-]{36}$/.test(initial)?initial:'')
  document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
 }
 let drawerObservers=[]
