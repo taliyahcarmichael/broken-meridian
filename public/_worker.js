@@ -1142,6 +1142,7 @@ async function journey205(req,db,origin){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).join('-')
  const seat=await db.prepare('SELECT crew,id=(SELECT id FROM seats b WHERE b.crew=a.crew ORDER BY rowid LIMIT 1) gm FROM seats a WHERE token=?').bind(digest).first()
  if(!seat)return send({},401)
+ if(req.method==='POST'&&seat.gm&&req.headers.get('Origin')===origin)return travel214(req,db,seat.crew,send)
  await db.prepare('CREATE TABLE IF NOT EXISTS road_campaign(crew TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)').run()
  if(req.method==='GET'){
   const row=await db.prepare('SELECT rev,data FROM road_campaign WHERE crew=?').bind(seat.crew).first()

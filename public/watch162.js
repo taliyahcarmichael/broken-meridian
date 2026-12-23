@@ -129,7 +129,7 @@ function road(){
  panel.close()
  if($('#journey211'))return
  const f=document.createElement('iframe')
- f.id='journey211';f.title='The Long Road';f.src='/long-road?v=211'
+ f.id='journey211';f.title='The Long Road';f.src='/long-road?v=214'
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#13140f;border:none'
  document.body.append(f);f.focus()
 }
@@ -303,11 +303,17 @@ function view(t,sky,night,twilight,hour){
 }
 const detail={clock:[356,186,74],therm:[755,47,88],calendar:[662,169,109]}
 const tubeTop=24,tubeBottom=72
-function readings(c,data){
+function readings(c,data,glow=false){
+ const ink=glow?'#92dc99':'#21140e'
+ function luminous(){
+  if(!glow)return
+  c.shadowColor='#67e58a';c.shadowBlur=5
+ }
  c.save()
  const [h,m]=data.time.split(':').map(Number)
  c.translate(356,186)
- c.fillStyle=c.strokeStyle='#21140e'
+ luminous();c.fillStyle=c.strokeStyle=ink
+ if(glow)for(let j=0;j<12;j++){c.rotate(Math.PI/6);c.fillRect(-.35,-18,.7,1.7)}
  for(const [angle,length,width] of [[(h+m/60)*Math.PI/6,11,1.45],[m*Math.PI/30,16,.85]]){
   c.save();c.rotate(angle);c.lineWidth=width
   c.beginPath();c.moveTo(0,3);c.lineTo(0,-length);c.stroke()
@@ -320,7 +326,7 @@ function readings(c,data){
  c.fillStyle='#ab3016';c.fillRect(754.55,tubeBottom-level,1.65,level)
  c.fillStyle='#ed8659';c.fillRect(755,tubeBottom-level,.36,level)
  c.translate(661.4,169);c.rotate(.043)
- c.fillStyle='#372013';c.textAlign='center';c.textBaseline='middle'
+ luminous();c.fillStyle=glow?ink:'#372013';c.textAlign='center';c.textBaseline='middle'
  const [day,month,year]=dateLabel(data.date).split(' ')
  for(const [v,y,size] of [[month,-24,8],[day,1,23],[year,25,8]]){
   c.font='bold '+size+'px Georgia,serif';c.fillText(v,0,y)
@@ -335,7 +341,7 @@ function instruments(){
  if(!world)return
  const hour=+world.time.slice(0,2)
  c.globalAlpha=hour<5||hour>=20?lit?.91:.65:1
- readings(c,world)
+ readings(c,world,!lit&&(hour<5||hour>=20))
 }
 async function changeWorld(next,rev){
  const run=async body=>{

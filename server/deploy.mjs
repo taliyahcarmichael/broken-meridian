@@ -8,9 +8,10 @@ writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runt
 ${read('stores196.js')}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
- if(scene==='arrival'||scene==='workshop'){
+ if(scene==='arrival'||scene==='workshop'||scene==='road214'){
  ${read('workshop172.js')}
  globalThis.activeMarket141=fieldScene172=globalThis.fieldScene172
+ if(scene==='road214')return fieldScene172.tractor
  }else if(scene==='market'){
  ${read('market141.js')}
  globalThis.activeMarket141=market141=globalThis.market141
@@ -19,4 +20,5 @@ function fieldRoom194(scene,time,storage,directory){
  return room(storage,false,directory)
 }
 ${field}
+ ${readFileSync('server/travel214.js','utf8')}
 `)

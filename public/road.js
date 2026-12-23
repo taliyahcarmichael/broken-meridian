@@ -24,14 +24,6 @@ function dateLabel(value){
  const d=new Date(value+'T00:00Z')
  return pad(d.getUTCDate())+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getUTCMonth()]+' '+String(d.getUTCFullYear()).padStart(4,'0')
 }
-function nextTime(){
- s.clock=null;s.phase=(s.phase+1)%4
- if(s.phase===3){
-  s.day++
-  const d=new Date(s.date+'T00:00Z');d.setUTCDate(d.getUTCDate()+1)
-  s.date=d.toISOString().slice(0,10)
- }
-}
 function entry(event){
  const s=active()
  return {event,km:s.stops[s.progress].km,stop:s.progress,date:s.date,clock:clock(s),sky:s.sky,fuel:s.fuel,water:s.water,food:s.food,temp:s.temp}
@@ -58,20 +50,20 @@ function gauges(){
  panorama(a)
 }
 function ledger(){
- const store=(pic,title,val,max)=>'<button data-do="stores">'+icon(pic)+'<span>'+title+'<b>'+val+'</b><i style="--n:'+Math.min(100,val/max*100)+'%"></i></span></button>'
+ const store=(pic,title,val,max)=>'<button data-do="stores">'+icon(pic)+'<span>'+title+'<b>'+val+'</b><i style="--n:'+Math.min(100,val/Math.max(1,max)*100)+'%"></i></span></button>'
  let day=''
  const rows=s.history.map((r,i)=>{
   let date=r.date!==day?'<tr><th colspan="5">'+dateLabel(r.date)+'</th></tr>':''
   day=r.date
-  return date+'<tr data-do="row'+i+'"><td><button data-do="row'+i+'">'+esc(r.clock)+'</button></td><td>'+esc(r.event)+'</td><td>'+esc(r.km)+'</td><td>'+esc(r.fuel)+'</td><td>'+esc(r.sky)+'</td></tr>'
+  return date+'<tr data-do="row'+i+'"><td><button data-do="row'+i+'">'+esc(r.clock)+'</button></td><td>'+esc(r.event)+'</td><td>'+esc(r.km)+'</td><td>'+esc(Number(r.fuel.toFixed(2)))+'</td><td>'+esc(r.sky)+'</td></tr>'
  }).join('')
- $('#ledger').innerHTML='<div class="bar"><b>Trip ledger</b><small>'+current().km+' / '+s.stops.at(-1).km+' KM</small></div><div class="supplies">'+store('fuel','Fuel L',s.fuel,s.tank)+store('water','Water L',s.water,600)+store('food','Rations',s.food,32)+'</div><div class="scroll"><table><thead><tr><th>Time</th><th>Entry</th><th>Km</th><th>Fuel L</th><th>Sky</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="status">'+icon(blocked()&&gm?'alert':'truck')+'<span><small>'+esc(s.vehicle)+'</small>'+esc(past()?'Archived trip':blocked()?'Convoy halted':end()?'Destination reached':'Ready to move')+'</span></div>'
+ $('#ledger').innerHTML='<div class="bar"><b>Trip ledger</b><small>'+current().km+' / '+s.stops.at(-1).km+' KM</small></div><div class="supplies">'+store('fuel','Fuel L',Number(s.fuel.toFixed(2)),s.tank)+store('water','Water L',s.water,600)+store('food','Rations',s.food,32)+'</div><div class="scroll"><table><thead><tr><th>Time</th><th>Entry</th><th>Km</th><th>Fuel L</th><th>Sky</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="status">'+icon(blocked()&&gm?'alert':'truck')+'<span><small>'+esc(s.vehicle)+'</small>'+esc(past()?'Archived trip':blocked()?'Convoy halted':end()?'Destination reached':'Ready to move')+'</span></div>'
  const sc=$('.scroll');if(sc.scrollHeight-sc.clientHeight>50)sc.scrollTop=sc.scrollHeight
  $('#actions').innerHTML=past()?btn('resume','Active trip','primary'):!gm?btn('current','Current stop','primary','player'):blocked()?btn('current','Inspect encounter','primary','alert'):end()?btn('import','Add trip','primary'):btn('advance','Next shift','primary','arrow')
 }
 function inspectRow(i){
  const r=s.history[i]
- modal(r.event,line('Date',dateLabel(r.date))+line('Time',r.clock)+line('Conditions',r.sky+' / '+r.temp+'°C')+line('Distance',r.km+' km')+line('Fuel',r.fuel+' L')+line('Water',r.water+' L')+line('Rations',r.food),btn('node'+r.stop,'Open stop','primary'))
+ modal(r.event,line('Date',dateLabel(r.date))+line('Time',r.clock)+line('Conditions',r.sky+' / '+r.temp+'°C')+line('Distance',r.km+' km')+line('Fuel',r.fuel+' L')+line('Water',r.water+' L')+line('Rations',r.food)+(r.fed?line('Fuel spent',r.spent+' L')+line('Provisioned',r.fed.join(', ')||'Already covered'):''),btn('node'+r.stop,'Open stop','primary'))
 }
 function editIcon(){
  const o=s.stops[focus],item=chosen<0?o:o.marks[chosen]
@@ -198,9 +190,7 @@ function settings(){
  modal('Campaign conditions','<label>Calendar date<input id="date" type="date" required min="0001-01-01" max="9999-12-31" value="'+s.date+'"></label><label>Day<input type="number" id="day" min="1" max="9999" value="'+s.day+'"></label>'+'<label>Current time<input type="time" id="time" value="'+clock(s)+'"></label>'+select('Season','season',seasons,s.season)+select('Weather','sky',weather,s.sky)+'<label>Temperature · °C<input type="number" min="-50" max="60" id="temp" value="'+s.temp+'"></label><p>Changes save to the campaign. Earlier journal entries keep their timestamps.</p>',btn('save','Set conditions','primary'))
 }
 function stores(){
- const edit=gm&&!past()
- modal('Convoy stores',line('Vehicle',s.vehicle)+line('Fuel',s.fuel+' / '+s.tank+' L')+line('Water',s.water+' L')+line('Food',s.food+' rations')+'<p>Supplies are simulated here. Live characters and vehicle inventories stay unchanged.</p>'+
- (edit?'<label>Refuel · litres to add<input id="refill" min="0" type="number" value="'+(s.tank-s.fuel)+'"></label>':''),edit?btn('refill','Refuel','primary'):'')
+ modal('Convoy stores',line('Vehicle',s.vehicle)+line('Fuel',s.fuel+' / '+s.tank+' L')+line('Water',s.water+' L')+line('Food',s.food+' rations')+'<p>Ledger totals reflect the last recorded departure or shift. Refuel in Last Service. Pack food and water on linked Personnel sheets. Next shift checks live quantities before you spend anything.</p>')
 }
 function journal(){
  modal('Journey log',s.stops.slice(0,s.progress+1).map((o,i)=>'<h3>'+esc(o.time)+' · '+esc(o.name)+'</h3>'+btn('node'+i,(o.outcome||'Arrival')+' · '+o.km+' km','link')+o.marks.map((m,j)=>'<button class="record" data-do="node'+i+'-'+j+'">'+esc(m.time||o.time)+' / '+esc(m.name)+'<b>'+esc(m.dice.join(' · '))+' ↗</b></button>').join('')).join(''))
@@ -224,13 +214,6 @@ function landing(title,message,buttons=''){
 }
 function displayBoard(){
  $('#welcome').hidden=true;$('main').hidden=false;$('[data-do=settings]').hidden=false
-}
-async function roster(){
- try{
-  const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'list'}),signal:AbortSignal.timeout(6000)})
-  if(!r.ok)throw Error()
-  return (await r.json()).actors||[]
- }catch{return []}
 }
 let baseWorld=null
 function standby(conditions){
@@ -304,33 +287,36 @@ function setup(a){
  const last=active()||baseWorld||initial()
  const field=(name,id,value,type='number',attr='min="0" step="any"')=>'<label>'+name+'<input required type="'+type+'" id="'+id+'" value="'+esc(value)+'" '+attr+'></label>'
  const from=a.stops[0],to=a.stops.at(-1)
- modal('Set up trip',line(from.name+' → '+to.name,to.km+' km')+line(a.vehicle,a.stops.length+' stops')+
+ modal('Set up trip',line(from.name+' → '+to.name,to.km+' km')+line('Route',a.stops.length+' stops')+
  '<details><summary>Review itinerary</summary>'+a.stops.map(o=>line(o.km+' km · '+o.name,o.leg||o.terrain)).join('')+'</details>'+
  '<form id="departure">'+field('Trip name','title205',a.name,'text','maxlength="80"')+
  '<div class="pairs">'+field('Departure date','date',last.date,'date','max="9999-12-31"')+field('Time','time',live||baseWorld?clock(last):clock(a),'time','')+
  select('Season','season',seasons,last.season)+select('Weather','sky',weather,last.sky)+field('Air °C','temp',last.temp,'number','min="-50" max="60"')+
  field('Campaign day','day',last.day,'number','min="1" max="9999"')+
- field('Fuel · L / '+a.tank,'fuel205',a.fuel,'number','min="0" max="'+a.tank+'" step="any"')+field('Food · rations','food205',a.food)+field('Water · L','water205',a.water)+'</div></form>'+
- (a.waterRations!=null?'<p>Chart water · '+a.waterRations+' rations. Estimate uses 2 L per ration. Adjust litres above.</p>':'')+
- '<fieldset id="travellers"><legend>Travelling crew</legend><div id="links211">Loading personnel…</div><label>Other crew · comma separated<input id="names211" maxlength="220"></label></fieldset>'+
+ '</div><label>Last Service transport<select required id="transport214"></select></label></form>'+
+ '<fieldset id="travellers"><legend>Travelling crew</legend><div id="links211">Reading linked files…</div><small id="crewError"></small></fieldset>'+
  '<p>'+(live?'Starting archives the current trip. ':'')+'Departure is saved to this campaign.</p>',btn('depart','Start trip','primary'))
  const links=$('#links211')
- roster().then(list=>{
-  links.innerHTML=list.map(p=>'<label><input type="checkbox" checked value="'+esc(p.id)+'"> '+esc(p.name)+' · '+esc(p.operator)+'</label>').join('')||'No linked files available. Enter crew names below.'
-  links.people=list
- })
+ travelRequest({op:'stores'}).then(stock=>{
+  if(!links.isConnected)return
+  links.stock=stock
+  vehicleOptions($('#transport214').parentElement,stock,a)
+  if(!stock.cars.length)$('#crewError').textContent='Open Last Service once to initialise the fleet, or travel on foot.'
+  links.innerHTML=stock.people.map(p=>'<label><input type="checkbox" checked value="'+esc(p.id)+'"> '+esc(p.name)+' · '+p.food+' food · '+p.water+' water</label>').join('')||'Link characters in Personnel before departing.'
+ }).catch(e=>links.textContent=e.message)
  $('#departure').onsubmit=e=>{e.preventDefault();document.querySelector('[data-do=depart]').click()}
 }
 function depart(){
  if(!$('#departure').reportValidity())return
  const a=draft
  const links=$('#links211')
- if(!links.people)return toast('Waiting for personnel')
- a.crew=[...links.querySelectorAll(':checked')].map(el=>{const p=links.people.find(o=>o.id===el.value);return {name:p.name,file:p.id}})
- for(const n of $('#names211').value.split(','))if(n.trim())a.crew.push({name:n.trim()})
- if(!a.crew.length){$('#names211').setCustomValidity('Choose a character or enter a name');$('#names211').reportValidity();$('#names211').setCustomValidity('');return}
+ if(!links.stock)return
+ const selected=[...links.querySelectorAll(':checked')].map(el=>links.stock.people.find(o=>o.id===el.value))
+ if(!selected.length||selected.length>30){$('#crewError').textContent='Select between 1 and 30 linked travellers.';return}
+ a.crew=selected.map(p=>({name:p.name,file:p.id}))
+ totals(a,links.stock.cars.find(c=>c.key===$('#transport214').value),selected)
  a.tasks=a.crew.map((_,i)=>['Driving','Watch','First aid','Repairs'][i]||'Rest')
- Object.assign(a,{name:$('#title205').value.trim()||a.name,date:$('#date').value,clock:$('#time').value,phase:(Math.floor(+$('#time').value.slice(0,2)/6)+3)%4,day:+$('#day').value,season:$('#season').value,sky:$('#sky').value,temp:+$('#temp').value,fuel:+$('#fuel205').value,water:+$('#water205').value,food:+$('#food205').value,history:[]})
+ Object.assign(a,{name:$('#title205').value.trim()||a.name,date:$('#date').value,clock:$('#time').value,phase:(Math.floor(+$('#time').value.slice(0,2)/6)+3)%4,day:+$('#day').value,season:$('#season').value,sky:$('#sky').value,temp:+$('#temp').value,history:[]})
  const first=!live
  if(first){live=true;displayBoard()}
  trips.push(a);s=a;a.stops[0].time=when();record('Departure');switchTrip(trips.length-1)
@@ -339,9 +325,8 @@ function depart(){
 function loadRoute(r){
  const a=initial(),w=r.stores||{},v=Number(w.vehicle??3)
  a.name=String(r.name||'Expedition');a.progress=0;a.day=1;a.phase=Number(w.start199)||0
- a.tank=Number(w.tank)||Math.max(300,Number(w.fuel)||0);a.vehicle=['Custom','Swift','Mastodon','Mastodon + tanker','Pickup','Light truck','Heavy truck'][v]||'Convoy'
- a.burn=Number(w.burn??4)*(v===3?2:1)*(w.overload?2:1)*(w.alcohol?2:1);a.fuel=Math.min(a.tank,Number(w.fuel??a.tank))
- a.food=Number(w.food??19);a.waterRations=Number(w.water??12);a.water=a.waterRations*2
+ a.vehicle=['Custom','Swift','Mastodon','Mastodon + tanker'][v]||'Convoy'
+ if(r.steps.slice(1).every(t=>Number(t.mode||0)<2))a.fleet214='foot'
  let km=0
  a.stops=r.steps.map((t,i)=>{
   const prev=r.steps[i-1]
@@ -354,48 +339,88 @@ function loadRoute(r){
  })
  setup(a)
 }
-function doRoll(i,job,awards=true){
- const dice=[Math.ceil(Math.random()*10)||1,Math.ceil(Math.random()*8)||1],ok=dice.some(n=>n>=6)
- const name=({Watch:'Recon',Repairs:'Tech','Rest':'Stamina'})[job]||job
- const mark={name,person:i,dice,time:when(),icon:jobs[job],text:actorNames[i]+(ok?' succeeded at ':' failed ')+name+'.'}
- if(awards&&ok&&['Fishing','Foraging'].includes(job)){s.food+=2;mark.text+=' Two rations added.'}
- current().marks.push(mark);focus=s.progress;chosen=current().marks.length-1
+async function travelRequest(input){
+ const response=await fetch('/api/journey',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(input),signal:AbortSignal.timeout(18000)})
+ const data=await response.json()
+ if(!response.ok)throw Error(data.error||'Could not verify the campaign. Refresh before trying again.')
+ return data
 }
-function legCost(next){
- if(next.mode<2)return 0
- return +((next.km-current().km)*(s.burn??8)/10*(next.terrain==='Rough'?2:1)).toFixed(2)
+function vehicleOptions(box,stock,t){
+ const pick=box.querySelector('select'),wanted=t.fleet214||(t.vehicle==='Swift'?'swift':t.vehicle.startsWith('Mastodon')?'tractor':'')
+ pick.add(new Option('Choose transport',''))
+ for(const car of stock.cars)pick.add(new Option(car.name+' · '+Number(car.fuel.toFixed(2))+' L'+(car.disabled?' · disabled':''),car.key))
+ pick.add(new Option('On foot · no vehicle','foot'))
+ pick.required=true
+ if(wanted&&[...pick.options].some(o=>o.value===wanted))pick.value=wanted
+ return pick
 }
-function startShift(){
- const next=s.stops[s.progress+1]
- if(!next||blocked())return
- const km=next.km-current().km,cost=legCost(next)
- modal('Next shift',line('Next waypoint',next.name)+line('Distance',km+' km')+line('Fuel estimate',cost+' L')+line('Food / water','1 ration · 2 L')+
- select('Activity','pace',['Travel to waypoint','Stay here'],'Travel to waypoint')+select('Event on arrival','event',['Quiet passage','Checkpoint encounter'],'Quiet passage')+
- '<p>Travel covers one leg or one stop per shift. Each assigned crew member rolls once. A failed Driving check holds the convoy here.</p>',btn('commit','Resolve shift','primary'))
+function totals(t,car,people){
+ t.fleet214=car?.key||'foot';t.vehicle=car?.name||'On foot';t.fuel=car?.fuel||0;t.tank=car?.tank||0
+ t.food=people.reduce((sum,p)=>sum+p.food,0);t.water=people.reduce((sum,p)=>sum+p.water*2,0)
 }
-function advance(){
- const drive=$('#pace').selectedIndex===0,enc=$('#event').selectedIndex===1
- const next=s.stops[s.progress+1],cost=legCost(next)
- if(drive&&!(next.mode<2)&&(!s.tasks.includes('Driving')||s.fuel<cost)){
-  $('#modal p').textContent='Assign a driver and check fuel reserves before departure.';return
+const stats214={Driving:['AGL','Driving'],Watch:['INT','Recon'],Repairs:['INT','Tech'],Rest:['STR','Stamina'],Foraging:['INT','Survival'],Fishing:['INT','Survival'],Scrounging:['INT','Survival'],'First aid':['EMP','Medical Aid']}
+let shiftIntent
+async function startShift(op='shift'){
+ if(!gm||past())return
+ if(writing||dirty||conflict)return toast('Wait for the campaign to save or reload if it changed.')
+ const next=s.stops[s.progress+1],decision=op!=='shift'
+ if(!decision&&(!next||blocked()))return
+ modal('Checking supplies','<p id="loading214">Reading Last Service and Personnel…</p>')
+ const loading=$('#loading214')
+ let stock
+ try{stock=await travelRequest({op:'stores'})}catch(e){loading.textContent=e.message;return}
+ if(!loading.isConnected||!$('dialog').open)return
+ const people=stock.people
+ const crew=s.tasks.map((job,i)=>'<label>'+esc(actorNames[i])+' / '+esc(job)+'<select required class="seat214"><option value="">Choose linked file</option>'+people.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.crew?.[i]?.file?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label><small id="check'+i+'"></small>').join('')
+ modal(decision?'Confirm outcome':'Next shift',(decision?line('Decision',op==='free'?'Safe passage':op==='trade'?'Trade fuel':'Detour'):line('Next stop',next.name+' · '+ +(next.km-current().km).toFixed(2)+' km'))+
+ '<form id="shift214"><label>Last Service transport<select id="car214"></select></label>'+
+ (decision?'':select('Activity','pace',[next.mode<2?'March to waypoint':'Travel to waypoint','Stay here'],null)+select('On arrival','event',['Quiet passage','Checkpoint encounter'],null))+
+ '<div id="cost214"></div><h3>Personnel</h3>'+crew+'<p>Each traveller uses one carried food ration and one water ration (2 L) per 24 hours. Stored gear is excluded. A failed drive still uses six hours and provisions.</p><p id="warning214" role="alert"></p></form>',btn('commit',decision?'Confirm decision':'Resolve shift','primary'))
+ const form=$('#shift214'),pick=vehicleOptions(form,stock,s)
+ form.onsubmit=e=>{e.preventDefault();advance()}
+ function preview(){
+  const party=[...form.querySelectorAll('.seat214')].map(el=>people.find(p=>p.id===el.value))
+  const car=stock.cars.find(c=>c.key===pick.value),drive=!decision&&!$('#pace').selectedIndex
+  const driving=drive&&car&&!(next.mode<2)
+  const cost=decision?op==='trade'?12:op==='detour'?6:0:driving?Math.ceil((next.km-current().km)*car.burn*(next.terrain==='Rough'?2:1)*10)/100:0
+  let error=''
+  if(!pick.value)error=stock.cars.length?'Select transport.':'Open Last Service to initialise the fleet or choose On foot.'
+  else if(driving&&car.disabled)error='Repair the vehicle before driving.'
+  else if(driving&&!s.tasks.includes('Driving'))error='Assign a driver before departure.'
+  else if(cost>(car?.fuel||0))error='Insufficient fuel. Refuel in Last Service.'
+  else if(party.includes(undefined)||new Set(party).size!==party.length)error='Select one distinct file for each traveller.'
+  const minute=Date.parse(s.date+'T'+clock(s)+':00Z')/60000
+  let meals=0
+  party.forEach((p,i)=>{
+   const label=$('#check'+i)
+   if(!p){label.textContent='';return}
+   const due=(!decision||op==='detour')&&!(p.until&&p.until>minute&&p.until<=minute+1440)
+   if(due)meals++
+   const [attr,skill]=stats214[s.tasks[i]]
+   const dice=decision||s.tasks[i]==='Driving'&&!driving?'No check':attr+' D'+p.grades[attr]+' + '+skill+(p.grades[skill]?' D'+p.grades[skill]:' (untrained)')
+   label.textContent=dice+' · '+p.food+' food / '+p.water+' water · '+(due?'1 each due':'covered')
+   if(due&&(!p.food||!p.water))error=p.name+' needs a Food ration and Water ration in Combat or Backpack.'
+  })
+  $('#cost214').innerHTML=line('Fuel to spend',cost+' L')+line('Rations due',meals+' food · '+meals+' water')
+  $('#warning214').textContent=error
+  $('[data-do=commit]').disabled=!!error
+  shiftIntent=error?null:{rev,op,key:pick.value,cost,drive:!!drive,encounter:!decision&&$('#event').selectedIndex===1,files:party.map(p=>p.id)}
  }
- if(drive&&s.tasks.some(t=>['Foraging','Fishing','Scrounging'].includes(t))){$('#modal p').textContent='Gathering requires a stop. Stay here or change assignments.';return}
- close()
- nextTime()
- s.food=Math.max(0,s.food-1);s.water=Math.max(0,s.water-2)
- const driver=s.tasks.indexOf('Driving')
- let moved=false
- if(drive){
-  if(!(next.mode<2))doRoll(driver,'Driving')
-  const m=current().marks.at(-1)
-  if(next.mode<2||m.dice.some(n=>n>=6)){
-   s.progress++;s.fuel=+(s.fuel-cost).toFixed(2);current().time=when();moved=true
-   if(enc){current().encounter=true;current().text='A barrier cuts across the road. A watchtower overlooks the convoy.'}
-  }
- }
- s.tasks.forEach((job,i)=>{if(job!=='Driving')doRoll(i,job)})
- record(moved?current().name:drive?'Halted':'Camp');focus=s.progress;chosen=-1;dx=dy=0;zoom=1;render()
- toast(drive&&!moved?'Driving failed · convoy halted':when()+' · checks logged')
+ form.onchange=preview;preview()
+}
+async function advance(){
+ if(!shiftIntent||writing||!$('#shift214'))return
+ const intent=shiftIntent
+ shiftIntent=null;writing=true;document.body.inert=true;statusRoad('Resolving…')
+ try{
+  const result=await travelRequest(intent)
+  trips=result.trips;rev=result.rev;switchTrip(trips.length-1)
+  statusRoad('Saved');localStorage.setItem('road.changed',String(Date.now()))
+  toast(result.event+' · '+result.spent+' L spent · '+result.fed.length+' provisioned')
+ }catch(e){
+  statusRoad('Check shift')
+  modal('Check campaign records','<p>'+esc(e.message)+'</p><p>Refresh the latest records before taking another action.</p>',btn('reload214','Refresh','primary'))
+ }finally{writing=false;document.body.inert=false}
 }
 function showNode(i,j=-1){
  close();focus=i;chosen=j;chart();report()
@@ -427,7 +452,7 @@ const actions={home,retryBoot:boot,chart:()=>window.open("/chart","_blank","noop
  export:()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(file(),null,2)],{type:'application/json'}));a.download='checkpoint-brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  },
-  refill:()=>{s.fuel=Math.min(s.tank,s.fuel+Math.max(0,Number($('#refill').value)));record('Refuel');close();render()},
+ reload214:()=>location.reload(),
  save:()=>{
   if(!['date','time','day','temp'].every(k=>$('#'+k).reportValidity()))return
   const s=active()||initial();s.date=$('#date').value||s.date
@@ -450,21 +475,12 @@ function act(a){
  if(cmd==='node')return showNode(i,sub===undefined?-1:+sub)
  if(cmd==='person')return crew(i)
  if(cmd==='load'){close();loadRoute(available[i]);return}
- if(cmd==='assign'||cmd==='roll'){
+ if(cmd==='assign'){
   const job=$('#task').value,other=s.tasks.indexOf(job)
   if(['Driving','Watch'].includes(job)&&other>=0)s.tasks[other]=s.tasks[i]
-  s.tasks[i]=job;close()
-  if(cmd==='roll'){doRoll(i,job,false);chosen=current().marks.length-1;record(job)}
-  render();if(cmd==='roll')report();return
+  s.tasks[i]=job;close();render();return
  }
- if(['free','trade','detour'].includes(a)){
-  const cost=a==='free'?0:a==='trade'?12:6
-  if(cost>s.fuel){$('#modal p').textContent='Not enough diesel for this option.';return}
-  if(a==='detour'){nextTime()}
-  s.fuel-=cost;current().outcome=({free:'Safe passage',trade:'Traded 12 L',detour:'Detour · 6 L'})[a]
-  current().marks.push({name:({free:'Passage',trade:'Trade',detour:'Detour'})[a],decision:true,dice:[],time:when(),icon:'route',text:current().outcome+'. The convoy can continue.'})
-  current().revealed=true;record(current().outcome);close();render()
- }
+ if(['free','trade','detour'].includes(a))return startShift(a)
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b){
  const before=live&&gm?JSON.stringify(trips):null
