@@ -219,7 +219,15 @@ footer{font-size:11px}
 #logbook #legs li{display:flex}
 #orders label:last-child{grid-column:1/-1}
 @media(max-width:760px){#logbook{max-height:calc(100% - 58px)}}
-</style><link rel="stylesheet" href="/chart155.css"><style>#keyRows .primarySeal a{background:#24201e;box-shadow:inset 0 0 0 2px var(--dye)}#keyRows .primarySeal canvas{width:32px;height:32px}#crest{object-fit:contain}</style></head>
+</style><link rel="stylesheet" href="/chart155.css"><style>#keyRows .primarySeal a{background:#24201e;box-shadow:inset 0 0 0 2px var(--dye)}#keyRows .primarySeal canvas{width:32px;height:32px}#crest{object-fit:contain}</style><style>
+#groundNote{position:absolute;top:12px;left:12px;pointer-events:none;background:#ead6aef5;border:3px double #64492b;box-shadow:2px 3px 7px #231a1244;padding:9px;color:#312518;width:184px;font:bold 12px/1.45 monospace;z-index:2}
+#groundNote:not([hidden])~#plate{display:none}
+#groundNote small{display:block;font:10px/1.3 monospace;margin-top:4px}#groundNote b{float:right;color:#79371d}
+#groundName{display:block;text-transform:uppercase;color:#702d19}
+#groundKey{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #755e42;margin:5px 0;padding:5px 0;font-size:11px}
+#groundKey i{display:inline-block;width:10px;height:10px;border:1px solid #49392180;margin-right:4px}
+@media(max-width:760px),(max-height:650px){#groundNote{font-size:10px;width:146px;top:4px;left:4px;padding:4px}#groundKey{display:none}}
+</style></head>
 <body><main>
 <header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a href="/office">OFFICE</a><a href="/archives">ARCHIVES</a><a href="/">↩ Gazette</a></header>
 <div id="bay"><button id="plans" title="Route clipboard and live sharing">Routes · Share</button>
@@ -235,7 +243,7 @@ footer{font-size:11px}
 <details id="storesPlan"><summary>Party &amp; supplies</summary>
 <small>Estimates use four shifts per day. Each started day budgets one food and one water ration per person. Starts at morning. Travel rounds up per leg. Adjust distances for roads and detours. No inventory is spent.</small>
 <section id="manifest"></section>
-<small>Vehicle figures are editable examples. Off-road driving doubles fuel use. Set pace for the terrain and your vehicle.</small></details>
+<small>Vehicle figures are editable examples. Off-road driving doubles fuel use. Enter vehicle speeds before terrain. Drive · rough applies terrain automatically. Road legs assume a usable road. Straight-line samples cannot verify crossings. Check encounters by shift, road use and light. Roll Driving each shift and again when entering new off-road terrain. Daylight estimates exclude mishaps and night penalties.</small></details>
 <details id="halts"><summary>Stops &amp; field notes</summary>
 <select id="waypoint" aria-label="Choose stop"></select>
 <section id="orders"></section></details>
@@ -263,14 +271,14 @@ footer{font-size:11px}
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></button></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"><i></i><i></i></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
-<div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small><small id="railKey" style="letter-spacing:0;line-height:1.45"><b>RODINA</b> · GREAT CIRCUIT<br><b style="color:#842e20">━━ Surface</b> &nbsp; <b style="color:#203e53">┅┅ Tunnel</b> &nbsp; ··· Branch</small></div>
+<div id="groundNote" hidden><strong id="groundName"></strong><div id="groundKey"></div><div>Drive pace<b></b></div><div>Driving<b></b></div><div>Foraging<b></b></div><div>Hunting<b></b></div><div>Scrounging<b></b></div><div>Range · hexes<b></b></div><small id="altGround"></small><small>— unavailable · PM 138</small></div><div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small><small id="railKey" style="letter-spacing:0;line-height:1.45"><b>RODINA</b> · GREAT CIRCUIT<br><b style="color:#842e20">━━ Surface</b> &nbsp; <b style="color:#203e53">┅┅ Tunnel</b> &nbsp; ··· Branch</small></div>
 <details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Select a seal for a field report.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
 </div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard" title="Open field notes"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
 <label for="region">Regional survey</label><div class="row"><button id="political" aria-pressed="true">Territory</button><button id="brief">Report</button></div><select id="region" aria-label="Regional survey"><option value="">Choose region</option></select><label for="index">Field index</label><select aria-label="Field index" id="index"><option value="">Find station or site</option></select>
-<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true" title="Includes brine, seasonal catches and unsafe sources. Check the label before planning a stop.">Water</button><button aria-pressed="false" title="Abandoned sites and wrecks">Ruins</button><button aria-pressed="true" title="Blue rings show reported reception. Rust rings warn of interference or suspect calls.">Signals</button><button aria-pressed="false" title="Red shading shows the last reported extent of a hazard.">Hazards</button><button aria-pressed="false" title="Reported materials and stores. Availability varies.">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button><button id="circuitLayer" aria-pressed="true" style="grid-column:1/-1">Great Circuit</button></div>
+<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true" title="Includes brine, seasonal catches and unsafe sources. Check the label before planning a stop.">Water</button><button aria-pressed="false" title="Abandoned sites and wrecks">Ruins</button><button aria-pressed="true" title="Blue rings show reported reception. Rust rings warn of interference or suspect calls.">Signals</button><button aria-pressed="false" title="Red shading shows the last reported extent of a hazard.">Hazards</button><button aria-pressed="false" title="Reported materials and stores. Availability varies.">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button><button id="circuitLayer" aria-pressed="true" style="grid-column:1/-1">Great Circuit</button><button id="terrainLayer" aria-pressed="false" style="grid-column:1/-1" title="Zoom in to see 10 km hexes. Cream lines mark assumed paved roads.">Terrain · T</button></div>
 <label>Instruments</label><div class="row"><button id="measure" data-tool="measure" aria-pressed="false">Ruler</button><button id="bearing" data-tool="bearing" aria-pressed="false">Compass</button><button id="light" aria-pressed="false">Night</button></div>
 <div class="row" id="plotters"><button id="pencil" aria-pressed="false" title="Select two points to draw a line">Draw line</button><button id="ink" disabled title="Trace the selected instrument onto the chart">Ink line</button><button id="undoInk" title="Remove last line">Undo</button></div><small hidden id="inkWarning">Lines only saved for this session</small>
 <div id="pinTray" role="group" aria-label="Chart pins"></div><label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
@@ -362,7 +370,7 @@ const fieldGroups=[
 ];
 const names=[[-10800,-3880,'V O S T A R A'],[-9510,1800,'South Table'],[-1370,-3850,'G H E R A Z A N'],[10500,-2700,'A R K H A V I A'],[11350,4800,'Red Steps'],[-11600,7200,'The Leewards'],[-4890,6570,'Orrel'],[4400,8030,'Pall Islands'],[8350,-8070,'North Ice'],[4070,3490,'Azur Sea',1],[-6290,2650,'Pale Strait',1],[-13500,3300,'Gulf of Glass',1],[9600,8650,'Southern Ocean',1]];
 function tile(x0,y0,size,N){
- const topo=layers[7].ariaPressed==="true",hazard=layers[4].ariaPressed==="true";const tile=document.createElement('canvas');tile.width=tile.height=N+2;
+ const thematic=on(terrainButton);const topo=layers[7].ariaPressed==="true",hazard=layers[4].ariaPressed==="true";const tile=document.createElement('canvas');tile.width=tile.height=N+2;
  const c=tile.getContext('2d'),image=c.createImageData(N+2,N+2),d=image.data,step=size/N;
  let k=0;
  for(let j=-1;j<=N;j++){
@@ -392,6 +400,7 @@ function tile(x0,y0,size,N){
    }
    if(dist<Math.max(12+14*b,step*.88)){red=96;green=49;blue=32;ink=g*48+f*32}
    else if(dist<34)ink-=24;
+   if(thematic){[red,green,blue]=groundRgb[groundClass(z,ridge,coast,a,b)];ink*=.32;tint*=.45;if(dist<12+14*b){red=85;green=30;blue=26}}
    d[k++]=red+ink+tint;d[k++]=green+ink+tint;d[k++]=blue+ink+tint;d[k++]=255
   }
  }
@@ -597,6 +606,123 @@ const outlines=claims.map(([kind,title,p])=>{
  return [kind,title,pts,shape,Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]
 }).sort((a,b)=>Number(a[0]!=='reach')-Number(b[0]!=='reach'));
 const tracks=trails.map(r=>traceLine(r.map(p=>typeof p==='number'?nodes[p]:p),false));
+
+// Campaign terrain interpretation. Travel modifiers use the 4e terrain table.
+const terrainButton=$('#terrainLayer'),groundNote=$('#groundNote');
+const groundTypes=[
+ ['Open','#dec58c',1,1,-1,1,null,4],
+ ['Woods','#496342',2,-1,1,1,-1,1],
+ ['Hills','#b78a53',2,0,0,0,-1,2],
+ ['Mountains','#736776',3,-1,-2,-1,-2,3],
+ ['Water','#48839a',1,2,null,0,null,4],
+ ['Swamp','#88a985',4,-1,-1,0,-2,2],
+ ['Ruins','#a44832',2,0,-2,-1,2,1],
+ ['Road','#fcecc9',1,3,null,null,1,2]
+];
+const groundRgb=groundTypes.map(([,hex])=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)));
+function groundClass(z,ridge,coast,a,b){
+ if(!z)return 4;
+ if(ridge>.76)return 3;
+ if(ridge>.43)return 2;
+ if(z===2)return coast<65||a+.45*b>.36?5:1;
+ return 0
+}
+const waterways=rivers.map(pts=>{
+ const line=[];for(let j=1;j<pts.length;j++){
+ const [a,b]=pts[j-1],[u,v]=pts[j];for(let k=0;k<32;k++){let t=k/32,x=a+(u-a)*t,y=b+(v-b)*t;
+ line.push([x+Math.sin(t*Math.PI)*noise(x/34,y/31)*24,y+Math.sin(t*Math.PI)*noise(y/27,x/31)*14])}
+ }line.push(pts.at(-1));return line
+});
+const ruinFields=[...ruins,nodes[8],nodes[14]];
+function lineIndex(lines,pad){
+ const cells=new Map(),key=(x,y)=>x*10000+y;
+ for(const line of lines)for(let i=1;i<line.length;i++){
+ const [x,y]=line[i-1],[u,v]=line[i],dx=u-x,dy=v-y,len=dx*dx+dy*dy||1;
+ for(let a=Math.floor((Math.min(x,u)-pad)/50);a<=Math.floor((Math.max(x,u)+pad)/50);a++)
+ for(let b=Math.floor((Math.min(y,v)-pad)/50);b<=Math.floor((Math.max(y,v)+pad)/50);b++){
+ const k=key(a,b);if(!cells.has(k))cells.set(k,[]);cells.get(k).push([x,y,dx,dy,len])
+ }}
+ return (x,y)=>cells.get(key(Math.floor(x/50),Math.floor(y/50)))?.some(([u,v,dx,dy,len])=>{
+ const t=Math.max(0,Math.min(1,((x-u)*dx+(y-v)*dy)/len));return (x-u-t*dx)**2+(y-v-t*dy)**2<=pad*pad
+ })||false
+}
+const mainRoads=[0,2,3,4].map(i=>tracks[i]);
+const nearRiver=lineIndex(waterways,1.5),nearRoad=lineIndex(mainRoads,2);
+const hexPitch=5*Math.sqrt(3),hexCache=new Map();
+function hexCentre([x,y]){
+ const j=Math.round(y/hexPitch);let best=Infinity,p;
+ for(let r=j-1;r<=j+1;r++){
+ const u=10*Math.round((x-5*(r&1))/10)+5*(r&1),v=r*hexPitch,dist=(x-u)**2+(y-v)**2;
+ if(dist<best){best=dist;p=[u,v]}
+ }
+ return p
+}
+function hexGround(at){
+ const p=hexCentre(at),key=p[0]*10000+Math.round(p[1]/hexPitch);
+ if(!hexCache.has(key)){
+ if(hexCache.size>35000)hexCache.clear();
+ hexCache.set(key,readCentre(p))
+ }
+ return hexCache.get(key)
+}
+function groundAt(at){return {...hexGround(at),road:nearRoad(...at),river:nearRiver(...at)}}
+function renderHexes(c,west,east,north,south){
+ if(s<1.55)return;
+ c.save();c.lineWidth=.65/s;c.strokeStyle='#36291c66';
+ for(let j=Math.floor(north/hexPitch)-1;j<=Math.ceil(south/hexPitch)+1;j++){
+ const y=j*hexPitch;
+ for(let x=10*Math.floor(west/10)-10+5*(j&1);x<east+10;x+=10){
+ const {type,scar}=hexGround([x,y]),h=10/Math.sqrt(3);
+ c.beginPath();c.moveTo(x,y-h);c.lineTo(x+5,y-h/2);c.lineTo(x+5,y+h/2);c.lineTo(x,y+h);c.lineTo(x-5,y+h/2);c.lineTo(x-5,y-h/2);c.closePath();
+ c.fillStyle=scar?'#633223':groundTypes[type][1];c.fill();c.stroke();
+ c.fillStyle='#30231688';c.fillRect(x-1/s,y-1/s,2/s,2/s)
+ }}
+ c.restore()
+}
+function readCentre([x,y]){
+ const a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
+ const coast=landAt(x,y,a,b,f,g),dist=Math.abs(x-scar(y)+f*18+g*9);
+ const fold=noise(x/1220,y/1350)+.24*a+.085*b;
+ let ridge=Math.max(0,1-Math.abs(fold)*8,1-dist/106);
+ if(Math.abs(x-800)<2200&&Math.abs(y-500)<2600)ridge=Math.max(ridge,Math.min(1,(2600-Math.abs(y-500))/800)*Math.max(1-Math.abs(x-155-y*.41-a*250)/160,1-Math.abs(x-1290+y*.19+b*80)/107));
+ const z=coast<0?0:zone(x,y,a,b,f);
+ const type=ruinFields.some(([u,v])=>(x-u)**2+(y-v)**2<=144)?6:groundClass(z,ridge,coast,a,b);
+ return {type,scar:dist<12+14*b,z}
+}
+function terrainStats(type,road){
+ const base=groundTypes[type],r=road?groundTypes[7]:base;
+ return [r[2],r[3],base[4],base[5],r[6],road?Math.max(2,base[7]):base[7]]
+}
+const modText=n=>n==null?'—':n>0?'+'+n:String(n);
+function showGround(at){
+ const {type,road,scar,z,river}=groundAt(at),g=groundTypes[type];
+ const detail=scar?'Scar · check crossing':river?'River · check crossing':type===4?'Boat or amphibious':type===0?['','Ice','Forest','Farmland','Grassland','Waste'][z]:'';
+ const title=(road?'Road / ':'')+g[0]+(detail?' · '+detail:'');
+ $('#coords').textContent=coord(at)+'  ·  '+title.toUpperCase();
+ if(!on(terrainButton))return;
+ const [d,drive,food,hunt,scrap,enc]=terrainStats(type,road);
+ const value=[d===1?'×1':'×1/'+d,modText(drive),modText(food),modText(hunt),modText(scrap),'2D10'+(enc>1?'×'+enc:'')];
+ const key=title+value.join();if(groundNote.dataset.key===key)return;
+ groundNote.dataset.key=key;$('#groundName').textContent=title;
+ $('#altGround').textContent=road?'Off road  ×1/'+g[2]+' · drive '+modText(g[3])+' · scrap '+modText(g[6])+' · 2D10×'+g[7]:river?'By boat  ×1 · drive +2 · hunt 0 · 2D10×4':'10 km hex · centre terrain';
+ groundNote.querySelectorAll('b').forEach((el,i)=>el.textContent=value[i])
+}
+const routeGroundCache=new Map();
+function legGround(from,to,km,mode){
+ const key=[from[0],from[1],to[0],to[1],km,mode].join('/');
+ if(routeGroundCache.has(key))return routeGroundCache.get(key);
+ const n=Math.max(1,Math.min(24000,Math.ceil(range(from,to)/2))),counts=new Map(),road=mode===0||mode===2;
+ let weight=0,rift=false,crossing=false,previous=-1,changes=0;
+ for(let i=0;i<n;i++){
+ const t=(i+.5)/n,{type,scar,river}=groundAt([from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t]);
+ crossing||=river;if(previous>=0&&previous!==type)changes++;previous=type;
+ counts.set(type,(counts.get(type)||0)+1);weight+=mode===3?groundTypes[type][2]:1;rift||=scar
+ }
+ const summary=[...counts].map(([type,num])=>groundTypes[type][0]+' '+(km*num/n).toFixed(1)+' km').join(' · ');
+ const result={summary,weight:weight/n,water:crossing||counts.has(4),rift,road,changes};
+ if(routeGroundCache.size>320)routeGroundCache.clear();routeGroundCache.set(key,result);return result
+}
+$('#groundKey').innerHTML=groundTypes.map(([name,color])=>'<div><i style="background:'+color+'"></i>'+name+'</div>').join('');
 function inkClaims(c,path){
  c.save();
  const visible=outlines.filter(([,,,,l,r,t,b])=>l<X+W/s/2+3&&r>X-W/s/2-3&&t<Y+H/s/2+3&&b>Y-H/s/2-3);
@@ -927,12 +1053,13 @@ function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
  const paper='#e1c799',ink='#372e22',red='#8d311d';
  c.clearRect(0,0,W,H);c.save();c.translate(...screen([0,0]));c.scale(s,s);
- c.beginPath();c.rect(L,T,R-L,B-T);c.clip();c.save();if(fieldChart.active)c.imageSmoothingEnabled=false;tiles(c);c.restore()
+ c.beginPath();c.rect(L,T,R-L,B-T);c.clip();c.save();if(fieldChart.active)c.imageSmoothingEnabled=false;if(!on(terrainButton)||s<1.55)tiles(c);else tasks=[];c.restore()
  function path(pts,color,w,dash=[]){c.beginPath();pts.forEach(p=>c.lineTo(...p));c.strokeStyle=color;c.lineWidth=w;c.setLineDash(dash);c.stroke();c.setLineDash([])}
  function text(str,x,y,size,color,angle=0){c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=color;c.textAlign='center';c.font=('bold '+size+'px Georgia').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.fillText(str,0,0);c.restore()}
  stamps.length=0;ledger.hidden=!on(political)||!file.hidden||ruling;
  $('#focusTag').hidden=ledger.hidden||!focusKey;
  const politicalView=on(political)&&zoom>=4;keyBox.hidden=!politicalView||ruling||!file.hidden;
+ if(on(terrainButton))renderHexes(c,X-W/2/s,X+W/2/s,Y-H/2/s,Y+H/2/s);
  if(politicalView)inkClaims(c,path);
  const unit=[25,50,100,200,500,1000,2000,5000,10000].find(v=>v*s>70)||10000;
  let west=Math.max(L,X-W/2/s),east=Math.min(R,X+W/2/s),north=Math.max(T,Y-H/2/s),south=Math.min(B,Y+H/2/s);
@@ -950,14 +1077,11 @@ function draw(){
  if(label==='PUMP HOUSE')c.translate(-c.measureText(label).width-24,0);
  const w=c.measureText(label).width;c.fillStyle='#efdcadde';c.fillRect(8,-9,w+8,16);c.fillStyle=col;c.fillText(label,12,3)}c.restore()
  };
- if(on(layers[1])){
- for(const pts of rivers){
-  const line=[];for(let j=1;j<pts.length;j++){
-   const [a,b]=pts[j-1],[u,v]=pts[j];for(let k=0;k<32;k++){let t=k/32,x=a+(u-a)*t,y=b+(v-b)*t;
-   line.push([x+Math.sin(t*Math.PI)*noise(x/34,y/31)*24,y+Math.sin(t*Math.PI)*noise(y/27,x/31)*14])}
-  }line.push(pts.at(-1));path(line,'#305c64',Math.max(1.35/s,2.1))
- }
 
+ if(on(layers[1])||on(terrainButton))for(const line of waterways)path(line,on(terrainButton)?'#48839a':'#305c64',Math.max(1.35/s,on(terrainButton)?6:2.1));
+ if(on(terrainButton)){
+ for(const line of mainRoads){path(line,'#583e2a',Math.max(3/s,6+1/s));path(line,'#fcecc9',Math.max(1.6/s,4))}
+ for(const [x,y] of ruinFields){c.fillStyle='#a44832';c.beginPath();c.arc(x,y,Math.max(2/s,s>=1.55?1:12),0,7);c.fill()}
  }
  if(zoom>=5&&on(layers[7])){
  for(const [x,y,r] of [[2640,605,304],[-1650,272,124],[681,2682,95]]){
@@ -1034,12 +1158,17 @@ function draw(){
  let size=Math.max(10,Math.min(16,13*s+.8));c.font=('bold '+size+'px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.lineWidth=3;c.strokeStyle='#dec599df';let label=name.toUpperCase();c.strokeText(label,x,y+25);c.fillStyle=active?red:ink;c.fillText(label,x,y+25)
  });
  if(on(railLayer))railNames(c);
+ if(on(terrainButton)&&s>=1.55){
+ const [u,v]=screen(hexCentre(cursor));c.save();c.beginPath();
+ for(let i=0;i<6;i++){const angle=(i+.5)*Math.PI/3;c.lineTo(u+Math.cos(angle)*s*10/Math.sqrt(3),v+Math.sin(angle)*s*10/Math.sqrt(3))}
+ c.closePath();c.lineWidth=4;c.strokeStyle='#382318';c.stroke();c.lineWidth=2;c.strokeStyle='#ffe5a0';c.stroke();c.restore()
+ }
  drawFieldSites(c);
  renderTools(c);
  let n=[5000,2000,1000,500,200,100,50,25,10,5,1].find(v=>v*s<103)||1;
  c.fillStyle='#231f19df';c.fillRect(W-124,10,114,28);c.fillStyle='#fae5b9';c.font=('11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.fillText(n+' KM',W-67,24);c.fillRect(W-67-n*s/2,29,n*s,2);
  locator();
- $('#coords').textContent=coord(cursor)
+ showGround(cursor)
 }
 function scale(z,p=[W/2,H/2]){
  let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit();dial()
@@ -1218,7 +1347,11 @@ function editStop(){
  const defs=[['name','Stop name','text',0,44],['halt','Activity',haltList],['wait','Shifts stopped'],['gas','Fuel gained · L','decimal'],['meals','Food gained'],['drinks','Water gained']];
  if(stopIndex)defs.push(['mode','Travel to here',modeList],['km','Actual km · 0 auto','decimal']);
  defs.push(['memo','Watch, hazards or orders','text',0,140]);
- fields($('#orders'),stop,defs)
+ fields($('#orders'),stop,defs);
+ const {type,road}=groundAt(stop.at),stats=terrainStats(type,road);
+ const brief=document.createElement('small');brief.style.gridColumn='1/-1';
+ brief.textContent=(road?'Road / ':'')+groundTypes[type][0]+' · Forage '+modText(stats[2])+' · Hunt '+modText(stats[3])+' · Scrounge '+modText(stats[4])+' · Encounter 2D10'+(stats[5]>1?'×'+stats[5]:'')+' hexes';
+ $('#orders').append(brief)
 }
 waypoint.onchange=()=>{stopIndex=+waypoint.value;editStop()};
 function forecast(){
@@ -1250,20 +1383,26 @@ function forecast(){
   }
  }
  steps.forEach((stop,i)=>{
+  let terrainLine="";
   if(i){
    const km=stop.km||range(steps[i-1].at,stop.at),mode=stop.mode||0;
+   const sample=legGround(steps[i-1].at,stop.at,km,mode);
+   terrainLine='\n'+sample.summary;
+   if(mode===3)terrainLine+='\nEffective pace '+(rough/sample.weight).toFixed(1)+' km/shift · '+sample.changes+' terrain changes';
+   if(sample.water)warn('crossing',i,'Water along plotted line. Verify bridge, ferry or amphibious passage before relying on ETA.');
+   if(sample.rift)warn('rift',i,'Scar crossing needs a verified pass.');
    distance+=km;
    if(mode>=2){
     const used=km/10*burn*(mode===3?2:1);
     fuel-=used;spent+=used;
     if(fuel<-.00001)warn('fuel',i,'Fuel short en route')
    }
-   advance(Math.ceil(km/[20,10,road,rough][mode]),mode<2?'march':'drive',i)
+   advance(Math.ceil(km*sample.weight/[20,10,road,rough][mode]),mode<2?'march':'drive',i)
   }
   const entry=$('#legs').children[i]?.firstElementChild;
   if(entry){
    const arrive='D'+(Math.floor(time/4)+1)+' '+['AM','Day','Eve','Night'][time%4];
-   entry.textContent=(i+1)+' · '+stop.name+' / '+arrive+'\n'+(i?((stop.km||range(steps[i-1].at,stop.at)).toFixed(1)+' km · '+reading(steps[i-1].at,stop.at).split(' / ')[1]):coord(stop.at))+(stop.halt?' · '+haltList[stop.halt]+' ×'+(stop.wait||0):'')
+   entry.textContent=(i+1)+' · '+stop.name+' / '+arrive+'\n'+(i?((stop.km||range(steps[i-1].at,stop.at)).toFixed(1)+' km · '+reading(steps[i-1].at,stop.at).split(' / ')[1]):coord(stop.at))+(stop.halt?' · '+haltList[stop.halt]+' ×'+(stop.wait||0):'')+terrainLine
   }
   if(stop.halt&&!stop.wait)warn('empty',i,'No shifts assigned to activity');
   food+=stop.meals||0;water+=stop.drinks||0;fuel+=stop.gas||0;
@@ -1673,7 +1812,7 @@ $('#index').onchange=e=>{
 };
 $('#close').onclick=closeFile;$('#from').onclick=()=>rule(true,nodes[selected].slice(0,2));
 $('#light').onclick=e=>{toggle(e.currentTarget);document.body.classList.toggle('night')};
-layers.forEach((b,i)=>b.onclick=()=>{toggle(b);if(i===4||i===7){cache.clear();tasks=[]}if(i===8&&!on(b))closeFile();draw()});
+layers.forEach((b,i)=>b.onclick=()=>{toggle(b);if(b===terrainButton)groundNote.hidden=!on(b);if(i===4||i===7||b===terrainButton){cache.clear();tasks=[]}if(i===8&&!on(b))closeFile();draw()});
 $('#reset').onclick=()=>{rule(false);jump(420,475,22)};
 $('#plus').onclick=()=>scale(zoom*1.35);$('#minus').onclick=()=>scale(zoom/1.35);
 // Undo the tabletop perspective for clicks, pinch, wheel anchors and the ruler.
@@ -1727,7 +1866,7 @@ map.onpointerup=e=>{
   showTag(pin);saveInk();settle(pin);map.style.cursor='grab';return
  }
  if(held){if(held.id===e.pointerId){const item=held.tool;held=null;map.style.cursor='grab';settle(item)}return}points.delete(e.pointerId);if(points.size<2)pinch=null;
- let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
+ let p=pos(e);if(on(terrainButton)){cursor=world(p);showGround(cursor)}let click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
  if(plotting)return addStop(p);
  if(armed)return dropPin(fresh(armed,p));
  if(!ruling&&railHit(p)>=0)return station(railHit(p));
@@ -1751,7 +1890,7 @@ document.addEventListener('keydown',e=>{
  if(e.target===tag)return;
  if(e.key==='Escape'){rule(false);closeFile()}
  if(e.target.tagName==='SELECT')return;
- if(e.key==='+'||e.key==='=')scale(zoom*1.25);if(e.key==='-')scale(zoom/1.25);
+ if(e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)terrainButton.click();if(e.key==='+'||e.key==='=')scale(zoom*1.25);if(e.key==='-')scale(zoom/1.25);
  if(e.key.startsWith('Arrow')){e.preventDefault();X+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*50/s;Y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*50/s;fit()}
 });
 const overview=$('#locator'),mini=overview.getContext('2d'),atlas=tile(L,T,R-L,340);
