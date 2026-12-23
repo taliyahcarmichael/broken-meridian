@@ -11,7 +11,7 @@ const call=(id,method='GET',body,path='')=>api(new Request('https://test/api/jou
 const assert=require('assert')
 assert.equal((await call('b','PUT','{}')).status,403)
 
-const trips=[{date:'0218-10-18',day:1,phase:1,temp:-9,season:'Autumn',sky:'Snow',progress:0,history:[],tasks:[],stops:[{},{}]}]
+const trips=[{date:'0218-10-18',day:1,phase:1,temp:-9,season:'Autumn',sky:'Snow',progress:0,history:[],tasks:[],crew:[{file:'private-id',name:'Driver'}],stops:[{encounter:true,text:'secret',note:'secret',marks:[]},{text:'secret',note:'secret'}]}]
 const save=rev=>call('a','PUT',JSON.stringify({rev,trips}))
 assert.equal((await save(0)).status,200)
 assert.equal((await save(0)).status,409)
@@ -20,5 +20,16 @@ assert.equal((await save(1)).status,409)
 assert.equal((await call('b')).status,403)
 assert.deepEqual(await (await call('b','GET',undefined,'?conditions')).json(),{rev:2,gm:false,trip:{},conditions:{date:'0218-10-18',day:1,time:'12:00',temp:-9,season:'Autumn',weather:'Snow'}})
 assert.deepEqual((await (await call('a')).json()).trips,trips)
+const board=async()=> (await call('b','GET',undefined,'?board')).json()
+const shared=await board()
+assert.equal(shared.gm,false)
+assert.equal(shared.trips[0].crew[0].name,'Driver')
+assert(!JSON.stringify(shared).includes('secret'))
+assert(!JSON.stringify(shared).includes('private-id'))
+assert(!shared.trips[0].stops[0].encounter)
+trips[0].stops[0].revealed=true
+assert.equal((await save(2)).status,200)
+assert.equal((await board()).trips[0].stops[0].note,'secret')
+assert.equal((await board()).trips[0].stops[1].note,undefined)
 console.log('Journey access, conditions, persistence and revision checks passed')
 })()

@@ -126,13 +126,17 @@ function dateLabel(day){
  return d+' '+'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ')[+m-1]+' '+y
 }
 function road(){
- if(state.gm||document.body.classList.contains('gm163'))return window.open('/long-road#gm','_blank','noopener')
- open('The Long Road')
- if(!world)return node('p',offline?'Campaign unavailable':'Awaiting departure orders')
- node('strong',state.trip.name)
- node('p',state.trip.stop+' · '+state.trip.km+' / '+state.trip.total+' km')
- node('p','Day '+world.day+' · '+$('#place').textContent)
+ panel.close()
+ if($('#journey211'))return
+ const f=document.createElement('iframe')
+ f.id='journey211';f.title='The Long Road';f.src='/long-road?v=211'
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#13140f;border:none'
+ document.body.append(f);f.focus()
 }
+window.addEventListener('message',e=>{
+ const f=$('#journey211')
+ if(f&&e.source===f.contentWindow&&e.origin===location.origin&&e.data==='close-road'){f.remove();sync();$('#place').focus()}
+})
 async function honours(action={}){
  open('Honoured Dead');node('p','Opening register…')
  try{

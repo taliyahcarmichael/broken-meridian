@@ -1148,6 +1148,25 @@ async function journey205(req,db,origin){
   const trips=row?JSON.parse(row.data):[],t=trips.at(-1)
   const conditions=t?{date:t.date,day:t.day,time:t.clock||['06:00','12:00','18:00','00:00'][t.phase],season:t.season,weather:t.sky,temp:t.temp}:null
   if(new URL(req.url).searchParams.has('conditions'))return send({conditions,rev:row?.rev||0,gm:!!seat.gm,trip:t?{name:t.name,stop:t.stops[t.progress].name,km:t.stops[t.progress].km,total:t.stops.at(-1).km}:null})
+  if(new URL(req.url).searchParams.has('board')){
+   if(seat.gm)return send({gm:true,rev:row?.rev||0,trips})
+   // Return only published log data. Route memos and encounter preparation stay with the GM.
+   const pick=(o,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,o[k]]))
+   const shared=trips.map(t=>({
+    ...pick(t,'name day date phase clock season sky temp progress fuel water food vehicle tank tasks'),
+    crew:t.crew?.map(p=>({name:p.name})),
+    history:t.history.map(h=>pick(h,'event km stop date clock sky temp fuel food water')),
+    stops:t.stops.map((o,i)=>{
+     const visible=i<=t.progress&&(!o.encounter||o.revealed||o.outcome)
+     const stop=pick(o,'name km terrain time leg')
+     stop.icon=visible?o.icon:i===0?'start':i===t.stops.length-1?'stop':'route'
+     stop.marks=visible?o.marks.map(m=>pick(m,'decision name person dice time icon text note')):[]
+     if(visible)Object.assign(stop,pick(o,'encounter revealed outcome note'))
+     return stop
+    })
+   }))
+   return send({gm:false,rev:row?.rev||0,trips:shared})
+  }
   if(!seat.gm)return send({},403)
   return send({rev:row?.rev||0,trips})
  }

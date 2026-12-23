@@ -16,21 +16,7 @@ const line=(a,b)=>'<div class="line"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></d
 const select=(title,id,list,value)=>'<label>'+esc(title)+'<select id="'+id+'">'+list.map(x=>'<option '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'
 const phases=['Morning','Day','Evening','Night'],seasons=['Spring','Summer','Autumn','Winter'],weather=['Clear','Cloudy','Rain','Snow','Dust storm']
 const jobs={'Driving':'truck','Watch':'watch','Repairs':'tool','Rest':'sleep','Foraging':'tree','Fishing':'fish','Scrounging':'food','First aid':'cross'}
-const actorNames=['Dask','Kest','Lena','Sen']
-const gmStart=location.hash!=='#player'
-let gm=gmStart,s,chosen,focus,zoom=1,dx=0,dy=0,drag,timer,available=[]
-const demo=()=>({
- name:'The Northern Run',day:2,phase:2,season:'Autumn',sky:'Rain',temp:6,progress:3,member:1,fuel:184,water:328,food:19,
- tasks:['Driving','Watch','First aid','Repairs'],vehicle:'Mastodon + tanker',tank:300,
- stops:[
- {name:'Orsa Yard',km:0,terrain:'Road',icon:'start',time:'Day 1 · 06:00',text:'The convoy left the freight yard with two vehicles, four crew and a full tanker of drinking water.',marks:[]},
- {name:'Pine Cut',km:28,terrain:'Woods',icon:'tree',time:'Day 1 · 12:00',text:'Dask took the logging road around a washed-out bridge. The crew stopped to refill the water drums.',marks:[
- {name:'Driving',icon:'truck',person:0,dice:[8,4],text:'Dask brought the tanker safely through the switchbacks.'},
- {name:'Foraging',icon:'tree',person:2,dice:[6,7],text:'Lena found edible roots beside the drainage ditch. Two rations added.'}]},
- {name:'Ash Camp',km:51,terrain:'Hills',icon:'camp',time:'Day 1 · 18:00',text:'The convoy sheltered beside an abandoned lime kiln for the night. Sen spent the next morning replacing a damaged fuel hose.',marks:[{name:'Tech',person:3,icon:'tool',dice:[10,5],text:'Sen repaired the hose and restored the Mastodon’s fuel capacity.'}]},
- {name:'Relay 06',km:76,terrain:'Woods',icon:'alert',time:'Day 2 · 18:00',text:'A barrier cuts across the road. A thin ribbon of smoke rises behind the watchtower.',encounter:true,marks:[{name:'Recon',person:1,icon:'watch',dice:[3,4],text:'Rain obscured the upper windows. Kest could not confirm movement.'}]},
- {name:'North Pass',km:104,terrain:'Hills',icon:'stop',marks:[]}
- ]})
+let actorNames=[],gm=false,s,chosen,focus,zoom=1,dx=0,dy=0,drag,timer,available=[]
 let trips=[],viewIndex=0
 const pad=n=>String(n).padStart(2,'0')
 const active=()=>trips.at(-1),past=()=>s!==active()
@@ -51,35 +37,12 @@ function entry(event){
  return {event,km:s.stops[s.progress].km,stop:s.progress,date:s.date,clock:clock(s),sky:s.sky,fuel:s.fuel,water:s.water,food:s.food,temp:s.temp}
 }
 function record(event){active().history.push(entry(event))}
-function reset(){
- const sample=demo()
- sample.day=8;sample.date='0218-10-18'
- for(const stop of sample.stops)if(stop.time)stop.time=stop.time.replace('Day 1','Day 7').replace('Day 2','Day 8')
- sample.history=[
- ['Departure',0,17,'06:00','Clear',262,356,25],
- ['Pine Cut',1,17,'12:00','Cloudy',239,368,26],
- ['Ash Camp',2,17,'18:00','Cloudy',220,352,24],
- ['Night watch',2,18,'00:00','Rain',220,346,23],
- ['Service',2,18,'06:00','Rain',217,340,22],
- ['Departure',2,18,'12:00','Rain',217,334,20],
- ['Relay 06',3,18,'18:00','Rain',184,328,19]
- ].map(([event,stop,day,clock,sky,fuel,water,food])=>({event,stop,date:'0218-10-'+day,clock,sky,fuel,water,food,km:sample.stops[stop].km,temp:day===17?11:6}))
- function finished(name,day,rows){
-  const t=demo();t.name=name;t.date='0218-10-'+day;t.day=day-10;t.progress=rows.length-1
-  t.stops=rows.map(([name,km,icon,text],i)=>({name,km,icon,text,terrain:'Road',time:'Day '+t.day+' · '+['06','12','18','22'][i]+':00',marks:[]}))
-  t.history=rows.map(([event,km,,,fuel],stop)=>({event,stop,km,date:t.date,clock:t.stops[stop].time.slice(-5),sky:'Clear',fuel,water:390-10*stop,food:30-stop,temp:12}))
-  Object.assign(t,t.history.at(-1));return t
- }
- trips=[finished('Salt Flats',11,[['Dock Nine',0,'start','The last ferry sailed at dawn.',290],['Dry Wells',30,'water','The crew filtered a drum of brackish water.',266],['East Spur',57,'combat','A brief exchange of fire drove the patrol back.',244],['Low Bridge',86,'camp','The convoy waited for the flood to recede.',220]]),
- finished('Iron Crossing',14,[['Low Bridge',0,'start','The bridge held under the tanker.',220],['Mill Creek',12,'fish','Kest caught two trout in the shallows.',210],['Depot 4',29,'fuel','The keeper traded diesel for batteries.',290],['Orsa Yard',64,'stop','The yard opened its gates at dusk.',262]]),sample]
- switchTrip(2)
-}
 function switchTrip(i){
  close();viewIndex=i;s=trips[i];focus=s.progress;chosen=-1;zoom=1;dx=dy=0;render()
 }
 function campaign(){
  const distance=trips.reduce((n,t)=>n+t.stops[t.progress].km,0)
- $('#campaign').innerHTML='<button data-do="overview" class="summary"><small>CAMPAIGN</small><strong>' + (live?'THE LONG ROAD':'THE EXODUS') + '</strong><span>'+trips.length+' trips / '+distance+' km</span></button><nav>'+trips.map((t,i)=>{
+ $('#campaign').innerHTML='<button data-do="overview" class="summary"><small>CAMPAIGN</small><strong>' + ('THE LONG ROAD') + '</strong><span>'+trips.length+(trips.length===1?' trip':' trips')+' / '+distance+' km</span></button><nav>'+trips.map((t,i)=>{
   const done=t.progress===t.stops.length-1&&!(t.stops[t.progress].encounter&&!t.stops[t.progress].outcome)
   return '<button class="trip '+(viewIndex===i?'open':'')+'" data-do="trip'+i+'"><b>'+pad(i+1)+'</b><span>'+esc(t.name)+'<small>'+(done?'COMPLETE':t===active()?'ACTIVE':'ARCHIVED')+' / '+t.stops[t.progress].km+' KM</small></span></button>'
  }).join('')+'</nav>'+(gm?btn('import','Add trip','','route'):'')
@@ -100,11 +63,11 @@ function ledger(){
  const rows=s.history.map((r,i)=>{
   let date=r.date!==day?'<tr><th colspan="5">'+dateLabel(r.date)+'</th></tr>':''
   day=r.date
-  return date+'<tr data-do="row'+i+'"><td><button data-do="row'+i+'">'+r.clock+'</button></td><td>'+esc(r.event)+'</td><td>'+r.km+'</td><td>'+r.fuel+'</td><td>'+esc(r.sky)+'</td></tr>'
+  return date+'<tr data-do="row'+i+'"><td><button data-do="row'+i+'">'+esc(r.clock)+'</button></td><td>'+esc(r.event)+'</td><td>'+esc(r.km)+'</td><td>'+esc(r.fuel)+'</td><td>'+esc(r.sky)+'</td></tr>'
  }).join('')
  $('#ledger').innerHTML='<div class="bar"><b>Trip ledger</b><small>'+current().km+' / '+s.stops.at(-1).km+' KM</small></div><div class="supplies">'+store('fuel','Fuel L',s.fuel,s.tank)+store('water','Water L',s.water,600)+store('food','Rations',s.food,32)+'</div><div class="scroll"><table><thead><tr><th>Time</th><th>Entry</th><th>Km</th><th>Fuel L</th><th>Sky</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="status">'+icon(blocked()&&gm?'alert':'truck')+'<span><small>'+esc(s.vehicle)+'</small>'+esc(past()?'Archived trip':blocked()?'Convoy halted':end()?'Destination reached':'Ready to move')+'</span></div>'
  const sc=$('.scroll');if(sc.scrollHeight-sc.clientHeight>50)sc.scrollTop=sc.scrollHeight
- $('#actions').innerHTML=past()?btn('resume','Active trip','primary'):!gm?btn('mine','My task','primary','player'):blocked()?btn('current','Inspect encounter','primary','alert'):end()?btn('import','Add trip','primary'):btn('advance','Next shift','primary','arrow')
+ $('#actions').innerHTML=past()?btn('resume','Active trip','primary'):!gm?btn('current','Current stop','primary','player'):blocked()?btn('current','Inspect encounter','primary','alert'):end()?btn('import','Add trip','primary'):btn('advance','Next shift','primary','arrow')
 }
 function inspectRow(i){
  const r=s.history[i]
@@ -126,14 +89,10 @@ function modal(title,body,actions=''){
  if(!$('dialog').open)$('dialog').showModal()
 }
 function render(){
- for(const role of ['gm','player']){
-  const b=$('[data-do='+role+']')
-  b.classList.toggle('chosen',gm===(role==='gm'));b.setAttribute('aria-pressed',b.classList.contains('chosen'))
- }
-
+ actorNames=s.tasks.map((_,i)=>s.crew?.[i]?.name||'Crew '+(i+1))
  $('#route').textContent=s.name
- $('#rolehint').textContent=past()?'Archived crew':gm?'Select crew to assign':'Your role · '+actorNames[s.member]
- $('#team').innerHTML=actorNames.map((n,i)=>'<button data-do="person'+i+'" class="person '+(!gm&&i===s.member?'mine':'')+'"><img alt="" src="/personnel/'+n.toLowerCase()+'.webp"><span><strong>'+n+'</strong><small>'+icon(jobs[s.tasks[i]])+s.tasks[i]+'</small><i></i></span></button>').join('')
+ $('#rolehint').textContent=past()?'Archived crew':gm?'Select crew to assign':'Crew assignments'
+ $('#team').innerHTML=actorNames.map((n,i)=>'<button data-do="person'+i+'" class="person">'+icon(jobs[s.tasks[i]]||'watch')+'<span><strong>'+esc(n)+'</strong><small>'+esc(s.tasks[i])+'</small></span></button>').join('')
  gauges();campaign();chart();ledger()
 }
 function chart(){
@@ -190,7 +149,7 @@ function report(){
  let html='<div class="row"><span class="eyebrow">'+label+'</span><span class="stamp">'+(mark?mark.decision?'LOGGED':mark.dice.some(d=>d>=6)?'PASS':'FAIL':secret?'GM ONLY':stop.time?'KM '+stop.km:'PLANNED')+'</span></div><h2>'+esc(title)+'</h2>'
  let actions=''
  if(mark){
-  html+=line('Location',stop.name)+line('Crew',mark.decision?'Convoy':actorNames[mark.person])+line('Time',mark.time||stop.time)+'<div class="dice">'+mark.dice.map(n=>'<b class="'+(n>=6?'pass':'')+'">'+n+'</b>').join('')+'</div><p>'+esc(mark.text)+'</p>'
+  html+=line('Location',stop.name)+line('Crew',mark.decision?'Convoy':actorNames[mark.person])+line('Time',mark.time||stop.time)+'<div class="dice">'+mark.dice.map(n=>'<b class="'+(n>=6?'pass':'')+'">'+esc(n)+'</b>').join('')+'</div><p>'+esc(mark.text)+'</p>'
   actions=btn('parent','Back to stop')+btn('log','Journal','primary','file')
  }else{
 
@@ -202,13 +161,13 @@ function report(){
   }else{
    html+='<p>'+esc(danger&&!seen?'The convoy has slowed near a bend in the road. The radio falls silent.':stop.text||'Planned waypoint. Conditions will be assessed on arrival.')+'</p>'
    if(stop.outcome)html+=line('Decision',stop.outcome)
-   if(danger&&seen)html+='<h3>Convoy halted</h3><p>Wait for the GM to resolve the encounter. You can still change your assignment.</p>'
+   if(danger&&seen)html+='<h3>Convoy halted</h3><p>Wait for the GM to resolve the encounter.</p>'
    if(!here)actions=btn('current','Current position','primary')
    else if(gm)actions=btn('log','Journal')+btn(end()?'import':'advance',end()?'New route':'Next shift','primary','arrow')
-   else actions=btn('log','Journal')+btn('mine','My task','primary','player')
+   else actions=btn('log','Journal')
   }
   if(stop.marks.length){
-   html+='<h3>Recorded checks</h3>'+stop.marks.map((m,i)=>'<button class="record" data-do="node'+focus+'-'+i+'">'+esc(m.name)+' · '+(m.decision?'Convoy':actorNames[m.person])+'<b>'+m.dice.join(' / ')+' ↗</b></button>').join('')
+   html+='<h3>Recorded checks</h3>'+stop.marks.map((m,i)=>'<button class="record" data-do="node'+focus+'-'+i+'">'+esc(m.name)+' · '+(m.decision?'Convoy':esc(actorNames[m.person]))+'<b>'+esc(m.dice.join(' / '))+' ↗</b></button>').join('')
   }
  }
  const pic=mark?.icon||(stop.encounter&&!seen?'truck':stop.icon)
@@ -226,18 +185,17 @@ const file=()=>({
 })
 function brief(){
  const f=file()
- modal('Checkpoint · GM only',line('Area',f.location+' / '+f.terrain)+line('Conditions',f.time+' / '+f.weather)+line('Entry',s.vehicle)+'<p>'+f.situation+'</p><h3>Scene layout</h3><ul>'+f.setup.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+line('Salvage',f.loot.join(', '))+'<p>Export a scene brief for preparation. Combat stays outside the prototype.</p>',btn('export','Save JSON','primary','file')+btn('resolve','Resolve here'))
+ modal('Checkpoint · GM only',line('Area',f.location+' / '+f.terrain)+line('Conditions',f.time+' / '+f.weather)+line('Entry',s.vehicle)+'<p>'+f.situation+'</p><h3>Scene layout</h3><ul>'+f.setup.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+line('Salvage',f.loot.join(', '))+'<p>Export a scene brief for preparation. </p>',btn('export','Save JSON','primary','file')+btn('resolve','Resolve here'))
 }
 function crew(i){
- const own=!past()&&(gm||i===s.member)
- modal(actorNames[i],'<div class="bio"><img src="/personnel/'+actorNames[i].toLowerCase()+'.webp" alt=""><div>'+line('Health','5 / 5')+line('Specialty',['Driver','Scout','Medic','Mechanic'][i])+line('Assignment',s.tasks[i])+'</div></div>'+
- (own?select('Shift assignment','task',Object.keys(jobs),s.tasks[i])+'<p>One driver and one lookout at a time. Assigning an occupied post swaps the two tasks.</p>':'<p>This assignment is read-only.</p>'),
- own?btn('assign'+i,'Assign','primary')+(gm?'':btn('roll'+i,'Roll check')):'')
+ const own=gm&&!past()
+ modal(actorNames[i],line('Assignment',s.tasks[i])+
+ (own?select('Shift assignment','task',Object.keys(jobs),s.tasks[i])+'<p>One driver and one lookout at a time. Assigning an occupied post swaps the two tasks.</p>':''),own?btn('assign'+i,'Assign','primary'):'')
 }
 function settings(){
  const s=active()
- if(!gm)return modal('Player view',select('Preview as','as',actorNames,actorNames[s.member])+line('Date',dateLabel(s.date)+' / '+clock(s))+line('Season',s.season)+line('Conditions',s.sky+' · '+s.temp+'°C')+'<p>Time and weather are controlled by the Game Master.</p>',btn('switch','Switch character','primary'))
- modal('Journey settings','<label>Calendar date<input id="date" type="date" value="'+s.date+'"></label><label>Day<input type="number" id="day" min="1" max="999" value="'+s.day+'"></label>'+'<label>Current time<input type="time" id="time" value="'+clock(s)+'"></label>'+select('Season','season',seasons,s.season)+select('Weather','sky',weather,s.sky)+'<label>Temperature · °C<input type="number" min="-50" max="60" id="temp" value="'+s.temp+'"></label><p>'+(live?'Changes save to the campaign.':'Changes affect this preview only.')+' Earlier journal entries keep their timestamps.</p>',btn('save','Set conditions','primary'))
+ if(!gm)return modal('Campaign conditions',line('Date',dateLabel(s.date)+' / '+clock(s))+line('Season',s.season)+line('Conditions',s.sky+' · '+s.temp+'°C'))
+ modal('Journey settings','<label>Calendar date<input id="date" type="date" value="'+s.date+'"></label><label>Day<input type="number" id="day" min="1" max="999" value="'+s.day+'"></label>'+'<label>Current time<input type="time" id="time" value="'+clock(s)+'"></label>'+select('Season','season',seasons,s.season)+select('Weather','sky',weather,s.sky)+'<label>Temperature · °C<input type="number" min="-50" max="60" id="temp" value="'+s.temp+'"></label><p>Changes save to the campaign. Earlier journal entries keep their timestamps.</p>',btn('save','Set conditions','primary'))
 }
 function stores(){
  const edit=gm&&!past()
@@ -245,37 +203,60 @@ function stores(){
  (edit?'<label>Refuel · litres to add<input id="refill" min="0" type="number" value="'+(s.tank-s.fuel)+'"></label>':''),edit?btn('refill','Refuel','primary'):'')
 }
 function journal(){
- modal('Journey log',s.stops.slice(0,s.progress+1).map((o,i)=>'<h3>'+esc(o.time)+' · '+esc(o.name)+'</h3>'+btn('node'+i,(o.outcome||'Arrival')+' · '+o.km+' km','link')+o.marks.map((m,j)=>'<button class="record" data-do="node'+i+'-'+j+'">'+esc(m.time||o.time)+' / '+esc(m.name)+'<b>'+m.dice.join(' · ')+' ↗</b></button>').join('')).join(''))
+ modal('Journey log',s.stops.slice(0,s.progress+1).map((o,i)=>'<h3>'+esc(o.time)+' · '+esc(o.name)+'</h3>'+btn('node'+i,(o.outcome||'Arrival')+' · '+o.km+' km','link')+o.marks.map((m,j)=>'<button class="record" data-do="node'+i+'-'+j+'">'+esc(m.time||o.time)+' / '+esc(m.name)+'<b>'+esc(m.dice.join(' · '))+' ↗</b></button>').join('')).join(''))
 }
 const token=localStorage.getItem('bm.seat.v1'),planId=new URLSearchParams(location.search).get('plan')
-let previewCopy,rev=0,authorized=false,live=false,writing=false,dirty=false,conflict=false,draft
+let rev=0,authorized=false,live=false,writing=false,dirty=false,conflict=false,draft
 const statusRoad=text=>$('.test').textContent=text
 async function api(body){
- const res=await fetch('/api/journey',{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body,cache:'no-store',signal:AbortSignal.timeout(10000)})
+ const res=await fetch(body?'/api/journey':'/api/journey?board',{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body,cache:'no-store',signal:AbortSignal.timeout(10000)})
  if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
 function valid(r){
  return r&&Array.isArray(r.steps)&&r.steps.length>=2&&r.steps.every(t=>t&&Array.isArray(t.at)&&t.at.length===2&&t.at.every(Number.isFinite))
 }
-async function boot(){
- document.body.inert=true
+const initial=()=>({date:'0218-10-18',day:1,phase:0,sky:'Clear',temp:12,season:'Autumn',progress:0,vehicle:'Convoy',tank:300,burn:4,food:0,water:0,fuel:0})
+function landing(title,message,buttons=''){
+ $('main').hidden=true;$('#welcome').hidden=false
+ $('#welcome').innerHTML='<small>PORT SAVA &nbsp; / &nbsp; CAMPAIGN ROOM</small><h2>'+esc(title)+'</h2><p>'+esc(message)+'</p><div class="actions">'+buttons+'</div>'
+ $('[data-do=settings]').hidden=true
+}
+function displayBoard(){
+ $('#welcome').hidden=true;$('main').hidden=false;$('[data-do=settings]').hidden=false
+}
+async function roster(){
  try{
-  if(token){
-   const data=await api()
-   authorized=true;rev=data.rev;if(rev&&!gm)previewCopy=structuredClone(data.trips)
-   if(rev){
-    live=true;trips=data.trips;switchTrip(trips.length-1)
-    $('[data-do=reset]').hidden=true;statusRoad('Saved')
-   }else statusRoad('Sample · Add trip')
-  }
- }catch(e){statusRoad(e.message==='403'?'Player preview':'Offline preview')}
- finally{document.body.inert=false}
+  const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'list'}),signal:AbortSignal.timeout(6000)})
+  if(!r.ok)throw Error()
+  return (await r.json()).actors||[]
+ }catch{return []}
+}
+async function boot(){
+ if(!token){statusRoad('Signed out');return landing('Sign in to your campaign','Open the campaign room and sign in with your crew account.',btn('home','Campaign room','primary'))}
+ try{
+  const data=await api()
+  gm=data.gm===true;rev=data.rev;authorized=true
+  $('#roles').textContent=gm?'GAME MASTER':'PLAYER'
+  statusRoad('Connected')
+  if(data.trips.length){
+   live=true;trips=data.trips;displayBoard();switchTrip(trips.length-1)
+  }else if(gm)landing('Plan your first trip','Bring in a route from the Chart Room or enter two stops here. Choose your crew and departure conditions before you start.',btn('import','Import route','primary','route')+btn('custom','Create trip')+btn('chart','Chart Room'))
+  else landing('Awaiting departure orders','The first trip will appear here when your GM starts it.')
+ }catch(e){
+  statusRoad('Unavailable')
+  return landing('Campaign unavailable',e.message==='401'?'Sign in again in the campaign room.':'Could not load the journey. Your saved campaign is unchanged.',btn('retryBoot','Retry','primary')+btn('home','Campaign room'))
+ }
  if(planId&&gm){
   const key='road.transfer.'+planId,r=JSON.parse(sessionStorage.getItem(key)||localStorage.getItem(key)||'null')
   if(valid(r)){sessionStorage.setItem(key,JSON.stringify(r));localStorage.removeItem(key);loadRoute(r)}
   else imports()
  }
+}
+function home(){
+ if(writing||dirty)return toast('Wait for the campaign to save before leaving.')
+ if(parent!==window)parent.postMessage('close-road',location.origin)
+ else location.assign('/?enter=table')
 }
 window.addEventListener('beforeunload',e=>{if(writing||dirty){e.preventDefault();e.returnValue=''}})
 async function persist(){
@@ -285,7 +266,7 @@ async function persist(){
  try{
   while(dirty){
    dirty=false
-   rev=(await api(JSON.stringify({rev,trips:previewCopy||trips}))).rev
+   rev=(await api(JSON.stringify({rev,trips}))).rev
   }
   statusRoad('Saved')
   localStorage.setItem('road.changed',String(Date.now()))
@@ -315,7 +296,7 @@ async function imports(){
 }
 function setup(a){
  draft=a
- const last=active()
+ const last=active()||initial()
  const field=(name,id,value,type='number',attr='min="0" step="any"')=>'<label>'+name+'<input required type="'+type+'" id="'+id+'" value="'+esc(value)+'" '+attr+'></label>'
  const from=a.stops[0],to=a.stops.at(-1)
  modal('Set up trip',line(from.name+' → '+to.name,to.km+' km')+line(a.vehicle,a.stops.length+' stops')+
@@ -326,19 +307,32 @@ function setup(a){
  field('Campaign day','day',live?last.day:1,'number','min="1" max="9999"')+
  field('Fuel · L / '+a.tank,'fuel205',a.fuel,'number','min="0" max="'+a.tank+'" step="any"')+field('Food · rations','food205',a.food)+field('Water · L','water205',a.water)+'</div></form>'+
  (a.waterRations!=null?'<p>Chart water · '+a.waterRations+' rations. Estimate uses 2 L per ration. Adjust litres above.</p>':'')+
- '<p>'+(authorized?live?'Starting archives the current trip and saves this one for your crew.':'Your first trip starts a clean campaign. Sample trips are excluded.':'Preview only. Sign in as GM on the main table and reload to save.')+'</p>',btn('depart',authorized?'Start trip':'Start preview','primary'))
- $('#departure').onsubmit=e=>{e.preventDefault();depart()}
+ '<fieldset id="travellers"><legend>Travelling crew</legend><div id="links211">Loading personnel…</div><label>Other crew · comma separated<input id="names211" maxlength="220"></label></fieldset>'+
+ '<p>'+(live?'Starting archives the current trip. ':'')+'Departure is saved to this campaign.</p>',btn('depart','Start trip','primary'))
+ const links=$('#links211')
+ roster().then(list=>{
+  links.innerHTML=list.map(p=>'<label><input type="checkbox" checked value="'+esc(p.id)+'"> '+esc(p.name)+' · '+esc(p.operator)+'</label>').join('')||'No linked files available. Enter crew names below.'
+  links.people=list
+ })
+ $('#departure').onsubmit=e=>{e.preventDefault();document.querySelector('[data-do=depart]').click()}
 }
 function depart(){
  if(!$('#departure').reportValidity())return
  const a=draft
+ const links=$('#links211')
+ if(!links.people)return toast('Waiting for personnel')
+ a.crew=[...links.querySelectorAll(':checked')].map(el=>{const p=links.people.find(o=>o.id===el.value);return {name:p.name,file:p.id}})
+ for(const n of $('#names211').value.split(','))if(n.trim())a.crew.push({name:n.trim()})
+ if(!a.crew.length){$('#names211').setCustomValidity('Choose a character or enter a name');$('#names211').reportValidity();$('#names211').setCustomValidity('');return}
+ a.tasks=a.crew.map((_,i)=>['Driving','Watch','First aid','Repairs'][i]||'Rest')
  Object.assign(a,{name:$('#title205').value.trim()||a.name,date:$('#date').value,clock:$('#time').value,phase:(Math.floor(+$('#time').value.slice(0,2)/6)+3)%4,day:+$('#day').value,season:$('#season').value,sky:$('#sky').value,temp:+$('#temp').value,fuel:+$('#fuel205').value,water:+$('#water205').value,food:+$('#food205').value,history:[]})
- if(!live&&authorized){trips=[];live=true;$('[data-do=reset]').hidden=true}
+ const first=!live
+ if(first){live=true;displayBoard()}
  trips.push(a);s=a;a.stops[0].time=when();record('Departure');switchTrip(trips.length-1)
- if(live)persist()
+ if(first)persist()
 }
 function loadRoute(r){
- const a=demo(),w=r.stores||{},v=Number(w.vehicle??3)
+ const a=initial(),w=r.stores||{},v=Number(w.vehicle??3)
  a.name=String(r.name||'Expedition');a.progress=0;a.day=1;a.phase=Number(w.start199)||0
  a.tank=Number(w.tank)||Math.max(300,Number(w.fuel)||0);a.vehicle=['Custom','Swift','Mastodon','Mastodon + tanker','Pickup','Light truck','Heavy truck'][v]||'Convoy'
  a.burn=Number(w.burn??4)*(v===3?2:1)*(w.overload?2:1)*(w.alcohol?2:1);a.fuel=Math.min(a.tank,Number(w.fuel??a.tank))
@@ -372,7 +366,7 @@ function startShift(){
  const km=next.km-current().km,cost=legCost(next)
  modal('Next shift',line('Next waypoint',next.name)+line('Distance',km+' km')+line('Fuel estimate',cost+' L')+line('Food / water','1 ration · 2 L')+
  select('Activity','pace',['Travel to waypoint','Stay here'],'Travel to waypoint')+select('Event on arrival','event',['Quiet passage','Checkpoint encounter'],'Quiet passage')+
- '<p>Preview runs one leg or one stop per shift. Each assigned crew member rolls once. A failed Driving check holds the convoy here.</p>',btn('commit','Resolve shift','primary'))
+ '<p>Travel covers one leg or one stop per shift. Each assigned crew member rolls once. A failed Driving check holds the convoy here.</p>',btn('commit','Resolve shift','primary'))
 }
 function advance(){
  const drive=$('#pace').selectedIndex===0,enc=$('#event').selectedIndex===1
@@ -409,28 +403,26 @@ function showNode(i,j=-1){
 function resolve(){
  modal('Choose an outcome','<p>Record the convoy’s decision at '+esc(current().name)+'. The result will appear in both views.</p>'+line('Trade passage','−12 L diesel')+line('Take the detour','−6 L diesel · one shift')+line('Stand down','No cost · passage granted'),btn('trade','Trade','primary')+btn('detour','Detour')+btn('free','Stand down'))
 }
-const actions={depart,retry:persist,
- overview:()=>modal(live?'The Long Road':'The Exodus',line('Total distance',trips.reduce((sum,t)=>sum+t.stops[t.progress].km,0)+' km')+
+const actions={home,retryBoot:boot,chart:()=>window.open("/chart","_blank","noopener"),depart,retry:persist,
+ overview:()=>modal('The Long Road',line('Total distance',trips.reduce((sum,t)=>sum+t.stops[t.progress].km,0)+' km')+
  trips.map((t,i)=>'<button class="record" data-do="trip'+i+'"><span>'+pad(i+1)+' / '+esc(t.name)+'<small>'+esc(t.stops[0].name)+' to '+esc(t.stops.at(-1).name)+'</small></span><b>'+t.stops[t.progress].km+' km</b></button>').join(''),gm?btn('import','Add trip','primary'):''),
  note:()=>modal('Field note','<label>Shared log entry (visible after reveal)<textarea id="entry" rows="4" maxlength="350">'+esc((chosen<0?s.stops[focus]:s.stops[focus].marks[chosen]).note||'')+'</textarea></label>',btn('write','Save note','primary')),
  write:()=>{const o=s.stops[focus];(chosen<0?o:o.marks[chosen]).note=$('#entry').value.trim();report()},
  resume:()=>switchTrip(trips.length-1),icons:editIcon,back:report,
- custom:()=>modal('Create trip','<label>Trip name<input id="tripName" maxlength="36" value="Eastern trail"></label><label>From<input id="from" maxlength="28" value="'+esc(active().stops[active().progress].name)+'"></label><label>To<input id="to" maxlength="28" value="East ridge"></label><label>Distance in km<input type="number" id="km" value="24" min="1" max="999"></label>',btn('create','Add trip','primary')),
+ custom:()=>modal('Create trip','<label>Trip name<input id="tripName" maxlength="36" placeholder="Trip name"></label><label>From<input id="from" maxlength="28" value="'+esc(active()?.stops[active().progress].name||'')+'"></label><label>To<input id="to" maxlength="28" placeholder="Destination"></label><label>Distance in km<input type="number" id="km" value="24" min="1" max="999"></label>',btn('create','Add trip','primary')),
  create:()=>{
-  const t=active(),a={...t,name:$('#tripName').value.trim()||'New trip',progress:0}
+  const t=active(),a={...(t||initial()),waterRations:null,name:$('#tripName').value.trim()||'New trip',progress:0}
   a.stops=[$('#from').value,$('#to').value].map((n,i)=>({name:n||'Stop '+(i+1),km:i?Math.max(1,Math.min(999,Math.round(+$('#km').value))):0,terrain:'Road',icon:i?'stop':'start',marks:[]}))
   setup(a)
  },
- gm:()=>{if(previewCopy){trips=previewCopy;previewCopy=null;s=trips[viewIndex]}role(true)},player:()=>{if(live&&gm)previewCopy=structuredClone(trips);role(false)},plus:()=>scaleBy(1.22),minus:()=>scaleBy(1/1.22),fit:()=>{zoom=1;dx=dy=0;chart()},close,
- current:()=>showNode(s.progress),parent:()=>showNode(focus),log:journal,settings,stores,import:imports,mine:()=>crew(s.member),
- reset:()=>modal('Restart preview?','<p>Restore the sample convoy and clear this session’s choices. Live saves are unaffected.</p>',btn('demo','Restart','primary')),
- demo:()=>{close();reset()},advance:startShift,commit:advance,brief,resolve,
+ plus:()=>scaleBy(1.22),minus:()=>scaleBy(1/1.22),fit:()=>{zoom=1;dx=dy=0;chart()},close,
+ current:()=>showNode(s.progress),parent:()=>showNode(focus),log:journal,settings,stores,import:imports,
+ advance:startShift,commit:advance,brief,resolve,
  reveal:()=>{current().revealed=true;record('Revealed');render();report();toast('Checkpoint visible to the crew')},
  export:()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(file(),null,2)],{type:'application/json'}));a.download='checkpoint-brief.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  },
- switch:()=>{for(const t of trips)t.member=$('#as').selectedIndex;close();render()},
- refill:()=>{s.fuel=Math.min(s.tank,s.fuel+Math.max(0,Number($('#refill').value)));record('Refuel');close();render()},
+  refill:()=>{s.fuel=Math.min(s.tank,s.fuel+Math.max(0,Number($('#refill').value)));record('Refuel');close();render()},
  save:()=>{
   const s=active();s.date=$('#date').value||s.date
   s.day=Math.max(1,Math.min(999,Math.round(Number($('#day').value))))
@@ -438,10 +430,8 @@ const actions={depart,retry:persist,
   s.temp=Math.max(-50,Math.min(60,+$('#temp').value));record('Conditions');close();render()
  }
 }
-function role(isGM){
- gm=isGM;history.replaceState(null,'',gm?'#gm':'#player');focus=s.progress;chosen=-1;render()
-}
 function act(a){
+ if(!gm&&!/^(home|retryBoot|close|settings|current|log|parent|overview|stores|resume|fit|plus|minus|trip\d+|row\d+|node\d+(-\d+)?|person\d+)$/.test(a))return
  if(Object.hasOwn(actions,a))return actions[a]()
  const [,cmd,num,sub]=a.match(/^([a-z]+)(\d+)?(?:-(\d+))?$/)||[],i=Number(num)
  if(cmd==='trip')return switchTrip(i)
@@ -473,7 +463,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b
  act(b.dataset.do)
  if(before&&gm&&before!==JSON.stringify(trips))persist()
 }})
-for(const k of ['gm','player','reset','settings','fit','log']){
+for(const k of ['settings','fit','log']){
  const b=$('[data-do='+k+']');b.insertAdjacentHTML('afterbegin',icon(k==='import'?'route':k==='log'?'file':k))
 }
 const pane=$('#viewport')
@@ -482,31 +472,32 @@ pane.onpointermove=e=>{if(drag){dx=e.clientX-drag[0];dy=e.clientY-drag[1];transf
 pane.onlostpointercapture=()=>drag=null
 pane.onwheel=e=>{e.preventDefault();const rect=pane.getBoundingClientRect();scaleBy(e.deltaY<0?1.1:1/1.1,e.clientX-rect.left,e.clientY-rect.top)}
 pane.onkeydown=e=>{if(['+','-'].includes(e.key))scaleBy(e.key==='+'?1.2:1/1.2)}
-reset()
 boot()
 new ResizeObserver(()=>{
+ if(!live)return
  chart()
  const nav=$('#campaign nav'),tab=nav.querySelector('.open')
  nav.scrollLeft=tab.offsetLeft+tab.offsetWidth/2-nav.clientWidth/2
 }).observe(pane)
-document.fonts.ready.then(campaign)
+document.fonts.ready.then(()=>{if(live)campaign()})
 
 // Other desk tabs publish a revision only after a successful server write.
-let deskPending=false
+let refreshing=false
 async function refreshDesk(){
- if(!deskPending||!live||dirty||writing||conflict||$('dialog').open)return
+ if(refreshing||!authorized||dirty||writing||conflict||document.hidden||$('dialog').open)return
+ refreshing=true
  try{
   const data=await api()
   if(dirty||writing||conflict||$('dialog').open)return
-  deskPending=false
+  statusRoad('Connected')
   if(data.rev<=rev)return
-  const latest=!past()
-  rev=data.rev;trips=data.trips
-  if(!gm)previewCopy=structuredClone(trips)
+  const latest=!live||!past()
+  rev=data.rev;trips=data.trips;live=true;displayBoard()
   switchTrip(latest?trips.length-1:viewIndex)
   toast('Campaign updated')
- }catch{statusRoad('Refresh needed')}
+ }catch{statusRoad('Offline')}finally{refreshing=false}
 }
-window.addEventListener('storage',e=>{if(e.key==='road.changed'){deskPending=true;refreshDesk()}})
-$('dialog').addEventListener('close',refreshDesk)
+window.addEventListener('storage',e=>{if(e.key==='road.changed')refreshDesk();if(e.key==='bm.seat.v1')location.reload()})
 window.addEventListener('focus',refreshDesk)
+document.addEventListener('visibilitychange',refreshDesk)
+setInterval(refreshDesk,10000)
