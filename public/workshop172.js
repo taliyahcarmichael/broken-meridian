@@ -210,10 +210,11 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    base.trailer=t
   }
-  return {doors:[false,false],hood:false,engine:3,glass:true,lights:false,
+  if(base.kit)for(const a of kit().stock().slice(base.kit.length))base.kit.push(a)
+  return kit().setup({doors:[false,false],hood:false,engine:3,glass:true,lights:false,
    lamps:[true,true],tyres:wheels.map(()=>2),fuel:9,stock:140,
    loose:[[310,672],[315,698],[287,680],[285,711],[393,530],[641,748]].map(([x,y],i)=>({x,y,hp:2,id:i})),
-   serial:6,kit:kit().stock(),water:0,supply:2400,...base,line:null,seats:[null,null],hose:null,running:false,speed:0,steer:0}
+   serial:6,kit:kit().stock(),water:0,supply:2400,...base,line:null,seats:[null,null],hose:null,running:false,speed:0,steer:0})
  }
  function save(v){return {...v,line:null,kit:v.kit.map(a=>a.loc==='hand'?{...a,by:null,loc:'rack'}:a),loose:v.loose.map(({by,...t})=>t),hose:null,seats:[null,null],running:false}}
  function beams(v){return v?.lights?sides.flatMap((s,i)=>v.lamps[i]?[{...point(v,67,s*22),a:v.a+s*.05,light:true}]:[]):[]}
@@ -331,13 +332,14 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function use(v,p,key,ps,clear,blocks=[]){
   if(typeof key!=='string'||key.length>80)return 'Invalid action'
+  if(/^(utility|relieve):/.test(key))return kit().action(v,p,key)
   if(/^(lift|place|moveFit):/.test(key)){
    if(seated(v,p.id)||v.hose===p.id||v.line===p.id||v.loose.some(t=>t.by===p.id))return 'Hands busy'
    return kit().use178(v,p,key)
   }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
-  const result=kit().use178(v,p,key)
+  const result=kit().action(v,p,key)||kit().use178(v,p,key)
   if(result)return result
   const i=Number(key.at(-1)),t=v.loose.find(t=>t.by===p.id)
   if(/^(patch|repair|glass|lamp)/.test(key)){
@@ -735,9 +737,9 @@ globalThis.fieldScene172.tractor=(()=>{
   solar:['Solar panel',39,20],aid:['First aid kit',13,10],single:['Single bed',43,17],
   double:['Double bed',44,30],gas:['Gas cylinder',12,12],kitchen:['Kitchen counter',32,17,'inside'],
   water:['Water filter',20,13,'inside'],ac:['Air conditioner',26,16,'roof'],fridge:['Refrigerator',18,18],
-  tools:['Toolbox',17,10],crate:['Storage crate',20,17],plate:['Armour plate',30,7,'armour']
+  tools:['Toolbox',17,10],crate:['Storage crate',20,17],plate:['Armour plate',30,7,'armour'],light:['Cabin light',10,6]
  }
- const stock=()=>Object.keys(catalog).flatMap(k=>Array.from({length:k==='plate'?24:['cell','solar','drum','crate','single','aid','camera'].includes(k)?4:1},()=>({k,loc:'rack',litres:0}))).map((a,id)=>({...a,id}))
+ const stock=()=>Object.keys(catalog).flatMap(k=>Array.from({length:k==='plate'?24:['light','cell','solar','drum','crate','single','aid','camera'].includes(k)?4:1},()=>({k,loc:'rack',litres:0}))).map((a,id)=>({...a,id}))
  const near=(p,q,d)=>Math.hypot(p.x-q.x,p.y-q.y)<=d
  const hand=(v,p)=>v.kit.find(a=>a.loc==='hand'&&a.by===p.id)
  const count=(v,loc)=>v.kit.filter(i=>i.loc===loc&&i.k==='plate').length
@@ -757,15 +759,15 @@ globalThis.fieldScene172.tractor=(()=>{
   return {rack:!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
  }
  const bounds={inside:[-106,135,25],roof:[-142,140,27],chassis:[-68,-8,24],cab:[-70,70,42],side:[-145,145,40]}
- const masses={shower:34,tank:26,drum:8,filter:8,boiler:16,clean:19,radio:4,camera:2,gen:65,cell:28,heat:10,solar:17,aid:2,single:23,double:38,gas:15,kitchen:41,water:12,ac:37,fridge:44,tools:11,crate:12,plate:90}
+ const masses={shower:34,tank:26,drum:8,filter:8,boiler:16,clean:19,radio:4,camera:2,gen:65,cell:28,heat:10,solar:17,aid:2,single:23,double:38,gas:15,kitchen:41,water:12,ac:37,fridge:44,tools:11,crate:12,plate:90,light:1}
  const mass=a=>masses[a.k]+(a.k==='drum'?a.litres:0)
- const service=k=>k==='shower'?'water':['clean','filter'].includes(k)?'air':null
+ const service=k=>['shower','kitchen'].includes(k)?'water':['clean','filter'].includes(k)?'air':null
  function sources(v){
   return [{id:-1,x:-111,y:0,name:'Rear reservoir'},...v.kit.filter(a=>a.loc==='inside'&&['tank','drum'].includes(a.k)).map(a=>({...a,name:catalog[a.k][0]}))]
  }
  function outlet(v,a){
   if(a.loc!=='inside')return
-  if(a.k==='shower')return sources(v).find(s=>s.id===a.source)
+  if(service(a.k)==='water')return sources(v).find(s=>s.id===a.source)
   if(service(a.k)==='air'&&Number.isInteger(a.ventX)&&Math.abs(a.ventY)===36)return {x:a.ventX,y:a.ventY}
  }
  function freeVent(v,x,y,skip){
@@ -778,9 +780,9 @@ globalThis.fieldScene172.tractor=(()=>{
   if(a.k==='plate')msg+=' · +3% fuel when fitted'
   if(a.loc==='inside'&&service(a.k)){
    const end=outlet(v,a)
-   msg+=' · '+(!end?'Disconnected':a.k==='shower'?end.name+' · 10 L/use':'Vented outside')
+   msg+=' · '+(!end?'Disconnected':service(a.k)==='water'?end.name+(a.k==='kitchen'?' · 0.5 L/drink':' · 10 L/use'):'Vented outside')
   }
-  return msg
+  return [msg,r.describe(v,a)].filter(Boolean).join(' · ')
  }
  function vehicleInfo(v,truck){
   const items=v.kit.filter(a=>truck?['chassis','cab'].includes(a.loc):['inside','roof','side'].includes(a.loc))
@@ -823,6 +825,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(v.line==null&&v.supply>0)add('hoseWater',source,'Cistern · '+Math.floor(v.supply)+' L','Take water hose')
    if(v.line==='tap')add('reelWater',source,waterName(v),'Stop filling')
   }
+  r.interact(v,p,add)
   if(atTap){
    if(v.line==='tap')add('reelWater',port,waterName(v),'Disconnect hose')
    if(item?.k==='drum'){
@@ -833,7 +836,7 @@ globalThis.fieldScene172.tractor=(()=>{
     add('readWater',port,waterName(v),'Check rear reservoir')
    }
   }
-  if(p.canteen&&!item&&(atTap||zones.rack||p.deck===1))add('drinkWater',p,'Canteen · '+p.canteen+'/5 L','Drink 1 L')
+  if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+p.canteen+'/5 L','Drink 0.5 L')
   if(!item&&p.deck===1&&v.kit.some(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26)))add('showerWater',p,waterName(v),'Use shower · 10 L')
   if(!item&&!p.deck)for(const a of v.kit)if(a.loc==='floor'&&near(p,a,30))add('lift:'+a.id,a,catalog[a.k][0],'Pick up')
   if(Object.values(zones).some(Boolean))add('outfit',zones.rack?rack:p,zones.rack?'Equipment stores':'Vehicle fittings',item?'Place · '+catalog[item.k][0]:zones.rack?'Browse & lift equipment':'Edit equipment')
@@ -849,8 +852,8 @@ globalThis.fieldScene172.tractor=(()=>{
    const a=v.kit[Number(key.split(':')[1])]
    if(item||!a||!(a.loc==='floor'?!p.deck&&near(p,a,30):zones[a.loc]))return 'Equipment unavailable'
    if(a.k==='tank'&&a.loc==='inside'&&v.water>600)return 'Drain auxiliary tank first'
-   for(const child of v.kit)if(child.source===a.id)delete child.source
-   delete a.ventX;delete a.ventY;delete a.source
+   for(const child of v.kit)if(child.source===a.id)child.source=null
+   a.powered=false;a.on=false;delete a.ventX;delete a.ventY;delete a.source
    Object.assign(a,{loc:'hand',by:p.id})
    return 'Carrying '+catalog[a.k][0]
   }
@@ -881,14 +884,14 @@ globalThis.fieldScene172.tractor=(()=>{
    case 'drawWater':{const n=Math.min(Math.floor(v.water),40-item.litres);v.water-=n;item.litres+=n;return 'Drum · '+item.litres+'/40 L'}
    case 'pourWater':{const n=Math.min(Math.floor(capacity(v)-v.water),item.litres);v.water+=n;item.litres-=n;break}
    case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
-   case 'drinkWater':p.canteen--;p.energy=Math.min(60,(p.energy||0)+5);return 'Canteen · '+p.canteen+'/5 L'
+   case 'drinkWater':p.canteen-=.5;return r.drink(p)
    case 'showerWater':{
     const shower=v.kit.find(a=>a.loc==='inside'&&a.k==='shower'),src=shower&&outlet(v,shower)
     if(!src)return 'Reconnect shower in Engineering'
     const drum=src.k==='drum'?v.kit[src.id]:null
     if((drum?drum.litres:v.water)<10)return 'Need 10 L at source'
     if(drum)drum.litres-=10;else v.water-=10
-    return 'Shower · used 10 L'
+    return (r.hot(v,shower)?'Hot shower':'Shower')+' · used 10 L'
    }
    case 'readWater':return waterName(v)
    default:return
@@ -927,6 +930,7 @@ globalThis.fieldScene172.tractor=(()=>{
     case 'kitchen':
      frame('#94785c');b(3,3,12,11,ink);b(4,4,10,9,steel);o(9,8,2,ink);b(8,1,2,5,edge)
      for(let y of [5,12])for(let x of [20,27]){o(x,y,3,ink);o(x,y,1,red)}break
+    case 'light':frame('#807153');b(2,1,6,4,'#ffe2a4');break
     case 'solar':
      frame(edge);b(2,2,w-4,h-4,'#263747')
      for(let x=3;x<w-3;x+=6)for(let y=3;y<h-2;y+=5){b(x,y,5,4,'#455d72');b(x,y,5,1,'#74889a')}break
@@ -953,7 +957,7 @@ globalThis.fieldScene172.tractor=(()=>{
   c.restore()
  }
  r.pipe=(c,a,end,inside,ok=true)=>{
-  const water=a.k==='shower'
+  const water=r.service(a.k)==='water'
   c.save();c.lineJoin='round'
   if(inside){
    c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,end.y);c.lineTo(end.x,end.y)
@@ -987,19 +991,32 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   c.translate(port.x,port.y);c.rotate(v.trailer.a)
   c.fillStyle=ink;c.fillRect(-6,-4,12,12);c.fillStyle=blue;c.fillRect(-4,-3,8,8)
-  c.fillStyle=ink;c.fillRect(-2,-1,4,4);c.fillRect(-8,-14,16,5)
+  c.fillStyle=ink;c.fillRect(-2,-1,4,4);c.fillRect(-3,6,11,4);c.fillStyle=blue;c.fillRect(-2,7,9,2);c.fillRect(6,8,2,4);c.fillStyle=ink;c.fillRect(-8,-14,16,5)
   c.fillStyle=blue;c.fillRect(-7,-13,14*v.water/r.capacity(v),3);c.restore()
   c.save();c.translate(v.trailer.x,v.trailer.y);c.rotate(v.trailer.a)
   for(const a of v.kit){
    const end=r.outlet(v,a)
    if(end)r.pipe(c,a,end,deck===1)
+   if(deck===1&&a.loc==='inside'&&['shower','kitchen'].includes(a.k)){
+    for(const [k,colour,enabled] of [['boiler','#d87652',a.hot!==false],['gas','#ecc057',a.k==='kitchen'&&a.gas!==false]]){
+     const unit=r.indoor(v,k)
+     if(!enabled||!unit)continue
+     c.beginPath();c.moveTo(a.x,a.y);c.lineTo(unit.x,a.y);c.lineTo(unit.x,unit.y)
+     c.strokeStyle=ink;c.lineWidth=3;c.stroke();c.strokeStyle=colour;c.lineWidth=1.5;c.stroke()
+    }
+   }
   }
   c.restore()
   for(const a of v.kit){
    if(a.loc==='hand'||a.loc==='rack'||(a.loc==='inside'&&deck!==1)||(a.loc==='roof'&&deck===1))continue
    const base=a.loc==='floor'?null:['cab','chassis'].includes(a.loc)?v:v.trailer
    const pos=base?r.transform(base,a.x,a.y):a
-   c.save();c.translate(Math.round(pos.x),Math.round(pos.y));c.rotate((base?.a||0)+(a.rot?Math.PI/2:0));r.icon(c,a.k);c.restore()
+   if(a.k==='light'&&a.powered){
+    const glow=c.createRadialGradient(pos.x,pos.y,2,pos.x,pos.y,72)
+    glow.addColorStop(0,'#ffe49aab');glow.addColorStop(1,'#ffca6700')
+    c.save();c.globalCompositeOperation='lighter';c.fillStyle=glow;c.fillRect(pos.x-72,pos.y-72,144,144);c.restore()
+   }
+   c.save();c.translate(Math.round(pos.x),Math.round(pos.y));c.rotate((base?.a||0)+(a.rot||0)*Math.PI/2);r.icon(c,a.k);c.restore()
   }
  }
 }
@@ -1064,6 +1081,32 @@ globalThis.fieldScene172.tractor=(()=>{
    q('p').textContent='Carry this item to '+(r.catalog[held.k][3]==='armour'?'an exterior side rail.':'the tanker.')+' Open the fittings menu again when you reach it.'
    button(q('.row'),'Return to stores',()=>act('storeKit'));return
   }
+  const systems=document.createElement('div')
+  systems.className='row';systems.style.gap='6px';q('.parts').after(systems)
+  const ledger=document.createElement('p');systems.before(ledger)
+  function refresh(){
+   if(!dlg.open)return
+   const state=latest()
+   if(!state)return
+   ledger.style.cssText='padding:10px;border-left:3px solid #ca9e62;background:#111a1c;color:#a6d9ce;font:12px monospace';ledger.textContent='POWER  ·  '+r.summary(state,loc==='chassis'||loc==='cab')
+   const signature=JSON.stringify(state.kit.map(a=>[a.loc,a.on,a.hot,a.gas,a.source,a.powered,Math.floor(a.diesel*10),Math.floor(a.grams)]))
+   if(systems.dataset.code===signature)return
+   systems.dataset.code=signature;systems.replaceChildren()
+   if(!editing)v=state
+   for(const a of state.kit){
+    if(!access[a.loc]||!['roof','inside','chassis'].includes(a.loc))continue
+    const add=(label,cmd)=>{const b=button(systems,label,()=>send('utility:'+a.id+':'+cmd));b.title=cmd==='feed'?'Cycle water supply':cmd==='refuel'?'Transfer diesel from truck':'Toggle '+cmd;if(cmd==='toggle'&&a.on)b.style.borderColor=a.powered||a.k==='gen'?'#80caba':'#dc8058'}
+    const name=r.catalog[a.k][0]
+    if(r.draw[a.k]||a.k==='gen')add(name+' · '+r.describe(state,a),'toggle')
+    if(a.k==='gen')add('Transfer up to 5 L diesel','refuel')
+    if(r.service(a.k)==='water'){
+     add(name+' · '+(r.outlet(state,a)?.name||'Choose source'),'feed')
+     if(r.indoor(state,'boiler'))add(name+' · heater '+(a.hot===false?'off':'linked'),'heat')
+     if(a.k==='kitchen'&&r.indoor(state,'gas'))add('Hob · '+(a.gas===false?'link gas':r.indoor(state,'gas').grams+' g linked'),'gas')
+    }
+   }
+   if(!editing&&!held)draw()
+  }
   const canvas=q('section').appendChild(document.createElement('canvas'))
   canvas.className='plan';canvas.width=1080;canvas.height=318
   const c=canvas.getContext('2d')
@@ -1074,7 +1117,7 @@ globalThis.fieldScene172.tractor=(()=>{
   const apply=button(q('.row'),'Save position',()=>{
    if(!candidate)return
    if(r.service(held.k)&&!r.outlet(v,held)){pending=candidate;at=null;draw();return}
-   commit(candidate,held.k==='shower'?[held.source]:r.service(held.k)?[held.ventX,held.ventY]:[])
+   commit(candidate,r.service(held.k)==='water'?[held.source]:r.service(held.k)?[held.ventX,held.ventY]:[])
   })
   const reroute=button(q('.row'),'Reroute',()=>{if(candidate){pending=candidate;at=null;draw()}})
   const lift=button(q('.row'),'Lift',()=>act('lift:'+held.id))
@@ -1089,7 +1132,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   function route(){
    link=null
-   const water=pending.k==='shower'
+   const water=r.service(pending.k)==='water'
    c.lineWidth=1;c.strokeStyle=water?'#73dcee':'#d6b578'
    q('h2').textContent=water?'Connect water supply':'Route exterior vent'
    q('p').textContent=water?'Drag the blue pipe to the rear reservoir or an installed water tank or drum.':'Drag the outlet to either highlighted exterior wall. Keep vents and armour clear.'
@@ -1120,6 +1163,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!held||!r.service(held.k))reroute.style.display='none'
    for(const b of tabs)b.disabled=editing
    if(!held)q('h2').textContent='Vehicle fittings'
+   systems.style.display=held?"none":""
    if(editing)apply.disabled=reroute.disabled=true
    if(held)q('h2').textContent=(editing?'Edit ':'Place ')+r.catalog[held.k][0]
    tabs.forEach((b,i)=>b.classList.toggle('on',zones[i]===loc))
@@ -1233,7 +1277,8 @@ globalThis.fieldScene172.tractor=(()=>{
    if(pending){if(link)commit(pending,link)}
    else if(candidate&&!r.service(held.k))commit(candidate)
   }
-  draw()
+  draw();refresh()
+  const meter=setInterval(refresh,500);dlg.addEventListener("close",()=>clearInterval(meter))
  }
 }
 
@@ -1279,3 +1324,143 @@ globalThis.fieldScene172.tractor=(()=>{
   c.restore()
  }
 }
+// Last Service uses elapsed, unpaused field seconds. Each bank holds 1 kWh.
+;(()=>{
+ const r=globalThis.fieldScene172.tractor
+ const draw={light:18,boiler:900,fridge:90,clean:55,filter:20,heat:600,ac:650,camera:12,radio:15,water:35}
+ const installed=a=>['inside','roof','chassis'].includes(a.loc)
+ const circuit=(v,a)=>a.loc==='chassis'&&!v.trailer.attached?'truck':'tanker'
+ const indoor=(v,k)=>v.kit.find(a=>a.k===k&&a.loc==='inside')
+ function setup(v){
+  for(const a of v.kit){
+   if(a.k==='cell')a.wh??=500
+   if(a.k==='gen')a.diesel??=5
+   if(a.k==='gas')a.grams??=5000
+   if(a.k==='kitchen'&&a.source===undefined)a.source=-1
+   if(a.k==='light')a.on??=true
+  }
+  v.bus??={}
+  return v
+ }
+ function simulate(v,seconds,grid,players){
+  const dt=Math.max(0,seconds)
+  for(const p of players)if(!p.npc&&p.health>0){
+   p.thirst=Math.min(100,(p.thirst??10)+dt/24)
+   p.bladder=Math.min(100,(p.bladder??0)+dt/36)
+   p.bowel=Math.min(100,(p.bowel??0)+dt/54)
+   if(p.thirst>=95||p.bladder>=95||p.bowel>=95)p.energy=Math.min(p.energy??60,40)
+  }
+  for(const name of ['tanker','truck']){
+   const parts=v.kit.filter(a=>installed(a)&&circuit(v,a)===name)
+   const banks=parts.filter(a=>a.k==='cell'),gen=parts.find(a=>a.k==='gen')
+   const charge=banks.reduce((n,a)=>n+a.wh,0)
+   const sun=grid.day?[1,.5,.2][grid.rain||0]:0
+   const solar=parts.filter(a=>a.k==='solar'&&a.loc==='roof').length*250*sun
+   const demand=parts.filter(a=>draw[a.k]&&a.on)
+   const watts=demand.reduce((n,a)=>n+draw[a.k],0)
+   const h=dt/3600
+   let output=0,fuel=0
+   if(gen?.on){
+    output=Math.min(1800,Math.max(0,watts-solar)+(charge<banks.length*1000?500:0))
+    fuel=.35+output*.0006
+    if(gen.diesel<=0||gen.diesel<fuel*h){gen.on=false;fuel=output=0}
+    else gen.diesel=Math.max(0,gen.diesel-fuel*h)
+   }
+   let used=0
+   for(const a of parts){
+    a.powered=!!(a.on&&draw[a.k]&&used+draw[a.k]<=solar+output+Math.min(1200*banks.length,charge/Math.max(h,1/3600)))
+    if(a.powered)used+=draw[a.k]
+   }
+   let delta=(solar+output-used)*h
+   for(const a of banks){
+    const change=Math.max(-a.wh,Math.min(1000-a.wh,delta))
+    a.wh+=change;delta-=change
+   }
+   v.bus[name]={load:used,watts,solar,output,fuel,wh:Math.round(banks.reduce((n,a)=>n+a.wh,0)),max:banks.length*1000}
+  }
+ }
+ function summary(v,truck=false){
+  const b=v.bus?.[truck&&!v.trailer.attached?'truck':'tanker']
+  return !b?'':('Solar '+b.solar+' W · Gen '+b.output+' W · '+b.fuel.toFixed(2)+' L/h · Load '+b.load+'/'+b.watts+' W · Battery '+b.wh+'/'+b.max+' Wh'+(b.watts>b.load?' · OVERLOAD':''))
+ }
+ function source(v,a){return a?.source===-1?v:v.kit.find(t=>t.id===a?.source&&t.loc==='inside'&&['drum','tank'].includes(t.k))}
+ function water(v,a,n){
+  const s=source(v,a)
+  if(!s)return 'Connect a water supply'
+  if(s.k==='drum'){if(s.litres<n)return 'Drum empty or low';s.litres-=n}
+  else{if(v.water<n)return 'Reservoir empty or low';v.water-=n}
+ }
+ function drink(p){
+  p.thirst=Math.max(0,(p.thirst??10)-30)
+  p.bladder=Math.min(100,(p.bladder||0)+15)
+  p.energy=Math.min(60,(p.energy||0)+3)
+  return 'Drank 0.5 L'
+ }
+ function hot(v,a){const heater=indoor(v,'boiler');return a?.hot!==false&&heater?.powered}
+ function describe(v,a){
+  if(a.k==='gen')return (a.on?'Running':'Stopped')+' · '+a.diesel.toFixed(2)+' L diesel'
+  if(a.k==='cell')return Math.round(a.wh)+' / 1000 Wh'
+  if(a.k==='solar')return a.loc==='roof'?v.bus?.tanker?.solar+' W array':'Requires roof'
+  if(a.k==='gas')return a.grams+' g remaining'
+  if(draw[a.k])return draw[a.k]+' W · '+(a.powered?'Powered':a.on?'No power':'Off')
+  if(a.k==='shower'||a.k==='kitchen')return (hot(v,a)?'Hot':'Cold')+(a.k==='kitchen'?(indoor(v,'gas')&&a.gas!==false?' · Gas linked':' · No gas'):'')
+  return ''
+ }
+ function interact(v,p,add){
+  const near=(pt,d)=>Math.hypot(pt.x-p.x,pt.y-p.y)<d
+  const port=r.tap(v)
+  if(!p.deck&&near(port,36))add('sipMain',port,'Tank tap · '+v.water.toFixed(1)+' L','Drink · 0.5 L')
+  for(const a of v.kit){
+   const position=a.loc==='hand'&&a.by===p.id?p:a.loc==='floor'&&!p.deck?a:
+    a.loc==='inside'&&p.deck===1||a.loc==='roof'&&p.deck===2?r.transform(v.trailer,a.x,a.y):a.loc==='chassis'&&!p.deck?r.transform(v,a.x,a.y):null
+   if(!position||!near(position,a.loc==='chassis'?65:29))continue
+   if(a.k==='drum'&&a.litres>=.5)add('sipDrum:'+a.id,position,'Drum · '+a.litres+' L','Drink · 0.5 L')
+   if(a.k==='tank'&&installed(a))add('sipMain',position,'Auxiliary tank','Drink · 0.5 L')
+   if(a.k==='kitchen'&&a.loc==='inside'){
+    add('sipSink',position,'Kitchen sink','Drink · 0.5 L')
+    add('wash',position,'Kitchen sink',(hot(v,a)?'Hot':'Cold')+' wash · 1 L')
+    add('cook',position,'Gas hob','Cook · 25 g gas')
+   }
+   if(installed(a)&&(draw[a.k]||a.k==='gen'))add('switchKit:'+a.id,position,r.catalog[a.k][0],(a.on?'Switch off':'Switch on')+' · '+describe(v,a))
+  }
+ }
+ function action(v,p,key){
+  const [cmd,id,arg]=key.split(':'),a=v.kit[+id]
+  if(cmd==='relieve'){
+   if(!['bladder','bowel'].includes(id)||r.seated(v,p.id)||p.deck||r.hand(v,p.id))return 'Step outside with empty hands'
+   if(!(p[id]>0))return 'No need yet'
+   p[id]=0;return id==='bladder'?'Bladder emptied':'Bowels emptied'
+  }
+  if(cmd==='utility'){
+   if(!a||!installed(a)||!r.access(v,p)[a.loc]||r.seated(v,p.id))return 'Move closer to parked equipment'
+   if(arg==='toggle'&&(draw[a.k]||a.k==='gen'))return toggle(a)
+   if(arg==='refuel'&&a.k==='gen'){
+    if(a.loc!=='chassis'&&!v.trailer.attached)return 'Connect truck to transfer diesel'
+    const n=Math.min(10-a.diesel,v.fuel,5);v.fuel-=n;a.diesel+=n;return 'Transferred '+n.toFixed(2)+' L diesel'
+   }
+   if(arg==='heat'&&['shower','kitchen'].includes(a.k)&&indoor(v,'boiler')){a.hot=a.hot===false;return 'Heater line updated'}
+   if(arg==='gas'&&a.k==='kitchen'&&indoor(v,'gas')){a.gas=a.gas===false;return 'Gas line updated'}
+   if(arg==='feed'&&['shower','kitchen'].includes(a.k)){
+    const ids=r.sources(v).map(s=>s.id);a.source=ids[(ids.indexOf(a.source)+1)%ids.length];return 'Supply changed'
+   }
+   return 'Unavailable'
+  }
+  if(cmd==='switchKit')return toggle(a)
+  const sink=indoor(v,'kitchen')
+  if(cmd==='cook'){
+   const gas=indoor(v,'gas')
+   if(!gas||gas.grams<25||sink.gas===false)return 'Connect a filled gas cylinder'
+   gas.grams-=25;p.energy=Math.min(60,p.energy+8);p.bowel=Math.min(100,(p.bowel||0)+12);return 'Cooked · 25 g gas used'
+  }
+  if(cmd==='sipMain'||cmd==='sipSink'||cmd==='wash'){
+   const error=water(v,cmd==='sipMain'?{source:-1}:sink,cmd==='wash'?1:.5)
+   return error||(cmd==='wash'?(hot(v,sink)?'Hot':'Cold')+' wash · 1 L':drink(p))
+  }
+  if(cmd==='sipDrum'){a.litres-=.5;return drink(p)}
+ }
+ function toggle(a){
+  if(a.k==='gen'&&!a.on&&!a.diesel)return 'Refuel generator'
+  a.on=!a.on;return a.on?'Switched on':'Switched off'
+ }
+ Object.assign(r,{setup,simulate,summary,describe,draw,indoor,hot,interact,action,drink})
+})()

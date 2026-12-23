@@ -2479,13 +2479,21 @@ const visor181=(()=>{
  button{cursor:pointer;pointer-events:auto;border-radius:5px;padding:9px 13px}
  button:hover,button.on{border-color:#efbe75;color:#ffdc9a;background:#463921}
  button:disabled{opacity:.55;cursor:default}
- nav{position:absolute;width:188px;height:188px;transform:translate(-50%,-50%);border:2px solid #d9b47999;border-radius:50%;background:radial-gradient(transparent 29%,#0d171bd9 30%,#131e20de 68%,#b99b6e44 69%);box-shadow:0 0 20px #0008}
- nav button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;min-width:85px}
+ canvas{position:fixed;inset:0;pointer-events:none}
+ nav{position:absolute;width:min(380px,94vw,94vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px #d2a46d,0 6px 30px #000b;background:repeating-conic-gradient(#cba26f 0deg 0.35deg,#121b20 0.35deg 5deg);container-type:inline-size;pointer-events:auto}
+ nav button{position:absolute;box-shadow:none;border:none;border-radius:50%;padding:0}
+ nav .sector{inset:0;background:radial-gradient(#122429 24%,#24383b 38%,#10191e 65%);color:#e6dfc8;transition:filter .14s}
+ .sector span{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1.5cqw;font:600 3cqw system-ui;white-space:nowrap}
+ .sector svg{width:6.4cqw;height:6.4cqw;stroke:#ebb86d;fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+ .sector:disabled{opacity:1;filter:brightness(.48)}
+ .sector:enabled:hover,.sector:focus-visible{background:linear-gradient(140deg,#244447,#14655e);color:white}
+ .hub{inset:30%;background:#10191c;border:1px solid #b38b51;font:3.25cqw monospace;line-height:1.5}
+ .hub b,.hub small{display:block;color:#edbd75;letter-spacing:2px;margin:0;font:600 3cqw monospace}
  aside{position:absolute;top:65px;left:16px;border-left:3px solid #6ed8cb;padding:10px;pointer-events:auto}
  strong{color:#8ae5d6;font:600 12px monospace;letter-spacing:1.5px}
  small{display:block;color:#bbcaca;margin:6px 0 9px}
  output{position:absolute;white-space:pre-line;padding:10px 14px;border-left:3px solid #e9b66f;line-height:1.6;max-width:285px}
- </style><nav hidden></nav><aside hidden><strong>ENGINEERING</strong><small></small><button>Fit / edit</button> <button>Exit</button></aside><output hidden></output>`
+ </style><canvas hidden></canvas><nav hidden></nav><aside hidden><strong>ENGINEERING</strong><small></small><button>Fit / edit</button> <button>Exit</button></aside><output hidden></output>`
  document.body.append(host)
  const nav=panel.querySelector('nav'),bar=panel.querySelector('aside'),tip=panel.querySelector('output')
  const [edit,exit]=bar.querySelectorAll('button')
@@ -2494,20 +2502,79 @@ const visor181=(()=>{
  const open=()=>{if(fitting())editEquipment181()}
  const toggle=()=>{engineering181=!engineering181;nav.hidden=tip.hidden=true;Lr=-1;pick138=''}
  edit.onclick=open;exit.onclick=toggle
- function menu(){
+ const hud=panel.querySelector('canvas'),ctx=hud.getContext('2d')
+ const machines=fieldScene182()
+ function fieldScene182(){
+  return [[270,365,105,46,'Workshop generator'],[250,757,70,38,'Workshop generator'],[486,761,92,33,'Battery rack'],[570,757,59,40,'Diesel pump'],[770,753,83,33,'Equipment stores'],[886,756,42,36,'Water cistern']]
+ }
+ function trace(v,ox,oy,scale){
+  if(hud.width!==innerWidth||hud.height!==innerHeight){hud.width=innerWidth;hud.height=innerHeight}
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,hud.width,hud.height)
+  ctx.setTransform(scale,0,0,scale,ox,oy)
+  function outline(x,y,w,h,a=0,col='#68e7d5',curve=3){
+   if(x*scale+ox< -w*scale||y*scale+oy< -w*scale||x*scale+ox>innerWidth+w*scale||y*scale+oy>innerHeight+w*scale)return
+   ctx.save();ctx.translate(x,y);ctx.rotate(a)
+   ctx.beginPath();ctx.roundRect(-w/2,-h/2,w,h,curve)
+   ctx.fillStyle=col+'18';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.6/scale;ctx.shadowColor=col;ctx.shadowBlur=7;ctx.stroke()
+   ctx.restore()
+  }
+  for(const [x,y,w,h] of machines)outline(x,y,w,h,0,'#ffcd78')
+  outline(v.x,v.y,150,79,v.a,'#67edde',11)
+  outline(v.trailer.x,v.trailer.y,320,78,v.trailer.a,'#67edde',26)
+  for(const item of v.kit){
+   if(['rack','hand'].includes(item.loc)||item.loc==='inside'&&T.deck!==1||item.loc==='roof'&&T.deck===1)continue
+   const base=item.loc==='floor'?null:['cab','chassis'].includes(item.loc)?v:v.trailer
+   const pos=base?rig173.transform(base,item.x,item.y):item
+   const [w,h]=rig173.size(item)
+   outline(pos.x,pos.y,w+1,h+1,base?.a,item.powered?'#97ff98':item.on?'#ff9964':'#f9ce77')
+  }
+ }
+ const paths={
+  tools:'M14 7a5 5 0 0 0-6-5l3 4-4 4-4-3a5 5 0 0 0 6 6l8 8a3 3 0 0 0 4-4l-8-8Z',
+  bag:'M5 20V9a7 7 0 0 1 14 0v11H5Zm3-1v-6h8v6M9 8h6M4 10H2v8h2m16-8h2v8h-2',
+  lamp:'M5 5h14l-3 6H8L5 5ZM9 11v10h6V11M5 2h14',
+  eye:'M2 12Q12-3 22 12Q12 27 2 12ZM16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
+  weapon:'M2 5h20v5H12l-3 10H3l3-10H2ZM12 10v5h5v-5',
+  fit:'M3 4h18v16H3ZM3 12h9M12 4v16M16 8h3M16 12h3M16 16h3',
+  needs:'M12 21C-2 13 2 1 9 4l3 3 3-3c7-3 11 9-3 17ZM5 12h4l2-3 2 6 2-3h4',
+  drop:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0C19 11 15 7 12 2ZM8 15l2 3',
+  wc:'M4 4h5v8H4ZM5 13h16q-2 6-7 6v2H8l1-4Z',
+  back:'M10 5l-7 7 7 7M3 12h18'
+ }
+ const pct=k=>Math.round(T[k]||0)+'%'
+ function menu(sub=''){
   nav.replaceChildren()
-  const controls=[
-   [engineering181?'Exit engineering':'Engineering',toggle,!truck173],
-   ['Inventory',()=>Gt(),false],['Light',()=>Be('lamp'),false],
-   [T.holstered?'Draw weapon':'Holster',()=>Be('holster'),false],
-   ['Night vision',()=>Be('nv'),false],['Fit / edit',()=>{engineering181=true;open()},!fitting()]
+  const cmd=key=>Er.send({cmd:'tractor',key,epoch:F.epoch})
+  const drink=()=>rig173.options(truck173,T).find(i=>['sipMain','sipDrum','sipSink','drinkWater'].includes(i.key.split(':')[0]))
+  const items=sub==='needs'?[
+   ['Drink','drop',()=>drink()&&cmd(drink().key),!drink()],
+   ['Urinate','drop',()=>cmd('relieve:bladder')],
+   ['Bowels','wc',()=>cmd('relieve:bowel')],
+   ['Back','back',()=>menu()]
+  ]:[
+   [engineering181?'Exit scan':'Engineering','tools',toggle,!truck173],
+   ['Fit / edit','fit',()=>{engineering181=true;open()},!fitting()],
+   ['Inventory','bag',()=>Gt()],
+   ['Flashlight','lamp',()=>Be('lamp')],
+   ['Needs','needs',()=>menu('needs'),!truck173],
+   ['Night vision','eye',()=>Be('nv')],
+   [T.holstered?'Draw':'Holster','weapon',()=>Be('holster')],
+   ['Drink','drop',()=>drink()&&cmd(drink().key),!truck173||!drink()]
   ]
-  controls.forEach(([text,run,disabled],n)=>{
-   const b=nav.appendChild(document.createElement('button')),angle=n*Math.PI/3
-   b.style.left=94+100*Math.sin(angle)+'px';b.style.top=94-100*Math.cos(angle)+'px'
-   b.textContent=text;b.disabled=disabled;b.classList.toggle('on',n===0)
-   b.onclick=()=>{nav.hidden=true;run()}
+  const xy=(angle,radius)=>[50+Math.sin(angle)*radius,50-Math.cos(angle)*radius]
+  items.forEach(([label,icon,run,disabled],n)=>{
+   const step=Math.PI*2/items.length,a=n*step,h=step/2-.013,points=[]
+   for(let j=0;j<=40;j++)points.push(xy(a-h+2*h*j/40,49))
+   for(let j=40;j>=0;j--)points.push(xy(a-h+2*h*j/40,21))
+   const b=nav.appendChild(document.createElement('button'))
+   b.className='sector';b.style.clipPath='polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')'
+   const [x,y]=xy(a,35)
+   b.innerHTML='<span style="left:'+x+'%;top:'+y+'%"><svg viewBox="0 0 24 24"><path d="'+paths[icon]+'"/></svg>'+label+'</span>'
+   b.disabled=!!disabled;b.onclick=()=>{nav.hidden=true;run()}
   })
+  const hub=nav.appendChild(document.createElement('button'))
+  hub.className='hub';hub.onclick=()=>nav.hidden=true
+  hub.innerHTML=sub?'<b>NEEDS</b>Thirst '+pct('thirst')+'<br>Bladder '+pct('bladder')+'<br>Bowels '+pct('bowel'):'<b>FIELD</b>×<small>CLOSE</small>'
   Ce.clear();Lr=-1;nav.hidden=false
  }
  window.addEventListener('contextmenu',e=>{
@@ -2541,19 +2608,22 @@ const visor181=(()=>{
   if(Math.abs(b.x)<=77&&Math.abs(b.y)<=41)return rig173.vehicleInfo(v,true)
   if(Math.hypot(world.x-770,world.y-755)<42)return 'Equipment stores · '+v.kit.filter(i=>i.loc==='rack').length+' items'
   if(Math.hypot(world.x-886,world.y-754)<28)return 'Cistern · '+Math.floor(v.supply)+' L available'
+  for(const [x,y,w,h,name] of machines)if(Math.abs(world.x-x)<w/2&&Math.abs(world.y-y)<h/2)return name+(name==='Diesel pump'?' · '+Math.floor(v.stock)+' L':'')
   return ''
  }
- return {isOpen:()=>!nav.hidden,hide(){nav.hidden=bar.hidden=tip.hidden=true;engineering181=false},update(x,y,ox,oy,scale){
-  if(!available()){nav.hidden=bar.hidden=tip.hidden=true;return}
+ return {isOpen:()=>!nav.hidden,hide(){hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;engineering181=false},update(x,y,ox,oy,scale){
+  if(!available()){hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;return}
   if(!nav.hidden){
-   nav.style.left=Math.max(155,Math.min(innerWidth-155,x))+'px'
-   nav.style.top=Math.max(128,Math.min(innerHeight-128,y))+'px'
+   const lim=nav.offsetWidth/2+3
+   nav.style.left=Math.max(lim,Math.min(innerWidth-lim,x))+'px'
+   nav.style.top=Math.max(lim,Math.min(innerHeight-lim,y))+'px'
   }
-  bar.hidden=!engineering181
+  hud.hidden=bar.hidden=!engineering181
   if(!engineering181||!truck173){tip.hidden=true;return}
+  trace(view179||truck173,ox,oy,scale)
   const row=fitting()
   edit.disabled=!row
-  bar.querySelector('small').textContent=row?row.label:'Move closer to parked equipment'
+  bar.querySelector('small').textContent=(row?row.label:'Move closer to parked equipment')+' · '+rig173.summary(truck173)
   const text=inspect(view179||truck173,{x:(bt-ox)/scale,y:(be-oy)/scale})
   tip.hidden=!text||!nav.hidden
   if(!tip.hidden){
@@ -2580,6 +2650,7 @@ function choices138(vault){
   if(focus&&focus.key!==hover174)pick138='truck'+focus.key
   hover174=focus?.key
   for(const opt of opts){
+   if(opt.key==='drinkWater'&&!T.deck&&!opts.some(o=>o.key==='outfit'||o.key==='sipMain'))continue
    if(opt.key==='outfit'&&!rig173.hand(truck173,T)&&opt.name!=='Equipment stores')continue
    if(!targets.has(opt.name))targets.set(opt.name,opt.obj)
    add('truck'+opt.key+(opt.key.startsWith('door')?opt.label:''),targets.get(opt.name),opt.name,opt.label,()=>opt.key==='outfit'?editEquipment181():Er.send({cmd:'tractor',key:opt.key,epoch:F.epoch}))
