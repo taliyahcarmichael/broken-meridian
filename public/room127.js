@@ -9,7 +9,7 @@ function add(x, y, w, h, type = 0) {
 var props = [];
 function prop(x, y, w, h, key, turn = 0) {
   props.push([x, y, w, h, key, turn]);
-  add(x, y, w, h, /^(sandbags_|field_crate$|pallet_|table_|office_chair_|toolbox_|barrel_top_|trash_|shelves_2_2$)/.test(key) ? 6 : 5);
+  const z=propZ137(key); blocks.push([x,y,w,h,z<=125?6:5,z]);
 }
 function wall(x, y, w, h) {
   add(x, y, w, h, 4);
@@ -85,28 +85,80 @@ function step(p, dx, dy, speed) {
   const k = Math.min(1, (dx || dy ? 950 : 1450) * dt / (Math.hypot(ax, ay) || 1));
   p.vx += ax * k;
   p.vy += ay * k;
-  const x = p.x, y = p.y, r = 9;
+  const x = p.x, y = p.y;
   for (const axis of ["x", "y"]) {
     const v = axis === "x" ? "vx" : "vy";
     p[axis] += p[v] * dt;
-    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || blocks.some(([a, b, w, h]) => p.x > a - r && p.x < a + w + r && p.y > b - r && p.y < b + h + r)) {
+    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
       p[axis] = axis === "x" ? x : y;
       p[v] = 0;
     }
   }
   return Math.hypot(p.x - x, p.y - y);
 }
-function ray(x, y, a, max = 300, standing = false) {
-  let end = max;
-  const dx = Math.cos(a) || 1e-9, dy = Math.sin(a) || 1e-9;
-  for (const [u, v, w, h, kind] of blocks) {
-    if (standing && kind === 6) continue;
-    const x1 = (u - x) / dx, x2 = (u + w - x) / dx, y1 = (v - y) / dy, y2 = (v + h - y) / dy;
-    const near = Math.max(Math.min(x1, x2), Math.min(y1, y2));
-    if (near >= 0 && near <= Math.min(Math.max(x1, x2), Math.max(y1, y2))) end = Math.min(end, near);
-  }
-  return Math.min(end, ((dx > 0 ? width - 14 : 14) - x) / dx, ((dy > 0 ? height - 14 : 14) - y) / dy);
+// Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
+function propZ137(name){
+ const exact={office_chair_1:80.25,table_office_1:80.3,trash_can_10:160,trash_bag_2:17,toolbox_1:90.3,locker_series:260.35,car_1:140,forklift_1_body:150,train_car_1:400,tree_3_1:300,dumpster_opened:160.3,pallet_3:10,pallet_5:10,pallet_9:50,shelves_2_2:260,field_crate:95,generator_1:250.4,generator_medium_1:250,truck_cab_trailer1:250};
+ if(name.startsWith('warehouse_shelves_'))return +name.split('_').pop()<=10?260.4:260;
+ if(name.startsWith('barrel_top_'))return 110.35;
+ if(name.startsWith('sandbags_'))return 120;
+ return exact[name]??250;
 }
+function dim137(v,f,min=1){return Number.isFinite(v)?Math.min(500,Math.max(min,Math.round(v*10)/10)):f}
+function top137(b){return (b[6]||0)+(b[5]??(b[4]===6?120:300))}
+function rise137(p){return p.action?.name==='vault'?(p.action.rise||0)*Math.sin(Math.PI*p.action.progress):0}
+function eye137(p){return rise137(p)+(p.prone||p.dead||p.ko||p.health===0?40:p.crouch?112:190)}
+function gun137(p){return rise137(p)+(p.prone?40:p.crouch?96:160)}
+function vaultable137(b){return !b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
+function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0){
+ if(typeof z==='boolean'){z=z?160:0;to=z}
+ const dx=Math.cos(a)||1e-10,dy=Math.sin(a)||1e-10,slope=(to-z)/Math.max(.001,max)
+ let end=Math.min(max,((dx>0?1266:14)-x)/dx,((dy>0?882:14)-y)/dy),face=0
+ for(let i=0;i<blocks.length;i++){
+  const b=blocks[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
+  let lo=Math.max(Math.min(x1,x2),Math.min(y1,y2)),hi=Math.min(Math.max(x1,x2),Math.max(y1,y2))
+  if(hi<lo||hi<=0||lo>end)continue
+  const top=top137(b),base=b[6]||0
+  if(fan&&z>top&&lo>=0){
+    const start=Math.max(hi,lo*z/(z-base)),stop=Math.min(max,hi*z/(z-top))
+    if(stop>start+0.2)(fan.shadows[index]??=[]).push(start,stop)
+  }
+  if(slope===0){if(z>top||z<base)continue}
+  else{
+    const a1=(base-z)/slope,a2=(top-z)/slope
+    lo=Math.max(lo,Math.min(a1,a2));hi=Math.min(hi,Math.max(a1,a2))
+  }
+  if(lo>=0&&lo<=hi&&lo<end){end=lo;face=Math.min(max,hi,lo+(b[4]===4?24:160))}
+ }
+ if(fan)fan.ends[index]=face
+ return end
+}
+function visible137(p,t,z=eye137(p),to=eye137(t)){
+ const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)
+ return trace137(p.x,p.y,Math.atan2(dy,dx),d,z,to)>=d-.001
+}
+function shot137(p,a,range,units,spread=0){
+ const ca=Math.cos(a),sa=Math.sin(a),start=gun137(p)
+ let target=null,d=range
+ for(const t of units){
+  if(t.id===p.id||t.hp===0||t.ko||t.dead)continue
+  const x=t.x-p.x,y=t.y-p.y,r=x*ca+y*sa
+  if(r>0&&r<d&&Math.abs(x*sa-y*ca)<11+r*spread&&visible137(p,t)){
+   d=r;target=t
+  }
+ }
+ const goal=target?Math.min(eye137(target)-3,gun137(target)):start
+ const len=trace137(p.x,p.y,a,d,start,goal)
+ return {len,target:len<d-.001?null:target}
+}
+function obstructs137(b,x,y,z){
+ return (b[6]||0)<=z&&x>b[0]-9&&x<b[0]+b[2]+9&&y>b[1]-9&&y<b[1]+b[3]+9
+}
+function canPose137(p,cmd){
+ const z=cmd==='prone'&&!p.prone?40:cmd==='crouch'&&(!p.crouch||p.prone)?112:190
+ return !blocks.some(b=>b[6]>0&&obstructs137(b,p.x,p.y,z))
+}
+function ray(...args){return trace137(...args)}
 var lights = [[534, 302, 168, 0], [692, 301, 161, 1], [812, 303, 125, 0], [901, 137, 106, 1], [782, 132, 99, 1], [461, 71, 183, 1], [282, 256, 130, 0], [684, 73, 154, 0], [502, 543, 163, 1], [632, 542, 140, 0], [801, 802, 184, 0], [402, 801, 174, 1], [568, 650, 136, 1], [180, 393, 165, 1], [217, 525, 164, 0], [1e3, 383, 157, 0], [1050, 523, 188, 1], [1051, 164, 153, 1], [1024, 811, 174, 0], [112, 78, 156, 0], [251, 768, 150, 1], [616, 374, 156, 1], [920, 459, 134, 1], [1163, 401, 186, 0], [1140, 737, 146, 0], [974, 629, 123, 0], [108, 580, 121, 1]];
 var vision = { near: 14, dark: 65, far: 315, nv: 390, angle: 1.19, beam: 0.36, reach: 300, lit: 0.34 };
 function clear(x, y, t, standing = false) {
@@ -116,26 +168,25 @@ function clear(x, y, t, standing = false) {
 function sees(p, t, players, fields = []) {
   if (p === t) return true;
   const x = t.x - p.x, y = t.y - p.y, d = Math.hypot(x, y);
-  if (d > (p.nv ? vision.nv : vision.far) || !clear(p.x, p.y, t, !p.prone && !t.prone)) return false;
+  if (d > (p.nv ? vision.nv : vision.far) || !visible137(p,t)) return false;
   if (obscured(p, t, fields)) return false;
   if (d <= vision.near) return true;
   if (x * Math.cos(p.a) + y * Math.sin(p.a) < d * Math.cos(vision.angle)) return false;
   if (d <= vision.dark || p.nv || t.light) return true;
-  for (const f of fields) if (f.slot === 3 && Math.hypot(t.x - f.x, t.y - f.y) < 108 && clear(f.x, f.y, t)) return true;
+  for (const f of fields) if (f.slot === 3 && Math.hypot(t.x - f.x, t.y - f.y) < 108 && visible137(f,t,12)) return true;
   if (ambientAt(t) > 0.14 + 0.28 * d / vision.far) return true;
   for (const q of players) {
     if (!q.light || q !== p && !sees(p, q, [], fields)) continue;
     const dx = t.x - q.x, dy = t.y - q.y, len = Math.hypot(dx, dy);
-    if (len <= vision.reach && dx * Math.cos(q.a) + dy * Math.sin(q.a) >= Math.cos(vision.beam) * len && clear(q.x, q.y, t, !q.prone && !t.prone)) return true;
+    if (len <= vision.reach && dx * Math.cos(q.a) + dy * Math.sin(q.a) >= Math.cos(vision.beam) * len && visible137(q,t,gun137(q))) return true;
   }
   return false;
 }
 function vaultRoute(p) {
-  if (p.prone || p.action) return;
+  if (p.prone || p.action || p.drag || p.carrying>=0) return;
   const u = Math.cos(p.a), v = Math.sin(p.a);
-  for (const [x, y, w, h, name] of props) {
-    if (gone(x, y)) continue;
-    if (!/^(sandbags_|pallet_)/.test(name)) continue;
+  for(const b of blocks){
+    if(!vaultable137(b))continue;const [x,y,w,h]=b;
     const vertical = w > h || w === h && Math.abs(v) > Math.abs(u);
     const dir = vertical ? v : u;
     if (Math.abs(dir) < 0.58) continue;
@@ -146,7 +197,7 @@ function vaultRoute(p) {
     const length = gap2 + (vertical ? h : w) + 13;
     const dx = vertical ? 0 : length * sign, dy = vertical ? length * sign : 0;
     const clear2 = blocks.every(([a, b, c, d]) => x === a && y === b && c === w && h === d || Math.max(p.x, p.x + dx) <= a - 9 || Math.min(p.x, p.x + dx) >= a + c + 9 || Math.max(p.y, p.y + dy) <= b - 9 || Math.min(p.y, p.y + dy) >= b + d + 9);
-    if (clear2) return { obstacle: { x, y, w, h }, x: p.x, y: p.y, dx, dy, length, angle: Math.atan2(dy, dx) };
+    if(clear2&&p.x+dx>=24&&p.x+dx<=1256&&p.y+dy>=24&&p.y+dy<=872) return { rise:top137(b), obstacle: { x, y, w, h }, x: p.x, y: p.y, dx, dy, length, angle: Math.atan2(dy, dx) };
   }
 }
 var kit = [
@@ -167,7 +218,7 @@ var kit = [
 var gadgetSlot = (slot) => slot === 3 || slot === 4;
 var shotgunSlot = (slot) => slot === 2 || slot >= 10;
 function throwLength(p, slot, a, d) {
-  return Math.max(0, Math.min(d, ray(p.x, p.y, a, kit[slot].range + 6, !p.prone) - 6));
+  return Math.max(0, Math.min(d, ray(p.x, p.y, a, kit[slot].range + 6,gun137(p)) - 6));
 }
 function obscured(p, t, fields) {
   const x = t.x - p.x, y = t.y - p.y, d = x * x + y * y;
@@ -227,7 +278,7 @@ function ambientAt(t) {
   let sum = 0;
   for (const [x, y, r] of lights) {
     const level = lampLevel(Math.hypot(t.x - x, t.y - y), r);
-    if (level > 0 && clear(x, y, t, true)) sum += level;
+    if (level > 0 && visible137({x,y},t,235)) sum += level;
   }
   return Math.min(1, sum);
 }
@@ -290,7 +341,7 @@ function lampAim(p, a, d, limit, broken) {
   const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
   return lamps.findIndex(([u, v], i) => {
     const len = Math.hypot(u - p.x, v - p.y);
-    return !(broken & 1 << i) && Math.hypot(x - u, y - v) <= 11 && len <= limit + 0.1 && ray(p.x, p.y, Math.atan2(v - p.y, u - p.x), len, !p.prone) >= len - 0.01;
+    return !(broken & 1 << i) && Math.hypot(x - u, y - v) <= 11 && len <= limit + 0.1 && ray(p.x, p.y, Math.atan2(v - p.y, u - p.x), len,gun137(p)) >= len - 0.01;
   });
 }
 var shapes = { wall: [84, 12, 4], partition: [12, 84, 4], container: [102, 43, 1], sandbags: [56, 16, 6], mud: [96, 64, -1], brush: [65, 48, -1] };
@@ -303,10 +354,10 @@ function installLayout(items) {
   }
   added = [];
   layout = items;
-  for (const { x, y, type } of items) {
+  for (const { x, y, type, height, base } of items) {
     const [w, h, k] = shapes[type];
     if (k >= 0) {
-      const b = [x, y, w, h, k];
+      const b = [x,y,w,h,k,dim137(height,k===6?120:300),dim137(base,0,0)];
       blocks.push(b);
       added.push(b);
     }
@@ -466,7 +517,7 @@ function trauma(seats) {
         return;
       }
       p.vx = p.vy = 0;
-      p.action = { name: "lift", start: now, duration: 680, progress: 0, angle: Math.atan2(t.y - p.y, t.x - p.x), reach: Math.hypot(t.x - p.x, t.y - p.y) };
+      p.action = { name: "lift", start: now, duration: 420+route.rise*2.15, progress: 0, angle: Math.atan2(t.y - p.y, t.x - p.x), reach: Math.hypot(t.x - p.x, t.y - p.y) };
       p.carrying = t.id;
       t.rider = p.id;
       t.x = p.x;
@@ -674,9 +725,9 @@ function move(p, input, turn) {
     return 0;
   }
   const x = p.x, y = p.y;
-  const cost = (p.drag || p.carrying >= 0 || p.prone ? 2 : 1) * (surfaceAt(p.x, p.y) ? 1.6 : 1);
-  const sprint = !p.drag && !(p.carrying >= 0) && !p.prone && input[2] === 148;
-  let d = step(p, input[0], input[1], p.drag ? 36 : p.carrying >= 0 ? 42 : p.prone ? 31 : sprint && p.energy <= 0 ? 88 : input[2]);
+  const cost = (p.drag || p.carrying >= 0 || p.prone ? 2 : p.crouch ? 1.35 : 1) * (surfaceAt(p.x, p.y) ? 1.6 : 1);
+  const sprint = !p.drag && !(p.carrying >= 0) && !p.prone && !p.crouch && input[2] === 148;
+  let d = step(p, input[0], input[1], p.drag ? 36 : p.carrying >= 0 ? 42 : p.prone ? 31 : p.crouch ? 52 : sprint && p.energy <= 0 ? 88 : input[2]);
   if (p.drag && !pull(p)) {
     p.x = x;
     p.y = y;
@@ -839,13 +890,20 @@ function room(storage = null, all = false) {
       installLayout([]);
       for (const o of m.data.layout.slice(0, 64)) if (Object.hasOwn(shapes, o.type)) {
         const [w, h] = shapes[o.type];
-        referee({ op: "paint", type: o.type, x: o.x + w / 2, y: o.y + h / 2 });
+        referee({ op: "paint", type: o.type,height:o.height,base:o.base, x: o.x + w / 2, y: o.y + h / 2 });
       }
       for (const u of m.data.units.slice(0, 24)) {
         const n2 = uid;
         deploy(u);
         if (seats.has(n2) && Array.isArray(u.route)) seats.get(n2).p.route = u.route.filter((q) => clearSpot(q.x, q.y)).slice(0, 12);
       }
+    }
+    if(op==="height"){
+      const index=layout.findIndex(o=>o.type===m.type&&o.x===x&&o.y===y)
+      if(index<0||shapes[m.type][2]<0||!Number.isFinite(m.height)||!Number.isFinite(m.base))return
+      const [w,h]=shapes[m.type]
+      if(roster().some(p=>obstructs137([x,y,w,h,4,0,dim137(m.base,0,0)],p.x,p.y,eye137(p))))return
+      installLayout(layout.map((o,i)=>i===index?{...o,height:dim137(m.height,120),base:dim137(m.base,0,0)}:o))
     }
     if (op === "undo") {
       installLayout(layout.slice(0, -1));
@@ -854,13 +912,13 @@ function room(storage = null, all = false) {
       const [w, h, k] = shapes[m.type], a = Math.round(x - w / 2), b = Math.round(y - h / 2);
       if (a < 12 || b < 12 || a + w >= 1268 || b + h >= 884) return;
       if (k >= 0 && (roster().some((t2) => t2.x > a - 12 && t2.x < a + w + 12 && t2.y > b - 12 && t2.y < b + h + 12) || blocks.some(([u, v, l, d]) => a < u + l && a + w > u && b < v + d && b + h > v))) return;
-      installLayout([...layout, { type: m.type, x: a, y: b }]);
+      installLayout([...layout, { type:m.type,x:a,y:b,...(k>=0?{height:dim137(m.height,k===6?120:300),base:dim137(m.base,0,0)}:{}) }]);
     }
   }
   function guardFire(w, t) {
     if (w.action || w.suppressed || !w.health || !w.ammo || w.jam || gadgetSlot(w.slot) || !t.health || side(w) === side(t)) return false;
     const d = Math.hypot(t.x - w.x, t.y - w.y), gun = kit[w.slot];
-    if (d > gun.range || !sees(w, t, roster(), fields)) return false;
+    if (d > gun.range || !sees(w,t,roster(),fields)||!visible137(w,t,gun137(w),gun137(t))) return false;
     const a = Math.atan2(t.y - w.y, t.x - w.x);
     if (w.watch && Math.cos(a - w.watch.a) < 0.86) return false;
     if (roster().some((v) => v !== w && v !== t && v.health && Math.hypot(v.x - w.x, v.y - w.y) < d && Math.abs((v.y - w.y) * Math.cos(a) - (v.x - w.x) * Math.sin(a)) < 10 && (v.x - w.x) * Math.cos(a) + (v.y - w.y) * Math.sin(a) > 0)) return false;
@@ -1038,7 +1096,7 @@ function room(storage = null, all = false) {
   }
   function protection(from, t) {
     const a = Math.atan2(t.y - from.y, t.x - from.x), d = Math.hypot(t.x - from.x, t.y - from.y);
-    return ray(from.x, from.y, a, d) < d - 0.01 && ray(from.x, from.y, a, d, true) >= d - 0.01 ? 2 : 0;
+    return !visible137(from,t,gun137(from),eye137(t)*.44)&&visible137(from,t,gun137(from),gun137(t)) ? 2 : 0;
   }
   function strike(t, slot, hits, from) {
     const result = impact(t, slot, kit[slot].damage, hits, void 0, protection(from, t));
@@ -1073,7 +1131,7 @@ function room(storage = null, all = false) {
     nextFire = now + 5200;
     const people = [...seats.values()].filter((s) => !s.dummy && s.p.health).map((s) => s.p);
     const d = (t2) => Math.hypot(t2.x - b.x, t2.y - b.y);
-    const t = people.filter((p) => d(p) <= 300 && sees({ ...b, a: b.a ?? Math.PI, nv: true }, p, people, fields)).sort((u, v) => d(u) - d(v))[0];
+    const t = people.filter((p) => d(p)<=300 && visible137(b,p,gun137(b),gun137(p)) && sees({ ...b, a: b.a ?? Math.PI, nv: true }, p, people, fields)).sort((u, v) => d(u) - d(v))[0];
     if (!t) return;
     b.a = Math.atan2(t.y - b.y, t.x - b.x);
     const dice = [1 + Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 8)];
@@ -1125,9 +1183,9 @@ function room(storage = null, all = false) {
       const visible = (t) => t === s.p || sees(s.p, t, players, fields);
       const nearby = fields.filter((f) => {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
-        return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d, !s.p.prone) >= d - 1e-3;
+        return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, light: t.light, prone: t.prone, action: t.action ? { name: t.action.name, landed: t.action.landed, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1378,7 +1436,8 @@ function room(storage = null, all = false) {
           broadcast();
           return;
         }
-        if (turn >= 0 && ["equip", "prone"].includes(m.cmd)) {
+        if((m.cmd==="prone"||m.cmd==="crouch")&&!canPose137(p,m.cmd)){note(p,"Insufficient clearance");broadcast();return}
+        if (turn >= 0 && ["equip", "prone","crouch"].includes(m.cmd)) {
           if (m.cmd === "equip" && (!Number.isInteger(m.slot) || !p.owned[m.slot] || p.slot === m.slot)) return;
           if (!p.fast) return;
           p.fast = false;
@@ -1514,8 +1573,10 @@ function room(storage = null, all = false) {
           broadcast();
           return;
         }
-        if (m.cmd === "prone") {
-          p.prone = !p.prone;
+        if (m.cmd==="prone"||m.cmd==="crouch"){
+          p.crouch=m.cmd==="crouch"&&(!p.crouch||p.prone);
+          p.prone=m.cmd==="prone"&&!p.prone;
+          p.aimed=false;p.watch=null;
           p.vx = p.vy = 0;
           broadcast();
           return;
@@ -1527,7 +1588,7 @@ function room(storage = null, all = false) {
           p.vx = p.vy = 0;
           p.a = route.angle;
           p.distance += route.length;
-          p.action = { ...route, name: "vault", progress: 0, start: now, duration: 680 };
+          p.action = { ...route, name: "vault", progress: 0, start: now, duration: 420+route.rise*2.15 };
           broadcast();
           return;
         }
@@ -1563,16 +1624,8 @@ function room(storage = null, all = false) {
         s.shot = now;
         p.loaded[p.slot] = --p.ammo;
         if (turn >= 0) p.slow = false;
-        let len = ray(p.x, p.y, p.a, gun.range, !p.prone), target = null;
-        const cos = Math.cos(p.a), sin = Math.sin(p.a);
-        for (const t of [...bots, ...[...seats.values()].map((v) => v.p)]) {
-          if (t.id === id || t.hp === 0 || t.ko || t.dead) continue;
-          const x = t.x - p.x, y = t.y - p.y, d = x * cos + y * sin;
-          if (d > 0 && d < len && Math.abs(x * sin - y * cos) < (shotgunSlot(p.slot) ? 11 + d * (p.slot === 10 ? 0.125 : 0.067) : 11) && (!t.prone || ray(p.x, p.y, p.a) >= d)) {
-            target = t;
-            len = d;
-          }
-        }
+        let {len,target}=shot137(p,p.a,gun.range,[...bots,...Array.from(seats.values(),s=>s.p)],shotgunSlot(p.slot)?(p.slot===10?.125:.067):0);
+        const cos=Math.cos(p.a),sin=Math.sin(p.a);
         const dice = [1 + Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 8)];
         dice.splice(0, 2, ...roll(p, len, target));
         p.push = null;
