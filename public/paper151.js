@@ -1,26 +1,4 @@
-;(()=>{
- const label=document.createElement('label')
- label.id='stock151'
- label.textContent='Paper '
- const choice=document.createElement('select')
- for(const [key,name] of Object.entries({olive:'Olive file',kraft:'Kraft ledger',carbon:'Carbon copy',original:'Build 150'})){
-  choice.add(new Option(name,key))
- }
- label.append(choice)
- document.querySelector('#printSwitch150').before(label)
- const pref='bm.office.paper151'
- try{choice.value=localStorage.getItem(pref)||'olive'}catch{}
- function change(){
-  if(!choice.value)choice.selectedIndex=0
-  document.documentElement.dataset.stock=choice.value
- }
- choice.onchange=()=>{
-  change()
-  try{localStorage.setItem(pref,choice.value)}catch{}
- }
- change()
-})()
-
+document.documentElement.dataset.stock='olive'
 ;(()=>{
  // Seven-pixel stamps in dossier section order.
  const icons=['1c3e3e1c003e7f','0105095125457d','1c1c7f7f7f1c1c','1c227f415d417f','01412214081422','414122141c3e1c','7f41495d49417f','3e62426e42623e','081c3e6b080808']
