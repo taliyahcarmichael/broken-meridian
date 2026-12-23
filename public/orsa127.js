@@ -239,7 +239,7 @@ button.onclick=async()=>{
    if(closed)return
    if(market==='garage'){
     garage=true;market=false
-    room=(await import('./convoy170.js')).room
+    room=(await import('./convoy170.js?v=171')).room
    }
    if(market){
     await import('./market141.js')
@@ -290,7 +290,7 @@ button.onclick=async()=>{
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
   if(!garage)url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
-  frame.src=garage?'/garage170':url+'#table';stage.append(frame)
+  frame.src=garage?'/garage170?v=171':url+'#table';stage.append(frame)
   setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
  }catch(err){finish(err.message)}
 }
