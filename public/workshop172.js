@@ -765,6 +765,26 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   c.restore()
   rig.drawKit(c,v,deck,players)
+  if(!v.preview&&(v.airMode||'local')==='local'){
+   const {x,y,radius}=rig.plume
+   c.save();c.translate(x,y)
+   for(let j=0;j<4;j++){
+    const size=radius-j*34
+    c.fillStyle='#c5d04322'
+    for(let i=-size;i<size;i+=8){
+     const half=4*Math.round(Math.sqrt(Math.max(0,size*size-(i+4)**2))/4)
+     c.fillRect(-half,i,2*half,8)
+    }
+   }
+   c.font='bold 9px monospace';c.textAlign='center'
+   for(let i=0;i<8;i++){
+    const dx=Math.round(Math.cos(i*Math.PI/4)*radius),dy=Math.round(Math.sin(i*Math.PI/4)*radius)
+    c.fillStyle='#1c2119';c.fillRect(dx-28,dy-8,56,16)
+    c.fillStyle='#f2d260';c.fillText('TOXIC AIR',dx,dy+3)
+    for(let j=-28;j<28;j+=8)c.fillRect(dx+j,dy-8,4,2)
+   }
+   c.restore()
+  }
   if(!v.preview)rig.effects(c,v,time,players[0])
  }
 }
@@ -790,10 +810,11 @@ globalThis.fieldScene172.tractor=(()=>{
  const count=(v,loc)=>v.kit.filter(i=>i.loc===loc&&i.k==='plate').length
  const burden=v=>count(v,'cab')+(v.trailer.attached?count(v,'side'):0)
  const capacity=v=>600+(v.kit.some(i=>i.k==='tank'&&i.loc==='inside')?120:0)
- const waterName=v=>'Water · '+Math.floor(v.water)+' / '+capacity(v)+' L'
+ const waterName=v=>r.quality(v)+' · Water · '+Math.floor(v.water)+' / '+capacity(v)+' L'
  function tick(v,dt){
   if(v.line!=='tap'||dt<=0)return
   const amount=Math.min(capacity(v)-v.water,v.supply,dt*20)
+  v.taint=r.mix(v,v.water,{taint:v.cleanCistern?0:1},amount)
   v.water+=amount;v.supply-=amount
   if(v.water>=capacity(v)||v.supply<=0)v.line=null
  }
@@ -806,7 +827,7 @@ globalThis.fieldScene172.tractor=(()=>{
  const bounds={inside:[-106,135,25],roof:[-142,140,27],chassis:[-68,-8,24],cab:[-70,70,42],side:[-145,145,40]}
  const masses={shower:34,tank:26,drum:8,filter:8,boiler:16,clean:19,radio:4,camera:2,gen:65,cell:28,heat:10,solar:17,aid:2,single:23,double:38,gas:15,kitchen:41,water:12,ac:37,fridge:44,tools:11,crate:12,plate:90,light:1}
  const mass=a=>masses[a.k]+(a.k==='drum'?a.litres:0)
- const service=k=>['shower','kitchen'].includes(k)?'water':['clean','filter'].includes(k)?'air':null
+ const service=k=>['shower','kitchen','water'].includes(k)?'water':['clean','filter'].includes(k)?'air':null
  function sources(v){
   return [{id:-1,x:-111,y:0,name:'Rear reservoir'},...v.kit.filter(a=>a.loc==='inside'&&['tank','drum'].includes(a.k)).map(a=>({...a,name:catalog[a.k][0]}))]
  }
@@ -821,11 +842,11 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function info(v,a){
   let msg=catalog[a.k][0]+' · '+mass(a)+' kg'
-  if(a.k==='drum')msg+=' · '+a.litres+'/40 L'
+  if(a.k==='drum')msg+=' · '+r.quality(a)+' · '+a.litres+'/40 L'
   if(a.k==='plate')msg+=' · +3% fuel when fitted'
   if(a.loc==='inside'&&service(a.k)){
    const end=outlet(v,a)
-   msg+=' · '+(!end?'Disconnected':service(a.k)==='water'?end.name+(a.k==='kitchen'?' · 0.5 L/drink':' · 10 L/use'):'Vented outside')
+   msg+=' · '+(!end?'Disconnected':service(a.k)==='water'?end.name+(a.k==='kitchen'?' · 0.5 L/drink':a.k==='water'?' · Recirculation':' · 10 L/use'):'Vented outside')
   }
   if(r.socket(a))msg+=' · '+(v.wires.some(pair=>pair.includes(a.id))?a.live?'Live':'Unpowered':'Unwired')
   return [msg,r.describe(v,a)].filter(Boolean).join(' · ')
@@ -868,7 +889,7 @@ globalThis.fieldScene172.tractor=(()=>{
    return true
   }
   if(!p.deck&&near(p,source,58)&&!item){
-   if(v.line==null&&v.supply>0)add('hoseWater',source,'Cistern · '+Math.floor(v.supply)+' L','Take water hose')
+   if(v.line==null&&v.supply>0)add('hoseWater',source,'Cistern · '+(v.cleanCistern?'Clean':'Contaminated')+' · '+Math.floor(v.supply)+' L','Take water hose')
    if(v.line==='tap')add('reelWater',source,waterName(v),'Stop filling')
   }
   r.interact(v,p,add)
@@ -878,11 +899,12 @@ globalThis.fieldScene172.tractor=(()=>{
     if(item.litres<40&&v.water>=1)add('drawWater',port,waterName(v),'Fill drum · '+item.litres+'/40 L')
     if(item.litres&&capacity(v)-v.water>=1)add('pourWater',port,waterName(v),'Empty drum into tank')
    }else if(!item){
+    if(p.canteen>0&&p.taint)add('dumpWater',port,'Contaminated canteen','Discard dirty water')
     if(v.water>=1&&(p.canteen||0)<5)add('canteenWater',port,waterName(v),'Draw into canteen · '+(p.canteen||0)+'/5 L')
     add('readWater',port,waterName(v),'Check rear reservoir')
    }
   }
-  if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+p.canteen+'/5 L','Drink 0.5 L')
+  if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+(p.taint?'Contaminated · ':'')+p.canteen+'/5 L','Drink 0.5 L')
   if(!item&&p.deck===1&&v.kit.some(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26)))add('showerWater',p,waterName(v),'Use shower · 10 L')
   if(!item&&!p.deck)for(const a of v.kit)if(a.loc==='floor'&&near(p,a,30))add('lift:'+a.id,a,catalog[a.k][0],'Pick up')
   if(Object.values(zones).some(Boolean))add('outfit',zones.rack?rack:p,zones.rack?'Equipment stores':'Vehicle fittings',item?'Place · '+catalog[item.k][0]:zones.rack?'Browse & lift equipment':'Edit equipment')
@@ -928,10 +950,11 @@ globalThis.fieldScene172.tractor=(()=>{
    case 'hoseWater':v.line=p.id;break
    case 'connectWater':v.line='tap';break
    case 'reelWater':v.line=null;break
-   case 'drawWater':{const n=Math.min(Math.floor(v.water),40-item.litres);v.water-=n;item.litres+=n;return 'Drum · '+item.litres+'/40 L'}
-   case 'pourWater':{const n=Math.min(Math.floor(capacity(v)-v.water),item.litres);v.water+=n;item.litres-=n;break}
-   case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
-   case 'drinkWater':p.canteen-=.5;return r.drink(p)
+   case 'drawWater':{const n=Math.min(Math.floor(v.water),40-item.litres);item.taint=r.mix(item,item.litres,v,n);v.water-=n;item.litres+=n;return 'Drum · '+item.litres+'/40 L'}
+   case 'pourWater':{const n=Math.min(Math.floor(capacity(v)-v.water),item.litres);v.taint=r.mix(v,v.water,item,n);v.water+=n;item.litres-=n;break}
+   case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));p.taint=r.mix(p,p.canteen||0,v,n);v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
+   case 'dumpWater':p.canteen=0;p.taint=0;return 'Canteen emptied'
+   case 'drinkWater':p.canteen-=.5;return r.drink(p,p)
    case 'showerWater':{
     const shower=v.kit.find(a=>a.loc==='inside'&&a.k==='shower'),src=shower&&outlet(v,shower)
     if(!src)return 'Reconnect shower in Engineering'
@@ -1141,8 +1164,8 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!dlg.open)return
    const state=latest()
    if(!state)return
-   ledger.style.cssText='padding:10px;border-left:3px solid #ca9e62;background:#111a1c;color:#a6d9ce;font:12px monospace';ledger.textContent='POWER  ·  '+r.summary(state,loc==='chassis'||loc==='cab')
-   const signature=JSON.stringify(state.wires)+JSON.stringify(state.kit.map(a=>[a.loc,a.x,a.y,a.live,a.on,a.hot,a.gas,a.source,a.powered,Math.floor(a.diesel*10),Math.floor(a.grams)]))
+   ledger.style.cssText='padding:10px;border-left:3px solid #ca9e62;background:#111a1c;color:#a6d9ce;font:12px monospace';ledger.textContent='POWER  ·  '+r.summary(state,loc==='chassis'||loc==='cab')+' · Tank '+r.quality(state)+' · Cabin pollution '+Math.round(state.cabinAir||0)+'% · Intake '+(state.intake||0)+'%'
+   const signature=r.quality(state)+JSON.stringify(state.wires)+JSON.stringify(state.kit.map(a=>[a.loc,a.x,a.y,a.live,a.on,a.hot,a.gas,a.source,a.powered,a.k==='water'?r.describe(state,a):null,Math.floor(a.diesel*10),Math.floor(a.grams)]))
    if(start||systems.dataset.code===signature)return
    systems.dataset.code=signature;systems.replaceChildren()
    if(!editing)v=state
@@ -1154,7 +1177,7 @@ globalThis.fieldScene172.tractor=(()=>{
     if(a.k==='gen')add('Transfer up to 5 L diesel','refuel')
     if(r.service(a.k)==='water'){
      add(name+' · '+(r.outlet(state,a)?.name||'Choose source'),'feed')
-     if(r.indoor(state,'boiler'))add(name+' · heater '+(a.hot===false?'off':'linked'),'heat')
+     if(a.k!=='water'&&r.indoor(state,'boiler'))add(name+' · heater '+(a.hot===false?'off':'linked'),'heat')
      if(a.k==='kitchen'&&r.indoor(state,'gas'))add('Hob · '+(a.gas===false?'link gas':r.indoor(state,'gas').grams+' g linked'),'gas')
     }
    }
@@ -1472,6 +1495,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(a.k==='kitchen'&&a.source===undefined)a.source=-1
    if(a.k==='light')a.on??=true
   }
+  v.taint??=0
   v.wires??=[]
   v.bus??={}
   return v
@@ -1502,7 +1526,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
- const medicalGoods={scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
+ const medicalGoods={fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
  const packKg={food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
@@ -1559,6 +1583,12 @@ globalThis.fieldScene172.tractor=(()=>{
   'Overalls':{torso1:1,legs1:1}
  }
  function seedGarments(list){
+  for(const o of list)if(!o.supplies189){
+   if(o.name==='First aid bench')o.stock.remedy=3
+   if(o.name==='Night shift provisions')Object.assign(o.stock,{fresh:3,spoiled:1})
+   if(o.name==='Crew lockers')o.stock.remedy=1
+   o.supplies189=true
+  }
   for(const o of list)if(!o.medic188){
    if(o.name==='First aid bench')Object.assign(o.stock,{scope:1,thermometer:1,splint:2,medbag:1})
    if(o.name==='Crew lockers')Object.assign(o.stock,{splint:1,thermometer:1})
@@ -1572,6 +1602,60 @@ globalThis.fieldScene172.tractor=(()=>{
   }
  }
  Object.assign(r,{clothing,comfort,garments,seedGarments})
+ // All environmental values and timers are fictional gameplay units.
+ const hazards={
+  water:{name:'Cistern fever',symptom:'Fever · rapid thirst',delay:45},
+  food:{name:'Food poisoning',symptom:'Nausea · food loss',delay:25},
+  air:{name:'Ash lung',symptom:'Cough · reduced stamina',delay:30}
+ }
+ function expose(p,key){
+  const conditions=p.conditions??={}
+  if(!conditions[key])conditions[key]={due:hazards[key].delay,active:false}
+ }
+ const dirty=o=>Number(o?.taint)||0
+ const quality=o=>!o?'Disconnected':!(o.water??o.litres)?'Empty':dirty(o)>0?'Contaminated':'Clean'
+ const mix=(a,litres,b,n)=>litres+n>0?(dirty(a)*litres+dirty(b)*n)/(litres+n):0
+ function supply(v,a){
+  const s=source(v,a)
+  return s?.k==='tank'?v:s
+ }
+ const plume={x:1880,y:196,radius:172}
+ function airAt(v,p){
+  return v.airMode==='toxic'?100:v.airMode==='clear'?0:Math.hypot(p.x-plume.x,p.y-plume.y)<plume.radius?100:0
+ }
+ function spoil(holder,stock,dt){
+  if(!stock?.fresh){holder.freshLife=0;return}
+  holder.freshLife=(holder.freshLife||600)-dt
+  if(holder.freshLife>0)return
+  stock.spoiled=(stock.spoiled||0)+stock.fresh
+  delete stock.fresh;holder.freshLife=0
+  if(holder.version!=null)holder.version++
+ }
+ function environment(v,dt,grid,players){
+  v.airMode=grid.air||'local'
+  const purifier=indoor(v,'clean'),filter=indoor(v,'filter'),waterUnit=indoor(v,'water')
+  const working=a=>!!(a?.powered&&r.outlet(v,a))
+  const outside=airAt(v,v.trailer)
+  const intake=outside*(working(filter)?.25:1)
+  const target=working(purifier)?intake*.18:intake
+  v.cabinAir=target+((v.cabinAir??outside)-target)*Math.exp(-dt/(working(purifier)?6:22))
+  v.intake=outside
+  const vessel=supply(v,waterUnit)
+  if(waterUnit?.powered&&vessel){
+   const volume=vessel.water??vessel.litres
+   vessel.taint=volume?Math.max(0,dirty(vessel)-dt*8/volume):0
+  }
+  const chilled=indoor(v,'fridge')?.powered
+  for(const p of players){
+   if(p.dead||p.type==='Cinderback')continue
+   const inside=p.deck===1
+   p.airRisk=Math.round(inside?v.cabinAir:airAt(v,p))
+   p.inhaled=Math.max(0,(p.inhaled||0)+(p.airRisk>12?p.airRisk/100:-1.5)*dt)
+   if(p.inhaled>=15){expose(p,'air');p.inhaled=0}
+   if(!p.npc)spoil(p,p.bag,inside&&chilled?0:dt*(p.air>=32?2:1))
+  }
+ }
+ Object.assign(r,{hazards,expose,dirty,quality,mix,supply,spoil,plume,airAt})
  function simulate(v,seconds,grid,players){
   const dt=Math.max(0,seconds)
   for(const p of players)if(!p.npc&&p.health>0){
@@ -1616,6 +1700,7 @@ globalThis.fieldScene172.tractor=(()=>{
    }
   }
   thermal(v,dt,grid,players)
+  environment(v,dt,grid,players)
  }
  function summary(v,truck=false){
   const b=v.bus?.[truck&&!v.trailer.attached?'truck':'tanker']
@@ -1628,11 +1713,12 @@ globalThis.fieldScene172.tractor=(()=>{
   if(s.k==='drum'){if(s.litres<n)return 'Drum empty or low';s.litres-=n}
   else{if(v.water<n)return 'Reservoir empty or low';v.water-=n}
  }
- function drink(p){
+ function drink(p,from){
+  if(dirty(from))expose(p,'water')
   p.thirst=Math.max(0,(p.thirst??10)-30)
   p.bladder=Math.min(100,(p.bladder||0)+15)
   p.energy=Math.min(100,(p.energy||0)+3)
-  return 'Drank 0.5 L'
+  return dirty(from)?'Drank 0.5 L · Contaminated water':'Drank 0.5 L'
  }
  function hot(v,a){const heater=indoor(v,'boiler');return a?.hot!==false&&heater?.powered}
  function describe(v,a){
@@ -1640,22 +1726,32 @@ globalThis.fieldScene172.tractor=(()=>{
   if(a.k==='cell')return Math.round(a.wh)+' / 1000 Wh'
   if(a.k==='solar')return a.loc==='roof'?(a.watts||0)+' W':'Requires roof'
   if(a.k==='gas')return a.grams+' g remaining'
-  if(draw[a.k])return draw[a.k]+' W · '+(a.powered?'Powered':a.on?'No power':'Off')
+  if(draw[a.k]){
+   let text=draw[a.k]+' W · '+(a.powered?'Powered':a.on?'No power':'Off')
+   if(a.k==='water'){
+    const vessel=supply(v,a)
+    text+=' · '+quality(vessel)
+    if(vessel&&dirty(vessel)&&a.powered)text+=' · '+Math.ceil((vessel.water??vessel.litres)*dirty(vessel)/8)+'s left'
+   }
+   if(a.k==='clean'||a.k==='filter')text+=!r.outlet(v,a)?' · No vent':a.powered?a.k==='clean'?' · Scrubbing':' · Intake filtered':''
+   if(a.k==='fridge'&&a.powered&&a.loc==='inside')text+=' · Preserves cabin food'
+   return text
+  }
   if(a.k==='shower'||a.k==='kitchen')return (hot(v,a)?'Hot':'Cold')+(a.k==='kitchen'?(indoor(v,'gas')&&a.gas!==false?' · Gas linked':' · No gas'):'')
   return ''
  }
  function interact(v,p,add){
   const near=(pt,d)=>Math.hypot(pt.x-p.x,pt.y-p.y)<d
   const port=r.tap(v)
-  if(!p.deck&&near(port,36))add('sipMain',port,'Tank tap · '+v.water.toFixed(1)+' L','Drink · 0.5 L')
+  if(!p.deck&&near(port,36))add('sipMain',port,'Tank tap · '+quality(v)+' · '+v.water.toFixed(1)+' L','Drink · 0.5 L')
   for(const a of v.kit){
    const position=a.loc==='hand'&&a.by===p.id?p:a.loc==='floor'&&!p.deck?a:
     a.loc==='inside'&&p.deck===1||a.loc==='roof'&&p.deck===2?r.transform(v.trailer,a.x,a.y):a.loc==='chassis'&&!p.deck?r.transform(v,a.x,a.y):null
    if(!position||!near(position,a.loc==='chassis'?65:29))continue
-   if(a.k==='drum'&&a.litres>=.5)add('sipDrum:'+a.id,position,'Drum · '+a.litres+' L','Drink · 0.5 L')
-   if(a.k==='tank'&&installed(a))add('sipMain',position,'Auxiliary tank','Drink · 0.5 L')
+   if(a.k==='drum'&&a.litres>=.5)add('sipDrum:'+a.id,position,'Drum · '+quality(a)+' · '+a.litres+' L','Drink · 0.5 L')
+   if(a.k==='tank'&&installed(a))add('sipMain',position,'Auxiliary tank · '+quality(v),'Drink · 0.5 L')
    if(a.k==='kitchen'&&a.loc==='inside'){
-    add('sipSink',position,'Kitchen sink','Drink · 0.5 L')
+    add('sipSink',position,'Sink · '+quality(supply(v,a)),'Drink · 0.5 L')
     add('wash',position,'Kitchen sink',(hot(v,a)?'Hot':'Cold')+' wash · 1 L')
     add('cook',position,'Gas hob','Cook · 25 g gas')
    }
@@ -1677,7 +1773,7 @@ globalThis.fieldScene172.tractor=(()=>{
    return 'Equipped · '+clothing[id][+arg][0]
   }
   if(cmd==='pipe'){
-   if(!a||a.loc!=='inside'||!['shower','kitchen'].includes(a.k)||!r.access(v,p).inside||r.seated(v,p.id)||r.hand(v,p.id))return 'Check water socket'
+   if(!a||a.loc!=='inside'||!['shower','kitchen','water'].includes(a.k)||!r.access(v,p).inside||r.seated(v,p.id)||r.hand(v,p.id))return 'Check water socket'
    if(arg==='off'){a.source=null;return 'Water disconnected'}
    if(!r.sources(v).some(s=>String(s.id)===arg))return 'Invalid source'
    a.source=+arg;return 'Water connected'
@@ -1708,7 +1804,7 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    if(arg==='heat'&&['shower','kitchen'].includes(a.k)&&indoor(v,'boiler')){a.hot=a.hot===false;return 'Heater line updated'}
    if(arg==='gas'&&a.k==='kitchen'&&indoor(v,'gas')){a.gas=a.gas===false;return 'Gas line updated'}
-   if(arg==='feed'&&['shower','kitchen'].includes(a.k)){
+   if(arg==='feed'&&['shower','kitchen','water'].includes(a.k)){
     const ids=r.sources(v).map(s=>s.id);a.source=ids[(ids.indexOf(a.source)+1)%ids.length];return 'Supply changed'
    }
    return 'Unavailable'
@@ -1724,9 +1820,9 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(cmd==='sipMain'||cmd==='sipSink'||cmd==='wash'){
    const error=water(v,cmd==='sipMain'?{source:-1}:sink,cmd==='wash'?1:.5)
-   return error||(cmd==='wash'?(hot(v,sink)?'Hot':'Cold')+' wash · 1 L':drink(p))
+   return error||(cmd==='wash'?(hot(v,sink)?'Hot':'Cold')+' wash · 1 L':drink(p,cmd==='sipMain'?v:supply(v,sink)))
   }
-  if(cmd==='sipDrum'){a.litres-=.5;return drink(p)}
+  if(cmd==='sipDrum'){a.litres-=.5;return drink(p,a)}
  }
  function toggle(a){
   if(a.k==='gen'&&!a.on&&!a.diesel)return 'Refuel generator'
@@ -1762,7 +1858,7 @@ globalThis.fieldScene172.tractor=(()=>{
   for(const a of v.kit){
    const types=r.socket(a)?['power']:[]
    if(a.loc==='inside'){
-    if(['tank','drum','shower','kitchen'].includes(a.k))types.push('water')
+    if(['tank','drum','shower','kitchen','water'].includes(a.k))types.push('water')
     if(['boiler','shower','kitchen'].includes(a.k))types.push('hot')
     if(['gas','kitchen'].includes(a.k))types.push('gas')
     if(r.service(a.k)==='air')types.push('air')
@@ -1775,8 +1871,8 @@ globalThis.fieldScene172.tractor=(()=>{
  r.connection=(v,a,b)=>{
   if(!a||!b||a.type!==b.type||a.id===b.id)return
   if(a.type==='power')return (r.linked(v,a.id,b.id)?'unwire:':'wire:')+a.id+':'+b.id
-  if(!['kitchen','shower'].includes(a.k))[a,b]=[b,a]
-  if(!['kitchen','shower'].includes(a.k))return
+  if(!['kitchen','shower','water'].includes(a.k))[a,b]=[b,a]
+  if(!['kitchen','shower','water'].includes(a.k))return
   if(a.type==='water'&&['tank','reservoir','drum'].includes(b.k))return 'pipe:'+a.id+':'+(a.source===b.id?'off':b.id)
   if(a.type==='hot'&&b.k==='boiler')return 'utility:'+a.id+':heat'
   if(a.type==='gas'&&b.k==='gas')return 'utility:'+a.id+':gas'

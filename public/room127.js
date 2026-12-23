@@ -494,7 +494,27 @@ function trauma(seats) {
     return {hits,text:skill+' · '+dice.map((n,i)=>'d'+n+' ['+faces[i]+']').join(' + ')+' · '+(hits?hits+' success'+(hits===1?'':'es'):'Failed')}
   }
   function exposure(p,dt){
-    if(!p.infectionDue||p.dead||p.type==='Cinderback')return
+    if(p.dead||p.type==='Cinderback')return
+    for(const [key,state] of Object.entries(p.conditions||{})){
+      const illness=rig173.hazards[key]
+      if(!illness)continue
+      if(state.active){
+        if(key==='water')p.thirst=Math.min(100,(p.thirst??10)+dt*.24)
+        if(key==='food')p.food=Math.max(0,(p.food??85)-dt*.18)
+        p.energy=Math.min(p.energy,key==='air'?25:45)
+      }
+      state.due-=dt
+      if(state.due>0)continue
+      const test=roll(p,'Stamina')
+      if(test.hits){
+        delete p.conditions[key]
+        note(p,test.text+' · '+(state.active?'Recovered':'Exposure resisted'))
+      }else{
+        state.active=true;state.due=180
+        note(p,test.text+' · '+illness.symptom)
+      }
+    }
+    if(!p.infectionDue)return
     p.infectionDue-=dt
     if(p.infectionDue>0)return
     const test=roll(p,'Stamina')
@@ -506,8 +526,14 @@ function trauma(seats) {
     if(!close(p,t)||!visible(t)||(p.deck||0)!==(t.deck||0)||t.type==='Cinderback'||rig173.seated(truck173,t.id))return 'Patient out of reach'
     if(cmd==='splint'&&(!t.fracture||t.splinted||!p.bag.splint))return 'Requires an untreated fracture and splint'
     if(cmd==='dress'&&(!t.infectionDue||!p.bag.med||t.illness&&!p.bag.medbag))return 'Check patient and supplies'
+    const condition=Object.keys(t.conditions||{}).find(k=>t.conditions[k].active)
+    if(cmd==='treat'&&(!condition||!p.bag.remedy||!p.exam?.success||p.exam.id!==t.id||p.exam.condition!==condition))return 'Examine patient and bring a recovery kit'
     if(!finish)return ''
     const bag=p.bag,test=roll(p,'Medical Aid',bag.medbag?1:0)
+    if(cmd==='treat'){
+      if(!--bag.remedy)delete bag.remedy
+      if(test.hits)delete t.conditions[condition]
+    }
     if(cmd==='splint'||cmd==='dress'){
       const k=cmd==='splint'?'splint':'med'
       if(!--bag[k])delete bag[k]
@@ -517,13 +543,19 @@ function trauma(seats) {
       }
     }
     const detail=test.hits>0,rate=Math.hypot(t.vx||0,t.vy||0)
-    const pulse=Math.round(68+Math.min(65,rate*.42)+(4-t.health)*8+t.bleed*5+(t.illness?15:0)+(t.stress||0)*2)
+    const active=Object.keys(t.conditions||{}).filter(k=>t.conditions[k].active)
+    const diagnoses=active.map(k=>rig173.hazards[k].name)
+    if(t.illness)diagnoses.push(t.illness)
+    else if(t.infectionDue)diagnoses.push('Open wound · Infection risk')
+    const pulse=Math.round(68+active.length*9+Math.min(65,rate*.42)+(4-t.health)*8+t.bleed*5+(t.illness?15:0)+(t.stress||0)*2)
     p.exam={id:t.id,cmd,roll:test.text,success:detail,at:Date.now(),
       pulse:bag.scope?pulse+' bpm':detail?(pulse>=100?'Rapid':'Steady'):'Present',
-      temp:bag.thermometer?(36.7+(t.illness?2:0)+(t.exposure||0)*.012).toFixed(1)+'°C':null,
+      temp:bag.thermometer?(36.7+(t.illness||active.includes("water")?2:0)+(t.exposure||0)*.012).toFixed(1)+'°C':null,
       health:t.health,bleed:t.bleed,wound:t.wound||(!t.health?'Incapacitated':t.health<4?'Trauma':'None visible'),
       fracture:detail?(t.fracture?t.fracture+(t.splinted?' · Splinted':' · Fracture'):'None detected'):null,
-      infection:detail?(t.illness||(t.infectionDue?'Open wound · Infection risk':'No signs detected')):null,
+      infection:detail?(diagnoses.join(' / ')||'No signs detected'):null,
+      symptoms:active.map(k=>rig173.hazards[k].symptom).join(' / '),
+      condition:detail?active[0]:null,
       splint:detail&&!!t.fracture&&!t.splinted,dress:detail&&!!t.infectionDue,ill:detail&&!!t.illness}
     return test.text
   }
@@ -600,11 +632,11 @@ function trauma(seats) {
       note(p, "Slow action spent");
       return;
     }
-    if(truck173&&['exam','splint','dress'].includes(cmd)){
+    if(truck173&&['exam','splint','dress','treat'].includes(cmd)){
       const error=medical(p,t,cmd,visible)
       if(error){note(p,error);return}
       if(turn>=0)p.slow=false
-      p.vx=p.vy=0;p.exam=null
+      p.vx=p.vy=0;if(cmd!=='treat')p.exam=null
       p.action={name:cmd,target:t.id,start:now,duration:cmd==='exam'?1800:2600,progress:0}
       return
     }
@@ -629,7 +661,7 @@ function trauma(seats) {
   function finish(p, a, visible) {
     const t = get(a.target), s = seats.get(p.id);
     if (!close(p, t) || !visible(t) || !p.health){note(p,'Patient out of reach');return}
-    if(truck173&&['exam','splint','dress'].includes(a.name)){
+    if(truck173&&['exam','splint','dress','treat'].includes(a.name)){
       note(p,medical(p,t,a.name,visible,true));return
     }
     const stabilize = a.name === "stabilize";
@@ -800,6 +832,12 @@ function worldLoot(saved = null) {
       const free = slot === void 0 ? Math.floor((capacity - load(p.bag)) / (key === "parts" ? 2 : 1)) : gadgetSlot(slot) ? kit[slot].cap - have : kit[slot].reserve * 2 - have;
       const amount = taking ? Math.min(o.stock[key] || 0, free) : -Math.min(have, 1);
       if (!amount) continue;
+      if(key==='fresh'){
+        const from=taking?o:p,to=taking?p:o
+        const life=from.freshLife||600
+        to.freshLife=(taking?have:o.stock[key])?Math.min(to.freshLife||600,life):life
+        if((taking?o.stock[key]:have)===Math.abs(amount))from.freshLife=0
+      }
       dest[index] = have + amount;
       o.stock[key] = (o.stock[key] || 0) - amount;
       if (!o.stock[key]) delete o.stock[key];
@@ -822,7 +860,7 @@ function targets() {
   return [[843, 448], [345, 429], [608, 281]].map(([x, y], i) => ({ x, y, hp: 4, helmet: i ? 1 : 0, vest: i === 2 ? 2 : 0, id: 5 + i }));
 }
 function move(p, input, turn) {
-  if (p.suppressed || p.health === 0 || p.action && ["pick", "force", "strike", "takedown", "lift", "lower", "vault", "aid", "stabilize","exam","dress","splint"].includes(p.action.name)) return 0;
+  if (p.suppressed || p.health === 0 || p.action && ["pick", "force", "strike", "takedown", "lift", "lower", "vault", "aid", "stabilize","exam","dress","splint","treat"].includes(p.action.name)) return 0;
   if (turn !== -1 && (p.id !== turn || p.left <= 0)) {
     p.vx = p.vy = 0;
     return 0;
@@ -1000,6 +1038,8 @@ function room(storage = null, all = false, directory = []) {
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
     if(op==='sky175'){
+      if(['local','clear','toxic'].includes(m.air))grid.air=m.air
+      if(typeof m.cleanCistern==='boolean')grid.cleanCistern=m.cleanCistern
       if(m.temp==='auto')delete grid.temp
       else if(Number.isInteger(m.temp)&&m.temp>=-40&&m.temp<=55)grid.temp=m.temp
       if(typeof m.day==='boolean')grid.day=m.day
@@ -1198,7 +1238,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1300,7 +1340,7 @@ function room(storage = null, all = false, directory = []) {
           care.release(p);
         }
       }
-      if (["exam","dress","splint","aid","stabilize"].includes(a.name)) care.finish(p, a, (t) => sees(p, t, [], fields));
+      if (["exam","dress","splint","treat","aid","stabilize"].includes(a.name)) care.finish(p, a, (t) => sees(p, t, [], fields));
       if (a.name === "reload") {
         p.reserve[p.slot] -= a.amount;
         p.ammo += a.amount;
@@ -1364,7 +1404,9 @@ function room(storage = null, all = false, directory = []) {
        const fill=Math.min(90-v.fuel,v.stock,amount)
        v.stock-=fill;v.fuel+=fill
       }
-      if(!paused){const elapsed=Math.min(.5,(now-pumpClock)/1000);rig173.tick(v,elapsed);rig173.simulate(v,elapsed,grid,ps)}
+      if(!paused){const elapsed=Math.min(.5,(now-pumpClock)/1000);v.cleanCistern=!!grid.cleanCistern
+       rig173.tick(v,elapsed);rig173.simulate(v,elapsed,grid,ps)
+       for(const container of loot.list)if(container.stock.fresh)rig173.spoil(container,container.stock,elapsed)}
       pumpClock=now
       for(const p of ps)if(!p.health){
        if(rig173.seated(v,p.id))Object.assign(p,rig173.point(v,21,v.seats[0]===p.id?-49:49))
@@ -1771,7 +1813,7 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         if (p.carrying >= 0 && m.cmd !== "door") return;
-        if (["aid", "stabilize", "carry"].includes(m.cmd)||truck173&&["exam","dress","splint"].includes(m.cmd)) {
+        if (["aid", "stabilize", "carry"].includes(m.cmd)||truck173&&["exam","dress","splint","treat"].includes(m.cmd)) {
           care.act(s, seats.get(m.slot)?.p, m.cmd, turn, now, (t) => sees(p, t, [], fields));
           broadcast();
           return;
@@ -1797,6 +1839,17 @@ function room(storage = null, all = false, directory = []) {
         }
         if (m.cmd === "use") {
           const k = m.item;
+          if(truck173&&['fresh','spoiled','discard'].includes(k)){
+            const item=k==='discard'?'spoiled':k
+            if(!(p.bag[item]>0))return
+            if(!--p.bag[item])delete p.bag[item]
+            if(k!=='discard'){
+              p.food=Math.min(100,(p.food??85)+(k==='fresh'?50:15))
+              if(k==='fresh')p.energy=Math.min(100,p.energy+35)
+              else {rig173.expose(p,'food');note(p,'Spoiled meal · Exposure risk')}
+            }
+            broadcast();return
+          }
           if (!["food", "cell"].includes(k) || !(p.bag[k] > 0)) return;
           const stat = k === "food" ? "energy" : "power";
           const cap = 100;
