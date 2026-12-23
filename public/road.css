@@ -164,3 +164,7 @@ article>.row:first-child button{color:#e2d4ad}
 .crew .bar :is(b,span),#ledger .bar :is(b,small){color:#1a1a11}
 td:nth-child(3),td:nth-child(4){color:#dfbc80}
 @media(max-width:420px){.bar b{font-size:11px}.bar span{letter-spacing:0;font-size:8px}}
+#departure .pairs{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#departure label,#departure input,#departure select{min-width:0;width:100%}
+#modal summary{cursor:pointer;color:#d8b777;margin:12px 0}
+[data-do=reset][hidden]{display:none}

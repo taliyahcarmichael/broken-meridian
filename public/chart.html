@@ -236,7 +236,7 @@ footer{font-size:11px}
 <h2>Route orders</h2>
 <select id="savedPlans" aria-label="Filed routes"></select>
 <input id="titlePlan" maxlength="44" placeholder="Route name" aria-label="Route name">
-<div><button id="addLeg">Plot route</button><button id="backLeg">Undo leg</button><button id="filePlan">File copy</button></div>
+<div><button id="addLeg">Plot route</button><button id="backLeg">Undo leg</button><button id="filePlan">File copy</button></div><button id="sendRoad" style="width:100%">The Long Road · Set up trip ↗</button>
 <small id="planTip"></small><ol id="legs"></ol>
 <div><button id="framePlan">Fit route</button><button id="clearPlan">New</button><button id="discard">Delete copy</button></div>
 <div id="forecast"></div>
@@ -1554,7 +1554,7 @@ function routeUI(){
  $('#addLeg').setAttribute('aria-pressed',plotting);
  $('#plans').textContent=plotting?'Finish · '+steps.length+' stops':'Routes · Share';
  $('#backLeg').disabled=$('#framePlan').disabled=!steps.length;
- $('#filePlan').disabled=steps.length<2;
+ $('#sendRoad').disabled=$('#filePlan').disabled=steps.length<2;
  $('#discard').disabled=shelf.value==='';
  $('#discard').textContent='Delete copy';
  changedChart();draw()
@@ -1582,6 +1582,14 @@ function storeReports(next){
  try{localStorage.setItem('chart.reports',JSON.stringify(next));reports=next;menu();return true}
  catch{tip.textContent='Browser storage full. Could not file copy.';return false}
 }
+$('#sendRoad').onclick=()=>{
+ if(steps.length<2)return
+ const id=crypto.randomUUID()
+ try{
+  localStorage.setItem('road.transfer.'+id,JSON.stringify(dossier()))
+  window.open('/long-road?plan='+id+'#gm','_blank','noopener')
+ }catch{tip.textContent='Storage full. File a group report and import from The Long Road.'}
+};
 $('#filePlan').onclick=()=>{
  const copy=dossier();if(!copy)return;
  copy.name=planTitle.value.trim()||'Route '+(reports.length+1);
