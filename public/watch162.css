@@ -13,7 +13,8 @@ main{display:grid;place-items:center;overflow:hidden;position:relative;container
 main:before{content:'';position:absolute;inset:-36px;background:center/cover url(/watch163.webp);filter:blur(22px) brightness(.13);z-index:-1}
 #room{position:relative;width:min(100cqw,177.54cqh);aspect-ratio:1672/941;isolation:isolate}
 canvas,#room>img,svg#objects{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#room>img,canvas{image-rendering:pixelated}
+#room>img,#day,#shade{image-rendering:auto}
+#weather{image-rendering:pixelated}
 #objects polygon{pointer-events:fill;fill:transparent;cursor:pointer;outline:none}
 
 
