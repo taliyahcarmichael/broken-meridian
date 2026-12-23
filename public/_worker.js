@@ -301,6 +301,23 @@ async function personnel69(req,db,origin){
  const body=await req.json().catch(()=>null)
  if(!body||!/^[a-f0-9]{16}$/.test(crew))return fail('Invalid request')
  const {op,file}=body
+ if(op==='honours'){
+  await db.prepare('CREATE TABLE IF NOT EXISTS bm_honours(crew TEXT,file TEXT,name TEXT,callsign TEXT,day TEXT,place TEXT,note TEXT,PRIMARY KEY(crew,file))').run()
+  if(body.action){
+   if(!gm)return fail('GM only',403)
+   if(typeof file!=='string')return fail('Select a character')
+   if(body.action==='remove')await q('DELETE FROM bm_honours WHERE crew=? AND file=?',crew,file).run()
+   else if(body.action==='add'){
+    const {day,place,note}=body
+    if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(Date.parse(day))||typeof place!=='string'||place.length>70||typeof note!=='string'||note.length>300)return fail('Invalid entry')
+    const saved=await q(`INSERT OR IGNORE INTO bm_honours
+      SELECT l.crew,l.file,f.name,json_extract(f.data,'$.call'),?,?,? FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.file=? RETURNING file`,day,place,note,crew,file).first()
+    if(!saved)return fail('Character unavailable or already recorded',409)
+   }else return fail('Invalid action')
+  }
+  const rows=await q('SELECT file,name,callsign,day,place,note FROM bm_honours WHERE crew=? ORDER BY day DESC,rowid DESC',crew).all()
+  return send({gm,entries:rows.results})
+ }
  if(op==="orsa116")return orsa116(db,q,user,body,send,fail)
  if(op==='list'){
   await db.batch([
@@ -1130,7 +1147,7 @@ async function journey205(req,db,origin){
   const row=await db.prepare('SELECT rev,data FROM road_campaign WHERE crew=?').bind(seat.crew).first()
   const trips=row?JSON.parse(row.data):[],t=trips.at(-1)
   const conditions=t?{date:t.date,day:t.day,time:t.clock||['06:00','12:00','18:00','00:00'][t.phase],season:t.season,weather:t.sky,temp:t.temp}:null
-  if(new URL(req.url).searchParams.has('conditions'))return send({conditions,rev:row?.rev||0})
+  if(new URL(req.url).searchParams.has('conditions'))return send({conditions,rev:row?.rev||0,gm:!!seat.gm,trip:t?{name:t.name,stop:t.stops[t.progress].name,km:t.stops[t.progress].km,total:t.stops.at(-1).km}:null})
   if(!seat.gm)return send({},403)
   return send({rev:row?.rev||0,trips})
  }

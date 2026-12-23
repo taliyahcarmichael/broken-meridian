@@ -31,12 +31,13 @@ function glyph(k){
  return '<svg aria-hidden="true" class="ico" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" d="'+d+'"/></svg>'
 }
 function panorama(a){
- const c=document.querySelector('#horizon').getContext('2d'),night=a.phase===3,storm=['Rain','Snow','Dust storm'].includes(a.sky)
- const colors=night?['#1d201b','#373d31','#666952','#4e5444']:a.sky==='Dust storm'?['#583d32','#92603e','#cc8141','#e4b968']:a.sky!=='Clear'?['#404641','#626a62','#879083','#a5aa97']:a.phase===2?['#36372b','#757157','#aa8054','#dfb879']:['#5d624c','#92977a','#b6b08d','#e2d7a2']
+ const c=document.querySelector('#horizon').getContext('2d'),hour=+clock(a).slice(0,2),night=hour<5||hour>=20,storm=['Rain','Snow','Dust storm'].includes(a.sky)
+ const colors=night?['#1d201b','#373d31','#666952','#4e5444']:a.sky==='Dust storm'?['#583d32','#92603e','#cc8141','#e4b968']:a.sky!=='Clear'?['#404641','#626a62','#879083','#a5aa97']:hour<8||hour>=17?['#36372b','#757157','#aa8054','#dfb879']:['#5d624c','#92977a','#b6b08d','#e2d7a2']
  let seed=202;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let i=0;i<4;i++){c.fillStyle=colors[i];c.fillRect(0,i*9,256,12)}
  c.fillStyle=night?'#cedbe7':'#ffda8c'
  if(a.sky==='Clear')for(let i=-6;i<=6;i++){const n=Math.round(Math.sqrt(40-i*i));c.fillRect(162-n,19+i,n*2,1)}
+ if(night&&a.sky==='Clear')c.fillRect(173,14,4,4)
  c.fillStyle=storm?'#403c2d8a':'#fdf0bb44'
  for(let i=0;i<28;i++)c.fillRect(rnd()*256|0,rnd()*20|0,5+rnd()*36|0,1+rnd()*3|0)
  for(let i=0;i<3;i++){

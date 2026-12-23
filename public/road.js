@@ -288,6 +288,7 @@ async function persist(){
    rev=(await api(JSON.stringify({rev,trips:previewCopy||trips}))).rev
   }
   statusRoad('Saved')
+  localStorage.setItem('road.changed',String(Date.now()))
   if(planId){sessionStorage.removeItem('road.transfer.'+planId);history.replaceState(null,'','/long-road'+location.hash)}
  }catch(e){
   dirty=true;conflict=e.message==='409'

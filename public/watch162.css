@@ -49,3 +49,16 @@ nav{display:none}
 footer button{font-size:inherit;padding:4px 6px;background:none;box-shadow:none;border:0}
 #hint:hover,#hint:focus-visible{color:#171711}
 @media(max-height:420px){footer{min-height:28px;padding-block:1px}#place{display:none}}
+#register{background:#20231b;color:#e8d9b6;border:2px solid #93774b;box-shadow:0 0 0 4px #12140e,7px 9px #0009;width:min(440px,86vw);padding:15px;font:16px/1.4 OrsaGrid,monospace}
+#register::backdrop{background:#050605ab}
+#register h2{background:#c6a266;color:#171a14;padding:7px;margin:0 0 15px;text-transform:uppercase;font-size:20px}
+#register h2 button{float:right;margin:-4px}
+#register article{border-top:1px solid #645739;padding:12px 0;overflow-wrap:anywhere}
+#register strong,#register small{display:block;color:#dcba7e}
+#register label{display:block;margin:10px 0}
+#register :is(input,textarea,select){display:block;box-sizing:border-box;background:#12150f;color:#f3e5c5;border:1px solid #6d613e;font:inherit;padding:6px;width:100%}
+#register button{margin:3px}
+#place{white-space:normal;font-size:clamp(11px,1.3vw,15px)}
+#place:hover{color:#15150e}
+@media(max-width:700px){footer{flex-wrap:wrap;gap:3px}footer i{display:none}#place{width:100%}}
+@media(max-width:520px){footer #place{display:block}}
