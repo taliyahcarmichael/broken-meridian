@@ -347,18 +347,35 @@ async function changeWorld(next,rev){
  const data=await run()
  if(data.rev!==rev)throw Error('Campaign changed. Reopen the instrument to refresh.')
  const t=data.trips.at(-1)
+ if(!t){
+  data.conditions=next
+ }else{
  const day=t.day+Math.round((Date.parse(next.date)-Date.parse(t.date))/86400000)
  if(day<1)throw Error('That date precedes campaign day one.')
- Object.assign(t,{day,date:next.date,clock:next.time,phase:(Math.floor(+next.time.slice(0,2)/6)+3)%4,temp:next.temp})
+ Object.assign(t,{day,sky:next.weather,season:next.season,date:next.date,clock:next.time,phase:(Math.floor(+next.time.slice(0,2)/6)+3)%4,temp:next.temp})
  t.history.push({event:'Desk adjustment',km:t.stops[t.progress].km,stop:t.progress,date:t.date,clock:t.clock,sky:t.sky,temp:t.temp,fuel:t.fuel,water:t.water,food:t.food})
+ }
  await run(JSON.stringify(data))
  localStorage.setItem('road.changed',String(Date.now()))
  await sync()
 }
-function inspect(id){
+async function inspect(id){
+ if(state.rev===undefined||offline){
+  open('Campaign conditions')
+  node('p','Loading campaign…')
+  try{
+   state=await request();world=state.conditions;offline=false
+   if(!panel.open)return
+  }catch{
+   open('Campaign unavailable')
+   button('Retry',()=>inspect(id))
+   return
+  }
+ }
  const clock=id==='clock',temp=id==='therm',key=clock?'time':temp?'temp':'date'
  open(clock?'Mantel clock':temp?'Wall thermometer':'Perpetual calendar')
- const rev=state.rev,next={...world},edit=world&&state.gm&&!offline
+ const rev=state.rev,edit=state.gm&&!offline
+ const next={date:'0218-10-18',day:1,time:'06:00',weather:'Clear',temp:12,season:'Autumn',...world}
  const [x,y,size]=detail[id]
  const face=node('canvas','');face.width=face.height=540
  face.style.cssText='display:block;position:relative;pointer-events:auto;height:auto;max-width:100%;width:258px;margin:12px auto;border:2px solid #594936;touch-action:none'
@@ -368,8 +385,8 @@ function inspect(id){
   const k=540/size;c.setTransform(k,0,0,k,270-x*k,270-y*k)
   c.drawImage(outside.canvas,270,0,450,150)
   c.drawImage(image,0,0,900,507)
-  if(world)readings(c,next)
-  label.textContent=!world?'Awaiting departure orders':clock?next.time:temp?next.temp+' °C  /  '+next.weather:dateLabel(next.date)
+  if(world||edit)readings(c,next)
+  label.textContent=!world&&!edit?'Campaign time not set':clock?next.time:temp?next.temp+' °C  /  '+next.weather:dateLabel(next.date)
  }
  render()
  if(edit){
@@ -397,6 +414,13 @@ function inspect(id){
    }
    face.onpointerdown=e=>{face.setPointerCapture(e.pointerId);move(e)}
    face.onpointermove=e=>{if(face.hasPointerCapture(e.pointerId))move(e)}
+  }
+  if(temp||key==='date'){
+   const field=temp?'weather':'season'
+   const options=temp?['Clear','Cloudy','Rain','Snow','Dust storm']:['Spring','Summer','Autumn','Winter']
+   const select=node('select','',node('label',temp?'Weather':'Season'))
+   for(const value of options)select.add(new Option(value,value))
+   select.value=next[field];select.onchange=()=>{next[field]=select.value;render()}
   }
   const save=button('Save to campaign',async()=>{
    if(!input.reportValidity())return

@@ -193,9 +193,9 @@ function crew(i){
  (own?select('Shift assignment','task',Object.keys(jobs),s.tasks[i])+'<p>One driver and one lookout at a time. Assigning an occupied post swaps the two tasks.</p>':''),own?btn('assign'+i,'Assign','primary'):'')
 }
 function settings(){
- const s=active()
+ const s=active()||baseWorld||initial()
  if(!gm)return modal('Campaign conditions',line('Date',dateLabel(s.date)+' / '+clock(s))+line('Season',s.season)+line('Conditions',s.sky+' · '+s.temp+'°C'))
- modal('Journey settings','<label>Calendar date<input id="date" type="date" value="'+s.date+'"></label><label>Day<input type="number" id="day" min="1" max="999" value="'+s.day+'"></label>'+'<label>Current time<input type="time" id="time" value="'+clock(s)+'"></label>'+select('Season','season',seasons,s.season)+select('Weather','sky',weather,s.sky)+'<label>Temperature · °C<input type="number" min="-50" max="60" id="temp" value="'+s.temp+'"></label><p>Changes save to the campaign. Earlier journal entries keep their timestamps.</p>',btn('save','Set conditions','primary'))
+ modal('Campaign conditions','<label>Calendar date<input id="date" type="date" required min="0001-01-01" max="9999-12-31" value="'+s.date+'"></label><label>Day<input type="number" id="day" min="1" max="9999" value="'+s.day+'"></label>'+'<label>Current time<input type="time" id="time" value="'+clock(s)+'"></label>'+select('Season','season',seasons,s.season)+select('Weather','sky',weather,s.sky)+'<label>Temperature · °C<input type="number" min="-50" max="60" id="temp" value="'+s.temp+'"></label><p>Changes save to the campaign. Earlier journal entries keep their timestamps.</p>',btn('save','Set conditions','primary'))
 }
 function stores(){
  const edit=gm&&!past()
@@ -232,6 +232,12 @@ async function roster(){
   return (await r.json()).actors||[]
  }catch{return []}
 }
+let baseWorld=null
+function standby(conditions){
+ if(conditions)baseWorld={...conditions,clock:conditions.time,sky:conditions.weather}
+ const summary=baseWorld?[dateLabel(baseWorld.date),baseWorld.clock,baseWorld.season,baseWorld.sky,baseWorld.temp+'°C'].join(' · '):gm?'Set the date, time and weather whenever you need to. You can plan a trip later.':'Waiting for the GM to set campaign conditions.'
+ landing('Campaign conditions',summary,gm?btn('settings','Set time & weather','primary','time')+btn('import','Import route','', 'route')+btn('custom','Create trip')+btn('chart','Chart Room'):'')
+}
 async function boot(){
  if(!token){statusRoad('Signed out');return landing('Sign in to your campaign','Open the campaign room and sign in with your crew account.',btn('home','Campaign room','primary'))}
  try{
@@ -241,8 +247,7 @@ async function boot(){
   statusRoad('Connected')
   if(data.trips.length){
    live=true;trips=data.trips;displayBoard();switchTrip(trips.length-1)
-  }else if(gm)landing('Plan your first trip','Bring in a route from the Chart Room or enter two stops here. Choose your crew and departure conditions before you start.',btn('import','Import route','primary','route')+btn('custom','Create trip')+btn('chart','Chart Room'))
-  else landing('Awaiting departure orders','The first trip will appear here when your GM starts it.')
+  }else standby(data.conditions)
  }catch(e){
   statusRoad('Unavailable')
   return landing('Campaign unavailable',e.message==='401'?'Sign in again in the campaign room.':'Could not load the journey. Your saved campaign is unchanged.',btn('retryBoot','Retry','primary')+btn('home','Campaign room'))
@@ -266,7 +271,7 @@ async function persist(){
  try{
   while(dirty){
    dirty=false
-   rev=(await api(JSON.stringify({rev,trips}))).rev
+   rev=(await api(JSON.stringify({rev,trips,conditions:live?undefined:baseWorld}))).rev
   }
   statusRoad('Saved')
   localStorage.setItem('road.changed',String(Date.now()))
@@ -296,15 +301,15 @@ async function imports(){
 }
 function setup(a){
  draft=a
- const last=active()||initial()
+ const last=active()||baseWorld||initial()
  const field=(name,id,value,type='number',attr='min="0" step="any"')=>'<label>'+name+'<input required type="'+type+'" id="'+id+'" value="'+esc(value)+'" '+attr+'></label>'
  const from=a.stops[0],to=a.stops.at(-1)
  modal('Set up trip',line(from.name+' → '+to.name,to.km+' km')+line(a.vehicle,a.stops.length+' stops')+
  '<details><summary>Review itinerary</summary>'+a.stops.map(o=>line(o.km+' km · '+o.name,o.leg||o.terrain)).join('')+'</details>'+
  '<form id="departure">'+field('Trip name','title205',a.name,'text','maxlength="80"')+
- '<div class="pairs">'+field('Departure date','date',last.date,'date','max="9999-12-31"')+field('Time','time',clock(a),'time','')+
+ '<div class="pairs">'+field('Departure date','date',last.date,'date','max="9999-12-31"')+field('Time','time',live||baseWorld?clock(last):clock(a),'time','')+
  select('Season','season',seasons,last.season)+select('Weather','sky',weather,last.sky)+field('Air °C','temp',last.temp,'number','min="-50" max="60"')+
- field('Campaign day','day',live?last.day:1,'number','min="1" max="9999"')+
+ field('Campaign day','day',last.day,'number','min="1" max="9999"')+
  field('Fuel · L / '+a.tank,'fuel205',a.fuel,'number','min="0" max="'+a.tank+'" step="any"')+field('Food · rations','food205',a.food)+field('Water · L','water205',a.water)+'</div></form>'+
  (a.waterRations!=null?'<p>Chart water · '+a.waterRations+' rations. Estimate uses 2 L per ration. Adjust litres above.</p>':'')+
  '<fieldset id="travellers"><legend>Travelling crew</legend><div id="links211">Loading personnel…</div><label>Other crew · comma separated<input id="names211" maxlength="220"></label></fieldset>'+
@@ -424,10 +429,13 @@ const actions={home,retryBoot:boot,chart:()=>window.open("/chart","_blank","noop
  },
   refill:()=>{s.fuel=Math.min(s.tank,s.fuel+Math.max(0,Number($('#refill').value)));record('Refuel');close();render()},
  save:()=>{
-  const s=active();s.date=$('#date').value||s.date
-  s.day=Math.max(1,Math.min(999,Math.round(Number($('#day').value))))
+  if(!['date','time','day','temp'].every(k=>$('#'+k).reportValidity()))return
+  const s=active()||initial();s.date=$('#date').value||s.date
+  s.day=Math.max(1,Math.min(9999,Math.round(Number($('#day').value))))
   s.clock=$('#time').value||clock(s);s.phase=(Math.floor(Number(s.clock.slice(0,2))/6)+3)%4;s.season=$('#season').value;s.sky=$('#sky').value
-  s.temp=Math.max(-50,Math.min(60,+$('#temp').value));record('Conditions');close();render()
+  s.temp=Math.max(-50,Math.min(60,+$('#temp').value))
+  if(!live){close();standby({...s,time:s.clock,weather:s.sky});persist();return}
+  record('Conditions');close();render()
  }
 }
 function act(a){
@@ -492,7 +500,9 @@ async function refreshDesk(){
   statusRoad('Connected')
   if(data.rev<=rev)return
   const latest=!live||!past()
-  rev=data.rev;trips=data.trips;live=true;displayBoard()
+  rev=data.rev;trips=data.trips
+  if(!trips.length)return standby(data.conditions)
+  live=true;displayBoard()
   switchTrip(latest?trips.length-1:viewIndex)
   toast('Campaign updated')
  }catch{statusRoad('Offline')}finally{refreshing=false}
