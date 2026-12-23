@@ -1,0 +1,102 @@
+// Node 24 with Playwright. Uses an isolated SQLite database and local assets.
+const fs=require('fs'),assert=require('assert'),{chromium}=require('playwright')
+;(async()=>{
+const {DatabaseSync}=require('node:sqlite'),sql=new DatabaseSync(':memory:')
+const DB={prepare(s){try{const q=sql.prepare(s);let args=[]
+return {bind(...a){args=a;return this},first:()=>q.get(...args)||null,all:()=>({results:q.all(...args)}),run:()=>({meta:q.run(...args)}),raw:()=>q.all(...args)}}catch(e){console.log('SQL',s.slice(0,90),e.message);throw e}},batch:ar=>ar.map(q=>q.all())}
+const w=(await import(process.cwd()+'/public/_worker.js')).default
+const crew='123456789abcdef0',prefix='bm_'+crew+'_vtt_',hero=crypto.randomUUID()
+sql.exec('CREATE TABLE seats(id,name,crew,token);CREATE TABLE files(id,name,data,version);CREATE TABLE bm_links(file,crew,seat,controller);CREATE TABLE bm_tests(id,crew,report)')
+for(const id of ['a','b'])sql.prepare("insert into seats values(?,?,?,?)").run(id,id,crew,Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id.repeat(32))))).join('-'))
+const req=(id,body,path='/api/tabletop')=>w.fetch(new Request('https://test'+path,{method:'POST',headers:{Origin:'https://test',Authorization:'Bearer '+id.repeat(32),'Content-Type':'application/json'},body:JSON.stringify(body)}),{DB})
+const read=await (await req('a',{action:'read',version:-1})).json()
+sql.prepare('insert into files values(?,?,?,?)').run(hero,'Mira','{}',1)
+sql.prepare('insert into bm_links values(?,?,?,?)').run(hero,crew,'b','b')
+const stage={active:'s',mode:'Roleplay',theatreId:'rp',party:[],library:[{name:'Guard',id:'guard',art:'/assets/guard.webp',hero:''}],scenes:[{id:'s',name:'Map',art:'/bereza-station.webp',tokens:[],tiles:[]}]}
+sql.prepare('update '+prefix+'stage set data=?, version=1').run(JSON.stringify(stage))
+sql.exec("update "+prefix+"live set status='Live',title='Demo'")
+const lobby=await(await req('b',{action:'lobby'})).json()
+sql.prepare('update '+prefix+'seats set hero=?').run(hero)
+sql.prepare('update '+prefix+'users set hero=? where id=?').run(hero,'b')
+const watch=await(await req('b',{action:'watch',key:lobby.key})).json()
+const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox','--disable-webgl']})
+try{
+async function page(id){
+const p=await b.newPage({viewport:{width:1420,height:870}})
+p.on('pageerror',e=>{throw e})
+p.setDefaultTimeout(4500)
+await p.addInitScript(id=>localStorage.setItem('bm.seat.v1',id.repeat(32)),id)
+await p.route('**/*',async r=>{
+ const u=new URL(r.request().url()),path=u.pathname
+ if(path==='/')return r.fulfill({contentType:'text/html',body:'<style>*{margin:0;border:none}iframe{width:100%;height:100%}</style><iframe src="/'+(id==='a'?'gm':'play')+'"></iframe>'})
+ if(path==='/api/tabletop'||path==='/api/actors'){
+ const body=r.request().postDataJSON(),res=await req(id,body,path)
+ const text=await res.text()
+ return r.fulfill({status:res.status,body:text,contentType:'application/json'})
+ }
+ let f='public'+path
+ if(fs.existsSync(f+'.html'))f+='.html'
+ if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})
+ return r.abort()
+})
+await p.goto('https://test/')
+return p
+}
+const [g,p]=await Promise.all([page('a'),page('b')])
+await g.waitForTimeout(2100)
+const gm=g.frames()[2],player=p.frames()[2]
+const click=(frame,a)=>frame.click('[data-a="'+a+'"]')
+const wait=(f,s)=>f.waitForSelector(s,{timeout:6000})
+const msg=async(f,t)=>{await f.fill('#say input',t);await f.press('#say input','Enter')}
+await click(player,'enter')
+await wait(gm,'.actor')
+await gm.locator('#results button',{hasText:'Guard'}).click()
+await wait(player,'[data-a=actor1]')
+await msg(player,'Hello from Mira')
+await wait(gm,'#caption:has-text("Hello from Mira")')
+await msg(gm,'The bridge shakes.')
+await wait(player,'#caption:has-text("The bridge shakes.")')
+await gm.selectOption('#say select','1')
+await msg(gm,'Halt!')
+await wait(player,'#caption.bubble:has-text("Halt!")')
+await gm.fill('#titleForm input','The Bridge')
+await gm.press('#titleForm input','Enter')
+await wait(player,'h1:has-text("The Bridge")')
+await click(gm,'mask1')
+await wait(player,'[data-a=actor1]:has-text("Unknown")')
+await click(gm,'mask1')
+await wait(player,'[data-a=actor1]:has-text("Guard")')
+await click(player,'whisper')
+await player.fill('#whisper input','Quiet')
+await player.press('#whisper input','Enter')
+await wait(player,'output:has-text("Whisper sent")')
+assert(!(await gm.textContent('#caption')).includes('Quiet'))
+await click(gm,'tab2')
+await gm.selectOption('#weather','Snow')
+await wait(player,'#fx.snow')
+await click(gm,'tab1')
+const chooser=g.waitForEvent('filechooser')
+await click(gm,'upload')
+await(await chooser).setFiles('public/personnel/irina.webp')
+await player.waitForFunction(()=>document.querySelector('#world').style.backgroundImage.includes('data:image'))
+await click(gm,'mode2')
+await wait(player,'#stage.radio')
+await click(gm,'mode1')
+await wait(player,'#stage.conversation')
+await click(gm,'tab0')
+await gm.dragAndDrop('[data-a=actor1]','#reserve h2')
+await player.waitForSelector('[data-a=actor1]',{state:'detached'})
+const forged=await(await req('b',{action:'theatre',op:'cue',room:watch.theatre.id,actorKey:watch.performer,field:'title',value:'Forged',key:lobby.key})).json()
+assert(forged.error)
+await p.reload()
+await p.waitForTimeout(1900)
+await wait(p.frames()[2],'h1:has-text("The Bridge")')
+await wait(p.frames()[2],'#caption:has-text("Halt!")')
+await click(gm,'tab1')
+await click(gm,'delete0')
+await click(gm,'remove')
+await p.frames()[2].waitForFunction(()=>document.querySelector('#world').style.backgroundImage==='none')
+assert.equal(sql.prepare('select count(*) n from '+prefix+'scene_images').get().n,0)
+console.log('PASS')
+}finally{await b.close()}
+})().catch(e=>{console.error(e.stack.slice(0,450));process.exitCode=1})

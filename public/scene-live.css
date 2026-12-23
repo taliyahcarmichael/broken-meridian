@@ -1,0 +1,24 @@
+#cast{gap:min(1vw,18px)}
+.actor{min-width:0;flex:0 1 min(24vh,220px);display:flex;flex-direction:column;gap:0}
+.actor img,.actor span{width:100%}
+#cast .actor em{max-width:90%;overflow:hidden}
+#speech{padding-right:65px}
+#speech p{margin:5px 0 10px}
+#speech .row{flex-wrap:wrap}
+#speech select{max-width:30%}
+#reserve button{min-width:0;overflow-wrap:anywhere}
+aside button img{flex-shrink:0}
+#world{background-color:#11130e}
+#world video{width:100%;height:100%;object-fit:cover}
+#results button div,.person div{overflow-wrap:anywhere}
+#results button{font-size:10px}
+#roles{flex-wrap:wrap}
+#titleForm{margin:12px 0}
+#info h1{max-width:38ch}
+#caption{max-height:45vh}
+#speech:empty{display:none}
+#cast.many{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));align-content:end;align-items:end;justify-items:center;max-width:95vh;width:100%;margin:auto auto 0}
+#cast.many .actor{width:min(100%,16vh)}
+#cast.many .actor span{padding:3px;font-size:10px}
+#cast.many .actor em{display:none}
+@media(max-width:900px){#speech{padding-right:20px;padding-bottom:32px}header{flex-wrap:wrap}#info .bar{font-size:10px}#cast.many .actor{width:100%}}

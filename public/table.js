@@ -434,7 +434,8 @@ function mountWatch(doc){
  const host=gm?.querySelector('.vdesk')||gm||doc.body
  host.append(watch)
  mountModes(doc,gm)
- campaignRoom(true)
+ doc.addEventListener('meridianSceneEnter',()=>campaignRoom(false))
+ campaignRoom(gm||!doc.querySelector('.theatreOpen'))
  const chatStyle=doc.createElement('style')
  chatStyle.textContent='@media(min-width:971px){:host(.conversation[data-watch]:not(.mini)) .panel{height:calc(100dvh - 16px - var(--bar163,0px))!important;max-height:calc(100dvh - 16px - var(--bar163,0px))!important}}'
  const update=()=>{

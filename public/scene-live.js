@@ -1,0 +1,325 @@
+const $=s=>document.querySelector(s), modal=$('dialog')
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const paths={flag:'M1 0h1v1h6v1h3v5H7V6H2v6H1z',cast:'M4 0h4v5H4zM3 6h6v1h2v5H1V7h2z',scene:'M0 1h12v10H0zM1 2v7l3-3 2 2 3-4 2 3V2z',radio:'M0 3h3l6-3h2L5 3h7v9H0zM1 4v2h10V4zM2 8v2h2V8zM6 8v1h5V8z',talk:'M0 1h12v8H5l-3 3V9H0zM2 3v1h8V3zM2 6v1h6V6z',play:'M1 1h10v10H1zM4 3v6l5-3z',sun:'M5 0h2v2H5zM3 3h6v6H3zM0 5h2v2H0zM10 5h2v2h-2zM5 10h2v2H5z',dice:'M1 1h10v10H1zM2 2v2h2V2zM5 5v2h2V5zM8 8v2h2V8z'}
+const icon=k=>k?'<svg aria-hidden="true" viewBox="0 0 12 12"><path fill-rule="evenodd" d="'+paths[k]+'"/></svg>':''
+$('strong i').innerHTML=icon('flag')
+const btn=(a,label,on=false,k='')=>'<button type="button" data-a="'+a+'" class="'+(on?'chosen':'')+'">'+icon(k)+label+'</button>'
+const opts=(list,val)=>list.map(v=>'<option '+(v===val?'selected':'')+'>'+esc(v)+'</option>').join('')
+function show(title,html){
+ modal.innerHTML='<div class="row"><strong>'+esc(title)+'</strong>'+btn('close','Close ×')+'</div>'+html
+ modal.showModal()
+}
+function conditions(){
+ const fx=$('#fx'), key=weather+setting
+ const hour=time?Number(time.slice(0,2)):12
+ fx.dataset.sky=hour<5||hour>=20?'night':hour<8||hour>=17?'dusk':'day'
+ if(fx.dataset.key===key)return
+ fx.dataset.key=key
+ fx.className=weather.toLowerCase()+' '+setting.toLowerCase()
+ fx.replaceChildren()
+ if(setting==='Underground'||!['Snow','Rain'].includes(weather))return
+ const snow=weather==='Snow'
+ const count=setting==='Outdoors'?185:setting==='Shelter'?105:60
+ for(let i=0;i<count;i++){
+  const dot=document.createElement('i')
+  const duration=(snow?4:.55)*(1+Math.random())
+  dot.style.cssText='left:'+Math.random()*108+'%;animation-duration:'+duration+'s;animation-delay:-'+duration*Math.random()+'s;opacity:'+(0.4+Math.random()*.6)
+  fx.append(dot)
+ }
+}
+const caption=$('#caption')
+function floatLine(msg){
+ caption.hidden=!!msg.private
+ if(caption.hidden)return
+ caption.dataset.actor=msg.actor??''
+ const label=msg.actor==null?msg.who:name(msg.actor)
+ caption.innerHTML='<b>'+esc(label.toUpperCase())+'</b><div>'+esc(msg.line)+'</div>'
+ positionCaption()
+}
+function positionCaption(){
+ if(caption.hidden)return
+ const stage=$('#stage').getBoundingClientRect()
+ const actor=$('[data-a="actor'+caption.dataset.actor+'"]')?.getBoundingClientRect()
+ const top=$('#info').getBoundingClientRect().bottom-stage.y
+ const end=(actor?.top??$('#cast .actor')?.getBoundingClientRect().top??$('#speech').getBoundingClientRect().top)-stage.y-16
+ const x=actor?actor.x+actor.width/2-stage.x:stage.width/2
+ caption.className=actor?'bubble':'narration'
+ const left=Math.max(11,Math.min(x-caption.offsetWidth/2,stage.width-caption.offsetWidth-13))
+ caption.style.left=left+'px'
+ caption.style.setProperty('--tip',x-left+'px')
+ caption.lastChild.style.maxHeight=Math.min(154,Math.max(36,end-top-49))+'px'
+ caption.style.top=Math.max(top,actor?end-caption.offsetHeight:(top+end-caption.offsetHeight)/2)+'px'
+}
+const resizeCaption=new ResizeObserver(positionCaption)
+for(const id of ['#stage','#cast','#info','#speech'])resizeCaption.observe($(id))
+
+let roster=[],gm,room,scene,performer,observer,actors=[],gallery=[],lines=[],weather,time,setting
+let send,tool,open=false,tab=0,fold=false,query='',kind=0,drag=null,voice='',stamp='',lastImage='',lastPanel='',lastLog='',timer
+let all=[],cast=[],latest,context=''
+const modes=['Cinematic','Conversation','Radio'],tabs=['Cast','Backdrops','Atmosphere','Actions']
+const defaults=[['station','Bereza Station','/bereza-station.webp'],['works','Korel Works','/korel-station.webp'],['port','Port Sava','/watch208.webp']]
+const hero=a=>a.key.startsWith('hero:')
+const name=i=>cast[i]?.masked?'Unknown':cast[i]?.name||'Narrator'
+const picture=a=>a?.masked?'':(a?.source==='custom'?a.custom:a?.source==='art'?a.art:null)||a?.portrait||a?.art||''
+const pic=a=>'<img loading="lazy" draggable="false" alt="" src="'+esc(picture(a)||'/scene-silhouette.svg')+'">'
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('scene-silhouette.svg'))e.target.src='/scene-silhouette.svg'},true)
+function note(text){
+ const o=$('output')
+ o.textContent=text;o.hidden=false;clearTimeout(timer);timer=setTimeout(()=>o.hidden=true,4200)
+}
+async function save(op,params){
+ try{await send(op,params);return true}catch(e){note(e.message||'Save failed');return false}
+}
+const cue=(field,value)=>save('cue',{field,value})
+function backdrop(id){
+ const preset=defaults.find(a=>a[0]===id)
+ const url=preset?.[2]||(id==='map'?scene.art:id==='legacy'?room.backgroundArt:'')
+ const key=JSON.stringify([room.id,id,url])
+ if(key===lastImage)return
+ lastImage=key
+ const world=$('#world')
+ world.replaceChildren()
+ world.style.backgroundImage='none'
+ const apply=src=>{
+  if(lastImage!==key||!src)return
+  if(/\.(mp4|webm)([?#]|$)/i.test(src)){
+   const video=document.createElement('video')
+   video.muted=video.autoplay=video.loop=video.playsInline=true
+   video.src=src;world.append(video)
+  }else world.style.backgroundImage='url('+JSON.stringify(src)+')'
+ }
+ if(url||id==='blank')return apply(url)
+ send('photo',{id}).then(result=>{
+  if(!result.src)throw Error()
+  apply(result.src)
+ }).catch(()=>{if(lastImage===key){lastImage='';note('Could not load backdrop');setTimeout(()=>{if(!lastImage&&room?.cue?.image===id)backdrop(id)},5000)}})
+}
+function render(){
+ const state=room.cue||{},mode=state.mode||'Conversation'
+ weather=state.weather||'Clear';time=state.time||'';setting=state.setting||'Indoors'
+ $('#stage').className=mode.toLowerCase()
+ $('#world').style.filter='brightness('+(state.light??100)+'%)'
+ backdrop(state.image||(room.backgroundArt?'legacy':scene.art?'map':'station'))
+ conditions()
+ $('#modes').innerHTML=gm?modes.map((v,i)=>btn('mode'+i,v,v===mode,['scene','talk','radio'][i])).join(''):'<b>'+mode.toUpperCase()+'</b>'
+ $('#roles').innerHTML=(gm?btn('yt','YouTube',false,'play')+btn('director','Director',open):'')+btn('chat','Table chat')
+ $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO':'THE LONG ROAD')+'</small><h1>'+esc(state.title||'Untitled scene')+'</h1></div><div class="bar"><b>'+esc(time)+'</b>'+setting.toUpperCase()+' · '+weather.toUpperCase()+'</div>'
+ const stage=$('#cast')
+ const current=cast.findIndex(a=>a.key===(room.focus||latest?.theatre.key))
+ stage.className=cast.length>6?'many':''
+ stage.style.setProperty('--cols',Math.ceil(cast.length/2))
+ stage.innerHTML=mode==='Cinematic'?'':cast.map((a,i)=>'<button draggable="'+gm+'" class="actor '+(current===i?'focus':'')+'" data-a="actor'+i+'"><em>'+(current===i?(mode==='Radio'?'ON AIR':room.focus?'FOCUS':'SPEAKING'):a.key===performer?'YOU':hero(a)?'PLAYER':'CONTACT')+'</em>'+pic(a)+'<span>'+esc(name(i))+'</span></button>').join('')
+ speech()
+ panel()
+}
+function speech(){
+ const draft=$('#say input')?.value||'',active=document.activeElement===$('#say input')
+ const mine=cast.find(a=>a.key===performer)
+ const i=cast.findIndex(a=>a.key===latest?.theatre.key)
+ const label=i>=0?name(i):latest?.speaker||'The Scene'
+ if(!cast.some(a=>a.key===voice))voice=''
+ const select=gm?'<select aria-label="Speaker"><option value="">Narrator</option>'+cast.map((a,j)=>'<option value="'+j+'" '+(voice===a.key?'selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>':''
+ $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(latest?'<p>'+esc(latest.text)+'</p>':'')+(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
+ if(active)$('#say input')?.focus()
+ if(latest)floatLine({actor:i<0?null:i,who:label,line:latest.text})
+ else caption.hidden=true
+}
+function panel(){
+ const side=$('aside')
+ side.hidden=!gm||!open
+ if(side.hidden){lastPanel='';return}
+ const s=room.cue||{}
+ const signature=JSON.stringify([tab,tab===0?[cast,actors,room.focus]:tab===1?[gallery,s.image]:tab===2?[setting,weather,time,s.light]:null,s.title])
+ if(lastPanel===signature)return
+ lastPanel=signature
+ const scroll=side.scrollTop
+ const titleDraft=$('#titleForm input')?.value
+ let html='<div class="row"><strong>DIRECTOR</strong>'+btn('director','Close ×')+'</div><form id="titleForm"><input aria-label="Scene name" placeholder="Scene name" required maxlength="48" value="'+esc(titleDraft??s.title??'')+'"><button>Set title</button></form><nav>'+tabs.map((t,i)=>btn('tab'+i,t,i===tab,['cast','scene','sun','dice'][i])).join('')+'</nav>'
+ if(tab===0){
+  html+='<section id="onstage"><h2>On stage · '+cast.length+' / 12</h2>'+cast.map((a,i)=>'<div class="row" data-id="'+i+'">'+btn('focus'+i,pic(a)+'<div>'+esc(a.name)+'<small>Focus</small></div>',room.focus===a.key).replace('class="','draggable="true" class="person ')+btn('mask'+i,a.masked?'Reveal':'Mask')+btn('edit'+i,'Edit')+'</div>').join('')+'</section>'+btn('narrate','Narrate',false,'talk')+btn('refresh','Refresh crew')+'<section id="reserve"><h2>Reserve · <span id="count"></span></h2><p>Drag here to dismiss. Click + to introduce.</p><input type="search" class="wide" id="search" placeholder="Search characters…" value="'+esc(query)+'"><div class="row">'+['All','Players','NPCs'].map((v,i)=>btn('kind'+i,v,kind===i)).join('')+'</div><div class="grid" id="results"></div></section>'
+ }
+ if(tab===1){
+  html+='<div class="grid">'+btn('upload','Upload')+btn('blank','Clear')+btn('map','Map art')+'</div>'
+  html+=defaults.map(([id,n,url],i)=>'<button class="wide '+(s.image===id?'chosen':'')+'" data-a="preset'+i+'"><img class="thumb" src="'+url+'" alt="">'+n+'</button>').join('')
+  html+=gallery.map((g,i)=>'<h2>'+esc(g.name)+'</h2><div class="grid">'+btn('place'+i,'Show',s.image===g.id)+btn('rename'+i,'Rename')+btn('replace'+i,'Replace')+btn('delete'+i,'Delete')+'</div>').join('')
+ }
+ if(tab===2)html+='<h2>Scene conditions</h2><label>Time<input class="wide" id="time" type="time" value="'+esc(time)+'"></label><label>Location<select id="setting">'+opts(['Indoors','Outdoors','Vehicle','Underground','Shelter'],setting)+'</select></label><label>Weather<select id="weather">'+opts(['Clear','Rain','Snow','Fog'],weather)+'</select></label><label>Lighting<input class="wide" id="light" type="range" min="22" max="140" value="'+(s.light??100)+'"></label>'
+ if(tab===3)html+='<h2>Scene controls</h2>'+['narrate','roll','history','combat','yt','end'].map((a,i)=>btn(a,['Narrate','Personnel skills','Dialogue log','Exploration & combat','YouTube player','End scene'][i]).replace('class="','class="wide ')).join('')
+ side.innerHTML=html
+ if(tab===0)reserve()
+ side.scrollTop=scroll
+}
+function reserve(){
+ const entries=all.map((a,i)=>({...a,i})).filter(a=>(!kind||hero(a)===(kind===1))&&a.name.toLowerCase().includes(query.trim().toLowerCase()))
+ $('#count').textContent=entries.length+' / '+all.length
+ $('#results').innerHTML=entries.map(a=>btn('add'+a.i,pic(a)+'<div>+ '+esc(a.name)+'<small>'+(hero(a)?'Player':'NPC')+'</small></div>').replace('class="','draggable="true" class="')).join('')||'<small>No matching characters</small>'
+}
+function upload(id){
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='image/png,image/jpeg,image/webp'
+ picker.onchange=async()=>{
+  const file=picker.files[0],at=room.id
+  if(!file)return
+  try{
+   const bitmap=await createImageBitmap(file)
+   const c=document.createElement('canvas')
+   const scale=Math.min(1,2200/bitmap.width,1600/bitmap.height)
+   c.width=bitmap.width*scale;c.height=bitmap.height*scale
+   c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close()
+   let src
+   for(const q of [.9,.75,.55,.35]){
+    src=c.toDataURL('image/webp',q)
+    if(src.length<=1250000)break
+   }
+   if(at===room.id)await save('gallery',{task:id?'replace':'add',id,src,value:file.name})
+  }catch{note('Choose a smaller PNG, JPEG or WebP image')}
+ }
+ picker.click()
+}
+function enter(key,value){
+ if(cast.length>=12)return note('The stage is full')
+ return save('enter',{actorKey:key,value})
+}
+function dismiss(actorKey){
+ query='';kind=0
+ return save('leave',{actorKey})
+}
+function interact(i){
+ context=cast[i].key
+ show(name(i),'<div class="wheel">'+pic(cast[i])+['talk','whisper','roll','trade','give','medical','persuade','combat'].map((v,j)=>btn(v,['Talk','Whisper','Skills','Trade','Give item','Medical','Persuade','Combat'][j])).join('')+'</div>')
+}
+document.oncontextmenu=e=>{
+ const a=e.target.closest('.actor')
+ if(a){e.preventDefault();interact(+a.dataset.a.slice(5))}
+}
+document.onclick=async e=>{
+ const a=e.target.closest('[data-a]')?.dataset.a
+ if(!a)return
+ const [,cmd,id]=a.match(/^([a-z]+)(\d+)?$/),i=Number(id)
+ const actorKey=cast[i]?.key
+ if(cmd!=='close'&&modal.open&&cmd!=='rename')modal.close()
+ switch(cmd){
+ case 'close':return modal.close()
+ case 'mode':return cue('mode',modes[i])
+ case 'director':open=!open;return render()
+ case 'tab':tab=i;panel();$('aside').scrollTop=0;return
+ case 'kind':kind=i;lastPanel='';return panel()
+ case 'fold':fold=!fold;return speech()
+ case 'history':return show('Dialogue log',lines.slice().reverse().map(m=>'<h2>'+esc(m.speaker)+'</h2><article>'+esc(m.text)+'</article>').join('')||'<p>No dialogue yet.</p>')
+ case 'narrate':voice='';break
+ case 'talk':if(gm)voice=context;break
+ case 'roll':case 'medical':case 'persuade':return tool('roll',gm?voice:performer)
+ case 'trade':case 'give':return tool(cmd)
+ case 'refresh':if(await save('refresh'))note('Personnel refreshed');return
+ case 'whisper':
+  if(!roster.length)return show('Whisper','<p>No other connected seats.</p>')
+  return show('Whisper','<form id="whisper"><select aria-label="Recipient">'+roster.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')+'</select><input required maxlength="1500" placeholder="Private message"><button>Send</button></form><p>Private replies appear in table chat.</p>')
+ case 'combat':case 'chat':case 'yt':return tool(cmd)
+ case 'end':return show('End scene?',btn('finish','End for everyone'))
+ case 'finish':return tool('end')
+ case 'actor':return interact(i)
+ case 'focus':voice=actorKey;return save('focus',{actorKey})
+ case 'mask':return save('mask',{actorKey})
+ case 'enter':return enter(performer)
+ case 'add':return enter(all[i].key)
+ case 'edit':context=actorKey;return show(cast[i].name,'<div class="grid">'+btn('left','Move left')+btn('right','Move right')+btn('speak','Speak as')+btn('dismiss','Dismiss')+'</div>')
+ case 'speak':voice=context;break
+ case 'dismiss':return dismiss(context)
+ case 'left':case 'right':return save('arrange',{actorKey:context,value:Math.max(0,Math.min(cast.length-1,cast.findIndex(a=>a.key===context)+(cmd==='left'?-1:1)))})
+ case 'blank':case 'map':return cue('image',cmd)
+ case 'preset':return cue('image',defaults[i][0])
+ case 'place':return cue('image',gallery[i].id)
+ case 'upload':return upload()
+ case 'replace':return upload(gallery[i].id)
+ case 'rename':context=gallery[i].id;return show('Rename backdrop','<form id="rename"><input maxlength="64" required value="'+esc(gallery[i].name)+'"><button>Save</button></form>')
+ case 'delete':context=gallery[i].id;return show('Delete backdrop?','<p>Remove '+esc(gallery[i].name)+' from the campaign?</p>'+btn('remove','Delete backdrop'))
+ case 'remove':return save('gallery',{task:'delete',id:context})
+ default:return
+ }
+ fold=false
+ if(innerWidth<=1050)open=false
+ render();$('#say input')?.focus()
+}
+document.oninput=e=>{
+ const f=e.target
+ if(f.id==='search'){query=f.value;reserve()}
+ if(f.id==='light')$('#world').style.filter='brightness('+f.value+'%)'
+}
+document.onchange=e=>{
+ const f=e.target
+ if(f.matches('#say select')){voice=cast[Number(f.value||-1)]?.key||'';$('#say input').maxLength=voice?1500:12000}
+ if(['setting','time','weather','light'].includes(f.id))cue(f.id,f.id==='light'?+f.value:f.value)
+}
+let sending=false
+document.onsubmit=async e=>{
+ e.preventDefault()
+ const f=e.target,v=f.querySelector('input').value.trim()
+ if(!v)return
+ if(f.id==='whisper'){
+  if(await save('post',{text:v,recipient:f.querySelector('select').value,channel:'whisper',theatre:undefined})){modal.close();note('Whisper sent')}
+  return
+ }
+ if(f.id==='titleForm')return cue('title',v)
+ if(f.id==='rename'){modal.close();return save('gallery',{task:'rename',id:context,value:v})}
+ if(f.id!=='say'||sending)return
+ sending=true
+ try{
+  if(await save('post',{text:v,delivery:gm&&!voice?'Narrate':'Speak',npc:gm?voice:undefined})){
+   const input=$('#say input')
+   if(input?.value.trim()===v){input.value='';input.focus()}
+  }
+ }finally{sending=false}
+}
+function clearDrag(){
+ drag=null
+ document.querySelectorAll('.target,.over').forEach(el=>el.classList.remove('target','over'))
+}
+document.ondragstart=e=>{
+ const src=e.target.closest('[draggable=true]')
+ if(!gm||!src)return
+ const a=src.dataset.a,i=Number(a.match(/\d+$/)[0])
+ drag=(a.startsWith('add')?all:cast)[i].key
+ e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag)
+ if(!open||tab!==0){open=true;tab=0;panel()}
+ if(!a.startsWith('add'))$('#reserve').classList.add('target')
+ $('#cast').classList.add('target');$('#onstage').classList.add('target')
+}
+document.ondragover=e=>{
+ if(!drag)return
+ const target=e.target.closest('.target')
+ document.querySelectorAll('.over').forEach(el=>el.classList.remove('over'))
+ if(target){e.preventDefault();target.classList.add('over')}
+}
+document.ondragend=clearDrag
+document.ondrop=e=>{
+ const target=e.target.closest('.target'),key=drag
+ clearDrag()
+ if(!gm||!key||!target)return
+ e.preventDefault()
+ if(target.id==='reserve')return dismiss(key)
+ const over=e.target.closest('.actor,[data-id]')
+ const at=over?Number(over.dataset.id??over.dataset.a.slice(5)):cast.length
+ if(cast.some(a=>a.key===key))save('arrange',{actorKey:key,value:Math.min(at,cast.length-1)})
+ else enter(key,at)
+}
+window.connectScene=(action,tools)=>{
+ send=action;tool=tools
+ return data=>{
+  if(room?.id!==data.room.id){
+   open=data.gm&&innerWidth>1050
+   voice=query=lastPanel=''
+   tab=kind=0
+   modal.close()
+   $('#speech').replaceChildren()
+   $('aside').replaceChildren()
+  }
+  const key=JSON.stringify([data.room,data.scene,data.actors,data.gallery,data.performer,data.observer,data.lines.at(-1)])
+  ;({gm,room,scene,performer,observer,actors,gallery,lines,roster}=data)
+  if(key===stamp)return
+  stamp=key
+  cast=room.cast
+  latest=lines.at(-1)
+  all=actors.filter(a=>!cast.some(c=>c.key===a.key))
+  render()
+ }
+}

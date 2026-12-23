@@ -1,0 +1,126 @@
+// Use the table's authenticated transport, watch cursor and chat stream.
+window.mountMeridianScene=function(root,gm,request,chat){
+ const frame=document.createElement('iframe')
+ frame.className='meridianScene'
+ frame.title='The Scene'
+ frame.hidden=true
+ const style=document.createElement('style')
+ style.textContent=`
+ .meridianScene{position:fixed!important;left:0;top:var(--sceneTop,44px);width:100%;height:calc(100dvh - var(--sceneTop,44px));border:0;background:#14160f;z-index:35}
+ .theatreOpen>.conversation{z-index:39!important}
+ .theatreOpen>.conversation.mini{top:auto!important;bottom:5px!important;right:4px!important}
+ .theatreOpen>.bar,.theatreOpen>header{z-index:41!important}
+ @media(min-width:971px){.theatreOpen:has(>.conversation:not(.mini):not([hidden]))>.meridianScene{width:calc(100% - min(340px,26vw))}}
+ `
+ root.append(style,frame)
+ let me,round,room,scene,performer='',version=-1,roster=[],gallery=[],actors=[],view,observer=false
+ const lines=new Map()
+ let queue=Promise.resolve()
+ const size=()=>root.style.setProperty('--sceneTop',(root.querySelector(':scope>.bar,:scope>header')?.getBoundingClientRect().bottom||44)+'px')
+ const bar=root.querySelector(':scope>.bar,:scope>header')
+ if(bar)new ResizeObserver(size).observe(bar)
+ function reset(){
+  frame.hidden=true
+  root.classList.remove('theatreOpen')
+  room=scene=view=null
+  frame.removeAttribute('src')
+  version=-1
+  lines.clear()
+  roster=gallery=actors=[]
+  performer=''
+ }
+ function merge(feed){
+  if(!feed)return
+  if(feed.me)me=feed.me
+  if(feed.roster)roster=feed.roster
+  for(const m of feed.messages||[])if(m.channel==='ic'&&(m.theatre||lines.has(m.id))&&(!lines.has(m.id)||lines.get(m.id).rev<m.rev))lines.set(m.id,m)
+  for(const cut of feed.clears||[])if(cut.channel==='ic')for(const id of lines.keys())if(id<cut.id)lines.delete(id)
+ }
+ function paint(){
+  if(!room||!view)return
+  view({gm,room,scene,performer,observer,actors,gallery,roster:roster.filter(r=>r.id!==me),
+   lines:[...lines.values()].filter(m=>!m.deleted&&m.theatre?.id===room.id).sort((a,b)=>a.id-b.id)})
+ }
+ async function action(op,params={}){
+  const id=room?.id
+  if(!id)throw Error('Scene closed')
+  if(op==='photo')return request('theatre',{room:id,op,...params})
+  const run=async()=>{
+   if(room?.id!==id)throw Error('Scene changed')
+   if(op==='refresh'&&gm){
+    const heroes=await window.bmDirectory()
+    if(room?.id!==id)return
+    actors=[...heroes.map(h=>({name:h.title,key:'hero:'+h.id,portrait:window.bmPortrait(h.id)})),...actors.filter(a=>!a.key.startsWith('hero:'))]
+   }else if(op==='post'){
+    const result=await request('chat',{...chat.query,round,op,channel:'ic',theatre:id,...params})
+    if(!result.chat)throw Error('Check your seat and speaker')
+    if(room?.id!==id)return
+    merge(result.chat)
+    chat.update({chat:result.chat,status:'Live',round,observer})
+   }else{
+    const result=await request('theatre',{op,room:id,...params})
+    if(!result.theatre)throw Error(result.error||'Scene save failed')
+    if(room?.id!==id)return
+    if(result.version>=version){
+     room=result.theatre
+     version=result.version
+     if(result.gallery)gallery=result.gallery
+    }
+    root.dispatchEvent(new Event('combatResolved',{bubbles:true}))
+   }
+   paint()
+  }
+  queue=queue.then(run,run)
+  return queue
+ }
+ function tool(which,key){
+  if(which==='chat'){chat.fold(false);return}
+  if(which==='end'&&gm){root.dispatchEvent(new Event('endTheatre'));return}
+  if(which==='roll'&&key?.startsWith('hero:')&&window.bmActor(key.slice(5)))return
+  if(which==='trade'&&!gm)which='give'
+  const b=[...root.querySelectorAll('.bar button,header button')].find(b=>which==='yt'?/Music|YouTube/i.test(b.textContent):which==='trade'?b.textContent.trim().startsWith('Trades'):which==='give'?b.textContent.trim()==='Items':which==='combat'?b.hasAttribute('data-field163'):b.textContent.trim()==='Actors')
+  b?.click()
+ }
+ frame.onload=()=>{
+  if(room&&frame.contentWindow.connectScene){
+   view=frame.contentWindow.connectScene(action,tool)
+   paint()
+  }
+ }
+ return {reset,actors(map,heroes,library){
+  if(!gm)return
+  actors=[...heroes.map(h=>({name:h.title,key:'hero:'+h.id,portrait:window.bmPortrait(h.id)})),
+   ...(map?.tokens||[]).filter(a=>!a.hero&&!a.hidden&&!a.vehicleId).map(a=>({key:a.id,name:a.name,portrait:a.theatreArt||a.portrait||a.art})),
+   ...library.filter(a=>!a.hero&&!a.vehicleId).map(a=>({key:'lib:'+a.id,name:a.name,portrait:a.theatreArt||a.portrait||a.art}))]
+  paint()
+ },update(data){
+  if(data.round&&round!==data.round){if(round)reset();round=data.round}
+  const full=gm?!!data.stage:!data.unchanged&&Object.hasOwn(data,'mode')
+  if(full&&data.version>=version){
+   const stage=gm?data.stage:data
+   const map=gm?stage.scenes.find(s=>s.id===stage.active):data.scene
+   if(stage.mode!=='Roleplay'||!map){reset();return}
+   const id=gm?round+'/'+(stage.theatreId||map.id):stage.theatre?.id
+   if(!id)return
+   if(room?.id!==id){
+    lines.clear()
+    chat.fold(true)
+    if(!gm)document.dispatchEvent(new Event('meridianSceneEnter'))
+   }
+   room=stage.theatre?.id===id?stage.theatre:{id,cast:[],cue:stage.theatreBlocks?.find(x=>x.scene===map.id)?.cue}
+   scene={id:map.id,name:map.name,art:map.art}
+   performer=data.performer||''
+   gallery=stage.sceneGallery||[]
+   version=data.version
+  }
+  if(!room)return
+  if(!gm&&data.performer!==undefined)performer=data.performer
+  if(data.observer!==undefined)observer=data.observer
+  merge(data.chat)
+  frame.hidden=data.status!=='Live'
+  root.classList.toggle('theatreOpen',!frame.hidden)
+  if(!frame.hidden&&!frame.hasAttribute('src'))frame.src='/scene-live?v=217'
+  size()
+  paint()
+ }}
+}
