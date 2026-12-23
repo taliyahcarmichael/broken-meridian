@@ -490,3 +490,23 @@ new ResizeObserver(()=>{
  nav.scrollLeft=tab.offsetLeft+tab.offsetWidth/2-nav.clientWidth/2
 }).observe(pane)
 document.fonts.ready.then(campaign)
+
+// Other desk tabs publish a revision only after a successful server write.
+let deskPending=false
+async function refreshDesk(){
+ if(!deskPending||!live||dirty||writing||conflict||$('dialog').open)return
+ try{
+  const data=await api()
+  if(dirty||writing||conflict||$('dialog').open)return
+  deskPending=false
+  if(data.rev<=rev)return
+  const latest=!past()
+  rev=data.rev;trips=data.trips
+  if(!gm)previewCopy=structuredClone(trips)
+  switchTrip(latest?trips.length-1:viewIndex)
+  toast('Campaign updated')
+ }catch{statusRoad('Refresh needed')}
+}
+window.addEventListener('storage',e=>{if(e.key==='road.changed'){deskPending=true;refreshDesk()}})
+$('dialog').addEventListener('close',refreshDesk)
+window.addEventListener('focus',refreshDesk)

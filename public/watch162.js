@@ -4,18 +4,21 @@ let lit=false
 const items=[
  ['archives','Archives',81,75,'6,3 129,3 133,36 162,36 162,101 6,101'],
  ['handouts','Handouts',555,168,'539,181 569,181 572,208 586,215 558,246 523,236 523,213 537,207'],
- ['honours','Honoured Dead',614,203,'599,209 653,209 658,257 598,265 567,258 573,237'],
- ['road','The Long Road',348,151,'322,166 374,166 374,223 322,223'],
+ ['honours','Honoured Dead',614,203,'600,215 656,215 654,261 615,266 568,256 577,231'],
+ ['clock','Mantel clock',356,131,'321,162 355,138 390,161 390,244 321,244'],
+ ['therm','Thermometer',747,99,'739,4 771,4 771,88 739,88'],
+ ['calendar','Calendar',664,113,'614,140 640,125 698,127 713,160 713,213 615,213'],
  ['paper','Meridian Gazette',112,361,'4,317 210,281 238,371 205,465 37,494'],
  ['terminal','Field Terminal',132,181,'16,134 209,120 247,197 246,257 39,279 18,208'],
  ['chart','Chart Room',445,384,'245,343 262,265 642,264 700,470 253,491 202,478'],
  ['combat','Exploration & Combat',784,355,'681,282 865,328 881,426 821,429 796,467 719,469 704,379 753,368 747,337 680,315'],
- ['kit','Inventory',793,186,'681,179 719,150 729,100 755,83 853,91 887,178 889,265 813,275 684,247'],
- ['office','Personal Files',449,223,'372,198 439,187 519,198 503,261 386,262'],
+ ['kit','Inventory',793,186,'714,160 732,103 755,87 860,96 884,175 870,271 709,272'],
+ ['office','Personal Files',449,223,'387,197 447,186 514,198 501,260 397,261'],
  ['lamp','Lamp',284,112,'252,53 271,21 298,22 313,65 334,183 326,237 248,242 230,172 237,85']
 ]
 function send(action){
  if(action==='honours')return honours()
+ if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()
  if(action==='lamp'){lit=!lit;lighting();instruments();return}
  window.top.postMessage({watch162:action},location.origin)
@@ -53,13 +56,6 @@ function night(){
  for(const canvas of [surface,dim]){canvas.width=image.naturalWidth;canvas.height=image.naturalHeight}
  const {width,height}=dim
  dc.drawImage(image,0,0,width,height)
- // Restore a clear pane behind the mug using the neighbouring strip of harbour.
- dc.save()
- dc.scale(width/900,height/507)
- dc.beginPath()
- dc.moveTo(556,58);dc.lineTo(594,58);dc.lineTo(588,118);dc.lineTo(560,120);dc.closePath();dc.clip()
- dc.drawImage(image,521*width/900,57*height/507,34*width/900,64*height/507,555,57,40,64)
- dc.restore()
  const day=surface.getContext('2d'),light=dc.getImageData(0,0,width,height)
  const base=dc.getImageData(0,0,width,height),rgb=light.data,nightFrame=dc.createImageData(width,height),d=nightFrame.data
  for(let i=0;i<rgb.length;i+=4){
@@ -71,10 +67,10 @@ function night(){
   const flame=Math.max(0,1-((x-278)/67)**2-((y-157)/85)**2)
   const rim=Math.max(0,1-((x-532)/350)**2-((y-140)/155)**2)
   const r=rgb[i],g=rgb[i+1],b=rgb[i+2]
-  const daylight=(.69+.23*rim)*(1-.95*Math.min(1,flame*2))
+  const daylight=(.59+.20*rim)*(1-.95*Math.min(1,flame*2))
   base.data[i]=r*daylight;base.data[i+1]=g*daylight*1.07;base.data[i+2]=b*daylight*1.28
   const ambient=.24+.15*rim
-  const lamp=.86*pool+.16*flame
+  const lamp=.72*pool+.16*flame
   const cold=(r*.39+g*.45+b*.16)*ambient*(1-.94*Math.min(1,flame*2))
   d[i]=cold*.57;d[i+1]=cold*.72;d[i+2]=cold*.88;d[i+3]=255
   rgb[i]=d[i]+r*lamp;rgb[i+1]=d[i+1]+g*lamp*.91;rgb[i+2]=d[i+2]+b*lamp*.75
@@ -206,7 +202,7 @@ async function sync(){
  busy=true
  try{
   state=await request();world=state.conditions;offline=false
-  $('polygon[data-go=road]+g text').textContent=world?world.time+' · ROAD':'THE LONG ROAD'
+
  }catch{offline=true}
  busy=false
  $('#place').textContent=(offline?'OFFLINE · ':'')+(world?[world.time,dateLabel(world.date),world.season,world.weather,world.temp+'°C'].join(' / ').toUpperCase():'PORT SAVA · AWAITING ORDERS')
@@ -223,7 +219,7 @@ function scene(t){
  const disk=(x,y,r,col)=>{for(let j=-r;j<=r;j++){const w=Math.sqrt(r*r-j*j)|0;rect(x-w,y+j,w*2+1,1,col)}}
  ctx.save()
  if(!night&&natural.width>300){
-  ctx.globalAlpha=(clear?(twilight?.64:1):snow?.88:.70)*(lit?.53:1)
+  ctx.globalAlpha=(clear?(twilight?.52:.78):snow?.69:.55)*(lit?.53:1)
   ctx.drawImage(natural,0,0,900,507);ctx.globalAlpha=1
   ctx.globalCompositeOperation='screen'
   const spill=ctx.createRadialGradient(490,85,10,490,85,480)
@@ -234,8 +230,9 @@ function scene(t){
  ctx.beginPath()
  for(const [x,w] of [[281,105],[397,108],[516,96],[623,91]]){
   ctx.rect(x,0,w,20)
-  if(x===281){ctx.moveTo(296,31);ctx.lineTo(386,31);ctx.lineTo(386,145);ctx.lineTo(319,145);ctx.lineTo(310,86);ctx.lineTo(291,63);ctx.closePath()}
+  if(x===281){ctx.moveTo(296,31);ctx.lineTo(386,31);ctx.lineTo(386,139);ctx.lineTo(319,139);ctx.lineTo(310,86);ctx.lineTo(291,63);ctx.closePath()}
   else if(x===516){ctx.rect(x,31,w,88);ctx.rect(x,119,33,26);ctx.rect(605,119,7,26)}
+  else if(x===623){ctx.rect(x,31,w,95);ctx.rect(706,126,8,19)}
   else ctx.rect(x,31,w,114)
  }
  ctx.clip()
@@ -273,8 +270,7 @@ function port(sky,night,twilight,hour){
  const hue=night?[0,0,0]:sky==='Dust storm'?[171,93,36]:sky!=='Clear'?[88,100,108]:twilight?[185,108,51]:[105,128,141]
  for(let i=0;i<d.length;i+=4){
   const y=Math.floor(i/3600)/2,x=i/4%900/2+270
-  // Suppress bright baked rain streaks without blurring the harbour lights.
-  const k=sky!=='Rain'&&y<102&&src[i+2]>src[i-6]+10&&src[i+2]>src[i+10]+10?i-8:i
+  const k=i
   const skyMask=Math.min(1,Math.max(0,(src[k+2]-16)/33))
   const exposure=(y<110?.12+.88*skyMask:.16+skyMask*.22)
   const glow=Math.exp(-(((x-(hour<12?350:548))/65)**2+((y-62)/45)**2))
@@ -283,78 +279,129 @@ function port(sky,night,twilight,hour){
  c.putImageData(pixels,0,0)
  return plate
 }
+const detail={clock:[356,186,74],therm:[755,47,88],calendar:[662,169,109]}
+const tubeTop=24,tubeBottom=72
+function readings(c,data){
+ c.save()
+ const [h,m]=data.time.split(':').map(Number)
+ c.translate(356,186)
+ c.fillStyle=c.strokeStyle='#21140e'
+ for(const [angle,length,width] of [[(h+m/60)*Math.PI/6,11,1.45],[m*Math.PI/30,16,.85]]){
+  c.save();c.rotate(angle);c.lineWidth=width
+  c.beginPath();c.moveTo(0,3);c.lineTo(0,-length);c.stroke()
+  c.beginPath();c.ellipse(0,-length*.72,width,2,0,0,7);c.fill();c.restore()
+ }
+ c.beginPath();c.arc(0,0,1.45,0,7);c.fill()
+ c.restore()
+ c.save()
+ const level=Math.max(0,Math.min(1,(data.temp+50)/110))*(tubeBottom-tubeTop)
+ c.fillStyle='#ab3016';c.fillRect(754.55,tubeBottom-level,1.65,level)
+ c.fillStyle='#ed8659';c.fillRect(755,tubeBottom-level,.36,level)
+ c.translate(661.4,169);c.rotate(.043)
+ c.fillStyle='#372013';c.textAlign='center';c.textBaseline='middle'
+ const [day,month,year]=dateLabel(data.date).split(' ')
+ for(const [v,y,size] of [[month,-24,8],[day,1,23],[year,25,8]]){
+  c.font='bold '+size+'px Georgia,serif';c.fillText(v,0,y)
+ }
+ c.restore()
+}
 function instruments(){
- const c=equipment.getContext('2d')
- const key=[lit,world?.date,world?.time,world?.temp,world?.weather,world?.season].join()
+ const key=[lit,world?.date,world?.time,world?.temp].join()
  if(key===instrumentKey)return
- instrumentKey=key;c.globalCompositeOperation='source-over';c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,900,507)
- const hour=world?+world.time.slice(0,2):0,night=hour<5||hour>=20
- function fade(x,y,w,h,...colors){
-  const g=c.createLinearGradient(x,y,x+w,y+h)
-  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
- }
- function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
- function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
- function text(str,x,y,size,col){c.fillStyle=col;c.font='bold '+size+'px Georgia,serif';c.textAlign='center';c.fillText(str,x,y)}
- function line(x,y,u,v,w,col){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
- const brass=(x,y,w,h)=>fade(x,y,w,h,'#29160e','#a36c37','#f7ce82','#795033','#392014','#976c41','#211412')
- const dark='#170f0c'
- c.save()
- c.translate(348,199)
- c.shadowColor='#060403';c.shadowBlur=9;c.shadowOffsetX=9;c.shadowOffsetY=5
- box(-21,19,42,5,dark);disc(0,0,21,dark);c.shadowColor='transparent'
- for(const x of [-15,15])box(x-2,11,5,10,brass(x-2,0,5,0))
- box(-22,19,44,4,brass(-22,0,44,0));box(-22,19,44,.7,'#c49a63')
- disc(0,-24,5,brass(-4,-29,8,8));disc(0,-24,3.8,dark)
- box(-3,-24,6,6,brass(-3,0,6,0))
- disc(0,0,21,brass(-18,-18,34,34));disc(0,0,19.6,dark);disc(0,0,18.8,brass(14,16,-30,-30))
- disc(0,0,17.4,fade(-10,-17,14,34,'#655137','#d1b381','#b99d72','#6c543c'))
- for(let j=0;j<60;j++){
-  c.rotate(Math.PI/30);box(-.25,-16.7,.55,j%5?1:2.3,dark)
- }
- for(const [n,x,y] of [['XII',0,-9],['III',11,2],['VI',0,13],['IX',-11,2]])text(n,x,y,5.5,dark)
- if(world){
-  const m=+world.time.slice(3)
-  for(const [a,l,w] of [[(hour+m/60)*Math.PI/6,9,1.6],[m*Math.PI/30,13,1]]){
-   c.save();c.rotate(a);line(0,3,0,-l,w,dark);c.restore()
-  }
- }else{
-  // A closed hunter case while the crew awaits departure orders.
-  disc(0,0,17.5,brass(-16,-20,34,34));disc(0,0,15.4,dark)
-  disc(0,0,14.9,fade(-10,-12,22,23,'#bf8b51','#664021','#281913'))
-  for(const side of [-1,1]){
-   line(0,7,side*7,-6,1.4,dark)
-   for(let j=0;j<3;j++)line(side*(7-j),j*3-6,side*(11-j*2),j*3-6,1,dark)
-  }
-  text('◆',0,0,7,dark)
- }
- disc(0,0,1.5,brass(-1,-1,2,2))
- disc(0,0,17,fade(-9,-16,12,27,'#ffebc251','#ffffff00','#110c0730'))
- c.globalCompositeOperation='source-atop'
- box(-24,-32,48,60,lit?fade(-20,-6,40,14,'#ffac3733','#290f0622','#0c070575'):night?'#061020ce':'#25171051')
- c.restore()
+ instrumentKey=key
+ const c=equipment.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,900,507)
  if(!world)return
- c.save()
- c.translate(794,8);c.rotate(-.052)
- c.shadowColor='#050301';c.shadowBlur=6;c.shadowOffsetX=5;c.shadowOffsetY=6
- box(-3,-2,49,59,dark);c.shadowColor='transparent'
- box(-2,-1,47,57,fade(0,0,45,55,'#71452b','#3d2117','#20100e'))
- box(1,3,41,51,'#725438');box(0,2,41,50,fade(0,0,42,51,'#766043','#c3a477','#a0845e','#d1b782'))
- const [day,month,year]=dateLabel(world.date).split(' ')
- box(2,5,37,.6,'#5d3824');box(2,16,37,.6,'#744731')
- text(month+'  '+year,20,13,6.6,'#55281c');text(day,20,36,21,'#28170e');text(world.season.toUpperCase(),20,46,5.6,'#472618')
- disc(20,2,2.4,dark);disc(20,1.4,2,brass(18,0,4,3))
- let n=37
- for(let j=0;j<400;j++){n=n*16807%2147483647;box(n%40,(n>>9)%51,1,.6,'#44220d27')}
- c.restore()
- box(728,12,16,63,dark);box(729,13,14,60,brass(729,13,14,0));box(731,15,10,56,'#997e55')
- for(let y=20;y<58;y+=2)box(732,y,y%10?1.5:3,.55,dark)
- box(736,19,2,41,'#463326');box(736,19,.6,40,'#dac194')
- const h=Math.max(0,Math.min(40,(world.temp+45)*.39))
- box(736.5,59-h,1.4,h,'#7a2417');disc(737,59,2,'#67180e')
- text(world.temp+'°',736,68,5,dark)
- c.globalCompositeOperation='source-atop'
- box(720,0,144,90,night?(lit?'#110c09a8':'#061020cb'):'#190e085c')
+ const hour=+world.time.slice(0,2)
+ c.globalAlpha=hour<5||hour>=20?lit?.91:.65:1
+ readings(c,world)
+}
+async function changeWorld(next,rev){
+ const run=async body=>{
+  const res=await fetch('/api/journey',{method:body?'PUT':'GET',headers:{Authorization:'Bearer '+seat,'Content-Type':'application/json'},body,cache:'no-store',signal:AbortSignal.timeout(10000)})
+  if(res.status===409)throw Error('Campaign changed. Reopen the instrument to refresh.')
+  if(!res.ok)throw Error('Save failed. Check your GM sign-in.')
+  return res.json()
+ }
+ const data=await run()
+ if(data.rev!==rev)throw Error('Campaign changed. Reopen the instrument to refresh.')
+ const t=data.trips.at(-1)
+ const day=t.day+Math.round((Date.parse(next.date)-Date.parse(t.date))/86400000)
+ if(day<1)throw Error('That date precedes campaign day one.')
+ Object.assign(t,{day,date:next.date,clock:next.time,phase:(Math.floor(+next.time.slice(0,2)/6)+3)%4,temp:next.temp})
+ t.history.push({event:'Desk adjustment',km:t.stops[t.progress].km,stop:t.progress,date:t.date,clock:t.clock,sky:t.sky,temp:t.temp,fuel:t.fuel,water:t.water,food:t.food})
+ await run(JSON.stringify(data))
+ localStorage.setItem('road.changed',String(Date.now()))
+ await sync()
+}
+function inspect(id){
+ const clock=id==='clock',temp=id==='therm',key=clock?'time':temp?'temp':'date'
+ open(clock?'Mantel clock':temp?'Wall thermometer':'Perpetual calendar')
+ const rev=state.rev,next={...world},edit=world&&state.gm&&!offline
+ const [x,y,size]=detail[id]
+ const face=node('canvas','');face.width=face.height=540
+ face.style.cssText='display:block;max-width:100%;width:258px;margin:12px auto;border:2px solid #594936;touch-action:none'
+ const c=face.getContext('2d')
+ const label=node('strong','')
+ const render=()=>{
+  const k=540/size;c.setTransform(k,0,0,k,270-x*k,270-y*k)
+  c.drawImage(image,0,0,900,507)
+  if(world)readings(c,next)
+  label.textContent=!world?'Awaiting departure orders':clock?next.time:temp?next.temp+' °C  /  '+next.weather:dateLabel(next.date)
+ }
+ render()
+ if(edit){
+  const input=node('input','',node('label',clock?'Drag around the dial to set minutes or enter a time':temp?'Drag the column or enter °C':'Turn a day or enter a date'))
+  input.type=clock?'time':temp?'number':'date';input.required=true
+  if(temp){input.min=-50;input.max=60}
+  if(key==='date'){input.min='0001-01-01';input.max='9999-12-31'}
+  input.value=next[key]
+  input.oninput=()=>{if(input.validity.valid){next[key]=temp?+input.value:input.value;render()}}
+  function set(v){input.value=v;input.oninput()}
+  const pad=n=>String(n).padStart(2,'0')
+  function step(n){
+   if(clock)set(pad((+next.time.slice(0,2)+n+24)%24)+next.time.slice(2))
+   else if(temp)set(Math.min(60,Math.max(-50,next.temp+n)))
+   else set(new Date(Date.parse(next.date)+n*86400000).toISOString().slice(0,10))
+  }
+  const unit=clock?'hour':temp?'°C':'day'
+  button('− 1 '+unit,()=>step(-1));button('+ 1 '+unit,()=>step(1))
+  if(clock||temp){
+   face.style.cursor='grab'
+   const move=e=>{
+    const r=face.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5
+    if(clock)set(next.time.slice(0,3)+pad((60+Math.round(Math.atan2(dx,-dy)*30/Math.PI))%60))
+    else set(Math.max(-50,Math.min(60,Math.round((tubeBottom-y-dy*size)*110/(tubeBottom-tubeTop)-50))))
+   }
+   face.onpointerdown=e=>{face.setPointerCapture(e.pointerId);move(e)}
+   face.onpointermove=e=>{if(face.hasPointerCapture(e.pointerId))move(e)}
+  }
+  const save=button('Save to campaign',async()=>{
+   if(!input.reportValidity())return
+   save.disabled=true
+   try{await changeWorld({...next},rev);if(save.isConnected)panel.close()}
+   catch(e){save.disabled=false;error.textContent=e.message}
+  })
+  const error=node('small','')
+ }
+ button('The Long Road',road)
+}
+function steam(t){
+ if(motion.matches)return
+ ctx.save()
+ ctx.globalCompositeOperation='screen'
+ // Each wisp rises from the lip and disperses as it cools.
+ for(let strand=0;strand<3;strand++){
+  for(let i=0;i<105;i++){
+   const a=((i/105+t*.21+strand*.17)%1)
+   const phase=a*9-t*1.9+strand*.8
+   const x=570+strand*2+(2+8*a)*Math.sin(phase)+a*4*Math.sin(a*18-t*2.7)
+   const y=125-61*a
+   const w=1+a*6
+   ctx.fillStyle='rgba(203,206,199,'+(.047*Math.sin(a*Math.PI)**.6*(1-a)*(.8+.2*Math.cos(phase*2)))+')'
+   ctx.fillRect(x-w,y,w*2,1.25)
+  }
+ }
+ ctx.restore()
 }
 function glint(t){
  if(t<glintAt)return
@@ -400,7 +447,7 @@ function draw(){
  const now=performance.now();elapsed+=Math.min(80,now-last);last=now
  const t=elapsed/1000
  ctx.clearRect(0,0,900,507)
- scene(t);instruments();glint(t);if(!world||+world.time.slice(0,2)>=20||+world.time.slice(0,2)<5)wind(t)
+ scene(t);steam(t);instruments();glint(t);if(!world||+world.time.slice(0,2)>=20||+world.time.slice(0,2)<5)wind(t)
  if(!lit)return
  const glow=ctx.createRadialGradient(278,160,3,278,160,85)
  glow.addColorStop(0,'rgba(255,202,89,'+(.067+.016*Math.sin(11*t)+.012*Math.sin(17*t))+')')
