@@ -1741,7 +1741,7 @@ function room(storage = null, all = false, directory = []) {
         const seated173=truck173&&rig173.seated(truck173,id),held173=truck173&&rig173.held(truck173,id)
         if((seated173||held173)&&m.cmd!=='input')return
         if (m.cmd === "input" && Array.isArray(m.steps) && m.steps.length <= 36) {
-          s.credit = Math.min(48, s.credit + (now - s.last) * 0.12);
+          s.credit = Math.min(host?72:48, s.credit + (now - s.last) * 0.12);
           s.last = now;
           for (const u of m.steps) {
             if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 148].includes(u[2]) || u[3] !== p.ack + 1) break;

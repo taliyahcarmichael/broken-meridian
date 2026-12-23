@@ -538,7 +538,8 @@ globalThis.fieldScene172.tractor=(()=>{
  const leavingBay=v=>v.trailer?.attached&&v.x<1270&&v.x>780&&v.y>377&&v.y<725&&Math.cos(v.a)>.9&&Math.cos(v.trailer.a)>.96
  const contacts=new WeakMap()
  function drive(v,p,u,ps,blocks,turn,impact){
-  if(!v.running||v.seats[0]!==p.id||turn>=0&&p.left<=0){v.speed=0;return 0}
+  if(v.seats[0]!==p.id)return 0
+  if(!v.running||turn>=0&&p.left<=0){v.speed=0;return 0}
   const dock=docking(v),reverse=u[1]>0
   let target=reverse?-58:u[1]<0?(u[2]===148?152:114):0
   const assist=reverse&&dock&&dock.angle>.53&&Math.abs(dock.y)<42
