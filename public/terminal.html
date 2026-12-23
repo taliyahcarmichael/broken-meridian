@@ -38,11 +38,11 @@
 .field156 main{background:radial-gradient(ellipse,#17160922 25%,#070906aa),var(--boards156,#212117);image-rendering:pixelated}
 .field156 #display article,.field156 #writer textarea{letter-spacing:0}
 .field156 #rig #pivot{background:#423729;border:.4cqw solid #17120e;border-radius:0;box-shadow:inset .4cqw .4cqw #af8245,inset -.4cqw -.4cqw #211c15}
-.field156 #rig #pivot:after{background:var(--dial157) center/contain no-repeat;box-shadow:none;border:0;border-radius:0;pointer-events:none}
+.field156 #rig #pivot:after{background:var(--dial158) center/contain no-repeat;box-shadow:none;border:0;border-radius:0;pointer-events:none}
 .field156 #pivot #rod svg{display:none}
 .field156 #rig #pivot #rod:before{display:block;inset:0 auto 0 50%;width:max(20px,4cqw);background:var(--whip157) center/100% 100% no-repeat;border:0;box-shadow:none;pointer-events:none;image-rendering:pixelated}
 .field156 #bank :is(.spare50,.seat50){display:none}
-.field156 #bank :is(#radio,#broadcast){width:17%;left:6.2%;top:6%;height:74%;background:var(--socket157) center/100% 100% no-repeat;filter:none}
+.field156 #bank :is(#radio,#broadcast){width:17%;left:6.2%;top:6%;height:74%;background:var(--socket158) center/100% 100% no-repeat;filter:none}
 .field156 #bank #broadcast{left:24%}
 .field156 #bank .post50{width:14%;left:43%;height:53%;bottom:47%;box-shadow:none;border:0}
 .field156 #bank .post50:before{border:0;border-radius:0;inset:-5% -40% 38%;background:repeating-linear-gradient(#17150f 0 .4cqw,#736f56 .4cqw .72cqw);box-shadow:0 .4cqw #0e0c0a}
@@ -54,7 +54,7 @@
 .field156 #bank #radio[aria-pressed=true] b{background:#bed188;color:#14160d}
 .field156 #bank #broadcast[aria-pressed=true] b{background:#e37e49;color:#170e09}
 .field156 #bank .wheel:is(:hover,:focus-visible) b,.field156 #bank :is(#radio,#broadcast):enabled:hover b{background:#ffce77;color:#201609}
-.field156 #bank .wheel i{background:var(--dial157) center/contain no-repeat;clip-path:none;box-shadow:none;border:0;width:85%;left:7.5%;top:-3%;image-rendering:pixelated}
+.field156 #bank .wheel i{background:var(--dial158) center/contain no-repeat;clip-path:none;box-shadow:none;border:0;width:85%;left:7.5%;top:-3%;image-rendering:pixelated}
 .field156 #bank .wheel i:before{display:none}
 .field156 #controls .switches{left:78%;width:17.5%;gap:5%}
 .field156 #controls .switches button,.field156 #controls #batt{width:48%;background:#282a21;border:.26cqw solid #110f0a;border-radius:0;box-shadow:inset 0 .4cqw #70654a,inset 0 -.5cqw #17150f,0 .3cqw #100d09;color:#ffe4aa;font:1.94cqw OrsaGrid,monospace;padding:0;letter-spacing:0;text-shadow:none}
@@ -64,7 +64,7 @@
 .field156 #controls #power[aria-pressed=true]{color:#1b160d;text-shadow:none}
 .field156 #bank :is(#radio,#broadcast) .post50{transform:rotateX(10deg);height:49%;bottom:49%;transition:transform .2s ease}
 .field156 #bank :is(#radio,#broadcast)[aria-pressed=true] .post50{transform:rotateX(160deg)}
-.field156 #bank .wheel:before{content:'';position:absolute;left:7.5%;top:6%;width:85%;aspect-ratio:1;background:var(--dial157) center/contain;filter:brightness(.45);pointer-events:none}
+.field156 #bank .wheel:before{content:'';position:absolute;left:7.5%;top:6%;width:85%;aspect-ratio:1;background:var(--dial158) center/contain;filter:brightness(.45);pointer-events:none}
 .field156 #bank .wheel i{top:-7%}
 .field156 #bank .wheel b{bottom:-1.25cqw}
 .field156 #bank #radio b:before,.field156 #bank #radio b:after{display:none}
@@ -74,6 +74,35 @@
 .field156 #keys kbd:not(.space){box-shadow:inset 0 -.38cqw #785630;font-size:2.9cqw}
 .field156 #keys kbd.space{background:#29291f;border:.35cqw solid #9a7742;box-shadow:inset 0 .33cqw #504f3d,inset 0 -.65cqw #12120e;border-radius:1cqw}
 .field156 #keys kbd.space:is(.pressed,:active){background:#9a7742}
+.field156 #keys kbd:not(.space),.field156 #keys kbd.space{
+ background:var(--cap158,var(--key1580)) center/100% 100% no-repeat!important;
+ clip-path:none;border:0;border-radius:0;box-shadow:none;color:#ead2a0!important;text-shadow:0 .22cqw #110b07!important;
+ filter:drop-shadow(0 .6cqw #160e0a) drop-shadow(.14cqw .4cqw #080504);image-rendering:pixelated}
+.field156 #keys kbd:nth-child(4n+1){--cap158:var(--key1581)}
+.field156 #keys kbd:nth-child(4n+2){--cap158:var(--key1582)}
+.field156 #keys kbd:nth-child(4n+3){--cap158:var(--key1583)}
+.field156 #keys kbd.space{--cap158:var(--bar158)!important}
+.field156 #keys kbd:hover{filter:brightness(1.28) drop-shadow(0 .6cqw #160e0a)}
+.field156 #keys kbd:is(:active,.pressed){filter:brightness(1.45);transform:translate(-50%,-40%)}
+.field156 #bank .wheel:before{background:var(--dial158) center/contain no-repeat;inset:-9% auto auto 0;width:100%;filter:drop-shadow(0 .55cqw #352217) drop-shadow(0 .6cqw #0b0705)}
+.field156 #bank .wheel i{background:none;inset:-9% auto auto 0;width:100%}
+.field156 #bank .wheel i:before{display:block;inset:13% 47% 62%;background:#f3c27b;box-shadow:0 0 0 .21cqw #22150c}
+.field156 #bank :is(#radio,#broadcast){background:var(--socket158) center/100% 100% no-repeat;filter:drop-shadow(0 .38cqw #0e0906)}
+.field156 #bank :is(#radio,#broadcast) .post50{width:10%;left:45%;background:linear-gradient(90deg,#291610,#8a5833 25%,#f7d395 40%,#754221 75%,#311f15)}
+.field156 #bank :is(#radio,#broadcast) .post50:before{inset:-4% -105% 34%;background:var(--lever158) center/100% 100%;box-shadow:none}
+.field156 #bank :is(#radio,#broadcast) .post50:after{inset:11% -48% 73%;background:#be955d;box-shadow:0 .24cqw #170e09}
+.field156 #bank #radio[aria-pressed=true] .post50:after{background:#d0e283;box-shadow:0 0 .7cqw #86c267}
+.field156 #bank #broadcast[aria-pressed=true] .post50:after{background:#ff8853;box-shadow:0 0 .7cqw #ff5128}
+.field156 #bank :is(#radio,#broadcast) b,.field156 #bank .wheel b{background:transparent!important;color:#e4c18a!important;text-shadow:0 .24cqw #130b06,0 0 .35cqw #110905;box-shadow:none}
+.field156 #bank #radio[aria-pressed=true] b{color:#d3ea98!important}
+.field156 #bank #broadcast[aria-pressed=true] b{color:#ff9960!important}
+.field156 #bank .wheel:hover,.field156 #bank :is(#radio,#broadcast):enabled:hover{filter:brightness(1.35)}
+.field156 #controls .switches button,.field156 #controls #batt{background:var(--button158) center/100% 100% no-repeat!important;border:none;box-shadow:none!important;color:#ead2a0!important;text-shadow:0 .2cqw #130b07!important;filter:drop-shadow(0 .32cqw #0d0907)}
+.field156 #controls #batt{background-image:var(--battery158)!important}
+.field156 #controls button:is(:hover,[aria-pressed=true]){filter:brightness(1.35)}
+.field156 #controls #power[aria-pressed=true]:after{content:'';position:absolute;bottom:14%;left:38%;width:24%;height:7%;background:#ffb150;box-shadow:0 0 .45cqw #eb7e28}
+.field156 #keys:before{inset:31% 4.5% 3.5%;background:var(--tray158) center/100% 100%;box-shadow:inset 0 1.3cqw 1.8cqw #080604;clip-path:polygon(2% 0,98% 0,100% 6%,100% 93%,98% 100%,2% 100%,0 93%,0 6%)}
+.field156 #bank :is(#radio,#broadcast) b{background:var(--label158) center/100% 100% no-repeat!important;bottom:-4.45cqw}
 </style>
 <style>
 @font-face{font-family:press;src:url(/barlow-condensed.woff)}
@@ -1190,26 +1219,76 @@ function hardware157(){
   tube(1,4,12,'732b1a','ca5931','ffc574');r(5,3,6,2,'ffe0a2');r(5,9,6,1,black)
   tube(154,6,10,steel,rim,light)
  })
- sprite('dial157',36,36,r=>{
-  for(let y=0;y<36;y++)for(let x=0;x<36;x++){
-   const a=x-17.5,b=y-17.5,d=Math.hypot(a,b),t=Math.atan2(a,-b)
-   if(d>18)continue
-   let color=black
-   if(d>16)color=b<0?gold:rim
-   else if(d>14)color=Math.sin(t*24)>0?steel:black
-   else if(d>12)color=a+b<0?'a89a74':'514839'
-   else if(d<11)color=a+b<-5?'424338':a+b>6?'21221d':'313229'
-   r(x,y,1,1,color)
+ // Match the cabinet's walnut and brass. Keep light on the fixed bezel as the pointer turns.
+ const bronze=['0d0907','1a110d','2a1b13','3a2519','513222','70482c','916035','b37b43','d49c5c','ebbd7b','ffe0a3']
+ const resin=['090706','100d0b','191512','221c17','2f261e','403229','534234','685240','856747']
+ function surface(id,w,h,sample,seed=378){
+  sprite(id,w,h,r=>{
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0
+    const n=seed/4294967296
+    const shade=(v,p=bronze)=>p[Math.min(p.length-1,Math.max(0,Math.round(v+(n-.5)*(p===bronze?2.4:1.2)+(n>.977?1:0))))]
+    const color=sample(x,y,shade,n)
+    if(color)r(x,y,1,1,color)
+   }
+  })
+ }
+ function plate(id,w,h,cut,bolts=false){
+  surface(id,w,h,(x,y,s)=>{
+   const a=Math.min(x,w-1-x),b=Math.min(y,h-1-y)
+   const d=Math.min(a,b,(a+b-cut)*.71)
+   if(d<0)return
+   if(d<1)return '100b08'
+   const lit=(a<b?x<w/2:y<h/2)
+   if(d<3)return s((lit?6:3)+1.5*Math.sin(x*.39+y*.56))
+   if(d<4)return s(1)
+   if(bolts&&Math.hypot(a-7,b-7)<3)return s(a===b?1:a+b<14?7:4)
+   return s(d<5&&lit?5:2.1+(1-y/h)*1.6+.25*Math.cos(y*3),resin)
+  })
+ }
+ plate('button158',42,26,5);plate('bar158',150,22,6,true);plate('battery158',82,15,4)
+ plate('lever158',24,18,4)
+ for(let i=0;i<4;i++)surface('key158'+i,32,32,(x,y,s)=>{
+  const a=x-15.5,b=y-15.5,d=Math.hypot(a,b),t=Math.atan2(b,a)
+  const shine=Math.cos(t+2.05)
+  if(d>16)return
+  if(d>15)return s(1)
+  if(d>13)return s(4+2*shine+2*Math.cos(t*5+i*.4)+(d<14?1:0))
+  if(d>12)return s(1)
+  return s(2.5+.075*b+.9*(d>10)+.4*Math.cos(t*3)*d/12,resin)
+ },388+i)
+ surface('dial158',56,56,(x,y,s)=>{
+  const a=x-27.5,b=y-27.5,d=Math.hypot(a,b),t=Math.atan2(a,-b)
+  const light=Math.cos(t+.65),ridge=Math.cos(t*24)
+  if(d>28)return
+  if(d>27)return s(1)
+  if(d>25)return s(5+2*light+1.6*Math.cos(t*5))
+  if(d>21)return s(Math.abs(t)<2.7&&Math.cos(t*30)>.5?8:1)
+  if(d>18)return s(3+2*light+2*ridge)
+  if(d>16)return s(4+2*light,resin)
+  if(d>14)return s(1)
+  if(d>12)return s(4+1.5*light)
+  if(d<4)return s(Math.abs(a+b)<1?0:5+light)
+  return s(2.7-.1*b,resin)
+ })
+ surface('socket158',84,54,(x,y,s)=>{
+  const a=Math.min(x,83-x),b=Math.min(y,53-y)
+  const d=Math.min(a,b,(a+b-10)*.71)
+  if(d<0)return
+  if(d<1)return s(0)
+  if(d<5)return s(3+2*(y<26)+1.7*Math.cos(.26*x+.51*y)-(d>3?2:0))
+  if(Math.hypot(a-11,b-10)<4)return s(a===b+1?1:a+b<21?7:3)
+  const u=x-41.5,v=y-26.5,ring=Math.hypot(u,v)
+  if(ring<21){
+   if(Math.abs(u)<8&&Math.abs(v)<17)return s(Math.abs(u)>6?4:0)
+   const t=Math.atan2(v,u)
+   return s(ring>19||ring<12?1:4+2*Math.cos(t+2)+1.5*Math.sin(6*t))
   }
-  r(15,1,6,12,black);r(16,1,4,11,'ffc466');r(17,1,2,7,'fff0bc')
-  r(16,16,4,4,'171611');r(16,16,4,1,'70684c')
+  if(a>9&&a<17&&b>18&&b%4===0)return s(5)
+  return s(2.5+(26-y)*.03,resin)
  })
- sprite('socket157',42,26,r=>{
-  r(0,0,42,26,black);r(1,1,40,23,rim);r(1,1,40,1,gold);r(2,2,38,21,dark)
-  for(const x of [4,35]){r(x,4,3,3,gold);r(x,5,3,1,black);r(x,18,3,2,rim)}
-  r(14,2,14,21,steel);r(15,3,12,20,black);r(17,3,8,1,gold)
-  for(let i=0;i<3;i++){r(9,7+i*3,3,1,gold);r(30,7+i*3,3,1,gold)}
- })
+ surface('tray158',246,93,(x,y,s)=>s(1+.23*Math.cos(x*.34)+.25*Math.sin(y*.51),resin))
+ surface('label158',64,13,(x,y,s)=>s(y===0||y===12?3:1.5,resin))
 }
   if(pixel&&!started)hardware157()
   root.classList.toggle('field156',pixel)
