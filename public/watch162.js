@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),svg=$('#objects'),room=$('#room')
 let lit=false
 const items=[
  ['archives','Archives',81,75,'6,3 129,3 133,36 162,36 162,101 6,101'],
- ['handouts','Handouts',827,64,'780,42 859,38 862,85 783,87'],
+ ['handouts','Handouts',555,168,'539,181 569,181 572,208 586,215 583,233 556,248 523,236 523,213 537,207'],
  ['paper','Meridian Gazette',112,361,'4,317 210,281 238,371 205,465 37,494'],
  ['terminal','Field Terminal',132,181,'16,134 209,120 247,197 246,257 39,279 18,208'],
  ['chart','Chart Room',445,384,'245,343 262,265 642,264 700,470 253,491 202,478'],
