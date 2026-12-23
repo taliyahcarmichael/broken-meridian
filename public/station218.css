@@ -88,3 +88,11 @@ progress{width:100%;height:22px;accent-color:#d5ab6c}
  main{margin:4px auto}.plate{padding:15px}#meter{width:min(100%,54vh)}#tray{margin:10px 0}#spec div{padding:7px 2px}#queue{margin-top:10px}figure img{max-height:22vh}
 }
 @media(prefers-reduced-motion:reduce){#needle{transition:none}}
+#handle:disabled{opacity:1;filter:none;cursor:default}
+#handle{isolation:isolate;background-color:#832b1c;transition:top .14s ease-out}
+#handle:active{transition:none}
+#notice{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);background:#281d13;border:1px solid #bd8853;padding:10px;z-index:5;color:#ffd8a2}
+#panel .log{padding:10px;border-bottom:1px solid #524936;overflow-wrap:anywhere}
+#panel .log b{display:block}
+#panel .card{overflow-wrap:anywhere}
+header{flex-wrap:wrap}

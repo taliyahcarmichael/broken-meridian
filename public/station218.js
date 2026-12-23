@@ -7,7 +7,8 @@ const crew=[{}, {call:'Orrek',role:'Convoy driver',photo:'/personnel/orrek.webp'
 let s={serial:1,title:'Repair the Mastodon',skill:'Tech',mod:0,help:0,allow:true,party:[0],index:0,history:[],target:1,mode:'Individual',roll:null}
 let ready=false,view='',audio,sound=true,anim=0,drag=null,draft,display,clock=0
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-const channel=new BroadcastChannel('meridian-rolling-station-218')
+const live=new URLSearchParams(location.search).has("live")
+const channel=live?{}:new BroadcastChannel('meridian-rolling-station-218')
 function sync(){clock=Math.max(Date.now(),clock+1);channel.postMessage({s,clock})}
 channel.onmessage=e=>{
  if(e.data.ask){if(clock)channel.postMessage({s,clock});return}
@@ -31,7 +32,7 @@ function pool(p,o=s){
  }
  return dice
 }
-function charge(){if(sound){audio??=new AudioContext();audio.resume()}}
+function charge(){if(sound&&window.AudioContext){audio??=new AudioContext();audio.resume()}}
 function hit(freq,duration,level,noise=false){
  if(!audio||!sound)return
  const t=audio.currentTime,g=audio.createGain()
@@ -48,6 +49,30 @@ function hit(freq,duration,level,noise=false){
  v.connect(g).connect(audio.destination);v.start();v.stop(t+duration)
 }
 function clack(n=1){hit(178,.15,.22*n);hit(0,.09,.17*n,true);hit(720,.056,.045*n)}
+document.addEventListener("pointerdown",()=>{if(sound)charge()},{once:true})
+function mechanical(kind){
+ if(!sound||!audio)return
+ const start=audio.currentTime
+ const pulse=(delay,hz,end,duration,level,pan=0,type='sine')=>{
+  const t=start+delay,g=audio.createGain(),v=audio.createOscillator(),st=audio.createStereoPanner()
+  v.type=type;v.frequency.setValueAtTime(hz,t);v.frequency.exponentialRampToValueAtTime(end,t+duration)
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+  st.pan.value=pan;v.connect(g).connect(st).connect(audio.destination);v.start(t);v.stop(t+duration)
+ }
+ if(kind==='throw'||kind==='push'){
+  pulse(0,kind==='push'?180:130,39,.42,.29)
+  for(let i=0;i<6;i++)pulse(.018+i*.036,1430-i*105,330,.055,.058,.4,'triangle')
+  pulse(.19,350,47,.28,.16,.2,'triangle')
+  for(const [i,t] of [.32,.45,.69,.81,1.08,1.23].entries()){
+   const pan=i%2?.48:-.48
+   pulse(t,i%2?480:370,86,.1,.12,pan,'triangle')
+   pulse(t,1470+i*115,1000,.07,.038,pan)
+  }
+ }else{
+  const tones=kind==='win'?[587,880,1174]:kind==='request'?[660,880]:[158,106]
+  tones.forEach((n,i)=>{pulse(i*.088,n,n*.996,.6,.095);pulse(i*.088,n*2.71,n*2.68,.21,.024)})
+ }
+}
 function meter(){
  const point=(d,r)=>[270+Math.sin(d*Math.PI/180)*r,222-Math.cos(d*Math.PI/180)*r].join(' ')
  const arc=(r,a,b)=>'M'+point(a,r)+' A'+r+' '+r+' 0 0 1 '+point(b,r)
@@ -74,27 +99,29 @@ function setView(v){if(location.hash==='#'+v)draw();else location.hash=v}
 function draw(){
  if(!ready)return
  cancelAnimationFrame(anim);anim=0;drag=null
- view=views.includes(location.hash.slice(1))?location.hash.slice(1):'player'
- $('nav').innerHTML=views.map((v,i)=>button(v,labels[i],v===view?'chosen':'')).join('')
+ if(!live)view=views.includes(location.hash.slice(1))?location.hash.slice(1):'player'
+ if(!live)$('nav').innerHTML=views.map((v,i)=>button(v,labels[i],v===view?'chosen':'')).join('')
  $('#serial').textContent='№ '+String(s.serial).padStart(3,'0')
  const watch=view==='spectator',station=watch||view==='player'
  $('#station').hidden=!station;$('#panel').hidden=station
  $('#station').classList.toggle('watch',watch)
- $('#tip').textContent='Sample crew · No campaign changes'
+ $('#tip').textContent=live?'Campaign station · Server rolls':'Sample crew · No campaign changes'
+ if(live)liveNav()
  if(view==='gm')return setup()
  if(view==='results')return results()
+ if(view==='archive')return archive()
  const p=person()
  $('#label').textContent=watch?'OBSERVING':'ON TEST'
  $('#portrait').src=p.photo
  $('figcaption').textContent=p.call
  $('#spec').innerHTML='<small>'+esc(p.role)+'</small>'+[['Operator',p.call],['Test',s.skill],['Base dice',pool(p,{...s,mod:0,help:0}).map(n=>'D'+n).join(' + ')],['Modifier',s.mod>0?'+'+s.mod:s.mod],['Support','+'+s.help]].map(([k,v])=>'<div>'+k+'<b>'+esc(v)+'</b></div>').join('')
- $('#queue').innerHTML='<h3>ROLL ORDER</h3>'+s.party.map((id,i)=>'<div class="list"><img alt="" src="'+crew[id].photo+'">'+crew[id].call+'<b>'+(s.history[i]?s.history[i].total+' / 4':i===s.index?'ACTIVE':'WAIT')+'</b></div>').join('')
+ $('#queue').innerHTML='<h3>ROLL ORDER</h3>'+s.party.map((id,i)=>'<div class="list"><img alt="" src="'+crew[id].photo+'">'+esc(crew[id].call)+'<b>'+(s.history[i]?s.history[i].total+' / 4':i===s.index?'ACTIVE':'WAIT')+'</b></div>').join('')
  $('#order').innerHTML='<small>'+esc(s.skill)+' &nbsp; / &nbsp; '+(s.index+1)+' OF '+s.party.length+'</small>'+esc(s.title)
  $('#right h3').textContent=watch?'COUNTER':'HAND CONTROL'
  $('.grip').hidden=watch
  $('#tele')?.remove()
  if(watch)$('.grip').insertAdjacentHTML('afterend','<section id="tele"></section>')
- $('#tip').textContent=watch?'Watching '+p.call+' · Open Player in another tab for a shared local throw':'Pull the red handle down or press Space to throw'
+ $('#tip').textContent=watch?'Watching '+p.call+(live?' · Shared throw':' · Open Player in another tab for a shared local throw'):'Pull the red handle down or press Space to throw'
  const dice=pool(p)
  $('#tray').innerHTML=dice.map((n,i)=>'<div class="die"><canvas width="240" height="240" aria-label="D'+n+'"></canvas><span></span></div>').join('')
  rest(s.roll)
@@ -121,7 +148,7 @@ function rest(r){
  $('#handle').disabled=!!r;$('#handle').style.top=r?'88%':'12%'
  if(view==='spectator'){
   $('#tele').innerHTML='<small>SUCCESSES</small><div>'+(r?'0'+r.total:'––')+'</div>'+dice.map((n,i)=>'<em>D'+n+' &nbsp; '+(r?r.values[i]+' → '+score(r.values[i]):'—')+'</em>').join('')+'<small>'+(!r?'Waiting':done?'Confirmed':r.pushed?'Pushed':'Decision pending')+'</small>'
-  $('#buttons').innerHTML=r?button('replay','Replay','chosen')+button('results','Results'):button('demo','Watch sample','chosen')
+  $('#buttons').innerHTML=r?button('replay','Replay','chosen')+button('results','Results'):live?'<small>Waiting for operator</small>':button('demo','Watch sample','chosen')
   return
  }
  const push=r&&s.allow&&!r.pushed&&s.skill!=='CUF'&&!(s.mode==='Opposed'&&s.index===1)&&r.values.some(x=>x>1&&x<6)
@@ -130,6 +157,7 @@ function rest(r){
 function roll(push=false){
  if(anim||!!s.roll!==push||s.history.length>s.index)return
  charge()
+ if(live)return submitLive(push?'push':'roll')
  const dice=pool(person()),old=s.roll?.values
  const values=dice.map((n,i)=>push&&(old[i]===1||old[i]>=6)?old[i]:1+Math.floor(Math.random()*n))
  s.roll={values,total:values.reduce((a,v)=>a+score(v),0),at:Date.now(),pushed:push,old}
@@ -147,7 +175,7 @@ function animate(r,remote=false,demo=false){
  $('#result').className='';$('#result').textContent=r.pushed?'PUSHING…':'ROLLING…'
  $('#needle').style.transform='rotate(-76deg)'
  if($('#tele'))$('#tele').innerHTML='<small>COUNTING</small><div>––</div>'
- let prev=0;clack()
+ let prev=0;clack();mechanical(r.pushed?'push':'throw')
  function frame(now){
   const t=Math.min(1,Math.max(0,(now-start)/duration))
   dice.forEach((n,i)=>{
@@ -170,7 +198,7 @@ function animate(r,remote=false,demo=false){
   prev=t
   if(t<1){anim=requestAnimationFrame(frame);return}
   anim=0
-  hit(r.total?870:105,.42,.13);hit(r.total?1300:83,.29,.06)
+  mechanical(r.total?'win':'loss')
   rest(r)
   if(!motion.matches){
    $('#result').classList.add('flash')
@@ -184,22 +212,28 @@ const opt=(l,v)=>l.map(k=>'<option '+(k===v?'selected':'')+'>'+k+'</option>').jo
 function setup(){
  draft=structuredClone(s)
  $('#panel').innerHTML='<h3>DISPATCH &nbsp; / &nbsp; GAME MASTER</h3><h1>Request a roll</h1><label>Operation<input maxlength="74" id="title" value="'+esc(s.title)+'"></label><div class="grid"><label>Test<select id="skill">'+opt([...Object.values(skills).flat(),...Object.keys(skills),'CUF'],s.skill)+'</select></label><label>Resolution<select id="mode">'+opt(['Individual','Sequential','Assisted','Opposed','Challenge'],s.mode)+'</select></label><label>Difficulty · die steps<select id="mod">'+opt([-4,-3,-2,-1,0,1,2,3,4],s.mod)+'</select></label><label>Helpers · +1 each<select id="help">'+opt([0,1,2,3],s.help)+'</select></label><label>Push<select id="allow">'+opt(['Allow','Disable'],s.allow?'Allow':'Disable')+'</select></label><label>Challenge goal<select id="target">'+opt([1,2,3,4,5,6,7,8,9,10],s.target)+'</select></label></div><h3>PERSONNEL &nbsp; / &nbsp; SELECT IN ROLL ORDER</h3><div class="grid" id="cards"></div><div class="row"><small id="hint"></small>'+button('send','Send request','chosen')+'</div>'
+ if(live){
+  $('#help').parentElement.insertAdjacentHTML('afterend','<label id="allyLabel">Friendly fighter in sight<select id="ally"><option>No</option><option>Yes</option></select></label>')
+  $('#panel').insertAdjacentHTML('beforeend','<p>Public rolls. Pushing applies damage or stress to the linked character. For equipment checks, disable Push and resolve reliability separately.</p>')
+ }
  $('#panel').onchange=cards
  cards()
 }
 function cards(){
  const cu=$('#skill').value==='CUF',mode=$('#mode').value
+ if(live)$('#allyLabel').hidden=!cu
  $('#allow').disabled=$('#mod').disabled=cu
  $('#target').disabled=mode!=='Challenge'
  $('#help').disabled=cu||mode!=='Assisted'
  Object.assign(draft,{skill:$('#skill').value,mode,mod:cu?0:+$('#mod').value,allow:!cu&&$('#allow').value==='Allow',help:$('#help').disabled?0:+$('#help').value,target:+$('#target').value})
+ if(live&&cu)draft.help=$('#ally').value==='Yes'?1:0
  if(['Individual','Assisted'].includes(mode))draft.party=draft.party.slice(0,1)
  if(mode==='Opposed')draft.party=draft.party.slice(0,2)
  $('#cards').innerHTML=crew.map((p,i)=>{
   const j=draft.party.indexOf(i)
-  return button('pick'+i,'<img src="'+p.photo+'" alt=""><div>'+(j<0?'':(j+1)+' · ')+p.call+'<small>'+pool(p,draft).map(n=>'D'+n).join(' + ')+'</small></div>','card '+(j>=0?'chosen':''))
+  return button('pick'+i,'<img src="'+p.photo+'" alt=""><div>'+(j<0?'':(j+1)+' · ')+esc(p.call)+'<small>'+pool(p,draft).map(n=>'D'+n).join(' + ')+'</small></div>','card '+(j>=0?'chosen':''))
  }).join('')
- $('#hint').textContent=cu?'CUF only · No friendly fighter in sight':mode==='Opposed'?'Active first · Defender wins ties':mode==='Assisted'?'Select the lead roller':draft.party.length+' selected'
+ $('#hint').textContent=cu?(draft.help?'CUF · Morale when rated':'CUF only · No friendly fighter in sight'):mode==='Opposed'?'Active first · Defender wins ties':mode==='Assisted'?'Select the lead roller':draft.party.length+' selected'
  $('[data-id=send]').disabled=!draft.party.length||(mode==='Opposed'&&draft.party.length!==2)
 }
 function results(){
@@ -207,10 +241,10 @@ function results(){
  let heading=sum+' successes · '+s.history.length+' / '+s.party.length+' complete'
  if(s.mode==='Opposed'&&done)heading=crew[s.party[s.history[0].total>s.history[1].total?0:1]].call+' wins'
  if(s.mode==='Challenge')heading=sum+' / '+s.target+' successes'+(sum>=s.target?' · Passed':done?' · Failed':'')
- $('#panel').innerHTML='<h3>AFTER ACTION &nbsp; / &nbsp; '+esc(s.skill)+'</h3><h1>'+esc(s.title)+'</h1><p>'+heading+'</p><progress value="'+(s.mode==='Challenge'?sum:s.history.length)+'" max="'+(s.mode==='Challenge'?s.target:s.party.length)+'"></progress>'+s.party.map((id,i)=>{
+ $('#panel').innerHTML='<h3>AFTER ACTION &nbsp; / &nbsp; '+esc(s.skill)+'</h3><h1>'+esc(s.title)+'</h1><p>'+esc(heading)+'</p><progress value="'+(s.mode==='Challenge'?sum:s.history.length)+'" max="'+(s.mode==='Challenge'?s.target:s.party.length)+'"></progress>'+s.party.map((id,i)=>{
  const p=crew[id],r=s.history[i]
- return '<div class="list"><img alt="" src="'+p.photo+'">'+p.call+'<b>'+(r?r.values.join(' + ')+(r.pushed?' · PUSHED':'')+' &nbsp; / &nbsp; '+r.total+' SUCCESS':i===s.index?'PENDING':'QUEUED')+'</b></div>'
- }).join('')+'<div class="row">'+button('gm','Configure')+button(done?'again':'player',done?'Repeat test':'Return to roller','chosen')+'</div>'
+ return '<div class="list"><img alt="" src="'+p.photo+'">'+esc(p.call)+'<b>'+(r?r.values.join(' + ')+(r.pushed?' · PUSHED':'')+' &nbsp; / &nbsp; '+r.total+' SUCCESS':i===s.index?'PENDING':'QUEUED')+'</b></div>'
+ }).join('')+'<div class="row">'+(live?(isGM?button('new','New request','chosen'):'')+button('archive','Roll history'):button('gm','Configure')+button(done?'again':'player',done?'Repeat test':'Return to roller','chosen'))+'</div>'
 }
 function reset(o){
  s={...o,index:0,history:[],serial:s.serial+1,roll:null}
@@ -220,9 +254,10 @@ document.onclick=e=>{
  const id=e.target.closest('button')?.dataset.id
  if(!id)return
  charge()
+ if(live&&liveClick(id))return
  if(views.includes(id)){setView(id);return}
  if(id.startsWith('pick')){
- const i=+id.at(-1)
+ const i=+id.slice(4)
  if(['Individual','Assisted'].includes(draft.mode))draft.party=[i]
  else if(draft.party.includes(i))draft.party=draft.party.filter(j=>j!==i)
  else{if(draft.mode==='Opposed'&&draft.party.length===2)draft.party.pop();draft.party.push(i)}
@@ -266,7 +301,99 @@ lever.onclick=e=>{if(!e.detail)roll()}
 document.onkeydown=e=>{
  if(view==='player'&&e.code==='Space'&&!e.repeat&&!s.roll&&!anim){e.preventDefault();roll()}
 }
-window.onhashchange=draw
+if(!live)window.onhashchange=draw
 meter()
-channel.postMessage({ask:true})
-fetch('/natasha216.json').then(r=>r.json()).then(p=>{crew[0]=p;ready=true;draw()})
+if(!live)channel.postMessage({ask:true})
+if(!live)fetch('/natasha216.json').then(r=>r.json()).then(p=>{crew[0]=p;ready=true;draw()})
+
+let revision=-1,isGM=false,mine=false,pending=false,busy=false,latest,roster=[],polling=false
+function notice(message){
+ let el=$('#notice')
+ if(!el){el=document.createElement('div');el.id='notice';el.role='alert';document.body.append(el)}
+ el.textContent=message
+ clearTimeout(el.timer);el.timer=setTimeout(()=>el.remove(),5200)
+}
+function liveNav(){
+ $('nav').innerHTML=(pending?button('turn',mine?'Your roll':'Watch',view!=='archive'?'chosen':''):isGM?button('new','Request',view==='gm'?'chosen':''):'')+
+  button('archive','History',view==='archive'?'chosen':'')+(isGM&&pending?button('cancel','Cancel request','push'):'')+button('exit','Close ×')
+}
+function archive(){
+ $('#panel').innerHTML='<h3>ROLL HISTORY · LAST 40</h3>'+(latest.log.length?latest.log.map(r=>'<div class="log"><b>#'+r.serial+' · '+esc(r.title)+' · '+esc(r.call)+'</b>'+esc(r.skill)+' · '+(r.old?r.old.join(' / ')+' → ':'')+r.values.join(' / ')+' · '+r.total+' successes'+(r.pushed?' · PUSHED · '+r.cost+' '+r.field:'')+'</div>').join(''):'<p>Waiting for a GM request.</p>')
+}
+function assignment(p){
+ return {...p,photo:'/api/sheets/'+encodeURIComponent(p.file)+'?portrait=1'}
+}
+function applyLive(data,action){
+ if(data.unchanged||data.rev<revision)return
+ if(data.people)roster=data.people.map(assignment)
+ const prev=latest
+ const changed=data.rev!==revision
+ revision=data.rev;latest=data.state;isGM=data.gm;mine=data.canRoll
+ pending=!!latest.members&&!latest.cancelled&&latest.index<latest.party.length
+ if(!changed&&action==='watch')return
+ ready=true
+ if(action==='new'||(!latest.members||latest.cancelled)&&isGM){
+  crew.splice(0,crew.length,...roster)
+  s={title:'',skill:'Driving',party:crew.length?[0]:[],allow:true,help:0,mode:'Individual',mod:0,target:3,serial:latest.serial+1}
+  view='gm'
+ }else if(!latest.members||latest.cancelled){
+  view='archive'
+ }else{
+  s=structuredClone(latest)
+  crew.splice(0,crew.length,...latest.members.map(assignment))
+  view=pending?(mine?'player':'spectator'):'results'
+ }
+ draw()
+ if(pending&&changed&&prev?.serial!==latest.serial)mechanical('request')
+ if(pending&&s.roll&&s.roll.at!==prev?.roll?.at)animate(s.roll)
+ if(view==='gm'&&!crew.length)$('#hint').textContent='Link a character through Actors first.'
+}
+async function apiLive(action,fields={}){
+ const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op:'station219',action,rev:revision,...fields}),signal:AbortSignal.timeout(10000)})
+ const data=await res.json()
+ if(!res.ok)throw Error(data.error||'Could not sync the station')
+ return data
+}
+async function submitLive(action,fields={}){
+ if(busy)return
+ busy=true
+ try{
+  const data=await apiLive(action==='new'?'open':action,fields)
+  applyLive(data,action==='new'&&data.state.members&&!data.state.cancelled&&data.state.index<data.state.party.length?'open':action)
+ }catch(err){notice(err.message);if(ready)draw()}
+ finally{busy=false}
+}
+function liveClick(id){
+ if(id==='exit'){window.frameElement?.closest('dialog')?.close();return true}
+ if(id==='archive'){view='archive';draw();return true}
+ if(id==='turn'){view=mine?'player':'spectator';draw();return true}
+ if(id==='cancel'){if(confirm('Cancel this request for the entire crew? Accepted rolls and push costs will remain.'))submitLive('cancel');return true}
+ if(id==='new'){submitLive('new');return true}
+ if(id==='send'){
+  cards()
+  const {skill,mod,allow,mode,target,help}=draft
+  submitLive('start',{skill,mod,allow,mode,target,help,morale:!!help,title:$('#title').value.trim()||skill,files:draft.party.map(i=>crew[i].file)})
+  return true
+ }
+ if(id==='accept'){submitLive('accept');return true}
+ if(id==='push'){if(confirm('Push once? Each final 1 applies damage or stress directly to this character.'))roll(true);return true}
+ return views.includes(id)||['again','demo','back'].includes(id)
+}
+if(live){
+ $('.strip span:last-child').textContent='CAMPAIGN · LIVE'
+ $('#station').hidden=true
+ $('nav').innerHTML=button('exit','Close ×')
+ document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('scene-silhouette.svg'))e.target.src='/scene-silhouette.svg'},true)
+ window.stationRevision=()=>revision
+ window.refreshStation=()=>submitLive('open')
+ window.refreshStation()
+ setInterval(async()=>{
+  if(busy||polling||document.hidden||window.frameElement?.closest('dialog')?.open===false)return
+  polling=true
+  try{
+   const data=await apiLive(ready?'watch':'open')
+   if(!busy&&!data.unchanged)applyLive(data,'watch')
+  }catch{notice('Connection interrupted · retrying')}
+  finally{polling=false}
+ },1100)
+}

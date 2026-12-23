@@ -343,6 +343,102 @@ async function gazette67(req,db,origin){
  return saved?send({rev:saved.rev,fields}):fail('A newer edition is available. Reopen the editor before publishing.',409)
 }
 
+const stationTables219=new Set()
+async function station219(db,q,user,b,send,fail){
+ const {id,crew,gm}=user,table='bm_'+crew+'_vtt_station'
+ if(!stationTables219.has(table))await db.prepare('CREATE TABLE IF NOT EXISTS '+table+'(id INTEGER PRIMARY KEY,rev INTEGER,data TEXT)').run()
+ stationTables219.add(table)
+ const row=await q('SELECT rev,data FROM '+table+' WHERE id=1').first()
+ const rev=row?.rev||0
+ if(b.action==='watch'&&b.rev===rev)return send({unchanged:true,rev})
+ let state=row?JSON.parse(row.data):{serial:0,log:[]}
+ const skills={STR:['Close Combat','Heavy Weapons','Stamina'],AGL:['Driving','Ranged Combat','Mobility'],INT:['Recon','Survival','Tech'],EMP:['Command','Medical Aid','Persuasion']}
+ const ratings=['STR','AGL','INT','EMP','CUF','morale',...Object.values(skills).flat()]
+ const grades={A:12,B:10,C:8,D:6}
+function pool(p,o){
+ const a=Object.keys(skills).find(k=>skills[k].includes(o.skill))||o.skill
+ const dice=[grades[p[a]],grades[p[o.skill]]].filter(Boolean)
+ if(a===o.skill)dice.splice(1)
+ if(a==='CUF'){if(o.help&&grades[p.morale])dice.push(grades[p.morale]);return dice}
+ let n=o.mod+o.help
+ for(let i=0;i<Math.abs(n);i++){
+  if(n>0&&dice.length===1){dice.push(6);continue}
+  const k=dice.indexOf((n>0?Math.min:Math.max)(...dice))
+  if(n<0&&dice[k]===6){if(dice.length>1)dice.pop();continue}
+  dice[k]=Math.min(12,dice[k]+Math.sign(n)*2)
+ }
+ return dice
+}
+ const roster=async()=>{
+  await db.prepare('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)').run()
+  const fields=ratings.map((key,i)=>"json_extract(f.data,'$.\""+key+"\"') AS r"+i)
+  const rows=await q("SELECT l.file,l.seat,f.name,json_extract(f.data,'$.call') callsign,json_extract(f.data,'$.role') role,"+fields.join(',')+" FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name",crew).all()
+  return rows.results.map(r=>{
+   const p={file:r.file,seat:r.seat,call:String(r.callsign||r.name||'Unnamed').slice(0,60),role:String(r.role||'Crew').slice(0,60)}
+   ratings.forEach((key,i)=>{if(['A','B','C','D'].includes(r['r'+i]))p[key]=r['r'+i]})
+   return p
+  })
+ }
+ const active=()=>state.party&&state.index<state.party.length&&!state.cancelled
+ const reply=(v,people)=>send({rev:v,gm:!!gm,canRoll:!!active()&&state.members[state.index].seat===id,
+  state:{...state,members:state.members?.map(({seat,...p})=>p)},people:people?.map(({seat,...p})=>p)})
+ if(b.action==='watch'||b.action==='open')return reply(rev,b.action==='open'&&gm?await roster():undefined)
+ if(b.rev!==rev)return fail('Station changed. Refreshing.',409)
+ let receipt=null,cost=0,field,player
+ if(b.action==='start'){
+  if(!gm)return fail('GM only',403)
+  if(active())return fail('Finish or cancel this request first.',409)
+  const {mode,skill,files,mod,help,allow,target,title}=b
+  if(!['Individual','Sequential','Assisted','Opposed','Challenge'].includes(mode)||!ratings.includes(skill)||skill==='morale'||typeof title!=='string'||!title.trim()||title.length>74||!Array.isArray(files)||!files.length||files.length>24||new Set(files).size!==files.length||(['Individual','Assisted'].includes(mode)&&files.length!==1)||(mode==='Opposed'&&files.length!==2)||![mod,help,target].every(Number.isInteger)||Math.abs(mod)>4||help<0||help>3||target<1||target>10)return fail('Invalid roll request')
+  const list=await roster(),members=files.map(f=>list.find(p=>p.file===f))
+  if(members.some(p=>!p||!p[Object.keys(skills).find(a=>skills[a].includes(skill))||skill]))return fail('Check linked sheets and attribute grades.')
+  state={serial:state.serial+1,log:state.log,title,mode,skill,mod:skill==='CUF'?0:mod,help:skill==='CUF'?(b.morale?1:0):mode==='Assisted'?help:0,allow:allow===true&&skill!=='CUF',members,party:members.map((p,i)=>i),index:0,roll:null,history:[]}
+ }else{
+  if(!active())return fail('Request closed',409)
+  player=state.members[state.index]
+  const prev=state.roll
+  if(b.action==='cancel'){
+   if(!gm)return fail('GM only',403)
+   state.cancelled=true
+  }else{
+   if(player.seat!==id||!await q('SELECT file FROM bm_links WHERE crew=? AND file=? AND seat=?',crew,player.file,id).first())return fail('Another operator has this roll.',403)
+   if(b.action==='accept'&&prev){
+    state.history.push(prev)
+    state.log=[{serial:state.serial,title:state.title,skill:state.skill,call:player.call,...prev},...state.log].slice(0,40)
+    state.index++
+    if(active())state.roll=null
+   }else{
+    const push=b.action==='push'
+    if(push?(!prev||prev.pushed||!state.allow||(state.mode==='Opposed'&&state.index===1)||!prev.values.some(v=>v>1&&v<6)):(b.action!=='roll'||prev))return fail('Roll unavailable',409)
+    const values=pool(player,state).map((n,i)=>{
+     const old=prev?.values[i]
+     if(old===1||old>=6)return old
+     const x=new Uint8Array(1)
+     do{crypto.getRandomValues(x)}while(x[0]>=256-256%n)
+     return 1+x[0]%n
+    })
+    const total=values.reduce((a,v)=>a+(v>=10?2:v>=6?1:0),0)
+    state.roll={values,total,pushed:push,old:prev?.values,at:Date.now()}
+    if(push){
+     const attr=Object.keys(skills).find(k=>skills[k].includes(state.skill))||state.skill
+     field=['STR','AGL'].includes(attr)?'damage':'stress'
+     cost=values.filter(v=>v===1).length
+     state.roll.cost=cost
+     state.roll.field=field
+     if(cost)state.receipt=receipt=crypto.randomUUID()
+    }
+   }
+  }
+ }
+ const save=q('INSERT INTO '+table+'(id,rev,data) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET rev=excluded.rev,data=excluded.data WHERE rev=? RETURNING rev',rev+1,JSON.stringify(state),rev)
+ if(cost){
+  const apply=q("UPDATE files SET data=json_set(data,'$."+field+"',min(6,coalesce(json_extract(data,'$."+field+"'),0)+?)),version=version+1,updated=? WHERE id=? AND EXISTS(SELECT 1 FROM "+table+" WHERE rev=? AND json_extract(data,'$.receipt')=?) AND EXISTS(SELECT 1 FROM bm_links WHERE file=? AND seat=? AND crew=?)",cost,Date.now(),player.file,rev+1,receipt,player.file,id,crew)
+  const [saved]=await db.batch([save,apply])
+  if(!saved.results.length)return fail('Roll already changed',409)
+ }else if(!await save.first())return fail('Roll already changed',409)
+ return reply(rev+1)
+}
+
 async function personnel69(req,db,origin){
  const send=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
  const fail=(error,status=400)=>send({error},status)
@@ -357,6 +453,7 @@ async function personnel69(req,db,origin){
  const body=await req.json().catch(()=>null)
  if(!body||!/^[a-f0-9]{16}$/.test(crew))return fail('Invalid request')
  const {op,file}=body
+ if(op==='station219')return station219(db,q,user,body,send,fail)
  if(op==='honours'){
   await db.prepare('CREATE TABLE IF NOT EXISTS bm_honours(crew TEXT,file TEXT,name TEXT,callsign TEXT,day TEXT,place TEXT,note TEXT,PRIMARY KEY(crew,file))').run()
   if(body.action){

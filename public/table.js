@@ -240,7 +240,7 @@ $('table').addEventListener('load',()=>{
  const attach=()=>{
   const bar=doc.querySelector('.vdesk .bar,body>section>header')
   if(!bar)return false
-  mountKit(doc,bar);return true
+  mountKit(doc,bar);mountStation219(doc,bar);return true
  }
  if(!attach()){
   const observer=new MutationObserver(()=>{if(attach())observer.disconnect()})
@@ -385,6 +385,59 @@ function mountModes(doc,gm){
    if(roomActive&&b===theatre)campaignRoom(false)
   },true)
  }else bar.append(home)
+}
+
+// Keep the station outside the tabletop frame so it also works at the home desk.
+function mountStation219(doc,bar){
+ if(bar.dataset.station)return
+ bar.dataset.station='1'
+ const gm=user.role==='GM'
+ const entry=doc.createElement('button')
+ entry.type='button'
+ const label=gm?'◆ GM Roll':'Rolls'
+ entry.textContent=label
+ const old=[...bar.querySelectorAll('button')].find(b=>b.textContent.includes('GM Roll'))
+ if(old){old.style.setProperty('display','none','important');old.after(entry)}
+ else bar.append(entry)
+ const tray=document.createElement('dialog')
+ tray.style.cssText='padding:0;border:1px solid #a98854;background:#14150f;width:min(1280px,98vw);max-width:100vw;height:96dvh;max-height:100dvh;overflow:hidden'
+ const screen=document.createElement('iframe')
+ screen.title='Rolling Station'
+ screen.style.cssText='width:100%;height:100%;display:block;position:static;border:0'
+ tray.append(screen);document.body.append(tray)
+ const badge=document.createElement('button')
+ badge.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2100000;background:#e5bb78;color:#161710;padding:14px;border:4px double #393523;font:14px monospace;cursor:pointer'
+ badge.hidden=true;document.body.append(badge)
+ let rev=-1,latest,muted=-1
+ function open(){
+  if(!tray.open)tray.showModal()
+  if(!screen.hasAttribute('src'))screen.src='/rolling-station?live=1&v=219'
+  else screen.contentWindow.refreshStation?.()
+  badge.hidden=true
+ }
+ entry.onclick=badge.onclick=open
+ tray.onclose=()=>{badge.hidden=true;muted=screen.contentWindow.stationRevision?.()??rev}
+ async function watch(){
+  if(doc!==watchDoc||!bar.isConnected){tray.remove();badge.remove();return}
+  if(active!=='table'||tray.open||document.hidden){
+   badge.hidden=true
+  }else try{
+   const r=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op:'station219',action:'watch',rev})})
+   if(!r.ok)throw Error()
+   const data=await r.json()
+   if(!data.unchanged){latest=data;rev=data.rev}
+   const s=latest?.state,p=s?.members?.[s.index]
+   const pending=p&&!s.cancelled
+   entry.textContent=label+(pending?' •':'')
+   if(!pending||muted===rev||tray.open||active!=='table')badge.hidden=true
+   else{
+    badge.textContent=(latest.canRoll?'ROLL REQUESTED · ':'WATCH · '+p.call+' · ')+s.skill.toUpperCase()
+    badge.hidden=false
+   }
+  }catch{badge.hidden=true}
+  setTimeout(watch,tray.open?3000:2400)
+ }
+ watch()
 }
 
 function mountWatch(doc){
