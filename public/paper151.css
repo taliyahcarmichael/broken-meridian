@@ -38,7 +38,7 @@
  #jacket .jopen{background:#25271e;color:#ffdf96}
  main .folder,.forms{background:var(--card)!important;padding:9px;border:0;box-shadow:inset 0 4px var(--lip),inset -4px -5px var(--cut),4px 5px #100f0c!important}
  main .folder article,.forms{gap:4px}
- main .folder article{background:var(--cut)!important;box-shadow:none!important}
+ :scope main .folder article{background:var(--cut)!important;box-shadow:none!important}
  :is(main .folder,#intake .forms) .leaf{background:var(--page)!important;color:var(--text);position:relative;box-shadow:inset 0 3px var(--well),inset 0 -4px var(--line),inset 3px 0 var(--stripe),inset -3px 0 var(--line)!important}
  :is(main .folder,#intake .forms) .leaf:before{display:block!important;content:'';position:absolute;inset:4px 3px auto;height:6px;background:var(--dots);pointer-events:none}
  :is(main .folder,#intake .forms) .leaf:after{display:block!important;content:'';position:absolute;inset:auto 0 0 auto;width:21px;height:21px;background:linear-gradient(135deg,var(--well) 50%,var(--cut) 50%);clip-path:polygon(100% 0,100% 100%,0 100%,0 75%,25% 75%,25% 50%,50% 50%,50% 25%,75% 25%,75% 0);pointer-events:none}
@@ -77,3 +77,48 @@
 .field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft]) main .folder{background:var(--card)!important}
 .field150[data-stock=carbon] #jacket .bureau{border-color:var(--coverInk)}
 .field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft]) .leaf .title{color:var(--print)}
+
+/* The closed file rests askew. The open spread stays aligned to the pixel grid. */
+.field150 .closed #jacket{transform:translateX(-6%) rotate(-4.5deg);transform-origin:center;transition:transform .2s ease-out}
+.field150 .closed #jacket #jphoto{transform:rotate(10deg);transform-origin:25% 120%}
+.field150 .closed #jacket #jphoto:before{transform:rotate(-10deg);transform-origin:left top}
+.field150 .closed #jacket #jstatus{transform:rotate(-5deg)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .field150 .closed #jacket:hover{transform:translate(-6%,-1%) rotate(-3deg);outline:0;box-shadow:7px 10px #100f0980,12px 15px #08090666!important}
+ .field150 .closed #jacket:hover .jopen{background:#f1cf8b;color:#24231a}
+}
+.field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft]){
+ --corner:linear-gradient(currentColor 0 0) 0 0/3px 3px no-repeat;
+ --fileShadow:0 2px var(--line),0 4px var(--well),0 6px var(--cut),0 8px var(--stripe),0 10px #1c190f;
+}
+@scope (.field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft])){
+ #jacket .front .bureau{border-bottom:2px solid currentColor;line-height:1.5}
+ #jacket .front .category{background:var(--coverInk);color:var(--card);padding:1.2cqw 3cqw;font-size:3.5cqw}
+ #jacket .front .slip{border-left:1.5cqw solid var(--stamp)}
+ #jacket .front #jstatus{box-shadow:2px 2px var(--cut)}
+ #jacket #jphoto:after{border-color:#83785b;border-radius:3px!important;box-shadow:2px 2px #32281488,inset 2px 2px #ede2b9}
+ #jacket .filetag{border-bottom:5px solid #933522}
+ :scope main .folder{position:relative;padding:10px 12px 20px;isolation:isolate}
+ :scope main .folder article{box-shadow:var(--fileShadow)!important;gap:3px}
+ :scope main .folder article>.leaf{box-shadow:inset 0 3px var(--well),inset 0 -3px var(--line),inset 3px 0 var(--stripe),inset -3px 0 var(--line),inset -7px 0 var(--stripe)!important}
+ :scope main .folder article>.leaf:last-child{box-shadow:inset 0 3px var(--well),inset 0 -3px var(--line),inset -3px 0 var(--stripe),inset 3px 0 var(--line),inset 7px 0 var(--stripe)!important}
+ :scope main .folder article>.leaf:before{inset:7px 8px auto;height:9px;background:var(--corner),linear-gradient(var(--line) 0 0) 6px 0/3px 3px no-repeat,linear-gradient(var(--line) 0 0) 0 6px/3px 3px no-repeat;color:var(--line)}
+ :scope main .folder article>.leaf:last-child:before{transform:scaleX(-1)}
+ :scope main .folder article>.leaf:first-child:after{left:0;right:auto;transform:scaleX(-1)}
+ .workspace .markers button{position:relative;box-shadow:0 3px #0e100d;padding:8px 5px 8px 7px;clip-path:polygon(0 5px,5px 5px,5px 0,100% 0,100% 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px))}
+ .workspace .markers button small{display:flex;align-items:center;gap:5px;font-size:11px}
+ .workspace .markers button small:before{content:"";width:14px;height:14px;background:currentColor;mask:var(--tabSprite) center/contain no-repeat}
+ .workspace .markers button[aria-current=true] small:after{margin-left:auto;width:16px}
+ .workspace .markers button:focus-visible{outline:2px solid var(--stamp);outline-offset:-3px}
+ .workspace .markers button:hover{box-shadow:inset 4px 0 var(--stamp)}
+}
+@media(min-width:741px){
+ .field150:is([data-stock=olive],[data-stock=carbon],[data-stock=kraft]) .folder:before{content:"";position:absolute;inset:24px auto 34px calc(50% - 6px);width:12px;pointer-events:none;z-index:1;background:repeating-linear-gradient(180deg,#534637 0 2px,#dbc694 2px 4px,#665436 4px 6px,transparent 6px 128px)}
+}
+@media(max-width:740px){
+ .field150 .closed #jacket{width:65%;transform:translateX(-9%) rotate(-4deg)}
+ .field150 .workspace .markers button{min-width:109px}
+}
+@media(prefers-reduced-motion:reduce){
+ .field150 .closed #jacket{transition:none}
+}
