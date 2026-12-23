@@ -1,19 +1,6 @@
 (()=>{
- const button=document.getElementById('print146'),paper=document.getElementById('paper')
- let field=true
- try{field=localStorage.getItem('bm.gazette.print')!=='classic'}catch{}
- function update(){
-  paper.classList.toggle('print146',field)
-  button.textContent=field?'Classic':'Pixel'
-  button.title=field?'Show the original Gazette':'Show the pixel edition'
- }
- update()
- button.hidden=false
- button.onclick=()=>{
-  field=!field
-  update()
-  try{localStorage.setItem('bm.gazette.print',field?'pixel':'classic')}catch{}
- }
+ const paper=document.getElementById('paper')
+ bmEdition.watch(pixel=>paper.classList.toggle('print146',pixel))
  // Quantise the existing three news plates once. The CSS images remain the fallback.
  // Stamp small pixel clusters and checkerboard patches on a fixed three-pixel grid.
  function paperStock(){
