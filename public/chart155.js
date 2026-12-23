@@ -1,28 +1,19 @@
 // Keep the native relief tiles intact so changing themes needs no resurvey.
 window.bmChart155=(()=>{
- let active=true
- try{active=localStorage.getItem('bm.chart.skin')!=='classic'}catch{}
- const root=document.documentElement,button=document.createElement('button'),tiles=new WeakMap()
- button.type='button'
- button.id='skin155'
- document.querySelector('header').append(button)
- function apply(){
-  root.classList.toggle('field155',active)
-  button.textContent=active?'Classic':'Pixel UI'
-  button.title=active?'Use the original chart room':'Use the field chart'
- }
- apply()
+ let active=bmEdition.current
+ const root=document.documentElement,tiles=new WeakMap()
+ root.classList.toggle('field155',active)
  function refresh(){
   if(!document.getElementById("map").clientWidth)return
   resize();dial();draw();locator()
   if(active)document.fonts.load('16px OrsaGrid').then(()=>{if(active){draw();dial()}})
  }
- button.onclick=()=>{
-  active=!active
-  apply()
-  try{localStorage.setItem('bm.chart.skin',active?'field':'classic')}catch{}
+ bmEdition.watch(pixel=>{
+  if(active===pixel)return
+  active=pixel
+  root.classList.toggle('field155',active)
   refresh()
- }
+ })
  window.addEventListener('load',refresh,{once:true})
  function terrain(source){
   if(!active||source.width<100)return source
