@@ -101,6 +101,7 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ if(/^(box_wood_|storeshelf_metal_old_|park_bench_|street_water_container_)/.test(name))return name.startsWith('park_bench_')?60:105
  if(/^bm_(tree|pine)$/.test(name))return 300
  if(/^bm_(van|sedan|rust|green|taxi)$/.test(name))return name==='bm_van'?210:140
  if(/^bm_(split|seat)$/.test(name))return 60
@@ -236,7 +237,7 @@ function obscured(p, t, fields) {
     return (p.x + k * x - f.x) ** 2 + (p.y + k * y - f.y) ** 2 < 48 ** 2;
   });
 }
-var gates = [
+var gates = street141?.doors ?? [
   { id:"freight", name: street141?"Co-op shutter":"Freight shutter", x: 552, y: 314, w: 124, h: 12 },
   { id:"dispatch", lock:true, swing:{x:882,y:264,w:6,h:56}, name: street141?"Pharmacy door":"Dispatch door", x: 832, y: 314, w: 56, h: 12 }
 ];
