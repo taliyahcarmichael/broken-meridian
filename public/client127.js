@@ -1316,16 +1316,17 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <div class="head128"><b>${street141?street141.title||"MARKET ROW":"DIRECTOR"}</b><button data-do="fold" title="Collapse toolbar" aria-label="Collapse toolbar" aria-expanded="true">‹</button></div>
  <div class="body128">
  <details open><summary>Combat <span id="phase128"></span></summary>
- <div class="row"><button data-do="mode">Start combat</button><button data-do="pause">Pause</button></div>
+ <div class="row"><button data-do="tabletop">Tabletop</button><button data-do="arcade">Arcade</button><button data-do="pause">Pause</button></div>
  <div class="row"><button data-do="end">Next turn</button><button data-do="earlier">↑ Initiative</button></div></details>
  <div class="row"><button data-do="conversation" title="Pause the field for the table and open a conversation">Start dialogue</button></div>
  <details><summary>Characters</summary>
  <div class="row"><select id="roster127" aria-label="Field roster"></select></div><small id="detail127"></small>
  <div class="row"><button data-do="take">Possess</button><button data-do="view">View</button></div></details>
  <details><summary>NPCs &amp; patrols</summary>
+ <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
  <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Cinderback</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
- <div class="row"><button data-do="place">+ NPC</button><button data-do="settings">Apply</button><button data-do="remove">Remove</button></div>
+ <div class="row"><button data-do="place">Place NPC</button><button data-do="settings">Apply</button><button data-do="remove">Remove</button></div>
  <div class="row"><button data-do="point">Patrol points</button><button data-do="clear">Clear route</button></div></details>
  <details><summary>Environment</summary>
  <div class="row"><select id="day175" aria-label="Time of day"><option value="0">Night</option><option value="1">Day</option></select>
@@ -1410,7 +1411,8 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
   let hovered = null,
     chosenDoor = null;
   const tips = {
-    mode: "Switch between free exploration and turn-based combat (T)",
+    tabletop: "Use initiative, movement allowances and fast and slow actions",
+    arcade: "Move and act in real time without advancing turns",
     pause: "Freeze or resume movement, actions and patrols",
     end: "Finish the current turn or skip the active character (E)",
     earlier: "Move the selected character one place earlier in initiative",
@@ -1594,8 +1596,12 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     s("#phase128").textContent = m.paused
       ? "Paused"
       : active
-        ? "Round " + m.round
-        : "Exploration";
+        ? "Tabletop · Round " + m.round
+        : "Arcade · Live";
+    for(const mode of ["tabletop","arcade"]){
+      const chosen=mode===(active?"tabletop":"arcade");
+      const button=s("[data-do="+mode+"]");button.classList.toggle("on",chosen);button.setAttribute("aria-pressed",String(chosen));
+    }
     for (const key of ["end", "earlier"])
       s("[data-do=" + key + "]").disabled = !active;
     const actor = j();
@@ -1614,6 +1620,20 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     circuit.closest("details").hidden = !current;
     s("[data-do=power]").textContent = current?.on ? "Switch off" : "Switch on";
   }
+  const campaignActor=s("#campaignActor");
+  let campaignKey="";
+  function refreshCampaignActors(actors){
+    const key=JSON.stringify(actors);
+    if(key===campaignKey)return;
+    campaignKey=key;
+    const selected=campaignActor.value;
+    campaignActor.replaceChildren(new Option("Generic NPC template",""),...actors.map(a=>new Option(a.name,a.id)));
+    campaignActor.value=actors.some(a=>a.id===selected)?selected:"";
+  }
+  campaignActor.onchange=()=>{
+    s("#kind127").disabled=f.disabled=Boolean(campaignActor.value);
+    if(campaignActor.value){s("#kind127").value="Rifle";p.value="Crew";x.value="Manual"}
+  };
   function xt(w = "") {
     closePopup();
     v = v === w ? "" : w;
@@ -1629,6 +1649,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
   }
   function Y(w) {
     if (m) {
+      if(m.gm&&(w==="tabletop"||w==="arcade"))return t({cmd:"mode",target:w,epoch:m.epoch});
       if(w==="conversation"&&m.gm){return begin139(j()?.npc?_: -1)}
       if(w==="paint")s("#dims137 button")?.remove();
       if (["aim", "watch", "clearJam", "push", "end", "mode"].includes(w))
@@ -1699,6 +1720,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       nt(v, {
         ...ct,
         ...(v==="paint"?dims137():{}),type: v === "paint" ? s("#shape127").value : s("#kind127").value,
+        sourceFile:v==="place"?campaignActor.value:"",
         name: f.value,
         side: p.value,
         mode: x.value,
@@ -1928,8 +1950,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
           " / " +
           At.ammo) +
           (At.mode ? " \xB7 " + At.mode : "")),
-        (s("[data-do=mode]").textContent =
-          w.turn < 0 ? "Start combat" : "End combat"),
+        refreshCampaignActors(ct.campaignActors||[]),
         refreshDesk());
       ((s("[data-do=pause]").textContent = w.paused ? "Resume" : "Pause"),
         Dt());
@@ -3087,8 +3108,8 @@ function pose175(id,actor,moving,time,shadow){
 // Keep an untouched frame for swaps. Canvas fallback and Pixi share the dressed frame.
 const frames186=new WeakMap()
 function dress186(sprite,actor,legs=false,who=actor.id){
- if(!sprite||actor.npc)return
- const nat=/^(Natalia Dmitrievna|Natasha\b)/i.test(nr[who]||actor.name||"")
+ if(!sprite||actor.npc&&actor.sprite!=='natasha')return
+ const nat=actor.sprite==='natasha'||/^(Natalia Dmitrievna|Natasha\b)/i.test(nr[who]||actor.name||"")
  if(!truck173&&!nat&&!frames186.has(sprite))return
  const outfit=actor.outfit||{},outer=outfit.outer||0
  const key=(nat?1000:0)+(legs&&outer===3?300:legs?10*(outfit.legs||0)+(outfit.feet||0):100*(outfit.face||0)+10*outer+(outfit.torso||0))

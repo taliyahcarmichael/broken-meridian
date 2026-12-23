@@ -992,12 +992,14 @@ function room(storage = null, all = false, directory = []) {
   }
   function deploy(m, restore = false) {
     const { x, y, type } = m;
+    const sheet=m.sourceFile&&directory.find(a=>a.id===m.sourceFile);
+    if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return}
     if (!Object.hasOwn(presets, type) || !restore && (!clearSpot(x, y) || roster().some((t) => Math.hypot(t.x - x, t.y - y) < 21)) || roster().filter((t) => t.npc).length >= 24) return;
     const [slot, vest, helmet] = presets[type], id = restore ? m.id : uid++;
     uid = Math.max(uid, id + 1);
     const entry = { id, x, y, type, bag: type === "Medic" ? { med: 4 } : {}, name: clean(m.name) || type + " " + (id - 7), side: ["Crew", "Neutral", "Enemy"].includes(m.side) ? m.side : "Enemy", mode: modes.includes(m.mode) ? m.mode : "Manual", slot, vest, helmet, route: [], npc: true };
     const agent = join(() => {
-    }, false, "npc" + id, null, restore ? m : entry);
+    }, false, "npc" + id, !restore&&sheet?structuredClone(sheet):null, restore ? m : {...entry,...(sheet?{sourceFile:sheet.id,name:clean(sheet.name),sprite:sheet.sprite}: {})});
     if (agent) {
       seats.get(id).agent = agent;
       if (turn >= 0) order.push(id);
@@ -1023,7 +1025,7 @@ function room(storage = null, all = false, directory = []) {
     const name=calls[id];
     if(!entry.p.npc)return {id,name,file:entry.file||'',voice:'',player:!entry.gm};
     const matches=[...cast139].filter(([,n])=>n.toLowerCase()===name.toLowerCase());
-    return {id,name,file:matches.length===1?matches[0][0]:'',voice:'',...roles139.get(id)};
+    return {id,name,file:entry.p.sourceFile||(matches.length===1?matches[0][0]:''),voice:'',...roles139.get(id)};
   }
   function talkData(client){
     if(client.talkVersion===talkVersion)return undefined;
@@ -1222,7 +1224,10 @@ function room(storage = null, all = false, directory = []) {
       paused = !paused;
       epoch++;
     }
-    if (op === "place") deploy(m);
+    if (op === "place") {
+      const count=seats.size;deploy(m);
+      if(count===seats.size)seats.get(0)?.send({report:roster().filter(p=>p.npc).length>=24?"Field limit reached (24 NPCs).":"Choose unoccupied open ground for this NPC."});
+    }
     if (op === "move" && t && clearSpot(x, y) && !t.action && t.rider < 0 && t.carrying < 0 && !t.drag) {
       Object.assign(t, { x, y, deck:0, vx: 0, vy: 0 });
       epoch++;
@@ -1267,7 +1272,7 @@ function room(storage = null, all = false, directory = []) {
     }
     if(op==='checkpoint193'){
       checkpoint=structuredClone({layout,units:roster().filter(p=>p.npc).map(p=>({
-        name:calls[p.id],type:p.type,mode:p.mode,side:p.side,route:p.route,x:p.x,y:p.y,slot:p.slot
+        name:calls[p.id],sourceFile:p.sourceFile,type:p.type,mode:p.mode,side:p.side,route:p.route,x:p.x,y:p.y,slot:p.slot
       }))})
       persist();storage?.flush?.(true);return
     }
@@ -1711,7 +1716,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { sprite:t.sprite, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1781,7 +1786,7 @@ function room(storage = null, all = false, directory = []) {
     if (actor?.version && actor.version !== profiles.get(key)?.sheetVersion && !(actor.fieldBase196 && profiles.get(key)?.sheetVersion>=actor.fieldBase196 && profiles.get(key)?.sheetVersion<actor.version)) profiles.delete(key);
     player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
-      player.owned = kit.map((_, i) => i === player.slot || i === 1);
+      if(!npc.sourceFile||!npc.owned)player.owned = kit.map((_, i) => i === player.slot || i === 1);
       if(player.type==="Cinderback"){
         player.owned.fill(false);player.reserve.fill(0);player.loaded.fill(0);player.ammo=0;
       }
@@ -1851,11 +1856,11 @@ function room(storage = null, all = false, directory = []) {
       }
     }
     }
-    player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||8
+    player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||npc?.strDie||8
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
-    player.file200=actor?.id
-    s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
+    player.file200=npc?undefined:actor?.id
+    s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: npc?undefined:actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
     }
     seats.set(id, s);
     if (!npc && turn >= 0 && !order.includes(id)) order.push(id);
@@ -1913,6 +1918,7 @@ function room(storage = null, all = false, directory = []) {
         }
         if ((m.cmd === "mode" || m.cmd === "end") && [...seats.values()].some((v) => v.p.action)) return;
         if (m.cmd === "mode" && gm) {
+          if(m.target && m.target===(turn<0?"arcade":"tabletop"))return;
           if (turn < 0) {
             round = 0;
             next();

@@ -1,5 +1,5 @@
 // A request advances one shared timeline. Never accept a client clock, seat or snapshot.
-async function fieldFrame194(q,user,actor,body,send,fail){
+async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
  const {scene,session,seq,commands=[],start,leave}=body
  const {id,crew,gm}=user
  if(!['yard','market','arrival'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
@@ -26,7 +26,7 @@ async function fieldFrame194(q,user,actor,body,send,fail){
     }else pending.push(d)
     if(pending.length>40)pending.splice(0,pending.length-40)
   }}
-  if(start&&gm)rt.directory=(await q('SELECT f.id,f.name FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=?',crew).all()).results
+  if(start&&gm)rt.directory=(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile)
   const previous=!row&&scene==='arrival'?(await q("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'",crew).first())?.raw:null
   const world=fieldRoom194(scene,time,{host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
     previous:scene==='arrival'?()=>previous:null},rt.directory)

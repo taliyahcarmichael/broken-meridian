@@ -1185,13 +1185,13 @@ async function orsa116(db,q,user,body,send,fail){
   }
   return {owned,loaded,reserve,slot,helmet:qty('Steel helmet')?1:0,vest:qty('Flak jacket')?1:0,plate:false,bag}
  }
- const actor=async seat=>{
-  const row=await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
+ const fieldProfile=row=>{
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Driving','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
-  return {id:row.id,version:row.version,fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:natasha216(f,arms)}
+  return {id:row.id,version:row.version,sprite:f.sprite==='natasha'?'natasha':'',fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:natasha216(f,arms)}
  }
+ const actor=async seat=>fieldProfile(await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first())
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
@@ -1215,7 +1215,7 @@ async function orsa116(db,q,user,body,send,fail){
    const workshop=gm&&!!await q("SELECT 1 FROM field193 WHERE crew=? AND scene='workshop'",crew).first()
    return send({scope,gm:!!gm,actor:a,workshop,practice:live?.status!=='Live'})
   }
-  if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail)
+  if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail,fieldProfile)
  }
  if(action==='sync127'){
   if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
