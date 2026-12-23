@@ -93,6 +93,7 @@ globalThis.fieldScene172=(()=>{
   }
   function stamp(k,x,y,a=0,scale=1,alpha=1){
    const im=re[k]
+   if(!im)return
    c.save();c.translate(x,y);c.rotate(a);c.globalAlpha=alpha
    c.drawImage(im,-im.width*scale/2,-im.height*scale/2,im.width*scale,im.height*scale);c.restore()
   }

@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=216"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=219"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -206,7 +206,9 @@ button.onclick=async()=>{
   port.postMessage(d)
  }
  async function ready(e){
-  if(e.source!==frame.contentWindow||e.origin!==location.origin||e.data!=='orsa-ready'||!e.ports[0])return
+  if(e.source!==frame.contentWindow||e.origin!==location.origin)return
+  if(typeof e.data?.fieldStartupError==='string')return finish('Could not open the field. '+e.data.fieldStartupError)
+  if(e.data!=='orsa-ready'||!e.ports[0])return
   removeEventListener('message',ready)
   port=e.ports[0]
   const scene=garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
@@ -325,9 +327,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=216">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=216">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=219">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=219">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=216">','<script src="'+location.origin+(garage?'/workshop172.js?v=200':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=216">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=219">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=219">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -343,6 +345,9 @@ button.onclick=async()=>{
   // Give the renderer a real viewport during boot, before the modal is raised.
   stage.style.display='block';stage.style.visibility='hidden'
   frame.src=url+'#table';stage.append(frame)
-  setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
+  setTimeout(()=>{
+   if(closed||port)return
+   status.textContent='The field is still starting. You can wait or return to the tabletop.'
+  },30000)
  }catch(err){finish(err.message)}
 }
