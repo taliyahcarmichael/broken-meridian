@@ -70,7 +70,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=172"></script>'
 }
 async function describe(pc,kind){
  await pc.setLocalDescription(await (kind==='offer'?pc.createOffer():pc.createAnswer()))
@@ -153,7 +153,7 @@ button.onclick=async()=>{
    let remote
    c.onopen=()=>{
     if(closed)return c.close()
-    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market,garage170:garage}))},false,actor.id,actor)
+    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market,workshop172:garage}))},false,actor.id,actor)
     if(remote)records.set(actor.id,actor)
     if(!remote){c.send(JSON.stringify({error:'Room full or actor already present'}));c.close()}
    }
@@ -202,7 +202,7 @@ button.onclick=async()=>{
   try{
    if(closed)return
    if(info.gm){
-    const save=(garage?'garage170/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
+    const save=(garage?'workshop172/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
     world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)},false,directory)
     records.set(info.actor.id,info.actor)
     seat=world.join(display,true,'',info.actor)
@@ -228,7 +228,7 @@ button.onclick=async()=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [title,desc,value] of [['Last Service','Chapter 1 · Workshop & convoy','garage'],['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
+    for(const [title,desc,value] of [['Last Service','Chapter 1 · Abandoned garage','garage'],['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.innerHTML='<b>'+title+'</b><br><small>'+desc+'</small>'
@@ -239,12 +239,12 @@ button.onclick=async()=>{
    if(closed)return
    if(market==='garage'){
     garage=true;market=false
-    room=(await import('./convoy170.js?v=171')).room
    }
-   if(market){
-    await import('./market141.js')
-    globalThis.activeMarket141=globalThis.market141
-    try{room=(await import('./room127.js?market141')).room}finally{delete globalThis.activeMarket141}
+   if(market||garage){
+    const script=garage?'workshop172':'market141'
+    await import('./'+script+'.js')
+    globalThis.activeMarket141=garage?globalThis.fieldScene172:globalThis.market141
+    try{room=(await import('./room127.js?'+script)).room}finally{delete globalThis.activeMarket141}
    }
   }
   let html
@@ -266,18 +266,18 @@ button.onclick=async()=>{
 
    if(closed)return
    market=!!waiting.market141
-   garage=!!waiting.garage170
+   garage=!!waiting.workshop172
   }
-  if(!garage)html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
+  html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
-  if(market){
-   status.textContent='Unpacking Market Row…'
+  if(market||garage){
+   status.textContent=garage?'Unpacking workshop…':'Unpacking Market Row…'
    const sprites=await api('market142')
    if(closed)return
-   if(!sprites.car_junk_1||!sprites.nm_car_junk_1)throw Error('Market Row assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js">')
+   if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=172">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=172">')
   }
-  if(market)html=html.replace('<script src="'+location.origin+'/client127.js">','<script src="'+location.origin+'/market141.js"></script><script src="'+location.origin+'/client127.js">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=172">','<script src="'+location.origin+(garage?'/workshop172.js':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=172">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -288,9 +288,9 @@ button.onclick=async()=>{
   document.body.append(stage)
   frame=document.createElement('iframe');frame.hidden=true;frame.title='Exploration & Combat'
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
-  if(!garage)url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
+  url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
-  frame.src=garage?'/garage170?v=171':url+'#table';stage.append(frame)
+  frame.src=url+'#table';stage.append(frame)
   setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
  }catch(err){finish(err.message)}
 }
