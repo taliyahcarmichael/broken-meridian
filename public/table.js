@@ -81,6 +81,10 @@ tabs.forEach(t=>t.onclick=()=>openView(t.dataset.open))
 const device=$('device')
 function terminal(on){
  if(on&&!$('terminal'))device.append(frame('terminal'))
+ if(on){
+  if(active==='table'&&innerWidth<=970)watchDoc?.querySelector('.conversation:not(.mini):not([hidden])')?.shadowRoot?.querySelector('[aria-label="Minimise chat"]')?.click()
+  sizeTerminal()
+ }
  device.hidden=!on;$('radio').setAttribute('aria-pressed',on)
  $('deploy').textContent=on?'Stow Field Terminal':'Field Terminal'
  toolButton?.classList.toggle('lit',on)
@@ -89,25 +93,22 @@ function terminal(on){
 
 $('radio').onclick=()=>terminal(device.hidden)
 $('hide').onclick=()=>terminal(false)
-$('expand').onclick=()=>{
- const full=device.classList.toggle('full')
- device.removeAttribute('style')
- $('expand').title=$('expand').ariaLabel=full?'Restore':'Expand'
- $('expand').textContent=full?'↙':'⛶'
+function sizeTerminal(){
+ const chat=active==='table'&&watchDoc?.querySelector('.conversation:not([hidden])')
+ const rect=chat&&chat.getBoundingClientRect()
+ const visible=rect&&rect.width&&rect.height
+ const compact=visible&&(chat.classList.contains('mini')||innerWidth<=970)
+ device.classList.toggle('compactChat',!!compact)
+ device.classList.toggle('behindChat',!!compact&&!chat.classList.contains('mini'))
+ const reserve=visible&&!compact?Math.max(0,innerWidth-rect.left+8):0
+ device.style.setProperty('--chatSpace',reserve+'px')
 }
-let offset
-$('grip').onpointerdown=e=>{
- if(e.target.closest('button')||device.classList.contains('full'))return
- offset=[e.clientX-device.offsetLeft,e.clientY-device.offsetTop]
- $('grip').setPointerCapture(e.pointerId)
+window.addEventListener('resize',sizeTerminal)
+function studio(){
+ if(user?.role!=='GM'||active!=='table')return
+ terminal(false)
+ openView('studio')
 }
-$('grip').onpointermove=e=>{
- if(!offset||!$('grip').hasPointerCapture(e.pointerId))return
- device.style.margin='0';device.style.right='auto'
- device.style.left=Math.max(0,Math.min(innerWidth-device.clientWidth,e.clientX-offset[0]))+'px'
- device.style.top=Math.max(0,Math.min(innerHeight-device.clientHeight-36,e.clientY-offset[1]))+'px'
-}
-onresize=()=>device.removeAttribute('style')
 const action=$('action')
 action.onchange=()=>{
  const join=action.value==='join',resume=action.value==='resume'
@@ -181,7 +182,7 @@ async function restore(enter=false){
 }
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==$('table').contentWindow)return
- if(e.data==='exit'){watch=null;roomActive=false;openView('paper');$('table').removeAttribute('src')}
+ if(e.data==='exit'){terminal(false);watch=null;roomActive=false;openView('paper');$('table').removeAttribute('src')}
  if(e.data==='crew')account()
  if(e.data==='office')openView('office')
  if(e.data?.dossier&&/^[a-f0-9-]{36}$/.test(e.data.dossier))openView('office','#'+e.data.dossier)
@@ -245,7 +246,6 @@ kit.addEventListener('click',e=>{
  else if(b.dataset.view)openView(b.dataset.view)
 })
 function floatCase(frame,doc){
- const main=doc.querySelector('main')
  const style=doc.createElement('style')
  style.textContent=`
  html,body,body main{background:transparent!important;min-height:0}
@@ -257,13 +257,10 @@ function floatCase(frame,doc){
  #card::backdrop,dialog::backdrop{background:transparent;backdrop-filter:none}
  `
  doc.head.append(style)
- const sound=doc.getElementById('sound')
- $('audio65').onclick=()=>{sound.click();$('audio65').textContent=sound.getAttribute('aria-pressed')==='true'?'♪':'♪̸'}
- const syncCase=()=>{
-  device.classList.toggle('unfolded',main.classList.contains('open')||!!doc.querySelector('dialog[open]'))
- }
- new MutationObserver(syncCase).observe(main,{attributes:true,attributeFilter:['class']})
- syncCase()
+ doc.addEventListener('contextmenu',event=>{
+  event.preventDefault()
+  if(!event.target.closest('input,textarea'))studio()
+ })
  doc.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!e.defaultPrevented&&!doc.querySelector('dialog[open]'))terminal(false)
  })
@@ -370,11 +367,10 @@ function mountModes(doc,gm){
   if(field&&theatre)theatre.after(field)
   const size=()=>doc.documentElement.style.setProperty('--bar163',bar.offsetHeight+'px')
   new ResizeObserver(size).observe(bar);size()
-  // Let the GM use the original scene tools with their normal engine handlers.
+  // Only an explicit mode choice should dismiss Home.
   bar.addEventListener('click',e=>{
    const b=e.target.closest('button')
-   if(!roomActive||!b||b===home||b===field||b.matches('#toolbox,[data-skin144]'))return
-   campaignRoom(false)
+   if(roomActive&&b===theatre)campaignRoom(false)
   },true)
  }else bar.append(home)
 }
@@ -384,14 +380,14 @@ function mountWatch(doc){
  const gm=doc.querySelector('#gmTable')
  const style=doc.createElement('style')
  style.textContent=`
- #watch162{position:fixed;inset:0;z-index:1000000;width:100vw;height:100dvh;max-width:none;display:block;border:0;background:#100f0c;pointer-events:auto}
+ #watch162{position:fixed;inset:0;z-index:1000000;width:100vw;height:100dvh;max-width:none;display:block;border:0;background:#000;pointer-events:auto}
  #watch162[hidden]{display:none!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation:not([hidden]){
  position:fixed!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;z-index:1000001!important;display:block!important;pointer-events:auto!important;--fill:calc(100dvh - 16px - var(--bar163,0px))!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation:not(.mini):not([hidden]){width:min(334px,calc(100vw - 16px))!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation.mini:not([hidden]){top:auto!important;bottom:6px!important;width:auto!important}
  @media(min-width:971px){
- html.nightWatch:has(.conversation:not(.mini):not([hidden])) #watch162{width:calc(100vw - 350px);box-shadow:350px 0 #10110f}
+ html.nightWatch:has(.conversation:not(.mini):not([hidden])) #watch162{width:calc(100vw - 350px);box-shadow:350px 0 #000}
  }
  html.nightWatch body.station .table-social{visibility:hidden}
  html.nightWatch body.station .conversation:not(.mini):not([hidden]){background:#161710}
@@ -408,12 +404,12 @@ function mountWatch(doc){
  html.nightWatch body.station #gmTable .vdesk .bar .modes button[data-mode=Roleplay]{background:#292b20!important;color:#dfdac6!important;box-shadow:none!important;border-color:#575342!important}
  html body.station>section>header #home163{order:-5;position:sticky;left:0;z-index:6}
 
- html.nightWatch body.station{background:#10110f}
+ html.nightWatch body.station{background:#000}
  `
  doc.head.append(style)
  watch=doc.createElement('iframe')
  watch.title='Campaign room · Port Sava'
- watch.id='watch162';watch.src='/watch162?v=163'
+ watch.id='watch162';watch.src='/watch162?v=168'
  watch.onload=()=>{
   watch.contentDocument.body.classList.toggle('gm163',!!gm)
   const chat=doc.querySelector('.conversation')
@@ -437,6 +433,8 @@ function mountWatch(doc){
   const waiting=chat.hidden||chat.closest('section[hidden]')
   watchHint(waiting?'Waiting for table · '+user.name:user.name+' · '+user.role)
  }
+ const conversation=doc.querySelector('.conversation')
+ if(conversation)new ResizeObserver(()=>{if(watchDoc===doc&&!device.hidden)sizeTerminal()}).observe(conversation)
  update()
  new MutationObserver(update).observe(doc.body,{subtree:true,attributeFilter:['hidden']})
  gm?.addEventListener('cancel',e=>{if(roomActive)e.preventDefault()})
@@ -444,6 +442,14 @@ function mountWatch(doc){
 async function fromDesk(action){
  if(action==='seat'){newSeat=false;watchHint(user.name+' · '+user.role);account();return}
  if(action==='table'){campaignRoom(false);return}
+ if(action==='studio'){studio();return}
+ if(action==='handouts'){
+  const bar=watchDoc.querySelector('.vdesk .bar,body>section>header')
+  const button=Array.from(bar?.querySelectorAll('button')||[]).find(b=>b.textContent.trim()==='Handouts')
+  if(!button||button.disabled||bar.closest('section[hidden]')){watchHint('Handouts available when the table opens');return}
+  button.click()
+  return
+ }
  if(action==='terminal'){
   terminal(true)
   const open=()=>{

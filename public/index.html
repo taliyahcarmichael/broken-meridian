@@ -58,11 +58,15 @@
 <button data-view="office">Personnel</button>
 <button data-view="paper" style="display:none">Gazette</button><button id="crewAccess">Crew &amp; account</button>
 </div>
-<section hidden id="device" aria-label="Field terminal"><div id="grip">
-<span title="Drag to move" aria-label="Drag to move">⠿</span>
-<button id="audio65" aria-label="Toggle sound effects" title="Sound effects">♪</button>
-<button id="expand" aria-label="Expand" title="Expand">⛶</button>
-<button id="hide" title="Stow terminal" aria-label="Stow terminal">×</button></div></section>
+<style>
+body #device.full{position:fixed;inset:0 auto 0 0;width:calc(100vw - var(--chatSpace,0px));height:100dvh;margin:0;pointer-events:auto;background:#080706ed;border-radius:0;overflow:hidden}
+body #device.full iframe{clip-path:none;filter:none}
+body #device.full #hide{position:absolute;top:10px;right:12px;z-index:2;font-size:22px;background:#191810;color:#dbb074;border:1px solid #645235;border-radius:0;width:36px;height:36px;padding:0}
+body #device.full.compactChat{height:calc(100dvh - 56px)}
+body #device.full.behindChat{display:none!important}
+</style>
+<section hidden id="device" class="full" aria-label="Field terminal">
+<button id="hide" title="Stow terminal (Esc)" aria-label="Stow terminal">×</button></section>
 <dialog id="watchFiles"><form method="dialog"><h3>Choose your file</h3><div></div><button>Cancel</button></form></dialog><dialog id="login"><form id="access"><div class="top"><h3>Table access</h3><button type="button" class="close">×</button></div>
 <label>Access<select id="action"><option value="join">Join a crew · Player</option><option value="create">Create a table · GM</option><option value="resume">Use personal return key</option></select></label>
 <label id="nameRow">Callsign<input id="name" maxlength="28" autocomplete="nickname" required></label>
@@ -78,4 +82,4 @@
 <p>Publish a new front page for your crew. The issue number advances with each publication.</p>
 <div id="stories"></div><p id="pressError" role="alert"></p>
 <button id="publish">Publish to crew</button></form></dialog>
-<script src="/table.js?v=163"></script><script src="/edition160.js"></script><script src="/press146.js?v=160"></script></body></html>
+<script src="/table.js?v=168"></script><script src="/edition160.js"></script><script src="/press146.js?v=160"></script></body></html>

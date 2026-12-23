@@ -1,9 +1,9 @@
 (()=>{
-const $=s=>document.querySelector(s),svg=$('#objects'),room=$('#room'),lampKey='bm.watch.light'
-let lit=true
-try{lit=localStorage.getItem(lampKey)!=='off'}catch{}
+const $=s=>document.querySelector(s),svg=$('#objects'),room=$('#room')
+let lit=false
 const items=[
  ['archives','Archives',81,75,'6,3 129,3 133,36 162,36 162,101 6,101'],
+ ['handouts','Handouts',827,64,'780,42 859,38 862,85 783,87'],
  ['paper','Meridian Gazette',112,361,'4,317 210,281 238,371 205,465 37,494'],
  ['terminal','Field Terminal',132,181,'16,134 209,120 247,197 246,257 39,279 18,208'],
  ['chart','Chart Room',445,384,'245,343 262,265 642,264 700,470 253,491 202,478'],
@@ -13,7 +13,7 @@ const items=[
  ['lamp','Lamp',284,112,'252,53 271,21 298,22 313,65 334,183 326,237 248,242 230,172 237,85']
 ]
 function send(action){
- if(action==='lamp'){lit=!lit;lighting();try{localStorage.setItem(lampKey,lit?'on':'off')}catch{};return}
+ if(action==='lamp'){lit=!lit;lighting();return}
  window.top.postMessage({watch162:action},location.origin)
 }
 for(const [id,label,x,y,points] of items){
@@ -24,6 +24,10 @@ for(const [id,label,x,y,points] of items){
 function hints(){
  document.body.classList.toggle('labels')
 }
+document.addEventListener('contextmenu',e=>{
+ e.preventDefault()
+ if(document.body.classList.contains('gm163')&&e.target.closest('[data-go=terminal]'))send('studio')
+})
 document.addEventListener('click',e=>{if(e.target.dataset.go)send(e.target.dataset.go)})
 document.addEventListener('keydown',e=>{
  if(e.repeat)return
