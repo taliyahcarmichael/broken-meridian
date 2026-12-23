@@ -195,26 +195,22 @@ const social145=`
  :host .controls{border-top:1px solid #514d3d;padding-top:5px}
 `
 
-const key='bm.table.field144'
-let enabled=true
-try{enabled=localStorage.getItem(key)!=='0'}catch{}
 const skin=document.createElement('button')
 skin.type='button'
 skin.dataset.skin144=''
 skin.style.cssText='pointer-events:auto;white-space:nowrap;flex-shrink:0'
-function paint144(){
+for(const [prop,value] of Object.entries({'font-size':'12px','padding':'3px 6px','min-width':'0'}))skin.style.setProperty(prop,value,'important')
+bmEdition.watch(enabled=>{
  fieldPanels.replaceSync(enabled?panelRules+social145:'')
  fieldDesk.replaceSync(enabled?deskRules+extra145:'')
- skin.textContent=enabled?'Classic UI':'Field UI'
- skin.title=enabled?'Restore the original tabletop':'Preview the pixel combat style on this browser'
-}
+ skin.textContent=enabled?'Classic':'Current'
+ skin.title=enabled?'Classic (not recommended)':'Current (pixel style)'
+ skin.setAttribute('aria-label','Switch to '+skin.title)
+})
 skin.onclick=e=>{
  e.stopPropagation()
- enabled=!enabled
- try{localStorage.setItem(key,enabled?'1':'0')}catch{}
- paint144()
+ bmEdition.select(!bmEdition.current)
 }
-paint144()
 function mount144(){
  
  const bar=document.querySelector('.vdesk .bar,body>section>header')
