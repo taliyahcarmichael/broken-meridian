@@ -9,7 +9,7 @@ function add(x, y, w, h, type = 0) {
 var props = [];
 function prop(x, y, w, h, key, turn = 0) {
   props.push([x, y, w, h, key, turn]);
-  add(x, y, w, h, key.startsWith("sandbags_") ? 6 : 5);
+  add(x, y, w, h, /^(sandbags_|field_crate$|pallet_|table_|office_chair_|toolbox_|barrel_top_|trash_|shelves_2_2$)/.test(key) ? 6 : 5);
 }
 function wall(x, y, w, h) {
   add(x, y, w, h, 4);
@@ -227,7 +227,7 @@ function ambientAt(t) {
   let sum = 0;
   for (const [x, y, r] of lights) {
     const level = lampLevel(Math.hypot(t.x - x, t.y - y), r);
-    if (level > 0 && clear(x, y, t)) sum += level;
+    if (level > 0 && clear(x, y, t, true)) sum += level;
   }
   return Math.min(1, sum);
 }
