@@ -1,21 +1,11 @@
 ;(()=>{
  const paper=document.documentElement
- const switcher=document.createElement('button')
- switcher.id='printSwitch150'
- switcher.type='button'
- document.querySelector('header').append(switcher)
- let active=true
- try{active=localStorage.getItem('bm.office.skin')!=='classic'}catch{}
- function apply(){
-  paper.classList.toggle('field150',active)
-  switcher.textContent=active?'Classic':'Pixel UI'
- }
- switcher.onclick=()=>{
-  active=!active
-  apply()
-  try{localStorage.setItem('bm.office.skin',active?'pixel':'classic')}catch{}
- }
- apply()
+ // Paper selector anchor for paper151.
+ const anchor=document.createElement('span')
+ anchor.hidden=true
+ anchor.id='printSwitch150'
+ document.querySelector('header').append(anchor)
+ bmEdition.watch(pixel=>paper.classList.toggle('field150',pixel))
  // Stamp small pixel clusters and checkerboard patches on a fixed three-pixel grid.
  function paperStock(){
   const tile=document.createElement('canvas')
