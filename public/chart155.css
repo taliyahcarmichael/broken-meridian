@@ -1,0 +1,69 @@
+@font-face{font-family:OrsaGrid;src:url(data:font/woff;base64,d09GRgABAAAAAAg4AAoAAAAAGCAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRUJE0mNtYXAAAAGsAAAAOgAAAEQAqgEcZ2x5ZgAAAmgAAAT8AAAUNmGMylpoZWFkAAAA9AAAADYAAAA2L63sMmhoZWEAAAEsAAAAHwAAACQFSAIoaG10eAAAAZQAAAAVAAAAgAMgAMhsb2NhAAAB6AAAAIAAAACAnaeieG1heHAAAAFMAAAAGAAAACAARwAybmFtZQAAB2QAAABVAAAAZrA3VLhwb3N0AAAHvAAAAHkAAAC0EeMRxgABAAAAAQAAJmhJwV8PPPUAAwPoAAAAAOdRVK8AAAAA51FUrwAA/zgB9AK8AAAAAwACAAAAAAAAeJxjYGRgYA76n8XAwBTBwMCQwviFASiCAhgBV7sDdQB4nGNgZGBgsGcwYGBnAAEmBjQAAAxXAHp4nGNgZopgnMDAysDCQBgwInPsgQBIGTBUMQf9z2JgYA5iOIGmXoGBAQDUBwWaAAB4nGOKYMAEKVjEyFGVQlgdAIroAesAAAB4nGNgYGBiYGBgBmIRIMkIplkYDIA0BxCC5CwZohiq/v8HsgwYHBkS//////r/gf9HwGrBAADq9AvAAAAAAAAAACkAWQB9AKQAygDqARYBOwFXAXsBrgHIAfYCIgJQAnUCrgLhAxMDLQNXA4QDtwP0BB0ESwSABJsEzQUBBSoFWQWKBbAF7gYfBkkGbwaRBrkG4gcHBzUHWgd4B6AHygfkCBEIMghbCIEIpwjHCPIJGgk8CWQJkgnHCfUKG3iclVhtihs5EFWru8cMSRiMaZohNMEIE4Kz7A8hWDC+xx4gB5ijzDH2EDlAHyBHyd/Npj70UVJLY69NZmI7fnpV9epVKapT8Oh+6u/qs1IHd9HTWU/TRTtnl9Fc9Vkv2lzHb8VD/12+Ex4qIf6h1N5d+oQ4TaZ40V+HFlDjCKUj/qQ+EWc4oV8Gcx347/oW1r//AIzKIvc8l+Gir4MFsCq1ZtQS7URoAwBgoBwvYA93RyqwlhILi3GLVpahL5sM6aU/9w5LYNJ31ibcrx8VXgZ52UVDtrRdHqJOhhbKJlv44xWQZq86swwW4nP2LQzVRwZ7iO1j+i4c3aGknLWTWQXxIpj3jDOIDB+hYl98PNbRE5RJTwrpwLj0J09YNcRqvmbGHzdCKEuXRWg8r8n6EE+Okj0Yt6P+wa90rzfz7ekKXexZ8xtkbZzBd939yBnnA3Rk8hFCHh2201V3VKkoOQT3qWrh/3rJcnisu8k9HUE0R8ESq35Wf26Z9sZxblkEkIxZlB1JryGhddqikUReDGTlXOMPT8cy6zYS82d+bQnthU9JWn4CnS0+/z15BkTDHWJmOm+sG+Qa0dJZSceZu83ekYzB8TAmC3mjVz9Ap3rHgO/0J/87KuIOLVDnKhHrO2ASUVFfp6gz1C9Vz92GDmELdTBbX6+c8Q49gpvPUqmEIJrM1/RT7eIpI0SA9UL34ZOgPCdfpBTBjn5jHY/BhvKE4QMlsjlfOnqWOT55aZwJHXDt7yiJyuo7+Rk6INWznjP2ZHrO1ZnFA1bxkXCqz7JLgz9Tob1H80wTzlIDrz3CFhAm0YTnQJ39GAInWBsYuQ736lnuTsaNlNGdyAF+MsQEBF9tkmStJEU+ps72DjKGbm61NkrC16/W3DIWLXob9qkOXTCI7ow+Bc8ZU22tI6XdyK5URmKddpjeue4tMyLpbQgHuUv052zaxG0rmGnITwW+puxoBYWyl4ay0QnyklWknPnKAbpd6plSLEq5fac6L+8zzCKOPFN8CrQRlfhSG85Z2ren0HAOJ3Q/wdmecUKnaUNbpkH12J3BgWeyTGX1yGiXW2bcfHnZ1P9jNQ/aBn57vy3SJgzzVjfvCiL4l7I/DPfHA4YGZCDYnWFiRsaxtilJTiljUBPIEIQKTcLc2o4mD9oypChxCYYGtrzBaqwCqSrlHhq5tiMB0n9/EbdjuDnA4EONGMo9RWr6e+mFB1ltcW8Tle3F8iVharbILINn9961J+hHsi2ybr1+k9YtVzJ0boiQv3sgf8KK8vfH7BYBKcJvpmtEptxwk+AOeCU3WnhHRSLiFjGJO4QIpZL+sNGVMykNpSH809a2BZXD/YXuoNaPc1yN/GCfRZbJy9d6wWTGih4KN2UEPlaKtoUT3J54xsR5DhgjO2nb7krAlT3C69QkRsIgeAqURKqR5lik+Ae2RSn5u6Bkbx/8nQ+3KupGbsVjfpsoYLIqToEPmYKb07BHB4RX5emiu1/la9F5ePOhfpmIVHCHLt52EgRP+kxnrE+piEdWBKuANnD/XwsyQ5VcxQ2KJscT8PI4wOYUBNHY4zO4sDCGOUucDlkvembxZmeq63u7C1TY2gG791v7R1Cxn05Hsef5W6PDIo3+s9hn+AMyCC9bZ9E89Vp8hAhOeQRsxJjd7Obka1NvFv7sfV61D+y/eIvD66fXFC+p1lUACkWp36nRFGx4nC2IQQqAIBQFxxLCTUQnkA7RFVoK3kBQRHD1xfun0Swe8wbQ3CgmCvPtZGEbb0VpM8rJ8fvCzuWkBftIiT7lXoPgEBoByzOsEPEkMp06qryKhQzqAAAAeJx9w8URwgAARcH3AwRrA4JDXJDhgrt7+m8DKmBnFoP/xr8VqljUqNOgSYs2Hbr0sHFw8fAJCImISegzYMhIhjLKKidTeRVUVEllJkyZMWfBkhVrNmzZsefAkRNnLly5cefBkxdvPqSy5ciVJ1+BQkWKlXwB+KQPvgAAAA==) format("woff");font-display:swap}
+html.field155{--pine:#1b1f17;--edge:#60583c;--stock:#c1af88;--light155:#e2c891;--black155:#15160f}
+.field155 body,.field155 body *{font-family:OrsaGrid,monospace!important;letter-spacing:0!important;text-shadow:none!important}
+.field155 main,.field155 #bay{background:#11140f!important;box-shadow:none!important}
+.field155 :is(main,#wall,aside,aside button)>canvas[aria-hidden=true],.field155 main:before,.field155 main:after,.field155 aside:before,.field155 aside:after,.field155 #rim{display:none!important}
+.field155 header,.field155 footer{background:#171a13!important;color:#d6ba83;box-shadow:none;border-color:#524834;gap:8px}
+.field155 header h1{font-size:clamp(17px,1.6vw,28px)}
+.field155 header .gap{height:6px;background:repeating-linear-gradient(115deg,#82613c 0 4px,transparent 4px 10px)}
+.field155 header :is(button,a),.field155 aside button,.field155 #logbook button,.field155 #ticket button,.field155 #plans,.field155 #file button{
+ color:#e2d4ad;background:#292c22!important;border-radius:0;border:1px solid var(--edge);box-shadow:inset 0 -3px #12140e!important;font-size:13px;padding:7px 4px;line-height:1.18
+}
+.field155 header :is(button,a){padding:7px;white-space:nowrap}
+.field155 :is(button,a,summary,select):focus-visible{outline:2px solid #d08b46;outline-offset:-2px}
+.field155 :is(aside,header,#logbook) button:enabled:hover,.field155 header a:hover{outline:1px solid #e6b773;outline-offset:-2px}
+.field155 main aside{background:#1e211a!important;border:2px solid #554c36;box-shadow:inset 0 3px #373c2c!important;padding:10px;scrollbar-color:#73613e #11140f}
+.field155 main aside .tag,.field155 #plans{background:#bf9c60!important;box-shadow:inset 0 -3px #765331!important;color:#201d12;border-radius:0;border:0;font-size:16px}
+.field155 .bolt{display:none}
+.field155 #meter{margin:9px auto;max-height:15vh;image-rendering:pixelated;object-fit:contain;background:#10120f}
+.field155 :is(aside,#logbook,#ticket) :is(input,select,textarea){font-size:14px;color:#ebd7aa;background:#11150e!important;border:1px solid #655e43;border-radius:0;box-shadow:none;padding:7px 4px}
+.field155 aside label{color:#caac75;font-size:13px;margin:12px 0 5px;line-height:1.15}
+.field155 #layers{gap:4px}
+.field155 #layers button,.field155 aside .row button{font-size:12px;line-height:1.15;overflow-wrap:normal;padding:7px 2px}
+.field155 #layers button{padding-inline:4px;text-align:left}
+.field155 aside #layers button[aria-pressed=true],.field155 aside .row button[aria-pressed=true],.field155 #logbook button[aria-pressed=true]{color:#1d1a10!important;background:#d3af70!important;box-shadow:inset 0 -3px #896037!important}
+.field155 #layers button:before{display:inline-block;border-radius:0;width:6px;height:6px;box-shadow:none;background:#11140e;margin-right:5px}
+.field155 #layers button[aria-pressed=true]:before{background:#873821}
+.field155 #pinTray{background:#11140f;border:1px solid var(--edge);gap:2px}
+.field155 #pinTray button{padding:0;background:none!important;border:0;box-shadow:none!important}
+.field155 #pinTray button:before{width:15px;height:15px;background:var(--tone);border-radius:0;box-shadow:inset 3px 3px #fff4,inset -3px -3px #0005;clip-path:polygon(20% 0,80% 0,80% 20%,100% 20%,100% 80%,80% 80%,80% 100%,20% 100%,20% 80%,0 80%,0 20%,20% 20%)}
+.field155 #pinTray button[aria-pressed=true]{outline:1px solid #ffc97e}
+.field155 #locator{image-rendering:pixelated;border:2px solid #675735}
+.field155 #bay #window{background:#ae976b;box-shadow:0 0 0 3px #7e744e,0 0 0 7px #333827,0 0 0 10px #10120e}
+.field155 #window:after{background:none;box-shadow:inset 0 0 0 3px #392d1944;pointer-events:none}
+.field155 #wall{background:#21251a!important;border-bottom:4px solid #0c100b;box-shadow:inset 0 6px #37382b}
+.field155 #wall:before,.field155 #wall:after{background:repeating-linear-gradient(90deg,#0d110c 0 12px,#55533b 12px 16px,#10130f 16px 36px);box-shadow:none}
+.field155 #worklamp{background:#434634!important;border:3px solid #181b12;border-radius:0;box-shadow:inset 0 4px #66664a,inset 0 -7px #26291c,3px 4px #090c08}
+.field155 #worklamp:before{border-radius:0;background:#706744;border:2px solid #252419}
+.field155 #worklamp:after{border-radius:0;height:4px;background:#ffe096}
+.field155 #wall .rack[data-tool=measure]{background:repeating-linear-gradient(90deg,#48311b 0 2px,transparent 2px 8px) top/100% 35% no-repeat,#b99051!important;color:#261e14;border:2px solid #654628;box-shadow:inset 0 -4px #906535,3px 4px #0d0e09;border-radius:0}
+.field155 #wall .rack[data-tool=bearing]{background:#191e17!important;border:3px solid #a8864b;box-shadow:3px 4px #0c0e0a}
+.field155 #bay :is(#factions,#plate,#keyBox,#note,#rest,#file,#ticket,#focusTag){background:var(--stock)!important;color:#252016;border-radius:0;border:2px solid #665330;box-shadow:inset 0 3px #d4c49e,3px 4px #1a170f80}
+.field155 #factions summary,.field155 #file:before{background:#333922;color:#edd39a;font-size:14px}
+.field155 #factions :is(button,p),.field155 #plate span{font-size:13px;line-height:1.25}
+.field155 #factions button{color:#242113}
+.field155 #plate small,.field155 #keyBox{font-size:11px}
+.field155 #file p{font-size:16px;line-height:1.45}
+.field155 #file h2{font-size:25px}
+.field155 #rest strong{font-size:15px}
+.field155 #bay #logbook{background:#bfaf89!important;color:#211e15;box-shadow:0 0 0 4px #42482e,4px 6px #11130c;border:2px solid #604927;border-radius:0}
+.field155 #logbook :is(small,p,summary,label){font-size:14px;line-height:1.35}
+.field155 #logbook h3{background:#343821;color:#f3d7a6;padding:5px;font-size:16px}
+@media(max-width:1100px){.field155 header .wide{display:none}.field155 header :is(a,button){font-size:12px;padding:5px 3px}}
+@media(max-width:760px){.field155 header{gap:4px;flex-wrap:wrap}.field155 header :is(a,button){font-size:12px;padding:4px 2px}.field155 main aside{padding:6px}.field155 #meter{margin:0}.field155 #plans{font-size:13px}}
+@media(min-width:761px) and (max-height:1050px){
+ .field155 aside label{margin:6px 0 3px}
+ .field155 aside .row{margin-top:4px}
+ .field155 #layers button,.field155 aside .row button{padding-block:5px}
+ .field155 aside select,.field155 aside #world{padding-block:4px}
+ .field155 #meter{max-height:11vh;margin:4px auto}
+ .field155 #locator{width:min(100%,19vh);margin:4px auto}
+}
+@media(min-width:761px) and (max-height:950px){
+ .field155 main aside{padding:6px}
+ .field155 main aside select{padding-block:3px}
+ .field155 aside label{margin:4px 0 2px}
+ .field155 #layers{gap:2px}
+ .field155 #layers button,.field155 aside .row button{padding-block:4px}
+ .field155 #locator{width:min(100%,16vh)}
+}
