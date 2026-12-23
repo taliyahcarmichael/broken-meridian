@@ -135,7 +135,7 @@ button.onclick=async()=>{
    </style><summary>⚙ FLEET</summary><section>
    <select name="unit" aria-label="Vehicle"><option value="tractor">Mastodon</option><option value="swift">Swift</option><option value="tanker">Tanker</option></select>
    <output id="unit200"></output><hr>
-   <select name="terrain" aria-label="Driving terrain"><option>Road +3</option><option>Open +1</option><option>Woods −1</option><option>Hills ±0</option><option>Mountains −1</option><option>Swamp −2</option><option>Ruins ±0</option></select>
+   <select name="terrain" aria-label="Driving terrain"><option>Road +3</option><option>Open +1</option><option>Woods −1</option><option>Hills ±0</option><option>Mountains −1</option><option>Swamp −1</option><option>Ruins ±0</option></select>
    <button data-task="drive">Roll Driving</button><br>
    <label><input name="push" type="checkbox"> Push failures · risks REL</label><br>
    <small>Travel check for the seated driver. Heavy rain applies automatically. Fuel and distance are tracked separately.</small>

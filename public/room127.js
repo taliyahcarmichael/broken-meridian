@@ -1178,7 +1178,7 @@ function room(storage = null, all = false, directory = []) {
       if(d.lastShift===m.shift&&d.terrain===m.terrain)return report('Already checked this terrain this shift')
       d.terrain=m.terrain;d.lastShift=m.shift;d.driven=true
       if(k==='tractor'&&v.trailer.attached)r.condition(v,'tanker').driven=true
-      const mod=[3,1,-1,0,-1,-2,0][m.terrain]-(grid.rain===2?2:0)
+      const mod=[3,1,-1,0,-1,-1,0][m.terrain]-(grid.rain===2?2:0)
       const roll=r.rating200(grades(driver),'Driving',mod,die,m.push===true)
       if(roll.wear){
         d.rel=Math.max(0,d.rel-roll.wear);d.cause='Pushed driving'
