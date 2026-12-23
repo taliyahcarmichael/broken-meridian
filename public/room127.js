@@ -1547,7 +1547,7 @@ function room(storage = null, all = false, directory = []) {
         if(truck173&&m.cmd==='tractor'){
           if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast)return
           const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
-          const result=rig173.use(truck173,p,m.key,roster(),clearSpot)
+          const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
           if(choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
           note(p,result)

@@ -154,14 +154,39 @@ globalThis.fieldScene172.tractor=(()=>{
  const point=(v,x,y)=>transform(v,x*scale,y*scale)
  const local=(v,p)=>transform({x:0,y:0,a:-v.a},p.x-v.x,p.y-v.y)
  const dist=(p,t)=>Math.hypot(p.x-t.x,p.y-t.y)
- const inside=(v,p,r=9)=>{const q=local(v,p);return Math.abs(q.x)<65*scale+r&&Math.abs(q.y)<34*scale+r}
+ const cabInside=(v,p,r=9)=>{const q=local(v,p);return Math.abs(q.x)<65*scale+r&&Math.abs(q.y)<34*scale+r}
+ // Hitch is just aft of the bumper. The axle group follows the drawbar.
+ const hitch=v=>point(v,-68,0)
+ const eye=t=>transform(t,110,0)
+ const flatbed=(v,a)=>({...transform({...hitch(v),a},-110,0),a,attached:true})
+ function onDeck(t,p,r){
+  const q=local(t,p)
+  return Math.abs(q.x)<68+r&&Math.abs(q.y)<37+r
+ }
+ const inside=(v,p,r=9)=>cabInside(v,p,r)||!!(v.trailer&&onDeck(v.trailer,p,r))
+ function overlaps(t,w,h,b,W,H){
+  for(const a of [t.a,b.a]){
+   const q=local({...t,a},b)
+   const c=Math.abs(Math.cos(t.a-b.a)),s=Math.abs(Math.sin(t.a-b.a))
+   if(a===t.a){
+    if(Math.abs(q.x)>=w+c*W+s*H||Math.abs(q.y)>=h+s*W+c*H)return false
+   }else if(Math.abs(q.x)>=W+c*w+s*h||Math.abs(q.y)>=H+s*w+c*h)return false
+  }
+  return true
+ }
+ function obstructed(t,blocks,people){
+  const c=Math.abs(Math.cos(t.a)),s=Math.abs(Math.sin(t.a))
+  return Math.abs(t.x-640)+68*c+37*s>620||Math.abs(t.y-448)+68*s+37*c>428||
+   blocks.some(([x,y,w,h])=>overlaps(t,68,37,{x:x+w/2,y:y+h/2,a:0},w/2,h/2))||
+   people.some(p=>onDeck(t,p,11))
+ }
  const seated=(v,id)=>v?.seats.includes(id)
  const held=(v,id)=>v?.hose===id||v?.loose.some(t=>t.by===id)
  function create(saved){
   return {x:760,y:449,a:0,doors:[false,false],hood:false,engine:3,glass:true,lights:false,
    lamps:[true,true],tyres:wheels.map(()=>2),fuel:9,stock:140,
    loose:[[310,672],[315,698],[287,680],[285,711],[389,473],[641,748]].map(([x,y],i)=>({x,y,hp:2,id:i})),
-   serial:6,...saved,seats:[null,null],hose:null,running:false,steer:0}
+   serial:6,trailer:{...flatbed({x:760,y:449,a:0},0),attached:!saved||saved.x===760&&saved.y===449&&saved.a===0},...saved,seats:[null,null],hose:null,running:false,steer:0}
  }
  function save(v){return {...v,loose:v.loose.map(({by,...t})=>t),hose:null,seats:[null,null],running:false}}
  function beams(v){return v?.lights?sides.flatMap((s,i)=>v.lamps[i]?[{...point(v,67,s*22),a:v.a+s*.05,light:true}]:[]):[]}
@@ -190,6 +215,12 @@ globalThis.fieldScene172.tractor=(()=>{
    return out
   }
   if(!v.running){
+   const t=v.trailer
+   if(t&&!hand&&dist(p,eye(t))<52){
+    if(t.attached)add('detach',eye(t),'Flatbed','Unhitch trailer')
+    else if(dist(eye(t),hitch(v))<13&&Math.cos(t.a-v.a)>.65)add('attach',eye(t),'Flatbed','Hitch trailer')
+    else add('align',eye(t),'Flatbed','Back truck up to coupling')
+   }
    sides.forEach((s,i)=>{
     const pos=point(v,21,s*32)
     if(!hand&&dist(p,pos)<27){
@@ -243,7 +274,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(v.hose===p.id)v.hose=null
   for(const t of v.loose)if(t.by===p.id)delete t.by
  }
- function use(v,p,key,ps,clear){
+ function use(v,p,key,ps,clear,blocks=[]){
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
   const i=Number(key.at(-1)),t=v.loose.find(t=>t.by===p.id)
@@ -252,6 +283,13 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!--p.bag.parts)delete p.bag.parts
   }
   switch(key.replace(/\d+$/,'')){
+   case 'detach':v.trailer.attached=false;break
+   case 'align':return row.label
+   case 'attach':{
+    const t=flatbed(v,v.trailer.a)
+    if(obstructed(t,blocks,ps.filter(a=>!seated(v,a.id))))return 'Trailer blocked'
+    v.trailer=t;break
+   }
    case 'door':v.doors[i]=!v.doors[i];break
    case 'sit':v.seats[i]=p.id;p.crouch=p.prone=false;p.search=-1;break
    case 'exit':{
@@ -294,6 +332,13 @@ globalThis.fieldScene172.tractor=(()=>{
      const dx=x+w/2-next.x,dy=y+h/2-next.y
      return Math.abs(dx)<X+w/2&&Math.abs(dy)<Y+h/2&&Math.abs(dx*c+dy*s)<65*scale+C*w/2+S*h/2&&Math.abs(dy*c-dx*s)<34*scale+S*w/2+C*h/2
     })||ps.some(t=>!seated(v,t.id)&&inside(next,t,11)))return 0
+  const t=v.trailer
+  if(t?.attached){
+   const pin=hitch(next),angle=Math.atan2(pin.y-t.y,pin.x-t.x)
+   if(Math.cos(angle-a)<.63)return 0
+   next.trailer=flatbed(next,angle)
+   if(obstructed(next.trailer,blocks,ps.filter(t=>!seated(v,t.id))))return 0
+  }else if(t&&overlaps(next,65*scale,34*scale,t,68,37))return 0
   Object.assign(v,next);sync(v,ps)
   v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200)
   if(!v.fuel)v.running=false
@@ -397,6 +442,37 @@ globalThis.fieldScene172.tractor=(()=>{
    if(t===hover){disc(x,y,14,'#efc37e');disc(x,y,12,black)}
    tex(1,x-12,y-11,24,22)
    if(!t.hp)line([[x-6,y-6],[x+6,y+6]],2,'#ba5135')
+  }
+  if(v.trailer){
+   const t=v.trailer
+   c.save();c.translate(Math.round(t.x),Math.round(t.y));c.rotate(t.a)
+   r(-66,-29,138,69,'#09091077')
+   for(const side of [-1,1]){
+    const beam=[[61,side*24],[105,0]]
+    line(beam,8,black);line(beam,5,steel);line(beam,1,edge)
+    for(const x of [-14,14]){
+     const y=side*30
+     r(x-12,y-7,24,14,black)
+     for(let k=-10;k<=10;k+=3)r(x+k,y-6,2,12,'#34343b')
+    }
+   }
+   disc(110,0,6,black);disc(110,0,4,edge);disc(110,0,2,t.attached?brass:black)
+   r(-68,-31,136,62,black);r(-66,-29,132,58,steel)
+   for(let j=0;j<8;j++){
+    const y=-24+j*6
+    r(-62,y,124,6,'#342f2c');r(-62,y,124,5,['#716253','#65584e','#786957'][j%3])
+    for(let k=0;k<11;k++)r(-61+(j*47+k*29)%110,y+k%5,4+k%8,1,k%2?'#43362f77':'#c2a78255')
+    for(const x of [-59,-21,20,58])r(x,y+2,2,1,black)
+   }
+   for(const side of [-1,1]){
+    const y=side*27
+    r(-65,y-2,130,1,edge);r(-29,y-4,58,8,black);r(-28,y-3,56,6,'#454d51')
+    r(-26,y-3,52,1,edge)
+    for(let x=-60;x<=60;x+=15){r(x,y-1,4,3,black);r(x,y-1,3,1,edge)}
+    r(-68,side*19-4,4,8,'#702920');r(-68,side*19-3,2,5,'#df6643')
+    for(let x of [-52,48])r(x,y,6,2,brass)
+   }
+   c.restore()
   }
   c.translate(Math.round(v.x),Math.round(v.y));c.rotate(v.a);c.scale(rig.scale,rig.scale)
   r(-64,-25,130,56,'#06080c99')

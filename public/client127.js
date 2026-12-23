@@ -2042,9 +2042,9 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
         let sun175=0
         if(sky175.day){
           const px=($/4)%1280
-          sun175=.98
+          sun175=1.19
           for(const [x,y,w,h] of roofs175)if(px>=x&&px<x+w&&ht>=y&&ht<y+h){
-            sun175=.54+.25*Math.max(0,1-Math.min(px-x,x+w-px,ht-y,y+h-ht)/76)
+            sun175=.68+.27*Math.max(0,1-Math.min(px-x,x+w-px,ht-y,y+h-ht)/76)
             break
           }
           sun175*=Math.max(.68,Math.min(1.22,1+.2*n[$]-.23*n[$+1]))
@@ -2189,7 +2189,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
       ((At[4 * st] = 0),
         (At[4 * st + 1] = 0),
         (At[4 * st + 2] = 0),
-        (At[4 * st + 3] = u[st] ? 211 : 242));
+        (At[4 * st + 3] = sky175.day ? (u[st] ? 38 : 64) : u[st] ? 211 : 242));
     p.fill(0);
     for (
       let st = Math.max(0, Math.floor((Y - It) / 2));
@@ -2236,7 +2236,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
         p[pe] = S * G;
         let B = Dt
             ? 1
-            : Math.max(sky175.day?1.05:0,0.58 * (1 - $e(24, 84, _t)), a[2 * st * 1280 + 2 * Q]),
+            : Math.max(sky175.day?1.18:0,0.58 * (1 - $e(24, 84, _t)), a[2 * st * 1280 + 2 * Q]),
           A = p[pe] * Math.max(B * (Dt ? 1 : 0.85), ue ? 0.81 : 0);
         (A > 0.27 && (u[pe] = 1),
           (At[pe * 4 + 3] = Math.min(At[pe * 4 + 3], 231 * (1 - A))));
