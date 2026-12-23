@@ -37,6 +37,43 @@
 .field156 #card :is(p,li,small){color:#2b2315}
 .field156 main{background:radial-gradient(ellipse,#17160922 25%,#070906aa),var(--boards156,#212117);image-rendering:pixelated}
 .field156 #display article,.field156 #writer textarea{letter-spacing:0}
+.field156 #rig #pivot{background:#423729;border:.4cqw solid #17120e;border-radius:0;box-shadow:inset .4cqw .4cqw #af8245,inset -.4cqw -.4cqw #211c15}
+.field156 #rig #pivot:after{background:var(--dial157) center/contain no-repeat;box-shadow:none;border:0;border-radius:0;pointer-events:none}
+.field156 #pivot #rod svg{display:none}
+.field156 #rig #pivot #rod:before{display:block;inset:0 auto 0 50%;width:max(20px,4cqw);background:var(--whip157) center/100% 100% no-repeat;border:0;box-shadow:none;pointer-events:none;image-rendering:pixelated}
+.field156 #bank :is(.spare50,.seat50){display:none}
+.field156 #bank :is(#radio,#broadcast){width:17%;left:6.2%;top:6%;height:74%;background:var(--socket157) center/100% 100% no-repeat;filter:none}
+.field156 #bank #broadcast{left:24%}
+.field156 #bank .post50{width:14%;left:43%;height:53%;bottom:47%;box-shadow:none;border:0}
+.field156 #bank .post50:before{border:0;border-radius:0;inset:-5% -40% 38%;background:repeating-linear-gradient(#17150f 0 .4cqw,#736f56 .4cqw .72cqw);box-shadow:0 .4cqw #0e0c0a}
+.field156 #bank .post50:after{inset:-12% -40% 78%;background:#d2974b;border:0}
+.field156 #bank [aria-pressed=true] .post50:after{background:#abce78;box-shadow:inset 0 .4cqw #dae891}
+.field156 #bank #broadcast[aria-pressed=true] .post50:after{background:#e46039;box-shadow:inset 0 .4cqw #ffd19e}
+.field156 #bank :is(#radio,#broadcast) b,.field156 #bank .wheel b{position:absolute;inset:auto 0 -4.15cqw;width:100%;height:3.7cqw;background:#13140f;color:#ffe1a0;font:2.32cqw/3.7cqw OrsaGrid,monospace;text-align:center;letter-spacing:0;text-shadow:none;transform:scaleY(1.35);border:0;box-shadow:inset 0 -.27cqw #79562d;pointer-events:auto}
+.field156 #bank .wheel b{bottom:-1.6cqw}
+.field156 #bank #radio[aria-pressed=true] b{background:#bed188;color:#14160d}
+.field156 #bank #broadcast[aria-pressed=true] b{background:#e37e49;color:#170e09}
+.field156 #bank .wheel:is(:hover,:focus-visible) b,.field156 #bank :is(#radio,#broadcast):enabled:hover b{background:#ffce77;color:#201609}
+.field156 #bank .wheel i{background:var(--dial157) center/contain no-repeat;clip-path:none;box-shadow:none;border:0;width:85%;left:7.5%;top:-3%;image-rendering:pixelated}
+.field156 #bank .wheel i:before{display:none}
+.field156 #controls .switches{left:78%;width:17.5%;gap:5%}
+.field156 #controls .switches button,.field156 #controls #batt{width:48%;background:#282a21;border:.26cqw solid #110f0a;border-radius:0;box-shadow:inset 0 .4cqw #70654a,inset 0 -.5cqw #17150f,0 .3cqw #100d09;color:#ffe4aa;font:1.94cqw OrsaGrid,monospace;padding:0;letter-spacing:0;text-shadow:none}
+.field156 #controls #batt{left:78%;width:17.5%;font-size:1.62cqw}
+.field156 #controls button:is(:hover,:active,[aria-pressed=true]),.field156 #controls #batt:is(:hover,[aria-pressed=true]){background:#d7a359;color:#170e09;box-shadow:inset 0 .25cqw #ffdc95,inset 0 -.35cqw #976330}
+.field156 #controls button:active{transform:translateY(.3cqw)}
+.field156 #controls #power[aria-pressed=true]{color:#1b160d;text-shadow:none}
+.field156 #bank :is(#radio,#broadcast) .post50{transform:rotateX(10deg);height:49%;bottom:49%;transition:transform .2s ease}
+.field156 #bank :is(#radio,#broadcast)[aria-pressed=true] .post50{transform:rotateX(160deg)}
+.field156 #bank .wheel:before{content:'';position:absolute;left:7.5%;top:6%;width:85%;aspect-ratio:1;background:var(--dial157) center/contain;filter:brightness(.45);pointer-events:none}
+.field156 #bank .wheel i{top:-7%}
+.field156 #bank .wheel b{bottom:-1.25cqw}
+.field156 #bank #radio b:before,.field156 #bank #radio b:after{display:none}
+.field156 #bank #lamp56{font:1.4cqw OrsaGrid,monospace;white-space:nowrap;left:41.4%;width:7.5%;transform:scaleY(1.5);color:#e2bf79;top:87%}
+.field156 .txReady #bank #lamp56{color:#ff9a65}
+.field156 .txReady #bank #lamp56:before{bottom:134%;height:130%}
+.field156 #keys kbd:not(.space){box-shadow:inset 0 -.38cqw #785630;font-size:2.9cqw}
+.field156 #keys kbd.space{background:#29291f;border:.35cqw solid #9a7742;box-shadow:inset 0 .33cqw #504f3d,inset 0 -.65cqw #12120e;border-radius:1cqw}
+.field156 #keys kbd.space:is(.pressed,:active){background:#9a7742}
 </style>
 <style>
 @font-face{font-family:press;src:url(/barlow-condensed.woff)}
@@ -1132,6 +1169,49 @@ $('#rod').addEventListener('transitionend',e=>{if(e.propertyName==='height')pivo
   img.src='/'+name+'.webp'
  }
  function paint(){
+/* Pixel hardware. Draw on integer grids and leave input handling on the original controls. */
+function hardware157(){
+ function sprite(name,w,h,draw){
+  const c=document.createElement('canvas'),g=c.getContext('2d')
+  c.width=w;c.height=h
+  draw((x,y,a,b,color)=>{g.fillStyle='#'+color;g.fillRect(x,y,a,b)})
+  root.style.setProperty('--'+name,'url('+c.toDataURL()+')')
+ }
+ const black='100f0c',dark='27271f',steel='59594a',rim='976536',gold='d7a35b',light='ffe2a0'
+ sprite('whip157',16,164,r=>{
+  function tube(y,w,h,a,b,c){
+   r(8-w,y,w*2,h,black);r(9-w,y+1,w*2-2,h-2,a);r(9-w,y+1,w-1,h-2,b);r(9-w,y+1,1,h-2,c)
+  }
+  tube(3,2,50,steel,'b7b097',light);tube(46,3,46,'45453c','989783','f0dfb6')
+  tube(85,4,49,'46473d','a59e87','e4d8ad')
+  for(const [y,w] of [[44,4],[84,5],[123,6],[148,7]])tube(y,w,7,'724021',gold,light)
+  tube(129,6,20,'403124',rim,gold)
+  for(let y=131;y<148;y+=3)r(3,y,10,2,black)
+  tube(1,4,12,'732b1a','ca5931','ffc574');r(5,3,6,2,'ffe0a2');r(5,9,6,1,black)
+  tube(154,6,10,steel,rim,light)
+ })
+ sprite('dial157',36,36,r=>{
+  for(let y=0;y<36;y++)for(let x=0;x<36;x++){
+   const a=x-17.5,b=y-17.5,d=Math.hypot(a,b),t=Math.atan2(a,-b)
+   if(d>18)continue
+   let color=black
+   if(d>16)color=b<0?gold:rim
+   else if(d>14)color=Math.sin(t*24)>0?steel:black
+   else if(d>12)color=a+b<0?'a89a74':'514839'
+   else if(d<11)color=a+b<-5?'424338':a+b>6?'21221d':'313229'
+   r(x,y,1,1,color)
+  }
+  r(15,1,6,12,black);r(16,1,4,11,'ffc466');r(17,1,2,7,'fff0bc')
+  r(16,16,4,4,'171611');r(16,16,4,1,'70684c')
+ })
+ sprite('socket157',42,26,r=>{
+  r(0,0,42,26,black);r(1,1,40,23,rim);r(1,1,40,1,gold);r(2,2,38,21,dark)
+  for(const x of [4,35]){r(x,4,3,3,gold);r(x,5,3,1,black);r(x,18,3,2,rim)}
+  r(14,2,14,21,steel);r(15,3,12,20,black);r(17,3,8,1,gold)
+  for(let i=0;i<3;i++){r(9,7+i*3,3,1,gold);r(30,7+i*3,3,1,gold)}
+ })
+}
+  if(pixel&&!started)hardware157()
   root.classList.toggle('field156',pixel)
   grip?.classList.toggle("field156",pixel)
   button.textContent=pixel?'Classic':'Pixel'
