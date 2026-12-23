@@ -517,7 +517,7 @@ function trauma(seats) {
         return;
       }
       p.vx = p.vy = 0;
-      p.action = { name: "lift", start: now, duration: 420+route.rise*2.15, progress: 0, angle: Math.atan2(t.y - p.y, t.x - p.x), reach: Math.hypot(t.x - p.x, t.y - p.y) };
+      p.action = { name: "lift", start: now, duration: 680, progress: 0, angle: Math.atan2(t.y - p.y, t.x - p.x), reach: Math.hypot(t.x - p.x, t.y - p.y) };
       p.carrying = t.id;
       t.rider = p.id;
       t.x = p.x;
@@ -654,7 +654,11 @@ function worldLoot(saved = null) {
       if (o.kind === "ground" && !seen && o.id !== p.search) continue;
       if (o.kind === "body" && !visible(center) || !near(p, o, fields)) continue;
       if (o.kind === "ground" && empty && p.search !== o.id) continue;
-      options.push({ ...data, empty });
+      const preview = o.kind==="ground" ? [
+        ...Object.keys(arms).map(i=>({key:"gun"+i,qty:1})),
+        ...Object.entries(stock).filter(([key,qty])=>qty>0&&Object.hasOwn(goods,key)).map(([key,qty])=>({key,qty}))
+      ] : undefined;
+      options.push({ ...data, empty, preview });
     }
     const distance = (o) => Math.hypot(Math.max(0, o.x - p.x, p.x - o.x - o.w), Math.max(0, o.y - p.y, p.y - o.y - o.h));
     options.sort((a, b) => Number(a.empty) - Number(b.empty) || distance(a) - distance(b));
@@ -669,9 +673,14 @@ function worldLoot(saved = null) {
       p.search = o.id;
       return;
     }
-    if (p.search !== o.id || m.version !== o.version) return;
+    const quick=m.cmd==="quick";
+    if(m.version!==o.version)return;
+    if(quick){
+      if(o.kind!=="ground"||typeof m.item!=="string"||m.item==="all"||
+        !(Object.hasOwn(o.stock,m.item)||(/^gun[0-9]+$/.test(m.item)&&Object.hasOwn(o.arms,m.item.slice(3)))))return
+    }else if(p.search!==o.id)return;
     let moved = 0;
-    const taking = m.cmd === "take";
+    const taking = quick || m.cmd === "take";
     for (let i = 5; i < kit.length; i++) {
       if (m.item !== "gun" + i && !(taking && m.item === "all")) continue;
       if (taking && o.arms[i] && !p.owned[i]) {
@@ -705,6 +714,7 @@ function worldLoot(saved = null) {
     }
     p.ammo = p.loaded[p.slot];
     if (moved) o.version++;
+    return moved;
   }
   return { snapshot, fallen, transfer, list };
 }
@@ -1524,8 +1534,9 @@ function room(storage = null, all = false) {
           broadcast();
           return;
         }
-        if (["search", "take", "store"].includes(m.cmd)) {
-          loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
+        if (["search", "take", "store","quick"].includes(m.cmd)) {
+          const moved=loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
+          if(m.cmd==="quick"&&moved!==undefined)note(p,moved?"Picked up · "+(goods[m.item]?.[0]||kit[Number(m.item.slice(3))]?.name||"Item"):"No space for this item");
           broadcast();
           return;
         }
