@@ -185,7 +185,8 @@ globalThis.fieldScene172.tractor=(()=>{
    people.some(p=>onDeck(t,p,11))
  }
  const seated=(v,id)=>v?.seats.includes(id)
- const held=(v,id)=>v?.hose===id||v?.loose.some(t=>t.by===id)
+ const kit=()=>globalThis.fieldScene172.tractor
+ const held=(v,id)=>v?.line===id||!!v?.kit?.some(a=>a.by===id&&a.loc==="hand")||v?.hose===id||v?.loose.some(t=>t.by===id)
  function create(saved){
   // Upgrade the short flatbed in older workshop saves.
   let base={x:870,y:449,a:0,...saved}
@@ -204,20 +205,26 @@ globalThis.fieldScene172.tractor=(()=>{
   return {doors:[false,false],hood:false,engine:3,glass:true,lights:false,
    lamps:[true,true],tyres:wheels.map(()=>2),fuel:9,stock:140,
    loose:[[310,672],[315,698],[287,680],[285,711],[393,530],[641,748]].map(([x,y],i)=>({x,y,hp:2,id:i})),
-   serial:6,...base,seats:[null,null],hose:null,running:false,steer:0}
+   serial:6,kit:kit().stock(),water:0,supply:2400,...base,line:null,seats:[null,null],hose:null,running:false,steer:0}
  }
- function save(v){return {...v,loose:v.loose.map(({by,...t})=>t),hose:null,seats:[null,null],running:false}}
+ function save(v){return {...v,line:null,kit:v.kit.map(a=>a.loc==='hand'?{...a,by:null,loc:'rack'}:a),loose:v.loose.map(({by,...t})=>t),hose:null,seats:[null,null],running:false}}
  function beams(v){return v?.lights?sides.flatMap((s,i)=>v.lamps[i]?[{...point(v,67,s*22),a:v.a+s*.05,light:true}]:[]):[]}
  function options(v,p){
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
+  const secondary=[]
+  const gearAction=(key,obj,name,label)=>{
+   if(key==='drinkWater'||key==='outfit'&&!kit().hand(v,p)&&name==='Vehicle fittings')secondary.push({key,obj,name,label})
+   else add(key,obj,name,label)
+  }
+  if(kit().options178(v,p,gearAction))return out.concat(secondary)
   const tankBody=v.trailer
   if(tankBody&&seat<0&&!hand&&v.hose!==p.id){
    const rear=transform(tankBody,-160,0),hatch=transform(tankBody,-68,0)
    if(p.deck){
     if(dist(p,hatch)<29)add(p.deck===1?'roof':'enter',hatch,'Access hatch',p.deck===1?'Climb to roof':'Enter tanker')
     if(p.deck===2&&dist(p,rear)<39&&(!v.running||!tankBody.attached))add('ground',rear,'Rear ladder','Climb down')
-    return out
+    return out.concat(secondary)
    }
    if((!v.running||!tankBody.attached)&&dist(p,rear)<38)add('climb',rear,'Rear ladder','Climb onto tanker')
   }
@@ -226,7 +233,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(seat>=0){
    if(!v.running&&v.doors[seat])door(seat,cab)
    if(!seat&&!v.doors[seat]){
-    const fail=!v.engine?'Engine damaged':v.hood?'Close hood':v.hose==='plug'?'Disconnect hose':!v.fuel?'Tank empty':v.tyres.some(h=>!h)?'Check tyres':v.doors.some(Boolean)?'Close doors':''
+    const fail=v.line==='tap'&&v.trailer.attached?'Disconnect water hose':!v.engine?'Engine damaged':v.hood?'Close hood':v.hose==='plug'?'Disconnect hose':!v.fuel?'Tank empty':v.tyres.some(h=>!h)?'Check tyres':v.doors.some(Boolean)?'Close doors':''
     if(!fail||v.running)add('start',cab,tank,v.running?'Stop engine · WASD drive':'Start engine')
     else add('status',cab,tank,fail)
     add('lights',cab,'Headlights',v.lights?'Lights off':'Lights on')
@@ -235,16 +242,16 @@ globalThis.fieldScene172.tractor=(()=>{
     if(!v.doors[seat])door(seat,cab)
     if(v.doors[seat])add('exit',cab,'Cab','Step out')
    }
-   return out
+   return out.concat(secondary)
   }
   if(v.hose===p.id){
    if(dist(p,cap)<35)add('plug',cap,tank,'Connect nozzle')
    add('return',p,'Fuel hose','Return nozzle')
-   return out
+   return out.concat(secondary)
   }
   if(!v.running){
    const t=v.trailer
-   if(t&&!hand&&dist(p,eye(t))<52){
+   if(t&&!hand&&v.line!=="tap"&&dist(p,eye(t))<52){
     if(t.attached)add('detach',eye(t),'Tanker','Unhitch trailer')
     else if(dist(eye(t),hitch(v))<13&&Math.cos(t.a-v.a)>.65)add('attach',eye(t),'Tanker','Hitch trailer')
     else add('align',eye(t),'Tanker','Back truck up to coupling')
@@ -284,7 +291,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(v.hose==null&&dist(p,pump)<45)add('hose',pump,'Diesel · '+Math.ceil(v.stock)+' L','Take hose')
    for(const t of v.loose)if(t.by==null&&dist(p,t)<24)add('take'+t.id,t,'Tyre '+t.hp+'/2','Pick up')
   }
-  return out
+  return out.concat(secondary)
  }
  function sync(v,ps){
   v.seats.forEach((id,i)=>{
@@ -299,12 +306,22 @@ globalThis.fieldScene172.tractor=(()=>{
  function release(v,p){
   const i=v.seats.indexOf(p.id)
   if(i>=0){v.seats[i]=null;v.running=false}
+  if(v.line===p.id)v.line=null
+  const item=kit().hand(v,p)
+  if(item)Object.assign(item,{loc:'rack',by:null})
   if(v.hose===p.id)v.hose=null
   for(const t of v.loose)if(t.by===p.id)delete t.by
  }
  function use(v,p,key,ps,clear,blocks=[]){
+  if(typeof key!=='string'||key.length>80)return 'Invalid action'
+  if(/^(lift|place):/.test(key)){
+   if(seated(v,p.id)||v.hose===p.id||v.line===p.id||v.loose.some(t=>t.by===p.id))return 'Hands busy'
+   return kit().use178(v,p,key)
+  }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
+  const result=kit().use178(v,p,key)
+  if(result)return result
   const i=Number(key.at(-1)),t=v.loose.find(t=>t.by===p.id)
   if(/^(patch|repair|glass|lamp)/.test(key)){
    if(!p.bag.parts)return 'Need spare parts'
@@ -383,13 +400,23 @@ globalThis.fieldScene172.tractor=(()=>{
    carry(t,next.trailer,ps)
   }else if(t&&overlaps(next,65*scale,34*scale,t,160,40))return 0
   Object.assign(v,next);sync(v,ps)
-  v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200)
+  v.fuel=Math.max(0,v.fuel-Math.abs(d)/1200*(1+.03*kit().burden(v)))
   if(!v.fuel)v.running=false
   if(turn>=0)p.left=Math.max(0,p.left-Math.abs(d))
   return Math.abs(d)
  }
  function hit(v,p,len,aim,target){
   const q=local(v,p),a=p.a-v.a,c=Math.cos(a),s=Math.sin(a)
+  // Only plates crossed by the shot protect the vehicle.
+  let shield=Infinity
+  for(const panel of v.kit)if(panel.loc==='cab'||panel.loc==='side'){
+   const body=panel.loc==='cab'?v:v.trailer,u=local(body,p),angle=p.a-body.a
+   const dx=Math.cos(angle)||1e-9,dy=Math.sin(angle)||1e-9
+   const x=(panel.x-u.x)/dx,y=(panel.y-u.y)/dy
+   const entry=Math.max(0,x-15/Math.abs(dx),y-3.5/Math.abs(dy))
+   if(entry<=Math.min(len,x+15/Math.abs(dx),y+3.5/Math.abs(dy)))shield=Math.min(shield,entry)
+  }
+  if(shield<Infinity&&target&&seated(v,target.id))return {len:shield,label:'ARMOUR'}
   // A shot into an occupied cab meets the windscreen from the front.
   if(target&&seated(v,target.id)){
    const front=q.x>35*scale&&Math.abs(q.y)<q.x
@@ -411,6 +438,7 @@ globalThis.fieldScene172.tractor=(()=>{
   parts.sort((a,b)=>a.d-b.d)
   // An aimed hit on the glass or a lamp clears the low bonnet.
   const part=parts.find(b=>b.key!=='cab'&&b.key!=='frame'&&aim>=b.d&&aim<=b.end&&aim<=len&&b.d-parts[0].d<34)||parts[0]
+  if(shield<Infinity&&(!part||shield<=part.d))return {len:shield,label:"ARMOUR"}
   if(!part)return
   const {key,d}=part,i=Number(key.at(-1))
   let label='STEEL'
@@ -429,10 +457,12 @@ globalThis.fieldScene172.tractor=(()=>{
  rig.ready=()=>art173.every(a=>a.naturalWidth)
  const poses=[[2,3,3,3,3,3,4,2,2,2,4,5,6],[7,8,9,9,9,10,11,12,12,10,13,7,14],[15,16,17,17,17,18,19,20,20,21,17,15,22],[23,23,23,23,23,23,24,25,25,26,23,23,27],[28,29,30,30,31,32,33,33,33,33,34,28,35]]
  let tail
- rig.carryArt=(c,id,hose,flat,shadow)=>{
+ rig.carryArt=(c,id,hose,flat,shadow,item)=>{
   const arm=art173[poses[id%5][12]]
   c.drawImage(arm,22,16,20,24)
-  if(hose){
+  if(item){
+   c.save();c.translate(32,18);c.scale(.6,.6);rig.icon(c,item.k);c.restore()
+  }else if(hose){
    c.fillStyle='#13151a';c.fillRect(37,18,5,11);c.fillRect(35,15,7,8)
    c.fillStyle='#ae5728';c.fillRect(36,15,5,7)
    c.fillStyle='#e5b86d';c.fillRect(37,12,3,5);c.fillRect(38,21,2,5)
@@ -628,5 +658,321 @@ globalThis.fieldScene172.tractor=(()=>{
    if(v.running)r(i?18:-21,-63,4,2,'#d34e36')
   }
   c.restore()
+  rig.drawKit(c,v,deck,players)
+ }
+}
+
+// Vehicle fittings use local coordinates. Locations: rack, hand, floor,
+// inside, roof, chassis, cab armour, trailer armour.
+;(()=>{
+ const r=globalThis.fieldScene172.tractor
+ const rack={x:770,y:743},source={x:886,y:738},tap=v=>r.transform(v.trailer,-130,35)
+ const catalog={
+  shower:['Shower & drain',22,21,'inside'],tank:['Auxiliary water tank',28,18,'inside'],
+  drum:['Water drum',16,16],filter:['Air filter',17,12,'inside'],boiler:['Water heater',16,17,'inside'],
+  clean:['Air purifier',20,16,'inside'],radio:['Field radio',17,12],camera:['Surveillance camera',13,12,'roof'],
+  gen:['Generator',24,17],cell:['Battery bank',17,12],heat:['Cabin heater',20,13,'inside'],
+  solar:['Solar panel',39,20],aid:['First aid kit',13,10],single:['Single bed',43,17],
+  double:['Double bed',44,30],gas:['Gas cylinder',12,12],kitchen:['Kitchen counter',32,17,'inside'],
+  water:['Water filter',20,13,'inside'],ac:['Air conditioner',26,16,'roof'],fridge:['Refrigerator',18,18],
+  tools:['Toolbox',17,10],crate:['Storage crate',20,17],plate:['Armour plate',30,7,'armour']
+ }
+ const stock=()=>Object.keys(catalog).flatMap(k=>Array.from({length:k==='plate'?24:['cell','solar','drum','crate','single','aid','camera'].includes(k)?4:1},()=>({k,loc:'rack',litres:0}))).map((a,id)=>({...a,id}))
+ const near=(p,q,d)=>Math.hypot(p.x-q.x,p.y-q.y)<=d
+ const hand=(v,p)=>v.kit.find(a=>a.loc==='hand'&&a.by===p.id)
+ const count=(v,loc)=>v.kit.filter(i=>i.loc===loc&&i.k==='plate').length
+ const burden=v=>count(v,'cab')+(v.trailer.attached?count(v,'side'):0)
+ const capacity=v=>600+(v.kit.some(i=>i.k==='tank'&&i.loc==='inside')?120:0)
+ const waterName=v=>'Water · '+Math.floor(v.water)+' / '+capacity(v)+' L'
+ function tick(v,dt){
+  if(v.line!=='tap'||dt<=0)return
+  const amount=Math.min(capacity(v)-v.water,v.supply,dt*20)
+  v.water+=amount;v.supply-=amount
+  if(v.water>=capacity(v)||v.supply<=0)v.line=null
+ }
+ function access(v,p){
+  const q=r.local(v.trailer,p),b=r.local(v,p)
+  const trailer=(!v.running||!v.trailer.attached)&&(!!p.deck||Math.abs(q.x)<207&&Math.abs(q.y)<85)
+  const truck=!p.deck&&!v.running&&Math.abs(b.x)<114&&Math.abs(b.y)<83
+  return {rack:!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
+ }
+ const bounds={inside:[-105,134,24],roof:[-142,140,27],chassis:[-68,-8,24],cab:[-70,70,42],side:[-145,145,40]}
+ function mounts(k,loc){
+  const fixed=catalog[k][3]
+  if(!fixed)return []
+  const xs=loc==='side'?[-119,-85,-51,-17,17,51,85,119]:loc==='cab'?[-51,-17,17,51]:loc==='roof'?[-105,-26,10,46,82,118]:[-25,11,47,83,119]
+  const y=fixed==='armour'?(loc==='cab'?38:36):13
+  return xs.flatMap(x=>[-y,y].map(y=>({x,y})))
+ }
+ const size=i=>{const [,w,h]=catalog[i.k];return i.rot?[h,w]:[w,h]}
+ function allowed(k,l){
+  const fixed=catalog[k][3]
+  return fixed==='armour'?l==='cab'||l==='side':fixed?l===fixed:['inside','roof','chassis'].includes(l)
+ }
+ function valid(v,i){
+  if(!allowed(i.k,i.loc)||!Number.isInteger(i.x)||!Number.isInteger(i.y)||![0,1].includes(i.rot))return false
+  const slots=mounts(i.k,i.loc)
+  if(slots.length&&(i.rot||!slots.some(s=>s.x===i.x&&s.y===i.y)))return false
+  const [left,right,h]=bounds[i.loc],[w,d]=size(i)
+  if(i.x-w/2<left||i.x+w/2>right||Math.abs(i.y)+d/2>h)return false
+  if(['inside','roof'].includes(i.loc)&&(Math.abs(i.x+68)<17+w/2&&Math.abs(i.y)<17+d/2||i.x-w/2< -120&&Math.abs(i.y)<13+d/2))return false
+  return !v.kit.some(a=>a.loc===i.loc&&a.id!==i.id&&Math.abs(a.x-i.x)<(w+size(a)[0])/2+1&&Math.abs(a.y-i.y)<(d+size(a)[1])/2+1)
+ }
+ function options(v,p,add){
+  if(r.seated(v,p.id)||v.hose===p.id||v.loose.some(t=>t.by===p.id))return false
+  const item=hand(v,p),port=tap(v),atTap=!p.deck&&near(p,port,36),zones=access(v,p)
+  if(v.line===p.id){
+   if(atTap&&(!v.running||!v.trailer.attached)&&near(port,source,570)&&v.water<capacity(v))add('connectWater',port,waterName(v),'Connect water hose')
+   add('reelWater',p,'Water hose','Reel in')
+   return true
+  }
+  if(!p.deck&&near(p,source,58)&&!item){
+   if(v.line==null&&v.supply>0)add('hoseWater',source,'Cistern · '+Math.floor(v.supply)+' L','Take water hose')
+   if(v.line==='tap')add('reelWater',source,waterName(v),'Stop filling')
+  }
+  if(atTap){
+   if(v.line==='tap')add('reelWater',port,waterName(v),'Disconnect hose')
+   if(item?.k==='drum'){
+    if(item.litres<40&&v.water>=1)add('drawWater',port,waterName(v),'Fill drum · '+item.litres+'/40 L')
+    if(item.litres&&capacity(v)-v.water>=1)add('pourWater',port,waterName(v),'Empty drum into tank')
+   }else if(!item){
+    if(v.water>=1&&(p.canteen||0)<5)add('canteenWater',port,waterName(v),'Draw into canteen · '+(p.canteen||0)+'/5 L')
+    add('readWater',port,waterName(v),'Check rear reservoir')
+   }
+  }
+  if(p.canteen&&!item&&(atTap||zones.rack||p.deck===1))add('drinkWater',p,'Canteen · '+p.canteen+'/5 L','Drink 1 L')
+  if(!item&&p.deck===1&&v.kit.some(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26)))add('showerWater',p,waterName(v),'Use shower · 10 L')
+  if(!item&&!p.deck)for(const a of v.kit)if(a.loc==='floor'&&near(p,a,30))add('lift:'+a.id,a,catalog[a.k][0],'Pick up')
+  if(Object.values(zones).some(Boolean))add('outfit',zones.rack?rack:p,zones.rack?'Equipment stores':'Vehicle fittings',item?'Place · '+catalog[item.k][0]:zones.rack?'Browse & lift equipment':'Edit equipment')
+  if(item){
+   if(!p.deck)add('setDown',p,catalog[item.k][0]+(item.k==='drum'?' · '+item.litres+' L':''),'Set down here')
+   add('storeKit',p,'Equipment stores','Return '+catalog[item.k][0])
+  }
+  return !!item
+ }
+ function use(v,p,key){
+  const item=hand(v,p),zones=access(v,p)
+  if(key.startsWith('lift:')){
+   const a=v.kit[Number(key.split(':')[1])]
+   if(item||!a||!(a.loc==='floor'?!p.deck&&near(p,a,30):zones[a.loc]))return 'Equipment unavailable'
+   if(a.k==='tank'&&a.loc==='inside'&&v.water>600)return 'Drain auxiliary tank first'
+   Object.assign(a,{loc:'hand',by:p.id})
+   return 'Carrying '+catalog[a.k][0]
+  }
+  if(key.startsWith('place:')){
+   const [,id,loc,x,y,rot]=key.split(':')
+   if(!item||item.id!==+id||!zones[loc])return 'Move closer to the vehicle'
+   const a={...item,loc,x:+x,y:+y,rot:+rot}
+   if(!valid(v,a))return 'Invalid or occupied position'
+   Object.assign(item,a,{by:null})
+   return catalog[item.k][0]+' installed'
+  }
+  switch(key){
+   case 'storeKit':Object.assign(item,{loc:'rack',by:null});break
+   case 'setDown':Object.assign(item,{loc:'floor',x:p.x,y:p.y,rot:0,by:null});break
+   case 'hoseWater':v.line=p.id;break
+   case 'connectWater':v.line='tap';break
+   case 'reelWater':v.line=null;break
+   case 'drawWater':{const n=Math.min(Math.floor(v.water),40-item.litres);v.water-=n;item.litres+=n;return 'Drum · '+item.litres+'/40 L'}
+   case 'pourWater':{const n=Math.min(Math.floor(capacity(v)-v.water),item.litres);v.water+=n;item.litres-=n;break}
+   case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
+   case 'drinkWater':p.canteen--;p.energy=Math.min(60,(p.energy||0)+5);return 'Canteen · '+p.canteen+'/5 L'
+   case 'showerWater':if(v.water<10)return 'Need 10 L';v.water-=10;return 'Shower · used 10 L'
+   case 'readWater':return waterName(v)
+   default:return
+  }
+  return key.endsWith('Water')?waterName(v):'Equipment put away'
+ }
+ Object.assign(r,{catalog,hand,stock,tick,options178:options,use178:use,capacity,burden,valid,access,mounts,allowed,size,bounds,source,tap,rack})
+})()
+
+;if(typeof Image!=='undefined'){
+ const r=globalThis.fieldScene172.tractor
+ const ink='#15191d',steel='#555f60',edge='#aca891',bone='#d1c6a8',gold='#d59e52',blue='#56b4c2',red='#944335'
+ const reuse={gen:'generator_medium_1',fridge:'fridge_1_top',tools:'toolbox_small_1',crate:'box_wood_1',tank:'street_water_container_1'}
+ r.icon=(c,k)=>{
+  const [,w,h]=r.catalog[k],sprite=r.frames?.[reuse[k]]
+  c.save();c.imageSmoothingEnabled=false;c.translate(-Math.floor(w/2),-Math.floor(h/2))
+  const b=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
+  const o=(x,y,d,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,d,0,Math.PI*2);c.fill()}
+  const frame=(col=steel)=>{b(0,0,w,h,ink);b(1,1,w-2,h-2,col);b(1,1,w-2,1,edge)}
+  b(1,2,w,h,'#10141988')
+  if(sprite)c.drawImage(sprite,0,0,w,h)
+  else{
+   frame()
+   switch(k){
+    case 'single':case 'double':
+     frame('#614d3a');b(2,2,w-4,h-4,bone)
+     for(let y=3;y<h-5;y+=13){b(3,y,8,10,edge);b(3,y,7,9,'#e2d9bf')}
+     b(13,2,w-15,h-4,'#545e50');b(14,2,3,h-4,'#7f876b')
+     for(let x=20;x<w-3;x+=7)b(x,4,1,h-8,'#414a3c')
+     break
+    case 'shower':
+     frame(edge);b(3,3,w-6,h-6,'#797f78');o(11,11,4,ink)
+     for(let x=9;x<=13;x+=2)b(x,9,1,5,edge)
+     b(3,1,3,6,steel);o(4,7,2,blue);break
+    case 'kitchen':
+     frame('#94785c');b(3,3,12,11,ink);b(4,4,10,9,steel);o(9,8,2,ink);b(8,1,2,5,edge)
+     for(let y of [5,12])for(let x of [20,27]){o(x,y,3,ink);o(x,y,1,red)}break
+    case 'solar':
+     frame(edge);b(2,2,w-4,h-4,'#263747')
+     for(let x=3;x<w-3;x+=6)for(let y=3;y<h-2;y+=5){b(x,y,5,4,'#455d72');b(x,y,5,1,'#74889a')}break
+    case 'drum':case 'gas':
+     o(w/2,h/2,w/2,ink);o(w/2,h/2,w/2-1,k==='gas'?red:'#426e82')
+     o(w/2,h/2,w/2-3,steel);o(w/2,h/2,w/2-4,k==='gas'?red:blue);o(5,4,2,ink);b(5,3,2,2,gold);break
+    case 'aid':frame(red);b(5,2,3,6,bone);b(3,4,7,2,bone);break
+    case 'cell':frame('#393e38');b(2,1,4,3,red);b(11,1,4,3,ink);b(4,6,9,3,gold);break
+    case 'camera':o(6,6,5,edge);b(5,2,8,8,ink);b(6,3,6,5,steel);b(11,3,2,5,blue);b(6,7,1,1,red);break
+    case 'radio':
+     frame('#774d32');b(2,2,13,8,ink);b(3,3,8,3,'#90a876');o(13,4,1,gold)
+     for(let x=3;x<15;x+=2)b(x,7,1,2,edge);b(1,-4,1,6,ink);break
+    case 'plate':
+     frame('#585849');for(let x of [3,24]){b(x,0,3,h,ink);b(x+1,1,1,h-2,gold)}b(9,3,10,1,edge);break
+    case 'water':case 'boiler':
+     for(let x=3;x<w-3;x+=5){b(x,2,4,h-4,k==='water'?bone:'#9f7152');b(x,2,4,2,k==='water'?blue:red);b(x+2,4,1,h-7,edge)}break
+    default:
+     b(2,3,w-4,h-5,ink)
+     for(let x=3;x<w-3;x+=3)b(x,4,1,h-7,k==='heat'?gold:edge)
+     if(['clean','ac','gen'].includes(k)){o(8,8,6,steel);o(8,8,4,ink);b(7,4,2,8,edge);b(4,7,8,2,edge)}
+     b(w-4,2,2,2,k==='heat'?red:blue)
+   }
+  }
+  c.restore()
+ }
+ r.drawKit=(c,v,deck,players)=>{
+  c.save();c.imageSmoothingEnabled=false
+  const port=r.tap(v),valve=v.line==='tap'?port:players.find(a=>a.id===v.line)
+  const label=(p,name,col)=>{
+   c.font='bold 9px monospace';c.textAlign='center'
+   const w=c.measureText(name).width+10
+   c.fillStyle='#101619eb';c.fillRect(p.x-w/2,p.y-16,w,13);c.fillStyle=col;c.fillText(name,p.x,p.y-6)
+  }
+  if(!v.preview){
+   label(r.rack,'FITTINGS',gold);label(r.source,'WATER',blue)
+   if(valve){
+    const s=r.source;c.beginPath();c.moveTo(s.x,s.y)
+    c.bezierCurveTo(s.x,s.y-80,valve.x+60,valve.y+25,valve.x,valve.y)
+    for(const [w,col] of [[6,ink],[3,'#28698b'],[1,blue]]){c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+   }
+   if(v.line==='tap'||players.some(t=>Math.hypot(t.x-port.x,t.y-port.y)<55))label({x:port.x,y:port.y+36},Math.floor(v.water)+' / '+r.capacity(v)+' L',blue)
+  }
+  c.translate(port.x,port.y);c.rotate(v.trailer.a)
+  c.fillStyle=ink;c.fillRect(-6,-4,12,12);c.fillStyle=blue;c.fillRect(-4,-3,8,8)
+  c.fillStyle=ink;c.fillRect(-2,-1,4,4);c.fillRect(-8,-14,16,5)
+  c.fillStyle=blue;c.fillRect(-7,-13,14*v.water/r.capacity(v),3);c.restore()
+  for(const a of v.kit){
+   if(a.loc==='hand'||a.loc==='rack'||(a.loc==='inside'&&deck!==1)||(a.loc==='roof'&&deck===1))continue
+   const base=a.loc==='floor'?null:['cab','chassis'].includes(a.loc)?v:v.trailer
+   const pos=base?r.transform(base,a.x,a.y):a
+   c.save();c.translate(Math.round(pos.x),Math.round(pos.y));c.rotate((base?.a||0)+(a.rot?Math.PI/2:0));r.icon(c,a.k);c.restore()
+  }
+ }
+}
+
+;if(typeof document!=='undefined'){
+ const r=globalThis.fieldScene172.tractor
+ r.editor=(v,p,send)=>{
+  if(document.querySelector('#fit178'))return
+  const held=r.hand(v,p),access=r.access(v,p)
+  const names={inside:'Interior',roof:'Roof',chassis:'Truck frame',cab:'Cab armour',side:'Tank armour'}
+  const zones=Object.keys(names).filter(l=>access[l]&&(!held||r.allowed(held.k,l)))
+  const dlg=document.body.appendChild(document.createElement('dialog'));dlg.id='fit178'
+  dlg.innerHTML=`<style>
+  #fit178{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(940px,96vw);max-height:88vh;overflow:auto;padding:22px;background:linear-gradient(120deg,#252b2b,#121819);color:#d7d5c6;border:1px solid #857963;box-shadow:0 15px 70px #000c;font:14px system-ui;text-align:left}
+  #fit178::backdrop{background:#07090baf}
+  #fit178 h2{font:600 23px Georgia;color:#eee5ce;margin:6px 0 14px}
+  #fit178 small{font:11px monospace;color:#e6b56e;letter-spacing:1.3px}
+  #fit178 button{position:static;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;color:#e4dfcf;font:13px system-ui;background:#303737;padding:9px 12px;border:1px solid #525850;border-radius:2px;text-transform:none;white-space:normal;height:auto;width:auto}
+  #fit178 button:hover,#fit178 button.on{border-color:#d2ac6a;background:#514634}
+  #fit178 button:disabled{opacity:.45;cursor:default}
+  #fit178 canvas{position:static;display:block;image-rendering:pixelated;pointer-events:auto;transform:none;margin:0;height:auto}
+  #fit178 .parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:6px}
+  #fit178 .parts button{justify-content:start;text-align:left;padding:6px}
+  #fit178 .parts canvas{width:50px;flex-shrink:0}
+  #fit178 .parts em{display:block;font:11px monospace;color:#c2b699;margin-top:4px}
+  #fit178 .plan{width:100%;background:#101617;cursor:crosshair;margin:12px 0}
+  #fit178 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  #fit178 p{margin:12px 0;line-height:1.5;color:#c0c4bc}
+  </style><button style="float:right">Close ×</button><small>LAST SERVICE &nbsp; / &nbsp; VEHICLE WORKSHOP</small><h2></h2><div class="row"></div><section></section><p></p><div class="parts"></div>`
+  const q=s=>dlg.querySelector(s),close=()=>dlg.close()
+  q('button').onclick=close
+  dlg.onclose=()=>dlg.remove()
+  for(const e of ['pointerdown','mousedown','click','wheel','keydown','contextmenu'])dlg.addEventListener(e,ev=>ev.stopPropagation())
+  dlg.showModal()
+  const act=key=>{close();send(key)}
+  const button=(parent,text,fn)=>{const b=parent.appendChild(document.createElement('button'));b.textContent=text;b.onclick=fn;return b}
+  const part=(a,n)=>{
+   const [name,,,site]=r.catalog[a.k]
+   const b=button(q('.parts'),'',()=>act('lift:'+a.id))
+   const art=b.appendChild(document.createElement('canvas'));art.width=60;art.height=44
+   const c=art.getContext('2d');c.translate(30,22);r.icon(c,a.k)
+   const text=b.appendChild(document.createElement('span'));text.textContent=name
+   text.appendChild(document.createElement('em')).textContent=(a.loc==='rack'?(site?site==='armour'?'Exterior':names[site]+' mount':'Portable')+' ×'+n:'Lift · '+names[a.loc])+(a.k==='drum'?' · '+a.litres+' L':'')
+  }
+  if(!held&&access.rack){
+   q('h2').textContent='Equipment stores'
+   q('p').textContent='Select an item to lift it. Walk to the truck or tanker and press Space to place it. Use Q to cycle nearby actions.'
+   for(const k of Object.keys(r.catalog)){
+    const items=v.kit.filter(i=>i.loc==='rack'&&i.k===k)
+    for(const litres of new Set(items.map(i=>i.litres))){
+     const group=items.filter(i=>i.litres===litres);part(group[0],group.length)
+    }
+   }
+   return
+  }
+  const fuel='Fuel +'+3*r.burden(v)+'% · '+Math.floor(v.water)+' / '+r.capacity(v)+' L water'
+  q('h2').textContent=held?'Place '+r.catalog[held.k][0]:'Vehicle fittings'
+  if(!zones.length){
+   q('p').textContent='Carry this item to '+(r.catalog[held.k][3]==='armour'?'an exterior side rail.':'the tanker.')+' Open the fittings menu again when you reach it.'
+   button(q('.row'),'Return to stores',()=>act('storeKit'));return
+  }
+  const canvas=q('section').appendChild(document.createElement('canvas'))
+  canvas.className='plan';canvas.width=1080;canvas.height=318
+  const c=canvas.getContext('2d')
+  let loc=zones[0],rot=0,at=null,candidate=null
+  const tabs=zones.map(z=>button(q('.row'),names[z],()=>{loc=z;at=null;rot=0;draw()}))
+  if(held&&!r.catalog[held.k][3])button(q('.row'),'Rotate ↻',()=>{rot=1-rot;draw()})
+  const draw=()=>{
+   tabs.forEach((b,i)=>b.classList.toggle('on',zones[i]===loc))
+   const truck=loc==='cab'||loc==='chassis',zoom=truck?3.3:2.92
+   const preview={...v,preview:true,x:truck?0:420,y:0,a:0,trailer:{...v.trailer,x:truck?-420:0,y:0,a:0},loose:[],seats:[null,null],hose:null,kit:v.kit.filter(i=>i.loc!=='floor')}
+   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1080,318)
+   c.translate(540,159);c.scale(zoom,zoom);c.imageSmoothingEnabled=false
+   r.paint(c,preview,0,[],null,loc==='inside'?1:2)
+   q('.parts').replaceChildren()
+   if(!held){
+    const list=v.kit.filter(a=>a.loc===loc)
+    for(const a of list)part(a)
+    q('p').textContent=fuel+' · '+(list.length?'Select a fitting below to lift it.':'Empty. Collect equipment at the south-wall fittings rack.')
+    return
+   }
+   const slots=r.mounts(held.k,loc)
+   c.lineWidth=.7
+   for(const s of slots){
+    const a={...held,...s,loc,rot:0},[w,h]=r.size(a)
+    c.fillStyle=r.valid(v,a)?'#72e3c75c':'#d472574d';c.strokeStyle=r.valid(v,a)?'#95edd7':'#e37862'
+    c.fillRect(s.x-w/2,s.y-h/2,w,h);c.strokeRect(s.x-w/2,s.y-h/2,w,h)
+   }
+   q('p').textContent=(slots.length?'Click a green mount to install.':'Click to place. Keep the hatch and ladder clear.')+'  ·  '+fuel+(held.k==='plate'?'  ·  +3% per towed or cab plate':'')
+   candidate=null
+   if(!at)return
+   let pos={x:Math.round(at.x),y:Math.round(at.y)}
+   if(slots.length){
+    pos=slots.find(s=>Math.abs(s.x-at.x)<=r.size(held)[0]/2+1&&Math.abs(s.y-at.y)<=r.size(held)[1]/2+1)
+    if(!pos)return
+   }
+   const a={...held,...pos,loc,rot},ok=r.valid(v,a)
+   if(ok)candidate=a
+   c.translate(pos.x,pos.y);c.rotate(rot*Math.PI/2);c.globalAlpha=.86;r.icon(c,a.k);c.globalAlpha=1
+   const [,w,h]=r.catalog[a.k];c.strokeStyle=ok?'#78ffc2':'#ff6958';c.strokeRect(-w/2,-h/2,w,h)
+   if(!ok)q('p').textContent='Blocked or outside the usable area. Choose a clear position.'
+  }
+  canvas.onpointermove=e=>{
+   if(!held)return
+   const b=canvas.getBoundingClientRect(),z=loc==='cab'||loc==='chassis'?3.3:2.92
+   at={x:((e.clientX-b.left)/b.width-.5)*1080/z,y:((e.clientY-b.top)/b.height-.5)*318/z};draw()
+  }
+  canvas.onclick=e=>{if(!held)return;canvas.onpointermove(e);if(candidate)act(['place',held.id,loc,candidate.x,candidate.y,rot].join(':'))}
+  draw()
  }
 }

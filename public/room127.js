@@ -93,7 +93,7 @@ function step(p, dx, dy, speed) {
   for (const axis of ["x", "y"]) {
     const v = axis === "x" ? "vx" : "vy";
     p[axis] += p[v] * dt;
-    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
+    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.line===p.id&&Math.hypot(p.x-886,p.y-738)>570||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
       p[axis] = axis === "x" ? x : y;
       p[v] = 0;
     }
@@ -1118,7 +1118,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1282,6 +1282,7 @@ function room(storage = null, all = false, directory = []) {
        const fill=Math.min(90-v.fuel,v.stock,amount)
        v.stock-=fill;v.fuel+=fill
       }
+      if(!paused)rig173.tick(v,Math.min(.5,(now-pumpClock)/1000))
       pumpClock=now
       for(const p of ps)if(!p.health){
        if(rig173.seated(v,p.id))Object.assign(p,rig173.point(v,21,v.seats[0]===p.id?-49:49))
