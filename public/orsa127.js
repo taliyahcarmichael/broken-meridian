@@ -1,13 +1,14 @@
 import {room as yardRoom} from './room127.js'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
-button.textContent='Combat & Exploration'
+button.textContent='Exploration & Combat'
 button.type='button'
+button.dataset.field163=''
 button.style.cssText='color:#ffdaad;background:#302b21d9;border:1px solid #bb9453;border-radius:5px;padding:6px 11px;font:15px var(--label,sans-serif);white-space:nowrap'
 function attach(){
  const bar=document.querySelector('.vdesk .bar,body>section>header')
  if(!bar||button.isConnected)return
- const next=bar.querySelector('#actors')||bar.querySelector('button')
+ const next=bar.querySelector('[data-mode=Roleplay]')||bar.querySelector('#actors')||bar.querySelector('button')
  if(next)next.after(button)
  else bar.append(button)
 }
@@ -15,7 +16,7 @@ attach()
 new MutationObserver(attach).observe(document.body,{childList:true,subtree:true})
 const dialog=document.createElement('dialog')
 dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px solid #bc965e88;border-radius:10px;padding:24px;font:15px/1.6 system-ui;box-shadow:0 20px 90px #000b'
-dialog.innerHTML='<strong style="color:#f1c78c">COMBAT & EXPLORATION</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
+dialog.innerHTML='<strong style="color:#f1c78c">EXPLORATION & COMBAT</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
 const status=dialog.querySelector('p')
 document.body.append(dialog)
 let end,resume
@@ -85,7 +86,7 @@ button.onclick=async()=>{
  let market=false,room=yardRoom,waiting,firstTalk
  const records=new Map(),peers=new Set(),pending=new Set()
  function resetNav(){
-  resume=null;disconnect.remove();button.textContent='Combat & Exploration'
+  resume=null;disconnect.remove();button.textContent='Exploration & Combat'
  }
  function park(){
   if(closed||resume||!stage.open)return
@@ -245,7 +246,7 @@ button.onclick=async()=>{
   let html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
   if(!info.gm){
-    status.textContent='Waiting for the GM to open Combat & Exploration…'
+    status.textContent='Waiting for the GM to open Exploration & Combat…'
     const pc=connection(),key=crypto.randomUUID()
     peer=pc.createDataChannel('orsa')
     peer.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)finish(d.error);else if(port)display(d);else{waiting=d;if(d.dialogue139!==undefined)firstTalk=d.dialogue139}}
@@ -274,11 +275,11 @@ button.onclick=async()=>{
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')
-  stage.setAttribute('aria-label','Combat & Exploration')
+  stage.setAttribute('aria-label','Exploration & Combat')
   stage.style.cssText='position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:#101216'
   stage.oncancel=e=>e.preventDefault()
   document.body.append(stage)
-  frame=document.createElement('iframe');frame.hidden=true;frame.title='Combat & Exploration'
+  frame=document.createElement('iframe');frame.hidden=true;frame.title='Exploration & Combat'
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
   url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
