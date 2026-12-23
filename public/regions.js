@@ -10,11 +10,11 @@ const districts=[
  ['south','The Brine Road',765,2530,1640,[31,21,22],'The public line from the ninth intake serves the southern settlements. Marrow’s printers sell a fresh map after each flood. Private wells and Kharazim homes are omitted.','Pay for water at the far end of the pipe. The weight leaving the intake is rarely the weight a carrier can deliver.','kharadi'],
  ['cinder','Cinder Wash',-1590,480,1350,[16,15],'The refinery trades with the western works. The night crews decide when loading stops. A Korel purchase order carries little weight when the flame turns white.','Drivers waiting out the storm share the road with the Bell Rock relay teams. The route east is a chain of contracts.','industrial'],
  ['banks','Lantern Passage',2910,480,1550,[17,18],'Keepers answer for the marked lights. No house admits to tending the extra lamp seen in fog. Pilots from Sava disagree about where they first saw it.','Return weather instruments to Haven for fuel. A rescue flag promises assistance, never immunity from the harbour court.','league'],
- ['korel','The Nine Works',-11000,-2950,1300,[28],'Korel sets quotas for the works. A yard that misses two deliveries loses its vote. The extent of the other eight yards has yet to be surveyed.','The coal seam lies west of the main yard. Winter ice can sever the grain trade long before the furnaces cool.','industrial'],
+ ['korel','Korel Rail Yards',-11000,-2950,1300,[28],'The nine workshops share one heavy repair cradle. Rodina docks in sections while families sleep in the sidings.','The last departure bell sounds before the freight lift closes.','industrial'],
  ['ilyat','The High Houses',10500,-2400,1150,[29],'Ilyat keeps the register and the keys. Outlying houses recognise a prescription from the observatory while retaining a vote over the opening of the sealed library.','The last bridge limits the size of every load. A sick traveller and a replacement pump must both cross it.','synod']
 ];
 const localRule=[
- 'Quarry families · independent','Observatory watch · local','Depot household · independent','Exchange court · independent','Republic of Veskar · seat','Railway stewards · independent','Salvage camp · independent','Pass keepers · shared crossing','No standing authority','Garrison · allegiance unverified','Free Ports · charter harbour','Market council · clan contracts','Emergency ground · unattended','Relay staff · local','No standing authority','Relay crew · local','Refinery crews · trade pact','League rescue watch','Weather crew · local','Seasonal watch','Unoccupied ice','Water works · local','Caravan market · independent','The Order of the Black Eagle · seat','Black Eagle recovery limit','Household tenure · disputed access','Filling rights contested','Ferry household · independent','Volkov Federation · seat','Ilyan Houses · seat','Pilgrim keepers · local','Water works · disputed allocation'
+ 'Quarry families · independent','Observatory watch · local','Depot household · independent','Exchange court · independent','Republic of Veskar · seat','Railway stewards · independent','Salvage camp · independent','Pass keepers · shared crossing','No standing authority','Garrison · allegiance unverified','Free Ports · charter harbour','Market council · clan contracts','Emergency ground · unattended','Relay staff · local','No standing authority','Relay crew · local','Refinery crews · trade pact','League rescue watch','Weather crew · local','Seasonal watch','Unoccupied ice','Water works · local','Caravan market · independent','The Order of the Black Eagle · seat','Black Eagle recovery limit','Household tenure · disputed access','Filling rights contested','Ferry household · independent','Volkov Federation · overhaul yard','Ilyan Houses · seat','Pilgrim keepers · local','Water works · disputed allocation'
 ];
 const claims=[
  // Each inked area follows a defensible core or a negotiated corridor.
@@ -291,3 +291,43 @@ trails.push([56,[-10800,-4190],34],[32,[-11190,-2330],[-11800,-1840],61],[60,[-1
 
 // Outer roads to the established network.
 trails.push([111,[-1760,-1310],[-1350,-460],15],[113,[12350,-1860],29],[118,[-11720,-4830],57],[121,[7380,2240],87],[125,[-1800,1240],16],[130,[-9590,460],66]);
+
+// Fixed survey posts only. The moving capital has a route, never a permanent fix.
+const greatCircuit=(()=>{
+ const ids={korel:28}, legs=[], stops=[28];
+ function post(key,x,y,name,type,pop,report,continent,group){
+  const i=nodes.length;ids[key]=i;stops.push(i);
+  nodes.push([x,y,name,type,pop+' residents. '+report]);
+  holdings[i]='industrial';localRule[i]='Volkov Federation · '+group;
+  districts.push(['rail-'+key,name,x,y,820,[i],report,type+' · '+pop+' residents','industrial']);
+  overseas.push({id:'rail-'+key,continent,key:'industrial',posts:[i]});
+ }
+ const west='Vostara',centre='Gherazan',east='Arkhavia';
+ post('severny',-10000,-6650,'Severny','Underground garrison',320,'The northern command trains the Iron Wolves below the frost line. An advance locomotive leaves here before Rodina to sound the deep crossing.',west,'Northern command');
+ post('novograd',-2500,-4400,'Novograd','Underground farm town',480,'Filter beds feed the reservoirs above the mushroom vaults. The council keeps a sealed reserve of seed aboard Rodina against a second flood.',centre,'Water cooperative');
+ post('zarya',8700,2400,'Zarya','Surface exchange',190,'The summer market opens when the signal mast turns green. A loading ramp takes whole trucks and residential trailers. Freight closes one bell before boarding.',east,'Trade office');
+ post('bereza',-8400,-4500,'Bereza','Tunnel village',62,'The village refits traction motors before the long western bore. Spare axles occupy the old school platform.',west,'Maintenance');
+ post('medny',-600,-2800,'Medny','Copper village',54,'Battery shuttles bring copper and replacement wire to the Novograd junction. The old lift takes six passengers.',centre,'Branch line');
+ post('iskra',2200,-4700,'Iskra','Relay village',43,'A family of cable splicers keeps the eastern crossing lit. No one enters the bore without their countersign.',centre,'Maintenance');
+ post('most',8800,-3200,'Kamenny Most','Bridge village',57,'The village checks every wheel before the first open viaduct. Families queue here to open their shutters at the second whistle.',east,'Maintenance');
+ post('sosny',-2100,2400,'Sosny','Sleeper mill',48,'A branch engine exchanges timber and rail ties for flour at the south junction. The saw crew sleeps under the platform.',centre,'Branch line');
+ post('ugol',-9100,1800,'Ugol','Mining village',46,'Coal from Ugol heats the stationary depots. The pit railway doubles as a refuge during herd crossings.',west,'Supply');
+ post('north',-10200,-7650,'Post 12','Signal outpost',6,'The northern spur ends at an iced switch. The family here still signals the abandoned line at dusk.',west,'Signals');
+ post('east',12700,-2700,'Post 41','Listening post',5,'An eastbound freight branch ends at a welded door. Some nights the board beyond it requests clearance for Prizrak.',east,'Signals');
+ post('south',1500,3900,'Post 63','Pressure station',4,'Four keepers monitor the undersea gates. A red lamp holds the train at Zarya until both seals answer.',centre,'Signals');
+ post('home',-10900,-180,'Home Signal','Inspection post',6,'Inspectors board here for the last run into Korel. A blue flag requests space in the infirmary.',west,'Signals');
+ post('fork',-1500,3400,'South Junction','Switch cabin',5,'A timber shuttle meets Rodina here from Sosny. The crew heats the points before every change of line.',centre,'Branch line');
+ const link=(kind,...points)=>legs.push({kind,points:points.map(v=>typeof v==='string'?ids[v]:v)});
+ link('deep','korel',34,[-10600,-4600],'severny');
+ link('deep','severny',[-9250,-6050],'bereza',[-6900,-4200],[-5100,-4860],'novograd');
+ link('deep','novograd',[-1250,-4880],[420,-5100],[1370,-4650],'iskra',[3450,-4200],[5200,-4380],[7360,-3750],'most');
+ link('open','most',[9700,-3050],[9920,-2180],[9480,-1110],[9000,-260],[9320,980],'zarya');
+ link('deep','zarya',[7450,2860],[6080,2620],[3900,3520],'south',[120,3570],'fork',[-3950,3610],[-6800,2440],'ugol');
+ link('open','ugol',[-9860,1190],[-10100,420],'home');
+ link('deep','home',[-10560,-1250],[-10780,-2350],'korel');
+ link('spur','korel',33,32);link('spur',34,35,'korel');
+ link('spur','severny','north');link('spur','novograd',[-1780,-3690],'medny');
+ link('spur','most',[10600,-3700],[11700,-3380],'east');
+ link('spur','fork','sosny');
+ return {ids,legs,stops,major:stops.slice(0,4)};
+})();

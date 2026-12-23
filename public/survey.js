@@ -35,7 +35,7 @@ nodes.push(
  [272,414,'Siding Farm','Six households','Six families share a strip of soil beside the abandoned siding. The railway has sent a pump. Its contract takes half the flow before the first household bucket is filled.'],
  [241,450,'West Spring','Disputed water','The overflow can be measured in public. Only the families know where the main channel runs. A signed certificate with the yield left blank is circulating at the exchange.'],
  [278,350,'Ferry Steps','River crossing','The ferryman accepts a freight warrant when the water is low. In flood he takes passengers one at a time and makes the driver stay with the truck.'],
- [-11000,-2950,'Korel Works','Federation seat','Behind the freight lift the platforms descend to the largest of the nine Dens. A white wolf marks the door where the surface Packs assemble.'],
+ [-11000,-2950,'Korel','Underground overhaul town','650 residents. Rodina spends its annual overhaul here. Workshops cut new wheel rims while the school and kitchen cars stand on a siding. The capital leaves when the last carriage clears inspection.'],
  [10500,-2400,'Ilyat','High Observatory','The washing yards lie a long climb below the observation rooms. A replacement pump is waiting on the wrong side of the last bridge. The second bell calls for a litter.'],
  [641,815,'Third Cistern','Road hospice','Pilgrims leave their empty cans on the southern wall. The keepers fill them in order of arrival, except when the stretchers come through.'],
  [949,2220,'Ninth Intake','Public intake','Two jars stand on the hearing table. One came from the intake, the other from the last house on the line. The works keeper has yet to explain the difference.']

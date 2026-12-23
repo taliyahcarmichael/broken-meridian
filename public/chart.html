@@ -263,14 +263,14 @@ footer{font-size:11px}
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></button></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"><i></i><i></i></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
-<div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small></div>
+<div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small><small id="railKey" style="letter-spacing:0;line-height:1.45"><b>RODINA</b> · GREAT CIRCUIT<br><b style="color:#842e20">━━ Surface</b> &nbsp; <b style="color:#203e53">┅┅ Tunnel</b> &nbsp; ··· Branch</small></div>
 <details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Select a seal for a field report.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
 </div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard" title="Open field notes"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
 <label for="region">Regional survey</label><div class="row"><button id="political" aria-pressed="true">Territory</button><button id="brief">Report</button></div><select id="region" aria-label="Regional survey"><option value="">Choose region</option></select><label for="index">Station index</label><select aria-label="Station index" id="index"><option value="">Find a station</option></select>
-<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button></div>
+<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button><button id="circuitLayer" aria-pressed="true" style="grid-column:1/-1">Great Circuit</button></div>
 <label>Instruments</label><div class="row"><button id="measure" data-tool="measure" aria-pressed="false">Ruler</button><button id="bearing" data-tool="bearing" aria-pressed="false">Compass</button><button id="light" aria-pressed="false">Night</button></div>
 <div class="row" id="plotters"><button id="pencil" aria-pressed="false" title="Select two points to draw a line">Draw line</button><button id="ink" disabled title="Trace the selected instrument onto the chart">Ink line</button><button id="undoInk" title="Remove last line">Undo</button></div><small hidden id="inkWarning">Lines only saved for this session</small>
 <div id="pinTray" role="group" aria-label="Chart pins"></div><label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
@@ -288,7 +288,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/survey.js?v=184"></script><script src="/regions.js?v=184"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
+</script><script src="/survey.js?v=rail200"></script><script src="/regions.js?v=rail200"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -461,7 +461,7 @@ function closestDistrict(){
 }
 const parties={
  vardessia:['The Order of the Black Eagle','#87433D','vardess','Sky Knights fly from Vardess. Ground patrols turn back at Return Post.'],
- industrial:['Volkov Federation','#486572','korel','The Iron Wolves guard the surface lifts at Korel. Underground routes are withheld.'],
+ industrial:['Volkov Federation','#486572','korel','Rodina carries the council. Korel is its overhaul yard. Follow the Great Circuit for the other settlements.'],
  synod:['Ilyan Houses','#716080','ilyat','Ilyat and the high ward circuit. The houses travel under local agreements.'],
  'free-ports':['Free Ports','#47786E','sava','Port Sava and the harbour patrol. The League’s offshore rescue service is separate.'],
  banners:['Pirate Clans','#45413E','sound','Hook Sound crews hold individual landings. The dotted Sava route marks reported raids and escorts.'],
@@ -630,6 +630,7 @@ function inkClaims(c,path){
 const regionalIds=regionalSeals.map(a=>a[0]);
 const hubs=[...regionalIds,41,3,23,4,2,7,10,21,16,17,28,29];
 function visiblePost(i){
+ if(greatCircuit.stops.includes(i)&&on(railLayer))return s>=.16;
  if(!on(political))return i>=23?s>=.8:i>=15||i===4||s>=.27;
  if(i===25||i===26||i===27||i===31)return s>=.93;
  if(i===30)return s>=.72;
@@ -672,7 +673,7 @@ function situation(c){
  }
  drawBadges(c,used,taken);
  for(const [id,title,u,v,span] of districts){
-  let [x,y]=screen([u,v]);if(span*s>H*2.25)continue;if(x< -100||x>W+100||y< -200||y>H+300)continue;
+  let [x,y]=screen([u,v]);if(id.startsWith("rail-")||span*s>H*2.25)continue;if(x< -100||x>W+100||y< -200||y>H+300)continue;
   if(s<.22&&['scar','veskar','cinder'].includes(id))continue;
   label(title.toUpperCase(),x,y-Math.min(H*.29,Math.max(40,span*s*.26)),s>.35?16:12,'#693424',true)
  }
@@ -843,6 +844,46 @@ function resize(){
 }
 const screen=([x,y])=>[(x-X)*s+W/2,(y-Y)*s+H/2],world=([x,y])=>[(x-W/2)/s+X,(y-H/2)/s+Y];
 const coord=([x,y])=>Math.abs(Math.round(x))+(x<0?' W':' E')+' / '+Math.abs(Math.round(1000-y))+(y>1000?' S':' N');
+let railLabels=[];
+const railLayer=$('#circuitLayer'),railKey=$('#railKey');
+function railLines(c){
+ c.save();c.lineJoin='round';
+ for(const {kind,points} of greatCircuit.legs){
+  const spur=kind==='spur',w=spur?1.8:3;
+  c.beginPath();for(const v of points)c.lineTo(...screen(Array.isArray(v)?v:nodes[v]));
+  c.lineWidth=w+2;c.strokeStyle='#f3d99ebd';c.stroke();
+  c.lineWidth=w;c.strokeStyle=spur?'#493124':kind==='open'?'#922914':'#203f58';
+  c.setLineDash(spur?[2,4]:kind==='deep'?[8,4]:[]);c.stroke();c.setLineDash([]);
+ }
+ c.restore()
+}
+const railShown=i=>on(railLayer)&&on(layers[8])&&(greatCircuit.major.includes(i)||greatCircuit.stops.includes(i)&&(zoom>=2.4||s>.085));
+function railHit(p){
+ if(!on(railLayer)||!on(layers[8]))return -1;
+ let best=14,id=-1;
+ for(const i of greatCircuit.stops)if(railShown(i)){
+  const [x,y]=screen(nodes[i]),d=Math.hypot(p[0]-x,p[1]-y);
+  if(d<best){id=i;best=d}
+ }
+ return id>=0?id:railLabels.find(b=>Math.abs(p[0]-b.x)<=b.w&&Math.abs(p[1]-b.y)<=9)?.id??-1
+}
+function railNames(c){
+ railLabels=[];c.save();c.textAlign='center';c.textBaseline='middle';
+ for(const i of greatCircuit.stops){
+  if(!railShown(i))continue;
+  const [x,y]=screen(nodes[i]),big=greatCircuit.major.includes(i);
+  if(x< -60||x>W+60||y< -30||y>H+30)continue;
+  if(on(political)&&zoom>=4&&visiblePost(i)&&s>=.16)continue;
+  const r=big?6:4;c.fillStyle='#31251e';c.fillRect(x-r,y-r,r*2,r*2);
+  c.fillStyle=i===hover||i===selected?'#ffc465':'#f7e1af';c.fillRect(x-r+2,y-r+2,r*2-4,r*2-4);
+  if(big){c.fillStyle='#933321';c.fillRect(x-2,y-2,4,4)}
+  if(!big&&s<.065&&i!==hover||W<530&&zoom<1.7&&i!==hover)continue;
+  const name=nodes[i][2].toUpperCase();c.font='bold '+(big?12:10)+'px '+(fieldChart.active?'OrsaGrid, monospace':'monospace');
+  const tw=c.measureText(name).width+10,ty=y+(i===28&&on(political)&&zoom<4?-34:i===greatCircuit.ids.severny?18:-17);
+  railLabels.push({id:i,x,y:ty,w:tw/2});c.fillStyle='#29231ff0';c.fillRect(x-tw/2,ty-9,tw,18);c.fillStyle='#ffe6b5';c.fillText(name,x,ty);
+ }
+ c.restore()
+}
 function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
  const paper='#e1c799',ink='#372e22',red='#8d311d';
@@ -918,6 +959,8 @@ function draw(){
  if(!politicalView&&zoom>=4&&zoom<12)sectors.forEach(([x,y,label])=>text(label.toUpperCase(),x,y-500,14/s,ink));
  if(zoom<4&&!on(political)){c.fillStyle='#8a2715';c.fillRect(800-4/s,500-4/s,8/s,8/s);if(W>530)text('CENTRAL SURVEY',800,500-10/s,11/s,ink)}
  c.restore();
+ railKey.style.display=on(railLayer)?'block':'none';
+ if(on(railLayer))railLines(c);
  if(zoom<4&&on(political)){
  for(const {posts,key} of overseas){
   const [x,y]=screen(nodes[posts[0]]);
@@ -945,6 +988,7 @@ function draw(){
  if(s<.12&&!active)return;
  let size=Math.max(10,Math.min(16,13*s+.8));c.font=('bold '+size+'px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.lineWidth=3;c.strokeStyle='#dec599df';let label=name.toUpperCase();c.strokeText(label,x,y+25);c.fillStyle=active?red:ink;c.fillText(label,x,y+25)
  });
+ if(on(railLayer))railNames(c);
  renderTools(c);
  let n=[5000,2000,1000,500,200,100,50,25,10,5,1].find(v=>v*s<103)||1;
  c.fillStyle='#231f19df';c.fillRect(W-124,10,114,28);c.fillStyle='#fae5b9';c.font=('11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.fillText(n+' KM',W-67,24);c.fillRect(W-67-n*s/2,29,n*s,2);
@@ -1556,6 +1600,7 @@ function plot(c,tool){
 }
 function station(i){
  if(i<0)return closeFile();
+ if(greatCircuit.stops.includes(i))railLayer.setAttribute('aria-pressed','true');
  layers[8].setAttribute('aria-pressed','true');rule(false);selected=i;let [x,y,name,type,desc]=nodes[i];zoom=Math.min(200,Math.max(zoom,20,([25,26,27,31].includes(i)?2:.52)/base));s=zoom*base;
  $('#from').hidden=false;$('#visits').replaceChildren();file.scrollTop=0;
  $('#index').value=i;$('#serial').textContent='SURVEY FILE  /  '+String(i+1).padStart(3,'0');$('#file h2').textContent=name;$('#file b').textContent=type.toUpperCase();$('#file p').textContent=desc;$('#file b').textContent=localRule[i].toUpperCase();$('#serial').textContent+=' · '+type.toUpperCase();$('#fix').textContent=coord([x,y]);
@@ -1581,7 +1626,7 @@ const pos=e=>{
  const t=(r.bottom-e.clientY)/r.height,depth=t/(1+q*(1-t))
  return [W/2+(e.clientX-r.left-r.width/2)*(1+q*depth)*W/r.width,H*(1-depth)]
 };
-function nearest(p){if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return (visiblePost(i)||selected===i)&&Math.hypot(x-p[0],y-p[1])<18})}
+function nearest(p){const stop=railHit(p);if(stop>=0)return stop;if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return (visiblePost(i)||selected===i)&&Math.hypot(x-p[0],y-p[1])<18})}
 map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))};
 let drag,pinch,points=new Map();
 function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]}
@@ -1628,6 +1673,7 @@ map.onpointerup=e=>{
  let p=pos(e),click=drag&&Math.hypot(p[0]-drag[0],p[1]-drag[1])<6;drag=null;if(!click)return;
  if(plotting)return addStop(p);
  if(armed)return dropPin(fresh(armed,p));
+ if(!ruling&&railHit(p)>=0)return station(railHit(p));
  if(!ruling&&stampAt(p))return station(stampAt(p).post)
  if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);if(target>0)return station([0,23,28,29][target]);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
  let i=nearest(p);if(!ruling)return station(i);
@@ -1697,7 +1743,7 @@ function hitSector(p){
  return found
 }
 $('#focusTag').onclick=()=>chooseParty(focusKey);
-dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
+dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
 // Stable paint grain and edge wear, generated once per panel size.
 function finish(panel){
  const canvas=document.createElement('canvas');

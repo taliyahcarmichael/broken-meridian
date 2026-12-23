@@ -3,7 +3,7 @@ const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Ma
 const factions={...powers,local:'Independent'}
 const posts={
  vardessia:[23,'Vardic, Trade','Sky Knight recovery section','A missing driver turned up under a shorter name. His family still draws his pay. Who has your copy of the roll?','Crossing warrant'],
- industrial:[28,'Korelic, Trade','Surface Pack · Korel Den','You signed off a pump that failed on the winter line. The replacement is sitting in a director’s cellar.','Shift token'],
+ industrial:[28,'Korelic, Trade','Track patrol · Rodina','You signed off a pump that failed on the winter line. The replacement is sitting in a director’s cellar.','Shift token'],
  synod:[29,'Ilyan, Trade','Relief house','You admitted a wounded enemy under a false name. A reader has asked for the bed register.','Ward bell'],
  'free-ports':[10,'Trade, island dialects','Charter patrol','A pilot brought a blacklisted hospital barge into port. You signed the tow slip.','Stamped lead weight'],
  banners:[nodes.findIndex(n=>n[2]==='Red Slip'),'Road cant, Trade','Prize crew','The crew sold a captive twice. You kept the first receipt.','Ransom tally'],
