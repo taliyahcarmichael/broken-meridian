@@ -269,8 +269,8 @@ footer{font-size:11px}
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
 <canvas id="meter" width="420" height="254" aria-label="Mechanical zoom dial"></canvas>
 <div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="reset">Reset</button><button id="plus" aria-label="Zoom in">+</button></div>
-<label for="region">Regional survey</label><div class="row"><button id="political" aria-pressed="true">Territory</button><button id="brief">Report</button></div><select id="region" aria-label="Regional survey"><option value="">Choose region</option></select><label for="index">Station index</label><select aria-label="Station index" id="index"><option value="">Find a station</option></select>
-<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true">Water</button><button aria-pressed="false">Old World</button><button aria-pressed="true">Signals</button><button aria-pressed="false">Hazards</button><button aria-pressed="false">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button><button id="circuitLayer" aria-pressed="true" style="grid-column:1/-1">Great Circuit</button></div>
+<label for="region">Regional survey</label><div class="row"><button id="political" aria-pressed="true">Territory</button><button id="brief">Report</button></div><select id="region" aria-label="Regional survey"><option value="">Choose region</option></select><label for="index">Field index</label><select aria-label="Field index" id="index"><option value="">Find station or site</option></select>
+<label>Chart overlays</label><div id="layers"><button aria-pressed="true">Airways</button><button aria-pressed="true" title="Includes brine, seasonal catches and unsafe sources. Check the label before planning a stop.">Water</button><button aria-pressed="false" title="Abandoned sites and wrecks">Ruins</button><button aria-pressed="true" title="Blue rings show reported reception. Rust rings warn of interference or suspect calls.">Signals</button><button aria-pressed="false" title="Red shading shows the last reported extent of a hazard.">Hazards</button><button aria-pressed="false" title="Reported materials and stores. Availability varies.">Resources</button><button aria-pressed="false">Rail & farm</button><button aria-pressed="true">Relief</button><button aria-pressed="true">Stations</button><button aria-pressed="false">Survey</button><button id="circuitLayer" aria-pressed="true" style="grid-column:1/-1">Great Circuit</button></div>
 <label>Instruments</label><div class="row"><button id="measure" data-tool="measure" aria-pressed="false">Ruler</button><button id="bearing" data-tool="bearing" aria-pressed="false">Compass</button><button id="light" aria-pressed="false">Night</button></div>
 <div class="row" id="plotters"><button id="pencil" aria-pressed="false" title="Select two points to draw a line">Draw line</button><button id="ink" disabled title="Trace the selected instrument onto the chart">Ink line</button><button id="undoInk" title="Remove last line">Undo</button></div><small hidden id="inkWarning">Lines only saved for this session</small>
 <div id="pinTray" role="group" aria-label="Chart pins"></div><label for="sector">Survey index</label><select aria-label="Survey index" id="sector"><option value="">Jump to sector</option></select>
@@ -288,7 +288,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/survey.js?v=rail200"></script><script src="/regions.js?v=rail200"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
+</script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -351,6 +351,15 @@ const farms=[[272,414,'SIDING FARM'],[189,739,'PUMP HOUSE'],[941,2281,'NINTH WEL
 const rivers=[[[287,296],[278,350],[241,450],[217,539],[250,624],[194,702],[189,739]],[[1207,316],[1184,463],[1275,479],[1400,449],[1570,450]],[[1103,1910],[1051,2024],[949,2220],[955,2320]],[[540,-1720],[360,-1460],[390,-1090],[72,-823],[-366,-876],[-510,-662],[-1120,-610],[-1490,-129],[-1190,207]], [[-10400,-5230],[-11000,-4540],[-10920,-3970],[-11600,-3450],[-12000,-2700]],[[13400,-1750],[13050,-1090],[12680,-731],[11980,-610],[11400,90]],[[7180,-4410],[7500,-3900],[7400,-2820],[7870,-1750]]];
 const minerals=[[631,267,'FUEL STORAGE'],[-1770,590,'OIL SHALE'],[177,161,'IRON ORE'],[435,859,'SALVAGE'],[1115,682,'COPPER'],[-11300,-3000,'COAL'],[9300,2280,'IRON ORE'],[-4100,-3440,'COPPER'],[-9100,1340,'SULPHUR'],[11790,-3300,'OIL SHALE']];
 const hazards=[[936,433,'HOT DUST'],[773,557,'FALLOUT'],[1057,914,'ASH PLUME'],[-1870,791,'TAILINGS']];
+springs.push(...[[211,284,"QUARRY CATCHMENT"],[449,885,"CHAPEL RAIN TANK"],[1092,289,"PASS SNOWMELT"],[3261,362,"BALLOON CISTERN"],[550,-1596,"THAW POOL"],[-776,413,"CONDENSER RUNOFF"],[-11030,-3082,"YARD STANDPIPE"],[10627,-2355,"HOSPICE TANKS"],[-10575,-3009,"MILL SPRING"],[2961,559,"HULL CATCHMENT"],[1318,212,"LIME WELL • BRACKISH"],[-10810,-5235,"PIT WATER • FOUL"],[-12399,-1219,"LOCK SEEP • BOIL"],[-7478,935,"FOG NETS"],[-9682,2291,"RATION WELL"],[-14861,-998,"CLIFF CATCHMENT"],[12186,-5237,"ICE MELT"],[8023,1364,"ROOT SPRING"],[5811,1099,"CLINIC PUMP"],[14853,4446,"CHALK SEEP"],[-9774,6874,"FERRY TANK"],[-2179,-1978,"GATE CISTERN"],[13615,-1090,"TARN • SEASONAL"],[-12489,-4617,"SNOW VAULT"],[8038,3585,"HAND PUMP"],[-10046,600,"CHAPEL WELL"],[-9867,-6675,"ICE GALLERY"],[-2550,-4274,"FILTER PONDS"],[8620,2291,"MARKET PUMP"],[-8265,-4510,"CONDENSER SUMP"],[8935,-3196,"VIADUCT TANK"],[-9155,1677,"MINE SEEP • FOUL"]]);
+minerals.push(...[[131,222,"WINCH GEAR"],[384,807,"SHEET BRASS"],[1237,349,"SAILCLOTH"],[-1150,426,"RELAY COILS"],[648,-1567,"DISH MOTORS"],[962,2385,"SALT CAKES"],[-916,436,"AIRCRAFT ALLOY"],[-10886,-2822,"WHEEL BLANKS"],[10331,-2371,"LENS GLASS"],[2974,674,"HULL PLATES"],[1329,517,"ROPE STORES"],[-539,496,"BRIDGE IRON"],[-10632,-5765,"LAMP OIL"],[-12779,-1181,"SLAG NICKEL"],[-7650,705,"NET FIBRE"],[-9172,2817,"CABLE SCRAP"],[-14768,-1312,"COPPER RIVETS"],[11833,-5127,"PEAT CUT"],[7476,738,"SAW LOGS"],[5234,1215,"BALE WIRE"],[11773,4492,"QUICKLIME"],[14509,4628,"CANVAS"],[-10652,7348,"PITCH WOOD"],[12801,-1196,"DRY TIMBER"],[-13057,-4933,"RAIL SPIKES"],[7867,3204,"SCRAP ARMOUR"],[-1471,2279,"AXLE PILE"],[-10435,595,"CLAY BEDS"],[-10132,-6541,"COLD STORES"],[-2523,-4570,"SPENT COMPOST"],[-8410,-4356,"MOTOR CORES"],[-573,-2668,"COPPER SPOIL"],[-2087,2534,"CUT SLEEPERS"],[-8963,1902,"COAL SCREE"]]);
+hazards.push(...[[357,384,"SUMP JACKS"],[152,684,"TRACK WASHOUT"],[736,776,"SCAR SQUALL"],[770,111,"ARC BURNS"],[3355,301,"REEF SHOALS"],[552,-1483,"WHITEOUT"],[1020,2324,"SALT CRUST"],[-865,345,"DOWNDRAFT"],[-11100,-2860,"TUNNEL GAS"],[10477,-2533,"ROCKFALL"],[10704,-2168,"FEVER CAMP"],[3220,815,"CLAN AMBUSH"],[1279,852,"CAUSTIC PONDS"],[-10775,-5465,"PIT FIRE"],[-12628,-1174,"SLAG DUST"],[-7487,1100,"FLASH FLOOD"],[-8998,2367,"LIVE CABLE"],[-14676,-1459,"HULL TRAPS"],[11567,-5509,"THIN ICE"],[8213,560,"SPORE DRIFT"],[5682,905,"ASH FEVER"],[11496,4933,"SINKHOLES"],[14975,4560,"SUMP JACKS"],[-10464,6952,"SNARE WIRE"],[-2394,-1887,"FLOOD SURGE"],[13299,-1691,"SHELLBACK ROUTE"],[-12771,-4458,"MINE BELT"],[7554,3148,"FALSE BEACON"],[-1824,2064,"TOLL AMBUSH"],[-10687,296,"UNDERTOW"],[-10087,-6754,"ICE FRACTURE"],[-2366,-4418,"FILTER BLOOM"],[8645,2523,"DUST FRONT"],[-8475,-4612,"BELLMOUTHS"],[-465,-2804,"ACID SEEP"],[2132,-4583,"DEAD AIR"],[8737,-3320,"CROSSWINDS"],[-1965,2410,"HERD TRAIL"],[-9180,1909,"COAL FIRE"]]);
+const ruins=[[419,102,"WATCH BUNKER"],[769,652,"BROKEN VIADUCT"],[835,221,"CABLE CRYPT"],[-1876,598,"BURNT STILLS"],[3228,285,"BEACHED FREIGHTER"],[994,-2016,"FROZEN COCKPIT"],[523,2913,"SALT DEPOT"],[-837,470,"FALLEN HANGAR"],[-10875,-3002,"COACH GRAVEYARD"],[10478,-2267,"LENS VAULT"],[3094,622,"SPLIT HULL"],[-10526,-5557,"PITHEAD RUINS"],[-12214,-1295,"CANNERY"],[-7993,848,"CONTAINER YARD"],[-8839,2581,"CABLE TRENCH"],[-14942,-1467,"KEEL BEDS"],[12136,-5404,"SPLIT BUNKER"],[8241,825,"LOST MILL"],[5480,600,"BURIED WARD"],[11755,4871,"SHAFT CHAPEL"],[14444,4290,"RIDGE FORT"],[-2778,-2158,"FLOODED HAMLET"],[-12783,-4724,"CRUSHED COACHES"],[7308,3250,"GLASSWORKS"],[-1505,2411,"BUS WRECKS"],[-9953,-6523,"ICEBOUND LIFT"],[-2632,-4427,"SEED ARCHIVE"],[8793,2303,"COLLAPSED SILO"],[-728,-2841,"TRAM RUINS"],[8819,-3066,"TOLL GANTRY"],[-8988,1725,"BOILER SHELL"]];
+const signals=[[8,"GHOST TONE"],[13,"ROOK RELAY"],[15,"BELL RELAY"],[18,"WEATHER"],[19,"LISTENING"],[23,"FLIGHT WATCH"],[28,"YARD RADIO"],[29,"MOON CLOCK"],[41,"CLAN CHATTER"],[63,"DOCK CALL"],[70,"LINE NOISE"],[80,"ICE WATCH"],[91,"RELIEF CALL"],[105,"FERRY BAND"],[118,"RAIL WATCH"],[120,"BEACON"],[132,"GUARD BAND"],[133,"FARM RADIO"],[134,"MARKET CALL"],[137,"BORE RELAY"],[141,"DUSK ONLY"],[142,"UNKNOWN CALL"],[144,"HOME SIGNAL"]].map(([id,name])=>[...nodes[id].slice(0,2),name,id]);
+const fieldGroups=[
+ [1,'Water',springs,'#124c62','◉'],[2,'Ruins',ruins,'#573e32','▣'],
+ [3,'Signals',signals,'#194965','◉'],[4,'Hazards',hazards,'#862819','⚠'],[5,'Resources',minerals,'#663219','◆']
+];
 const names=[[-10800,-3880,'V O S T A R A'],[-9510,1800,'South Table'],[-1370,-3850,'G H E R A Z A N'],[10500,-2700,'A R K H A V I A'],[11350,4800,'Red Steps'],[-11600,7200,'The Leewards'],[-4890,6570,'Orrel'],[4400,8030,'Pall Islands'],[8350,-8070,'North Ice'],[4070,3490,'Azur Sea',1],[-6290,2650,'Pale Strait',1],[-13500,3300,'Gulf of Glass',1],[9600,8650,'Southern Ocean',1]];
 function tile(x0,y0,size,N){
  const topo=layers[7].ariaPressed==="true",hazard=layers[4].ariaPressed==="true";const tile=document.createElement('canvas');tile.width=tile.height=N+2;
@@ -652,10 +661,6 @@ function situation(c){
   taken.push([x,y,w,size+6]);
   c.lineWidth=3;c.strokeStyle='#ecd7ace6';c.strokeText(str,x,y);c.fillStyle=col;c.fillText(str,x,y);return true
  }
- if(on(layers[1]))for(const [x,y,n] of springs){
-  if(s<.23||on(layers[8])&&s>=(n==='CISTERN 3'?.72:.93)&&['WEST SPRING','WELL IX','CISTERN 3'].includes(n))continue;
-  const [u,v]=screen([x,y]);taken.push([u+(n==='WEST SPRING'?-1:1)*(n.length*3.4+14),v,n.length*6.7+12,16])
- }
  const posts=on(layers[8])?nodes.map((n,i)=>i).filter(i=>visiblePost(i)||selected===i).sort((a,b)=>Number(b===selected||b===hover)-Number(a===selected||a===hover)):[];
  for(const i of posts){
   const [x,y]=screen(nodes[i]);taken.push([x,y,16,16]);
@@ -888,6 +893,36 @@ function railNames(c){
  }
  c.restore()
 }
+function drawFieldSites(c){
+ if(zoom<2)return;
+ c.save();c.font='bold 11px monospace';c.textAlign='left';c.textBaseline='middle';
+ const boxes=[],active=$('#index').value;
+ const reserve=(x,y,w,h)=>boxes.push([x,y,w,h]);
+ const busy=(x,y,w,h)=>boxes.some(([u,v,a,b])=>Math.abs(u-x)*2<w+a&&Math.abs(v-y)*2<h+b);
+ if(on(layers[8]))nodes.forEach((n,i)=>{if(visiblePost(i)||railShown(i)||selected===i){
+ const [x,y]=screen(n);reserve(x,y+6,Math.max(36,n[2].length*7+12),38)}});
+ for(const st of stamps)reserve(st.x,st.y,100,64);
+ for(const [layer,,sites,col,icon] of fieldGroups){
+ if(!on(layers[layer]))continue;
+ sites.forEach(([a,b,label,id],j)=>{
+ const [x,y]=screen([a,b]),chosen=active==='site-'+layer+'-'+j;
+ if(x<0||x>W||y<0||y>H)return;
+ const signal=layer===3,ink=signal&&[8,41,70,142].includes(id)?'#862819':col;
+ if(chosen){c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.arc(x,y,12,0,7);c.stroke()}
+ if(!signal&&(!busy(x,y,10,10)||chosen||!on(layers[8]))){
+ c.fillStyle='#f3deb4';c.fillRect(x-6,y-6,12,12);c.fillStyle=ink;c.fillText(icon,x-4,y+1);reserve(x,y,14,14)
+ }
+ if(!chosen&&s<.22)return;
+ const w=c.measureText(label).width+10;
+ for(const [u,v] of [[x,y-29],[x,y+32],[x+w/2+11,y],[x-w/2-11,y],[x,y-49],[x,y+52]]){
+ if(u-w/2<0||u+w/2>W||v<10||v>H-10||busy(u,v,w,18))continue;
+ c.strokeStyle=ink;c.lineWidth=1;c.beginPath();c.moveTo(x,y+(v===y?0:Math.sign(v-y)*7));c.lineTo(u,v);c.stroke();
+ c.fillStyle='#f1debaff';c.fillRect(u-w/2,v-8,w,16);c.fillStyle=ink;c.fillText(label,u-w/2+5,v+1);reserve(u,v,w+4,20);break
+ }
+ })
+ }
+ c.restore()
+}
 function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
  const paper='#e1c799',ink='#372e22',red='#8d311d';
@@ -912,7 +947,7 @@ function draw(){
  if(x<west||x>east||y<north||y>south)return;
  c.save();c.translate(x,y);c.scale(1/s,1/s);c.font=('bold 11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='left';c.fillStyle=col;c.fillText(icon,-5,4);
  if(zoom>=8&&s>.23){
- if(label==='WEST SPRING'||label==='PUMP HOUSE')c.translate(-c.measureText(label).width-24,0);
+ if(label==='PUMP HOUSE')c.translate(-c.measureText(label).width-24,0);
  const w=c.measureText(label).width;c.fillStyle='#efdcadde';c.fillRect(8,-9,w+8,16);c.fillStyle=col;c.fillText(label,12,3)}c.restore()
  };
  if(on(layers[1])){
@@ -922,7 +957,7 @@ function draw(){
    line.push([x+Math.sin(t*Math.PI)*noise(x/34,y/31)*24,y+Math.sin(t*Math.PI)*noise(y/27,x/31)*14])}
   }line.push(pts.at(-1));path(line,'#305c64',Math.max(1.35/s,2.1))
  }
- if(zoom>=4)for(const p of springs)if(!politicalView||!on(layers[8])||(p[2]==='CISTERN 3'?s<.72:s<.93)||!['WEST SPRING','WELL IX','CISTERN 3'].includes(p[2]))mark(...p,'#124c62','◉')
+
  }
  if(zoom>=5&&on(layers[7])){
  for(const [x,y,r] of [[2640,605,304],[-1650,272,124],[681,2682,95]]){
@@ -937,8 +972,7 @@ function draw(){
  }
  if(zoom>=18)for(const p of farms)if(!politicalView||!on(layers[8])||s<.93||p[2]!=='SIDING FARM')mark(...p,'#3b472a','▪')
  }
- if(on(layers[5]))for(const p of minerals)mark(...p,'#663219','◆');
- if(on(layers[4])&&zoom>=5)for(const p of hazards)mark(...p,'#762010','⚠');
+
  if(on(layers[9])){
  for(const [a,b] of sectors.slice(0,5)){
  c.strokeStyle='#4d392b99';c.lineWidth=1.4/s;c.setLineDash([6/s,5/s]);c.strokeRect(a-1000,b-1000,2000,2000);c.setLineDash([])
@@ -948,11 +982,6 @@ function draw(){
  for(const [x,y,label,sea] of names){if(W*zoom<700&&!label.includes('   ')&&label[1]!==' ')continue;
  c.save();c.translate(x,y);c.scale(1/s,1/s);c.textAlign='center';c.font=((sea?'italic ':'bold ')+Math.max(10,Math.min(18,W/75))+'px Georgia').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.lineWidth=3;c.strokeStyle=sea?'#99b1a480':'#dcc29598';c.strokeText(label,0,0);c.fillStyle=sea?'#223b41':'#432f20';c.fillText(label,0,0);c.restore()
  }
- }
- if(on(layers[2])){
- let pts=Array.from({length:201},(_,i)=>[i*8,640+115*Math.sin(i/24)+noise(i/9,7)*99]);
- c.fillStyle='#245b8050';c.beginPath();pts.forEach(p=>c.lineTo(...p));c.lineTo(1600,1000);c.lineTo(0,1000);c.fill();path(pts,'#264f65',3,[8,4]);text('FORMER COAST  /  PRE-SEVERANCE',690,910,21,'#1b4154');
- path([[835,0],[835,1000]],'#224c6d',3,[18,8]);for(let y=60;y<1000;y+=110)c.strokeRect(827,y-8,16,16)
  }
  if(zoom>=4&&on(layers[0]))routes.forEach(r=>path(r.map(i=>nodes[i]),'#493019ad',1.5/s,[6/s,3/s]));
  if(zoom>=8&&zoom<70&&!politicalView){text('K A R S T   R A N G E',347,321,21,'#4b3824ba',1.14);
@@ -981,9 +1010,19 @@ function draw(){
  }
  }
  function ring(x,y,r,stroke,fill,w=1){c.beginPath();c.arc(x,y,r,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=stroke;c.lineWidth=w;c.stroke()}
- if(zoom>=4&&on(layers[3]))for(let i of [8,13]){
- let [x,y]=screen(nodes[i]);for(let r of [29,57,86])ring(x,y,r*s,'#a13020aa','#a747200d');
- path([[x-6,y-16],[x,y-24],[x+6,y-16]],red,2)
+ if(zoom>=2){
+ c.save();
+ for(const [layer,,sites] of fieldGroups){
+ if(!on(layers[layer])||![3,4].includes(layer))continue;
+ for(const [a,b,label,id] of sites){
+ const [x,y]=screen([a,b]),danger=layer===4,bad=danger||[8,41,70,142].includes(id);
+ const radius=(danger?(/DUST|ASH|FALLOUT|SPORE|WHITEOUT|HERD/.test(label)?68:27):([13,15,23,28,29,137].includes(id)?155:86))*s;
+ if(x+radius<0||x-radius>W||y+radius<0||y-radius>H)continue;
+ c.setLineDash(bad?[4,3]:[]);
+ ring(x,y,Math.max(4,radius),bad?'#942c2288':'#185a7799',bad?'#b237251c':'#397eaa19');
+ if(!danger)ring(x,y,Math.max(2,radius*.52),bad?'#942c2288':'#185a7788',null)
+ }}
+ c.restore()
  }
  if(politicalView)situation(c);else if(zoom>=4&&on(layers[8])) nodes.forEach(([a,b,name],i)=>{
  let [x,y]=screen([a,b]),active=i===hover||selected===i,r=active?8:5;
@@ -995,6 +1034,7 @@ function draw(){
  let size=Math.max(10,Math.min(16,13*s+.8));c.font=('bold '+size+'px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.lineWidth=3;c.strokeStyle='#dec599df';let label=name.toUpperCase();c.strokeText(label,x,y+25);c.fillStyle=active?red:ink;c.fillText(label,x,y+25)
  });
  if(on(railLayer))railNames(c);
+ drawFieldSites(c);
  renderTools(c);
  let n=[5000,2000,1000,500,200,100,50,25,10,5,1].find(v=>v*s<103)||1;
  c.fillStyle='#231f19df';c.fillRect(W-124,10,114,28);c.fillStyle='#fae5b9';c.font=('11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='center';c.fillText(n+' KM',W-67,24);c.fillRect(W-67-n*s/2,29,n*s,2);
@@ -1619,7 +1659,18 @@ function station(i){
  $("#read").href="/archives#loc-"+i;file.hidden=false;X=x-(W>760?155/s:0);Y=y+(W<650?H*.26/s:0);cursor=[x,y];fit();dial()
 }
 nodes.forEach((n,i)=>$('#index').add(new Option(n[2],i)));
-$('#index').onchange=e=>station(e.target.value===""?-1:Number(e.target.value));
+for(const [layer,title,sites] of fieldGroups){
+ const group=document.createElement('optgroup');group.label=title;
+ sites.forEach((p,j)=>group.append(new Option(p[2]+(layer===3?' · '+nodes[p[3]][2]:''),'site-'+layer+'-'+j)));
+ $('#index').append(group)
+}
+$('#index').onchange=e=>{
+ const key=e.target.value;
+ if(!key.startsWith('site-'))return station(key===''?-1:Number(key));
+ const [,layer,j]=key.split('-').map(Number),[x,y]=fieldGroups.find(g=>g[0]===layer)[2][j];
+ rule(false);if(!on(layers[layer]))layers[layer].click();
+ jump(x,y,Math.min(200,Math.max(12,.85/base)));$('#index').value=key;draw()
+};
 $('#close').onclick=closeFile;$('#from').onclick=()=>rule(true,nodes[selected].slice(0,2));
 $('#light').onclick=e=>{toggle(e.currentTarget);document.body.classList.toggle('night')};
 layers.forEach((b,i)=>b.onclick=()=>{toggle(b);if(i===4||i===7){cache.clear();tasks=[]}if(i===8&&!on(b))closeFile();draw()});

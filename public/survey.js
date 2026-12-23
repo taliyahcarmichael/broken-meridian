@@ -3,7 +3,7 @@ const nodes=[
 [405,165,'Orsa','Watch station','Spotters at Orsa record the shadow of the northern spire every noon. This winter it began to move east.'],
 [575,290,'Damar','Fuel depot','Three generations of the same family hold the keys to the buried fuel tanks. They insist on payment in copper.'],
 [303,419,'Brasswell','Free port','Crews come for water and stay for the auction. At dawn the port sells everything recovered from the salt flats overnight.'],
-[538,546,'Veskar','Capital','A city built on the decks of six grounded carriers. Its parliament meets in the hangar of the oldest ship.'],
+[538,546,'Veskar','Enclave seat','A few dozen families share the sheltered decks of six grounded carriers. Its parliament meets in the hangar of the oldest ship.'],
 [208,718,'Harrow','Rail terminal','A single freight train crosses the basin each week. The locomotive carries enough water to supply a town.'],
 [452,820,'Low Cairn','Salvage camp','The diggers found a row of mooring rings here, eight hundred kilometres from the nearest sea.'],
 [742,711,'Pilgrim’s Gate','Pass','Airships crossing the Scar fly single file between two stone beacons. Pilgrims walk the old road beneath them.'],
@@ -23,7 +23,7 @@ nodes.push(
  [3290,304,'Haven','Weather station','The crew launches a red balloon at sunrise. Couriers return the instruments in exchange for fuel.'],
  [584,-1540,'Grey Watch','Listening post','A winter camp built around a buried antenna. The dishes still turn south each morning.'],
  [984,-2080,'Frostline','Ice field','A survey aircraft lies sealed beneath the ice. The pilot’s name appears on the duty roster at Grey Watch.'],
- [955,2320,'Nine Wells','Water works','Eight wells draw brine. The ninth feeds every settlement on the southern route.'],
+ [955,2320,'Nine Wells','Water works','Eight wells draw brine. The ninth supplies the public taps along the southern road.'],
  [470,2950,'Marrow','Caravan port','Salt caravans trade their maps here. A fresh copy is printed after every flood.']
 );
 routes.push([16,15,3],[10,17,18],[1,19,20],[12,21,22]);

@@ -108,7 +108,7 @@ const minorPowers={
  'The cantons began with a funeral. When a fever reached Endwater, the upstream towns shut their gates to keep the sick from coming up the towpath. By the time a burial party arrived, the living had gone into the channel to dig for seepage. The first article of the charter gives Endwater custody of the closing wheel.',
  'A vote lasts as long as a bucket takes to empty. Each town sends a gate worker and a householder. A third seat belongs to the people sleeping under canvas along that stretch of bank. Their delegate changes every market day.',
  'The watch carries long hooks for lifting the grilles. Six rifles stay locked in the flour store until two towns send for them. Last winter the watch pulled a Black Eagle survey party out of a flooded cut and kept its measuring chain as payment.',
- 'Ada Noll has accepted an offer of iron pipe from Vardess. In return the army wants first draw for its hospital wagons. Endwater will sign if the army takes its wounded home by the same road. Three hundred convalescents are still living in tents beside the lower gate.',
+ 'Ada Noll has accepted an offer of iron pipe from Vardess. In return the Order wants first draw for its hospital wagons. Endwater will sign if the army takes its wounded home by the same road. Three hundred convalescents are still living in tents beside the lower gate.',
  'Gate book, Endwater','Four hospital wagons in. Four empty wagons out. Please count the people next time.'],
  stave:['Stave Union','SU','#806131','Arkhavia','The Stave Valleys','Nations','Minor nation','Convenor Isen Ar','181 A.S.','Ilyan Houses','synod',
  'The Union guarantees a roof to anyone who can raise one for the next family. Its passes supply the eastern relief houses with seasoned barrel wood.',
@@ -123,9 +123,9 @@ const minorPowers={
  'Isen Ar promised Ilyat four hundred casks before thaw. A beetle has got into the dry stack. The union can meet the order by dismantling the upper galleries of its own hall. The elders want an inspection of the chapter granaries before they give up a single plank.',
  'Notice on the hall door','If you brought your own axe, have the handle marked. We have buried three good handles with the wrong men.'],
  ninth:['Ninth Rail Battalion','IX','#445669','Vostara','The Snow Cut','Military','Military remnant','Major Tesa Vol','192 A.S.','Volkov Federation','industrial',
- 'An abandoned railway battalion keeps the northern cut open. Its pay office issues ration slips redeemable in four garrison towns.',
+ 'Twenty-six railway veterans keep the northern cut open under their old battalion colours. Four supply sheds honour their ration slips.',
  'Show the guard the number stamped on the axle. Freight papers alone will leave a wagon standing until daylight.',
- [[-12800,-4590,'Cut Nine','Battalion quarters','An entire company sleeps in a train that still has steam up. The colonel’s compartment is a maternity room.'],
+ [[-12800,-4590,'Cut Nine','Battalion quarters','The off-duty watch sleeps in a single heated coach. The colonel’s compartment is a maternity room.'],
  [-13080,-4800,'Spade Camp','Snow clearance','Crews sew a bell to the back of every coat. In a whiteout the foreman counts bells before he calls for the plough.'],
  [-12510,-4750,'Blue Signal','Dispatch tower','The operator has answered the same request for a relief engine every morning for eight years. The brass key is worn through.'],
  [-12630,-4340,'Sleeper Town','Dependants’ camp','A former pay clerk teaches sums with cancelled ration slips. Some of the children have started issuing their own.']],
@@ -179,7 +179,7 @@ const names={[iron]:'Volkov Federation',[ilyan]:'Ilyan Houses',[ports]:'Free Por
 function survey(continent,id,title,key,report,warning,rows,shape,road){
  const posts=rows.map(([x,y,name,type,story,owner=key,r=42])=>{
   const i=nodes.push([x,y,name,type,story])-1;
-  holdings[i]=owner;localRule[i]=names[owner]+' · '+type;
+  holdings[i]=owner;localRule[i]=(owner===iron?'Volkov contract':names[owner])+' · '+type;
   if(owner!==local){
    enclaves[name]=[owner];
    claims.push(['seat',name,[[-1,-.26],[-.58,-.86],[.22,-1],[.96,-.47],[.78,.55],[.05,.88],[-.78,.61]].map(([u,v])=>[x+r*u,y+r*v])]);
@@ -195,14 +195,14 @@ function survey(continent,id,title,key,report,warning,rows,shape,road){
  for(const line of road)trails.push(line.map(v=>Number.isInteger(v)?posts[v]:v));
 }
 const west=survey.bind(null,'Vostara'),east=survey.bind(null,'Arkhavia');
-west('coal','The Oren Seam',iron,'Korel keeps a winter reserve here beneath a roof of spoil. The pit committees send delegates by the last train before the freeze.','The siding at Toll House belongs to the valley. A coal warrant buys no food there.',[
+west('coal','The Oren Seam',iron,'The pit families keep a coal reserve under contract to Korel. Two weighers come up from the yard before the freeze.','The siding at Toll House belongs to the valley. A coal warrant buys no food there.',[
  [-10860,-5360,'Oren Deep','Pit council','Miners keep a second tally in chalk under the bathhouse benches. It includes the boys who carry lamps and disappear from the official count.',iron,112],
- [-11240,-5540,'Blue Cage','Hoist village','A snapped cable stranded thirty families below. They now send up requests by tapping the water main.'],
+ [-11240,-5540,'Blue Cage','Hoist village','A snapped cable stranded three miners below. They now send up requests by tapping the water main.'],
  [-10640,-5630,'Lampwick','Oil press','The press renders fat from the winter catch. An extra hour of lamplight costs a household a spoonful of supper.'],
  [-10730,-5050,'Melte','Rail head','Steam from the shunting engines thaws the communal wash trough. A missed train leaves shirts standing upright in ice.'],
  [-11160,-5130,'Toll House','Valley assembly','A stolen weigh ticket gives the assembly a claim to three wagons of coal. The driver is asking for sanctuary.',local]
 ],[[-11350,-5620],[-10580,-5790],[-10490,-5500],[-10650,-4900],[-10840,-4950],[-11050,-5320],[-11320,-5420]],[[1,0,2],[4,0,3]]);
-west('locks','The Furnace Locks',iron,'Three pumping towns keep the old ore canal wet. The Federation holds the machinery while the tow families own the banks.','At low water the lockmaster gives hospital barges first passage. A blue flag means the towpath is flooded.',[
+west('locks','The Furnace Locks',iron,'Three pumps keep a short reach of the ore canal wet. Tow families work the locks in exchange for Volkov spare parts.','At low water the lockmaster gives hospital barges first passage. A blue flag means the towpath is flooded.',[
  [-12500,-1130,'Olt Lock','Canal headquarters','Every lock cycle costs the lower ward a cistern of water. The tally hangs over the public pump.',iron,105],
  [-12880,-1270,'Clinker','Slag cutters','Cutters open old slag heaps for trapped nickel. Their best seam runs directly beneath the infirmary.'],
  [-12130,-890,'Downwater','Pump barracks','Pump crews sleep beside the flywheel. Their foreman can tell which bearing needs grease through his pillow.'],
@@ -216,7 +216,7 @@ west('pale','Pale Strait Customs',ports,'The charter towns buy Vostaran coal by 
  [-8050,970,'Rivet Exchange','Coal inspectors','Coal samples are kept in sealed jars. A broker pays children to switch the labels during shift change.',iron,70],
  [-7870,1450,'Last Lintel','Road commune','The only stone doorway left in town frames a public noticeboard of missing carters.',local]
 ],[[-7840,790],[-7470,800],[-7360,980],[-7490,1210],[-7550,1380],[-7700,1290]],[[3,1,0],[1,2,4]]);
-west('table','South Table',iron,'A chain of copper towns sends cable north in guarded batches. The southern wells elect their own watch and ration outsiders by the cup.','Do not follow the poles beyond Saint Wire. The old cable runs straight over a collapsed gallery.',[
+west('table','South Table',iron,'A handful of scrap crews strip cable for Volkov buyers. The southern wells elect their own watch and ration outsiders by the cup.','Do not follow the poles beyond Saint Wire. The old cable runs straight over a collapsed gallery.',[
  [-9240,2700,'Daska','Copper exchange','Wire offcuts pass for small change. A length from wrist to elbow buys one night under cover.',iron,115],
  [-9580,2380,'Green Run','Ore washers','Blue runoff killed the last pack team. The washers now haul their drinking water uphill from a covered shaft.'],
  [-8900,2460,'Saint Wire','Cable station','The operators whisper the names of missing men into a dead line before the noon test. Yesterday someone answered.'],
