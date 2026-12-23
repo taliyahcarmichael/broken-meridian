@@ -979,7 +979,8 @@ async function orsa116(db,q,user,body,send,fail){
   const row=await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first()
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
-  return {id:row.id,version:row.version,name:row.name,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
+  const grades=Object.fromEntries(['STR','AGL','INT','EMP','Recon','Survival','Tech','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
+  return {id:row.id,version:row.version,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:f.orsa127}
  }
  if(action==='sync127'){
   if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
