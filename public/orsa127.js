@@ -1,4 +1,4 @@
-import {room} from './room127.js'
+import {room as yardRoom} from './room127.js'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Combat & Exploration'
@@ -38,7 +38,7 @@ async function load(token,scope,stopped){
  if(!bytes||!await valid(bytes)){
   const parts=new Array(14)
   let next=0,done=0
-  status.textContent='Preparing freight yard…'
+  status.textContent='Preparing field assets…'
   async function download(){
    while(next<parts.length){
     const part=next++
@@ -50,7 +50,7 @@ async function load(token,scope,stopped){
       const chunk=await r.arrayBuffer()
       if(chunk.byteLength!==(part===13?43687:800000))throw Error('Incomplete field assets. Please retry.')
       parts[part]=chunk
-      if(!stopped())status.textContent='Loading Orsa Freight Yard · '+Math.floor(++done/14*100)+'%'
+      if(!stopped())status.textContent='Loading field assets · '+Math.floor(++done/14*100)+'%'
       break
      }catch(e){if(attempt===2)throw e;await wait(550)}
     }
@@ -82,6 +82,7 @@ button.onclick=async()=>{
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
+ let market=false,room=yardRoom,waiting,firstTalk
  const records=new Map(),peers=new Set(),pending=new Set()
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Combat & Exploration'
@@ -151,7 +152,7 @@ button.onclick=async()=>{
    let remote
    c.onopen=()=>{
     if(closed)return c.close()
-    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify(d))},false,actor.id,actor)
+    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market}))},false,actor.id,actor)
     if(remote)records.set(actor.id,actor)
     if(!remote){c.send(JSON.stringify({error:'Room full or actor already present'}));c.close()}
    }
@@ -200,7 +201,7 @@ button.onclick=async()=>{
   try{
    if(closed)return
    if(info.gm){
-    const save='orsa127/'+scope.split('/')[0]+'/'+info.actor.id
+    const save=(market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
     world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)},false,directory)
     records.set(info.actor.id,info.actor)
     seat=world.join(display,true,'',info.actor)
@@ -210,19 +211,7 @@ button.onclick=async()=>{
      await wait(1800)
     }
    }else{
-    status.textContent='Waiting for the GM to open Combat & Exploration…'
-    const pc=connection(),key=crypto.randomUUID()
-    peer=pc.createDataChannel('orsa')
-    peer.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)finish(d.error);else display(d)}
-    peer.onclose=()=>finish('GM disconnected. Reopen to reconnect.')
-    await api('offer',{key,sdp:await describe(pc,'offer')})
-    for(let i=0;i<40&&!closed;i++){
-     const {answer}=await api('poll',{key})
-     if(answer){await pc.setRemoteDescription({type:'answer',sdp:answer});break}
-     await wait(1200)
-    }
-    for(let i=0;i<100&&!closed&&frame.hidden;i++)await wait(120)
-    if(!closed&&frame.hidden)return finish('No direct connection. Check that the GM is in the yard and try again.')
+    if(waiting){if(firstTalk!==undefined)waiting.dialogue139=firstTalk;display(waiting);waiting=null}
     while(!closed){await wait(8000);if(!closed)await api('poll',{key})}
    }
   }catch(err){finish(err.message)}
@@ -232,9 +221,49 @@ button.onclick=async()=>{
   if(closed)return
   info=await api('enter')
   scope=info.scope
-  const html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
+  if(info.gm){
+   status.textContent="Choose a scene. Each keeps its own saved field."
+   market=await new Promise(resolve=>{
+    const chooser=document.createElement('div')
+    const done=value=>{chooser.remove();end=leave;resolve(value)}
+    end=()=>{done(false);leave()}
+    for(const [title,desc,value] of [['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
+     const pick=document.createElement('button')
+     pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
+     pick.innerHTML='<b>'+title+'</b><br><small>'+desc+'</small>'
+     pick.onclick=()=>done(value);chooser.append(pick)
+    }
+    status.after(chooser)
+   })
+   if(closed)return
+   if(market){
+    await import('./market141.js')
+    globalThis.activeMarket141=globalThis.market141
+    try{room=(await import('./room127.js?market141')).room}finally{delete globalThis.activeMarket141}
+   }
+  }
+  let html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
-  status.textContent='Loading Orsa Freight Yard…'
+  if(!info.gm){
+    status.textContent='Waiting for the GM to open Combat & Exploration…'
+    const pc=connection(),key=crypto.randomUUID()
+    peer=pc.createDataChannel('orsa')
+    peer.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)finish(d.error);else if(port)display(d);else{waiting=d;if(d.dialogue139!==undefined)firstTalk=d.dialogue139}}
+    peer.onclose=()=>finish('GM disconnected. Reopen to reconnect.')
+    await api('offer',{key,sdp:await describe(pc,'offer')})
+    for(let i=0;i<40&&!closed;i++){
+     const {answer}=await api('poll',{key})
+     if(answer){await pc.setRemoteDescription({type:'answer',sdp:answer});break}
+     await wait(1200)
+    }
+    for(let i=0;i<100&&!closed&&!waiting;i++)await wait(120)
+    if(!closed&&!waiting)return finish('No direct connection. Check that the GM is in the field and try again.')
+
+   if(closed)return
+   market=!!waiting.market141
+  }
+  if(market)html=html.replace('<script src="'+location.origin+'/client127.js">','<script src="'+location.origin+'/market141.js"></script><script src="'+location.origin+'/client127.js">')
+  status.textContent=market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')
