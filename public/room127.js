@@ -922,6 +922,8 @@ function room(storage = null, all = false, directory = []) {
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
     if(op==='sky175'){
+      if(m.temp==='auto')delete grid.temp
+      else if(Number.isInteger(m.temp)&&m.temp>=-40&&m.temp<=55)grid.temp=m.temp
       if(typeof m.day==='boolean')grid.day=m.day
       if([0,1,2].includes(m.rain))grid.rain=m.rain
       switchGrid(grid);persist();return
@@ -1118,7 +1120,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { outfit:s.p.outfit,wet:s.p.wet,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });

@@ -155,9 +155,9 @@ globalThis.fieldScene172.tractor=(()=>{
  const local=(v,p)=>transform({x:0,y:0,a:-v.a},p.x-v.x,p.y-v.y)
  const dist=(p,t)=>Math.hypot(p.x-t.x,p.y-t.y)
  const cabInside=(v,p,r=9)=>{const q=local(v,p);return Math.abs(q.x)<65*scale+r&&Math.abs(q.y)<34*scale+r}
- // Hitch is just aft of the bumper. The axle group follows the drawbar.
- const hitch=v=>point(v,-68,0)
- const eye=t=>transform(t,200,0)
+ // Keep the body clearance while seating the kingpin on the fifth wheel.
+ const hitch=v=>point(v,-38,0),reach=200+30*scale
+ const eye=t=>transform(t,reach,0)
  function docking(v){
   const t=v.trailer
   if(!t||t.attached||v.line==='tap'||v.hose==='plug')return
@@ -166,7 +166,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(gap>160||offset.x>42)return
   return {pin,ring,gap,...offset,ready:gap<=52&&Math.abs(offset.y)<=36&&angle>.53,angle}
  }
- const tanker=(v,a)=>({...transform({...hitch(v),a},-200,0),a,kind:"tanker",attached:true})
+ const tanker=(v,a)=>({...transform({...hitch(v),a},-reach,0),a,kind:"tanker",attached:true})
  function onDeck(t,p,r){
   const q=local(t,p)
   return Math.abs(q.x)<160+r&&Math.abs(q.y)<40+r
@@ -210,6 +210,7 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    base.trailer=t
   }
+  if(base.trailer.attached)base.trailer={...base.trailer,...tanker(base,base.trailer.a)}
   if(base.kit)for(const a of kit().stock().slice(base.kit.length))base.kit.push(a)
   return kit().setup({doors:[false,false],hood:false,engine:3,glass:true,lights:false,
    lamps:[true,true],tyres:wheels.map(()=>2),fuel:9,stock:140,
@@ -269,7 +270,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(!v.running){
    const t=v.trailer
-   if(t&&!hand&&v.line!=="tap"&&dist(p,eye(t))<52){
+   if(t&&!hand&&v.line!=="tap"&&dist(p,eye(t))<64){
     if(t.attached)add('detach',eye(t),'Tanker','Unhitch trailer')
     else if(docking(v)?.ready)add('attach',eye(t),'Tanker','Hitch trailer')
     else add('align',eye(t),'Tanker','Reverse from driver seat · Space to connect')
@@ -332,7 +333,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function use(v,p,key,ps,clear,blocks=[]){
   if(typeof key!=='string'||key.length>80)return 'Invalid action'
-  if(/^(pipe|utility|relieve|wire|unwire):/.test(key))return kit().action(v,p,key)
+  if(/^(wear|pipe|utility|relieve|wire|unwire):/.test(key))return kit().action(v,p,key)
   if(/^(lift|place|moveFit):/.test(key)){
    if(seated(v,p.id)||v.hose===p.id||v.line===p.id||v.loose.some(t=>t.by===p.id))return 'Hands busy'
    return kit().use178(v,p,key)
@@ -507,7 +508,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(key==='engine'&&v.engine){label=--v.engine?'ENGINE HIT':'ENGINE OUT';if(!v.engine)v.running=false}
   return {len:d,label}
  }
- return {docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
+ return {hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
 })()
 
 ;if(typeof Image!=='undefined'){
@@ -593,7 +594,8 @@ globalThis.fieldScene172.tractor=(()=>{
     r(-140,side*34-3,86,7,dark);r(-139,side*34-2,84,2,edge)
     r(-161,side*25-5,5,10,black);r(-160,side*25-3,3,6,'#ef6246')
    }
-   disc(200,0,6,black);disc(200,0,4,edge);disc(200,0,2,t.attached?brass:black)
+   r(193,-5,rig.reach-193,10,black);r(193,-3,rig.reach-193,6,steel);r(193,-3,rig.reach-193,1,edge)
+   disc(rig.reach,0,6,black);disc(rig.reach,0,4,edge);disc(rig.reach,0,2,black)
    // Rounded steel end caps and bands, shaded across the cylinder.
    for(let y=-35;y<=35;y++){
     const z=Math.sqrt(1-(y/35)**2),w=136+Math.round(21*z)
@@ -680,6 +682,11 @@ globalThis.fieldScene172.tractor=(()=>{
   disc(-38,0,16,black);disc(-38,0,14,steel);disc(-38,0,11,'#393a3c')
   disc(-38,0,5,black);line([[-54,0],[-37,0]],6,black)
   for(const s of [-1,1]){r(-47,s*8,9,1,edge);r(-30,s*6,2,2,brass)}
+  if(v.trailer?.attached&&!v.preview){
+   c.save();c.translate(-38,0);c.rotate(v.trailer.a-v.a)
+   r(-32,-4,32,8,black);r(-32,-2,32,4,steel);r(-32,-2,32,1,edge)
+   disc(0,0,6,black);disc(0,0,4,edge);disc(0,0,2,brass);c.restore()
+  }
   c.rotate(-Math.PI/2)
   const cab=art173[0]
   if(cab.naturalWidth)c.drawImage(cab,0,0,65,54,-33,3,66,62)
@@ -1442,6 +1449,47 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   return [...new Set(groups.values())].map(g=>items.filter(a=>g.has(a)))
  }
+ // Temperature ranges are game balance values. Each layer widens one end of the comfort band.
+ const clothing={
+  torso:[['Field shirt',3,1,0],['Desert tunic',1,5,0],['Wool pullover',8,-3,0]],
+  outer:[['No jacket',0,0,0],['Rain shell',3,-2,75],['Winter parka',15,-8,55]],
+  legs:[['Cargo trousers',3,0,5],['Linen trousers',1,3,0],['Thermal trousers',8,-4,15]],
+  feet:[['Field boots',2,0,10],['Vented shoes',0,2,0],['Snow boots',5,-2,20]]
+ }
+ function comfort(outfit){
+  let warmth=0,cooling=0,rain=0
+  for(const [slot,items] of Object.entries(clothing)){
+   const [,w,c,d]=items[outfit?.[slot]]||items[0]
+   warmth+=w;cooling+=c;rain+=d
+  }
+  return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
+ }
+ function thermal(v,dt,grid,players){
+  const outside=Number.isFinite(grid.temp)?grid.temp:(grid.day?32:7)-(grid.rain||0)*4
+  const heat=v.kit.some(a=>a.k==='heat'&&a.powered)
+  const ac=v.kit.some(a=>a.k==='ac'&&a.powered)
+  const passive=outside+(grid.day&&!grid.rain?4:0)
+  const target=heat&&passive<21?21:ac&&passive>23?23:passive
+  v.cabin??=passive
+  v.cabin+=(target-v.cabin)*(1-Math.exp(-dt/(target===passive?65:22)))
+  for(const p of players){
+   if(p.npc||!(p.health>0))continue
+   const inside=p.deck===1,covered=inside||r.seated(v,p.id)
+   const air=inside?v.cabin:outside
+   const {low,high,rain}=comfort(p.outfit)
+   const soak=covered?0:(grid.rain||0)*(1-rain/100)
+   p.wet=Math.max(0,Math.min(100,(p.wet||0)+dt*(soak>0?soak*.85:air>18?-.8:-.3)))
+   const feels=air-p.wet*.09
+   const strain=feels<low?feels-low:feels>high?feels-high:0
+   const old=p.exposure||0
+   const change=strain&&old*strain>=0?Math.sign(strain)*Math.min(2,Math.abs(strain)/12):-Math.sign(old)*Math.min(1.5,Math.abs(old)/Math.max(dt,.001))
+   p.exposure=Math.max(-100,Math.min(100,old+dt*change))
+   p.air=Math.round(air);p.outside=outside;p.feels=Math.round(feels)
+   if(strain>0)p.thirst=Math.min(100,p.thirst+dt*strain/160)
+   if(Math.abs(p.exposure)>=50)p.energy=Math.min(p.energy??60,Math.abs(p.exposure)>=85?25:45)
+  }
+ }
+ Object.assign(r,{clothing,comfort})
  function simulate(v,seconds,grid,players){
   const dt=Math.max(0,seconds)
   for(const p of players)if(!p.npc&&p.health>0){
@@ -1483,6 +1531,7 @@ globalThis.fieldScene172.tractor=(()=>{
    for(const a of parts){a.live=!!(solar||charge||gen?.on);if(a.k==='solar')a.watts=a.loc==='roof'?250*sun:0}
    }
   }
+  thermal(v,dt,grid,players)
  }
  function summary(v,truck=false){
   const b=v.bus?.[truck&&!v.trailer.attached?'truck':'tanker']
@@ -1531,6 +1580,11 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function action(v,p,key){
   const [cmd,id,arg]=key.split(':'),a=v.kit[+id]
+  if(cmd==='wear'){
+   if(!Object.hasOwn(clothing,id)||!/^\d$/.test(arg)||!clothing[id][+arg])return 'Invalid garment'
+   p.outfit={...p.outfit,[id]:+arg}
+   return 'Equipped · '+clothing[id][+arg][0]
+  }
   if(cmd==='pipe'){
    if(!a||a.loc!=='inside'||!['shower','kitchen'].includes(a.k)||!r.access(v,p).inside||r.seated(v,p.id)||r.hand(v,p.id))return 'Check water socket'
    if(arg==='off'){a.source=null;return 'Water disconnected'}

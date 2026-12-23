@@ -1326,6 +1326,7 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
  <details><summary>Environment</summary>
  <div class="row"><select id="day175" aria-label="Time of day"><option value="0">Night</option><option value="1">Day</option></select>
  <select id="rain175" aria-label="Weather"><option value="0">Clear</option><option value="1">Rain</option><option value="2">Heavy rain</option></select></div>
+ <div class="row"><select id="temp185" aria-label="Outdoor temperature"><option value="auto">Temperature · Auto</option><option value="-25">−25°C · Deep freeze</option><option value="-5">−5°C · Frost</option><option value="10">10°C · Cool</option><option value="22">22°C · Mild</option><option value="35">35°C · Hot</option><option value="46">46°C · Heatwave</option></select></div>
  <small>Click a door on the map to operate it.</small>
  <div class="row"><select id="circuit" aria-label="Circuit"></select></div>
  <div class="row"><button data-do="power"></button></div></details>
@@ -1387,6 +1388,7 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
   const popup = s(".menu128"),
     fold = s("[data-do=fold]"),
     circuit = s("#circuit");
+  s('#temp185').onchange=ev=>{nt('sky175',{temp:ev.target.value==='auto'?'auto':+ev.target.value});ev.target.blur()}
   s('#day175').onchange=ev=>{nt('sky175',{day:ev.target.value==='1'});ev.target.blur()}
   s('#rain175').onchange=ev=>{nt('sky175',{rain:+ev.target.value});ev.target.blur()}
   const tip175=document.createElement('div')
@@ -1939,7 +1941,7 @@ var Wr=street141?street141.lights.slice():[[534,302,168,0],[692,301,161,1],[812,
         Dt());
     }
     if(!Ut){tip175.hidden=true;closePopup()}
-    for(const [selector,value] of [['#day175',+!!w.grid.day],['#rain175',w.grid.rain||0]]){
+    for(const [selector,value] of [['#day175',+!!w.grid.day],['#rain175',w.grid.rain||0],['#temp185',w.grid.temp??'auto']]){
       const box=s(selector);if(document.activeElement!==box&&box.value!==String(value))box.value=String(value)
     }
     const nav175=document.getElementById('fieldNav')
@@ -2554,9 +2556,59 @@ const visor181=(()=>{
   fit:'M3 4h18v16H3ZM3 12h9M12 4v16M16 8h3M16 12h3M16 16h3',
   needs:'M12 21C-2 13 2 1 9 4l3 3 3-3c7-3 11 9-3 17ZM5 12h4l2-3 2 6 2-3h4',
   drop:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0C19 11 15 7 12 2ZM8 15l2 3',
+  shirt:'M8 3L2 6l2 6 3-1v10h10V11l3 1 2-6-6-3q-4 6-8 0Z',
   wc:'M4 4h5v8H4ZM5 13h16q-2 6-7 6v2H8l1-4Z',
   back:'M10 5l-7 7 7 7M3 12h18'
  }
+ const badge=panel.appendChild(document.createElement('button'))
+ badge.hidden=true
+ badge.style.cssText='position:absolute;top:64px;left:12px;background:#08171fe8;padding:6px 9px;font:bold 12px monospace;border-radius:0'
+ const wardrobe=panel.appendChild(document.createElement('dialog'))
+ wardrobe.style.cssText='position:fixed;inset:0;margin:auto;width:min(540px,88vw);max-height:84vh;overflow:auto;background:#0b1921;color:#d2e4df;border:2px solid #53737b;box-shadow:inset 0 0 0 3px #03090d,6px 6px #0009;pointer-events:auto;font:13px monospace;padding:20px'
+ wardrobe.innerHTML='<button style="float:right">Close ×</button><strong>FIELD KIT / CLOTHING</strong><p></p><section></section><div></div><small>Warmth lowers the cold limit. Cooling raises the heat limit. Rain protection slows soaking. Wet clothes feel colder.</small><small>Heat increases thirst. At 50% exposure, maximum stamina drops. Recover within your comfort range.</small>'
+ const closeKit=()=>wardrobe.close()
+ wardrobe.querySelector('button').onclick=closeKit
+ for(const ev of ['mousedown','pointerdown','keydown','contextmenu','wheel'])wardrobe.addEventListener(ev,e=>e.stopPropagation())
+ const band=outfit=>{
+  const b=rig173.comfort(outfit)
+  return 'Comfort '+b.low+' to '+b.high+'°C   ·   Rain '+b.rain+'%'
+ }
+ const signed=n=>n>0?'+'+n:String(n)
+ let kitKey=''
+ function renderKit(){
+  const exposure=Math.round(T.exposure||0),wet=Math.round(T.wet||0)
+  const status=(T.deck===1?'CABIN ':'AIR ')+(T.air??'–')+'°C  ·  '+(exposure<0?'COLD ':exposure>0?'HEAT ':'STABLE ')+Math.abs(exposure)+'%'+(wet?'  ·  WET '+wet+'%':'')
+  if(badge.textContent!==status){
+   badge.textContent=status;badge.title='Clothing and exposure'
+   badge.style.color=exposure<0?'#80d6ff':exposure>0?'#ffb571':'#bde4d6'
+  }
+  if(!wardrobe.open)return
+  const summary=status+' · Feels '+(T.feels??'–')+'°C · Outside '+(T.outside??'–')+'°C'
+  const header=wardrobe.querySelector('p')
+  if(header.textContent!==summary)header.textContent=summary
+  const key=JSON.stringify(T.outfit||{})
+  if(key===kitKey)return
+  kitKey=key
+  const list=wardrobe.querySelector('section'),detail=wardrobe.querySelector('div')
+  list.replaceChildren();detail.style.cssText='padding:10px;color:#ffd18a;background:#18282b'
+  const reset=()=>detail.textContent=band(T.outfit)
+  reset()
+  for(const [slot,items] of Object.entries(rig173.clothing)){
+   const title=list.appendChild(document.createElement('small'));title.textContent=slot.toUpperCase()
+   const row=list.appendChild(document.createElement('div'));row.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px'
+   items.forEach(([label,w,c,d],i)=>{
+    const button=row.appendChild(document.createElement('button'))
+    button.className=(T.outfit?.[slot]??0)===i?'on':''
+    button.style.cssText='font:12px monospace;text-align:left;border-radius:0;padding:8px;line-height:1.5'
+    button.innerHTML='<b>'+label+'</b><br>Warm '+signed(w)+' · Cool '+signed(c)+'<br>Rain '+d+'%'
+    button.onmouseenter=button.onfocus=()=>detail.textContent=band({...T.outfit,[slot]:i})
+    button.onmouseleave=button.onblur=reset
+    button.onclick=()=>Er.send({cmd:'tractor',key:'wear:'+slot+':'+i,epoch:F.epoch})
+   })
+  }
+ }
+ function openKit(){nav.hidden=true;Ce.clear();Lr=-1;wardrobe.showModal();renderKit()}
+ badge.onclick=openKit
  const pct=k=>Math.round(T[k]||0)+'%'
  function menu(sub=''){
   nav.replaceChildren()
@@ -2575,7 +2627,7 @@ const visor181=(()=>{
    ['Needs','needs',()=>menu('needs'),!truck173],
    ['Night vision','eye',()=>Be('nv')],
    [T.holstered?'Draw':'Holster','weapon',()=>Be('holster')],
-   ['Drink','drop',()=>drink()&&cmd(drink().key),!truck173||!drink()]
+   ['Clothing','shirt',openKit,!truck173]
   ]
   const xy=(angle,radius)=>[50+Math.sin(angle)*radius,50-Math.cos(angle)*radius]
   items.forEach(([label,icon,run,disabled],n)=>{
@@ -2631,8 +2683,10 @@ const visor181=(()=>{
   for(const [x,y,w,h,name] of machines)if(Math.abs(world.x-x)<w/2&&Math.abs(world.y-y)<h/2)return name+(name==='Diesel pump'?' · '+Math.floor(v.stock)+' L':'')
   return ''
  }
- return {isOpen:()=>!nav.hidden,hide(){hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;engineering181=false},update(x,y,ox,oy,scale){
-  if(!available()){hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;return}
+ return {isOpen:()=>!nav.hidden||wardrobe.open,hide(){badge.hidden=true;closeKit();hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;engineering181=false},update(x,y,ox,oy,scale){
+  badge.hidden=!truck173||engineering181||!available()
+  if(truck173&&T&&(!badge.hidden||wardrobe.open))renderKit()
+  if(!available()){if(wardrobe.open&&(!truck173||F?.desk?.overview||T?.npc))closeKit();hud.hidden=nav.hidden=bar.hidden=tip.hidden=true;return}
   if(!nav.hidden){
    const lim=nav.offsetWidth/2+3
    nav.style.left=Math.max(lim,Math.min(innerWidth-lim,x))+'px'
@@ -2906,6 +2960,7 @@ function easeTruck179(time){
   return {...b,x:mix(a.x,b.x),y:mix(a.y,b.y),a:mix(a.a,b.a+Math.round((a.a-b.a)/(2*Math.PI))*2*Math.PI)}
  }
  view179={...ease(view179,v),trailer:ease(view179?.trailer,v.trailer)}
+ if(v.trailer.attached)view179.trailer={...view179.trailer,...rig173.tanker(view179,view179.trailer.a)}
 }
 
 addEventListener('message',event=>{if(event.source===parent&&event.data==='field-suspend'&&motor179)ambience179(performance.now(),true)})

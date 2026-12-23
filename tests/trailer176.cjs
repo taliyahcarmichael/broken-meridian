@@ -22,8 +22,8 @@ assert.equal(drive(0,1,[[parked-161,445,1,8]]),0)
 for(let i=0;i<340;i++)assert(drive(0,-1))
 for(let i=0;i<60;i++)assert(drive(1,-1,[]))
 assert(v.trailer.a<v.a)
-const pin=r.point(v,-68,0),t=v.trailer
-assert(Math.abs(Math.hypot(t.x-pin.x,t.y-pin.y)-200)<1e-6)
+const pin=r.point(v,-38,0),t=v.trailer
+assert(Math.abs(Math.hypot(t.x-pin.x,t.y-pin.y)-r.reach)<1e-6)
 assert.deepEqual(r.create(r.save(v)).trailer,t)
 console.log('Tanker checks passed')
 v=r.create({x:760,y:449,a:0,trailer:{attached:true,x:573.5,y:449,a:0}})
