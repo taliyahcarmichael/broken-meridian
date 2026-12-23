@@ -215,6 +215,22 @@ async function refreshDossier(target){
  }catch{if(target)status('Unable to open linked dossier')}
 }
 window.refreshDossier=refreshDossier
+window.openWatchFile=async(id,page)=>{
+ if((id&&pc?.id!==id||!id&&remote)&&dirty){
+  if(pc?.id&&pc.sample)await new Promise(resolve=>setTimeout(resolve,120))
+  if(!await safeLeave())return
+ }
+ if(id&&pc?.id!==id){
+  const own=roster.find(r=>r.id===id)
+  if(own)select(own)
+  else await refreshDossier(id)
+  if(pc?.id!==id){status('Linked dossier unavailable');return}
+ }
+ if(!id&&remote&&roster.length)select(roster[0])
+ tab=page;current=0;draw();openFile()
+ if(!id)status('Local file · No linked crew file selected')
+}
+window.dispatchEvent(new Event('watchready'))
 const initial=location.hash.slice(1)
 refreshDossier(/^[a-f0-9-]{36}$/.test(initial)?initial:'')
  document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
