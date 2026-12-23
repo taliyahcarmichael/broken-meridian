@@ -151,7 +151,7 @@ async function api(body,auth=key){
  if(auth)headers.Authorization='Bearer '+auth
  const r=await fetch('/api/table',{headers,method:body?'POST':'GET',body:body&&JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(12000)})
  const row=await r.json()
- if(!r.ok)throw Error(row.error||'Connection failed')
+ if(!r.ok)throw Object.assign(Error(row.error||'Connection failed'),{status:r.status})
  return row
 }
 $('access').onsubmit=async e=>{
@@ -178,7 +178,12 @@ function render(row){
 async function restore(enter=false){
  const token=key
  try{const row=await api(null,token);if(token!==key)return;render(row);if(enter)openView('table')}
- catch(e){if(token!==key)return;key='';$('error').textContent=e.message;$('login').showModal()}
+ catch(e){
+  if(token!==key)return
+  if(e.status===401||e.status===403)key=''
+  login();action.value='resume';action.onchange()
+  $('error').textContent=key?'Could not verify your seat. Reload to retry. Your saved key is unchanged.':'Sign in with your personal return key to continue.'
+ }
 }
 window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==$('table').contentWindow)return
@@ -509,4 +514,9 @@ window.addEventListener('message',e=>{
  fromDesk(e.data?.watch162)
 })
 
-action.onchange();openView('paper');if(key)restore(true)
+action.onchange();openView('paper')
+if(key)restore(true)
+else if(new URLSearchParams(location.search).get('enter')==='table'){
+ login()
+ action.value='resume';action.onchange()
+}
