@@ -347,11 +347,38 @@ function campaignRoom(show){
  if(!watch?.isConnected)return
  roomActive=show
  watch.hidden=!show
+ const home=watchDoc.getElementById('home163')
+ if(home)home.setAttribute('aria-current',show?'page':'false')
  watchDoc.querySelector('.conversation')?.toggleAttribute('data-watch',show)
  watchDoc.documentElement.classList.toggle('nightWatch',show)
  if(show)watch.focus()
  else $('table').contentWindow.focus()
 }
+function mountModes(doc,gm){
+ const bar=doc.querySelector('.vdesk .bar,body>section>header')
+ if(!bar)return
+ const modes=bar.querySelector('.modes')||bar
+ const home=doc.createElement('button')
+ home.type='button';home.id='home163';home.textContent='Home';home.title='Return to the campaign room'
+ home.onclick=e=>{e.stopPropagation();campaignRoom(true)}
+ if(gm){
+  const theatre=modes.querySelector('[data-mode=Roleplay]')
+  const field=bar.querySelector('[data-field163]')
+  modes.prepend(home)
+  const archive=Array.from(bar.querySelectorAll('button')).find(b=>b.textContent.trim()==='Archives')
+  if(archive)archive.dataset.archive163=''
+  if(field&&theatre)theatre.after(field)
+  const size=()=>doc.documentElement.style.setProperty('--bar163',bar.offsetHeight+'px')
+  new ResizeObserver(size).observe(bar);size()
+  // Let the GM use the original scene tools with their normal engine handlers.
+  bar.addEventListener('click',e=>{
+   const b=e.target.closest('button')
+   if(!roomActive||!b||b===home||b===field||b.matches('#toolbox,[data-skin144]'))return
+   campaignRoom(false)
+  },true)
+ }else bar.append(home)
+}
+
 function mountWatch(doc){
  watchDoc=doc
  const gm=doc.querySelector('#gmTable')
@@ -360,7 +387,7 @@ function mountWatch(doc){
  #watch162{position:fixed;inset:0;z-index:1000000;width:100vw;height:100dvh;max-width:none;display:block;border:0;background:#100f0c;pointer-events:auto}
  #watch162[hidden]{display:none!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation:not([hidden]){
- position:fixed!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;z-index:1000001!important;display:block!important;pointer-events:auto!important;--fill:calc(100dvh - 16px)!important}
+ position:fixed!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;z-index:1000001!important;display:block!important;pointer-events:auto!important;--fill:calc(100dvh - 16px - var(--bar163,0px))!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation:not(.mini):not([hidden]){width:min(334px,calc(100vw - 16px))!important}
  html.nightWatch body.station :is(.vdesk,section)>.conversation.mini:not([hidden]){top:auto!important;bottom:6px!important;width:auto!important}
  @media(min-width:971px){
@@ -371,14 +398,24 @@ function mountWatch(doc){
  html.nightWatch #gmTable.wide .vdesk>.rail{visibility:hidden}
  #waitReturn{position:fixed;bottom:16px;right:16px;z-index:8}
  html.nightWatch #waitReturn,body:has(>section:not([hidden])) #waitReturn{display:none}
- html.nightWatch body.station .vdesk>.bar,html.nightWatch body.station>section>header{visibility:hidden}
+ html.nightWatch body.station #gmTable .vdesk .bar [data-archive163]{display:none!important}
+ html.nightWatch body.station>section>header{visibility:hidden}
+ html.nightWatch #gmTable.wide .vdesk>.bar{z-index:1000004!important;position:relative!important;visibility:visible}
+ html.nightWatch #gmTable #watch162{top:var(--bar163,48px);height:calc(100dvh - var(--bar163,48px))}
+ html.nightWatch body.station #gmTable .vdesk>.conversation:not([hidden]):not(.mini){top:calc(8px + var(--bar163,48px))!important}
+ html body.station #gmTable .vdesk .bar .modes button:is([data-mode=Exploration],[data-mode=Tactical]){display:none!important}
+ html.nightWatch body.station #gmTable .vdesk .bar .modes #home163{background:#dfb277!important;color:#201a10!important;border-color:#edc483!important}
+ html.nightWatch body.station #gmTable .vdesk .bar .modes button[data-mode=Roleplay]{background:#292b20!important;color:#dfdac6!important;box-shadow:none!important;border-color:#575342!important}
+ html body.station>section>header #home163{order:-5;position:sticky;left:0;z-index:6}
+
  html.nightWatch body.station{background:#10110f}
  `
  doc.head.append(style)
  watch=doc.createElement('iframe')
  watch.title='Campaign room · Port Sava'
- watch.id='watch162';watch.src='/watch162'
+ watch.id='watch162';watch.src='/watch162?v=163'
  watch.onload=()=>{
+  watch.contentDocument.body.classList.toggle('gm163',!!gm)
   const chat=doc.querySelector('.conversation')
   watchHint(!chat||chat.hidden||chat.closest('section[hidden]')?'Waiting for table · '+user.name:user.name+' · '+user.role)
  }
@@ -388,9 +425,10 @@ function mountWatch(doc){
  }
  const host=gm?.querySelector('.vdesk')||gm||doc.body
  host.append(watch)
+ mountModes(doc,gm)
  campaignRoom(true)
  const chatStyle=doc.createElement('style')
- chatStyle.textContent='@media(min-width:971px){:host(.conversation[data-watch]:not(.mini)) .panel{height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important}}'
+ chatStyle.textContent='@media(min-width:971px){:host(.conversation[data-watch]:not(.mini)) .panel{height:calc(100dvh - 16px - var(--bar163,0px))!important;max-height:calc(100dvh - 16px - var(--bar163,0px))!important}}'
  const update=()=>{
   const chat=doc.querySelector('.conversation')
   if(!chat||watchDoc!==doc)return
@@ -418,7 +456,7 @@ async function fromDesk(action){
  }
  if(action==='combat'){
   const bar=watchDoc.querySelector('.vdesk .bar,body>section>header')
-  const field=Array.from(bar?.querySelectorAll('button')||[]).find(b=>/^(Combat & Exploration|Resume field)/i.test(b.textContent.trim()))
+  const field=bar?.querySelector('[data-field163]')
   if(!field){watchHint('Field controls unavailable · Open Tabletop');return}
   field.click()
   return
