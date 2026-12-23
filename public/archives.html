@@ -1221,10 +1221,10 @@ const rodinaPlates=[
  ['Car 86 · The evening meal','Vera cooks beside the bunks as a child checks the tomato plants and a guard watches the door.']
 ]
 function rodinaPart(part){
- const plate=['#The lead engine','#The driving watch','#Car 86'].findIndex(title=>part.startsWith(title+'\\n'));
+ const plate=['#The lead engine','#The driving watch','#Car 86'].findIndex(title=>part.startsWith(title+'\n'));
  if(plate<0)return dossierText(part);
  const [caption,alt]=rodinaPlates[plate];
- return '<div style="break-inside:avoid">'+dossierText(part).split('</h2>')[0]+'</h2><button class="rodinaArt" data-plate="'+plate+'" style="--row:'+plate*50+'%" aria-label="Enlarge illustration. '+alt+'"></button><div class="caption">0'+(plate+1)+' · '+caption+'</div></div><p>'+part.slice(part.indexOf('\\n')+1)+'</p>'
+ return '<div style="break-inside:avoid">'+dossierText(part).split('</h2>')[0]+'</h2><button class="rodinaArt" data-plate="'+plate+'" style="--row:'+plate*50+'%" aria-label="Enlarge illustration. '+alt+'"></button><div class="caption">0'+(plate+1)+' · '+caption+'</div></div><p>'+part.slice(part.indexOf('\n')+1)+'</p>'
 }
 document.addEventListener('click',e=>{
  const tile=e.target.closest('button.rodinaArt[data-plate]');if(!tile)return;
