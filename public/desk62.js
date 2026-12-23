@@ -52,7 +52,9 @@ typeSheet.replaceSync(`
 function applyType(node){
  if(!node.shadowRoot||node.shadowRoot.adoptedStyleSheets.includes(typeSheet))return
  const root=node.shadowRoot
+ const handout=root.querySelector('dialog[aria-label="Player handouts"]')
  root.adoptedStyleSheets=[...root.adoptedStyleSheets,typeSheet]
+ if(handout)root.adoptedStyleSheets=[...root.adoptedStyleSheets,dossier170]
  if(node.matches(".conversation,.table-social"))root.adoptedStyleSheets=[...root.adoptedStyleSheets,fieldPanels]
  watchControls(root)
 }
@@ -221,4 +223,28 @@ function mount144(){
 mount144()
 new MutationObserver(records=>{if(!skin.isConnected||records.some(r=>r.target.closest?.(".bar,header")))mount144()}).observe(document.body,{subtree:true,childList:true})
 
+const dossier170=new CSSStyleSheet()
+dossier170.replaceSync(`
+ dialog[aria-label="Player handouts"]{border:6px solid #4b5030!important;border-radius:0!important;background:#85874b!important;box-shadow:inset 0 0 0 2px #aaad66,0 4px #272a19,0 12px 36px #000b!important;padding:0 12px 14px;color:#222118!important;backdrop-filter:none!important}
+ dialog[aria-label="Player handouts"]::backdrop{background:#070905aa}
+ dialog[aria-label="Player handouts"] *{font:16px/1.4 OrsaGrid,monospace!important;color:#252418!important;border-radius:0!important;letter-spacing:0!important}
+ dialog header{padding:14px 4px 12px;border:0}
+ dialog header strong{font-size:22px!important;text-transform:uppercase}
+ dialog header strong:before{content:'PO / 10';display:inline-block;font-size:13px;color:#ddd1a9;background:#303424;padding:4px 7px;margin-right:10px;vertical-align:middle}
+ dialog section,dialog footer,dialog output{background:#cec09b repeating-conic-gradient(#21190c08 0 25%,transparent 25% 50%) 0 0/6px 6px!important;border-inline:2px solid #615639;box-shadow:0 3px #92825d,0 6px #504932}
+ dialog section{border-top:3px solid #ecdbb3;min-height:200px;padding:clamp(12px,3vw,30px)}
+ dialog footer{border-top:1px solid #97835e}
+ dialog section h1{font-size:30px!important;color:#393c24!important;text-transform:uppercase;border-bottom:3px double #796c4e}
+ dialog section p{font-size:18px!important;line-height:1.55!important}
+ dialog section small,dialog output{color:#762e1d!important;text-transform:uppercase;font-size:14px!important}
+ dialog section :is(input,textarea){border:1px solid #8a7854;background:#e0d3af!important;caret-color:#292714!important;box-shadow:inset 2px 2px #b8a783}
+ dialog section input::placeholder,dialog section textarea::placeholder{color:#67583e}
+ dialog[aria-label] button:not(.entry){background:#303421!important;color:#f1dfb0!important;border:1px solid #272819;box-shadow:inset 0 2px #58593c,0 2px #242418!important;text-transform:uppercase}
+ dialog[aria-label] button.primary{background:#743420!important}
+ dialog button.entry{background:#d9cba6;border:0;border-bottom:1px dashed #796e4f;margin:0;box-shadow:none}
+ dialog button.entry:before{content:'▤';color:#57472b;font-size:18px}
+ dialog[aria-label] button:hover:enabled{background:#ab8648!important;color:#171610!important}
+ dialog :focus-visible{outline:2px solid #873e24;outline-offset:1px}
+ @media(max-width:570px){dialog header strong:before{display:none}dialog header{gap:4px}dialog[aria-label] header strong{font-size:16px!important}dialog header button{padding:6px}}
+`)
 watchControls(document)
