@@ -1438,6 +1438,10 @@ function room(storage = null, all = false, directory = []) {
     if(waitingForCrew&&(!overview||[...seats.values()].some(s=>!s.gm&&!s.p.npc)))waitingForCrew=false
     if(truck173){
       const v=truck173,ps=roster()
+      if(!paused&&v.hose==='swift'){
+       const fill=Math.min(55-v.swift.fuel,v.stock,Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6))
+       v.stock-=fill;v.swift.fuel+=fill
+      }
       if(!paused&&v.hose==='plug'){
        const amount=Math.max(0,Math.min(.5,(now-pumpClock)/1000)*6)
        const fill=Math.min(90-v.fuel,v.stock,amount)
@@ -1448,7 +1452,8 @@ function room(storage = null, all = false, directory = []) {
        for(const container of loot.list)if(container.stock.fresh)rig173.spoil(container,container.stock,elapsed)}
       pumpClock=now
       for(const p of ps)if(!p.health){
-       if(rig173.seated(v,p.id))Object.assign(p,rig173.point(v,21,v.seats[0]===p.id?-49:49))
+       if(v.swift?.seats.includes(p.id))Object.assign(p,rig173.transform(v.swift,25,v.swift.seats[0]===p.id?-42:42))
+       else if(rig173.seated(v,p.id))Object.assign(p,rig173.point(v,21,v.seats[0]===p.id?-49:49))
        rig173.release(v,p)
       }
       rig173.sync(v,ps)
@@ -2066,6 +2071,7 @@ function room(storage = null, all = false, directory = []) {
     const z=host.runtime
     if(z){
       ({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence}=z)
+      if(truck173&&!truck173.swift)truck173.swift=rig173.create(truck173).swift
       calls.splice(0,calls.length,...z.calls)
       for(const [id,role] of z.roles)roles139.set(id,role)
       for(const rec of z.seats){
