@@ -82,8 +82,8 @@ button.onclick=async()=>{
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
- let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
- let market=false,room=yardRoom,waiting,firstTalk
+ let busy=false,key,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world,dialogue,directory=[]
+ let garage=false,market=false,room=yardRoom,waiting,firstTalk
  const records=new Map(),peers=new Set(),pending=new Set()
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
@@ -153,7 +153,7 @@ button.onclick=async()=>{
    let remote
    c.onopen=()=>{
     if(closed)return c.close()
-    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market}))},false,actor.id,actor)
+    remote=world.join(d=>{if(c.readyState==='open'&&(d.dialogue139!==undefined||c.bufferedAmount<131072))c.send(JSON.stringify({...d,market141:market,garage170:garage}))},false,actor.id,actor)
     if(remote)records.set(actor.id,actor)
     if(!remote){c.send(JSON.stringify({error:'Room full or actor already present'}));c.close()}
    }
@@ -202,7 +202,7 @@ button.onclick=async()=>{
   try{
    if(closed)return
    if(info.gm){
-    const save=(market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
+    const save=(garage?'garage170/':market?'market141/':'orsa127/')+scope.split('/')[0]+'/'+info.actor.id
     world=room({read:()=>localStorage.getItem(save),write:s=>localStorage.setItem(save,s)},false,directory)
     records.set(info.actor.id,info.actor)
     seat=world.join(display,true,'',info.actor)
@@ -228,7 +228,7 @@ button.onclick=async()=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [title,desc,value] of [['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
+    for(const [title,desc,value] of [['Last Service','Chapter 1 · Workshop & convoy','garage'],['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.innerHTML='<b>'+title+'</b><br><small>'+desc+'</small>'
@@ -237,17 +237,21 @@ button.onclick=async()=>{
     status.after(chooser)
    })
    if(closed)return
+   if(market==='garage'){
+    garage=true;market=false
+    room=(await import('./convoy170.js')).room
+   }
    if(market){
     await import('./market141.js')
     globalThis.activeMarket141=globalThis.market141
     try{room=(await import('./room127.js?market141')).room}finally{delete globalThis.activeMarket141}
    }
   }
-  let html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
+  let html
   if(closed)return
   if(!info.gm){
     status.textContent='Waiting for the GM to open Exploration & Combat…'
-    const pc=connection(),key=crypto.randomUUID()
+    const pc=connection();key=crypto.randomUUID()
     peer=pc.createDataChannel('orsa')
     peer.onmessage=e=>{const d=JSON.parse(e.data);if(d.error)finish(d.error);else if(port)display(d);else{waiting=d;if(d.dialogue139!==undefined)firstTalk=d.dialogue139}}
     peer.onclose=()=>finish('GM disconnected. Reopen to reconnect.')
@@ -262,7 +266,10 @@ button.onclick=async()=>{
 
    if(closed)return
    market=!!waiting.market141
+   garage=!!waiting.garage170
   }
+  if(!garage)html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
+  if(closed)return
   if(market){
    status.textContent='Unpacking Market Row…'
    const sprites=await api('market142')
@@ -271,7 +278,7 @@ button.onclick=async()=>{
    html=html.replace('<script src="'+location.origin+'/client127.js">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js">')
   }
   if(market)html=html.replace('<script src="'+location.origin+'/client127.js">','<script src="'+location.origin+'/market141.js"></script><script src="'+location.origin+'/client127.js">')
-  status.textContent=market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
+  status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')
@@ -281,9 +288,9 @@ button.onclick=async()=>{
   document.body.append(stage)
   frame=document.createElement('iframe');frame.hidden=true;frame.title='Exploration & Combat'
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;border:0;background:#101216'
-  url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
+  if(!garage)url=URL.createObjectURL(new Blob([html],{type:'text/html'}))
   addEventListener('message',ready)
-  frame.src=url+'#table';stage.append(frame)
+  frame.src=garage?'/garage170':url+'#table';stage.append(frame)
   setTimeout(()=>{if(!closed&&!port)finish('Engine did not start. Reload and try again.')},30000)
  }catch(err){finish(err.message)}
 }
