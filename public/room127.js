@@ -101,6 +101,9 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ if(/^bm_(tree|pine)$/.test(name))return 300
+ if(/^bm_(van|sedan|rust|green|taxi)$/.test(name))return name==='bm_van'?210:140
+ if(/^bm_(split|seat)$/.test(name))return 60
  if(name.startsWith("bm_"))return name==="bm_bench"?60:name==="bm_cold"?235:110;
  const exact={office_chair_1:80.25,table_office_1:80.3,trash_can_10:160,trash_bag_2:17,toolbox_1:90.3,locker_series:260.35,car_1:140,forklift_1_body:150,train_car_1:400,tree_3_1:300,dumpster_opened:160.3,pallet_3:10,pallet_5:10,pallet_9:50,shelves_2_2:260,field_crate:95,generator_1:250.4,generator_medium_1:250,truck_cab_trailer1:250};
  if(name.startsWith('warehouse_shelves_'))return +name.split('_').pop()<=10?260.4:260;
@@ -1401,6 +1404,16 @@ function room(storage = null, all = false, directory = []) {
           player.x = x;
           player.y = y;
           break;
+        }
+      }
+    }
+    // A returning actor may have saved on the footprint of new scenery.
+    if(street141 && !clearSpot(player.x,player.y,9)){
+      relocate:for(let r=4;r<=96;r+=4)for(let k=0;k<24;k++){
+        const x=player.x+r*Math.cos(k*Math.PI/12),y=player.y+r*Math.sin(k*Math.PI/12)
+        if(clearSpot(x,y)&&!roster().some(a=>Math.hypot(a.x-x,a.y-y)<20)){
+          Object.assign(player,{x,y,vx:0,vy:0})
+          break relocate
         }
       }
     }
