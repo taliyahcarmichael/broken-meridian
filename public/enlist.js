@@ -2,12 +2,12 @@ function enlist({ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
 const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
 const posts={
- vardessia:[23,'Vardic, Trade','Road recovery section','A missing driver turned up under a shorter name. His family still draws his pay. Who has your copy of the roll?','Crossing warrant'],
- industrial:[28,'Korelic, Trade','Works inspection crew','You signed off a pump that failed on the winter line. The replacement is sitting in a director’s cellar.','Shift token'],
+ vardessia:[23,'Vardic, Trade','Sky Knight recovery section','A missing driver turned up under a shorter name. His family still draws his pay. Who has your copy of the roll?','Crossing warrant'],
+ industrial:[28,'Korelic, Trade','Surface Pack · Korel Den','You signed off a pump that failed on the winter line. The replacement is sitting in a director’s cellar.','Shift token'],
  synod:[29,'Ilyan, Trade','Relief house','You admitted a wounded enemy under a false name. A reader has asked for the bed register.','Ward bell'],
  'free-ports':[10,'Trade, island dialects','Charter patrol','A pilot brought a blacklisted hospital barge into port. You signed the tow slip.','Stamped lead weight'],
  banners:[nodes.findIndex(n=>n[2]==='Red Slip'),'Road cant, Trade','Prize crew','The crew sold a captive twice. You kept the first receipt.','Ransom tally'],
- kharadi:[21,'Kharadi, Trade','Household caravan','A convoy paid for passage with clean pipe. Its officer now wants the names of every host.','Knotted route cord'],
+ kharadi:[21,'Kharazim, Trade','Household caravan · Hidden People','A convoy paid for passage with clean pipe. Its officer now wants the names of every host.','Knotted route cord'],
  republic:[4,'Trade','Water train escort','The outer settlements sent you to speak for them. You missed the vote to keep the train running.','Seventh seat petition'],
  league:[17,'Trade, island dialects','Beacon tender','You lit the passage for a raider in distress. Three boats followed her in.','Lamp key'],
  local:[25,'Trade','Siding watch','The exchange wants half the spring in return for a working pump. Your neighbours have given you the casting vote.','Well tally']

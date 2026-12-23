@@ -288,7 +288,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/survey.js?v=17"></script><script src="/regions.js?v=21"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
+</script><script src="/survey.js?v=184"></script><script src="/regions.js?v=184"></script><script src="/edition160.js"></script><script src="/chart155.js?v=160"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -460,16 +460,16 @@ function closestDistrict(){
  return best
 }
 const parties={
- vardessia:['Vardessian Empire','#87433D','vardess','Vardess and Return Post. East of the post, imperial recovery crews stop.'],
- industrial:['Iron Republic','#486572','korel','Korel Works and the winter stockyards. Purchasing contracts confer no jurisdiction at Cinder.'],
- synod:['Ilyan Theocracy','#716080','ilyat','Ilyat and the high ward circuit. The houses travel under local agreements.'],
+ vardessia:['The Order of the Black Eagle','#87433D','vardess','Sky Knights fly from Vardess. Ground patrols turn back at Return Post.'],
+ industrial:['Volkov Federation','#486572','korel','The Iron Wolves guard the surface lifts at Korel. Underground routes are withheld.'],
+ synod:['Ilyan Houses','#716080','ilyat','Ilyat and the high ward circuit. The houses travel under local agreements.'],
  'free-ports':['Free Ports','#47786E','sava','Port Sava and the harbour patrol. The League’s offshore rescue service is separate.'],
  banners:['Pirate Clans','#45413E','sound','Hook Sound crews hold individual landings. The dotted Sava route marks reported raids and escorts.'],
- kharadi:['Kharadi','#B18A49','south','Public trade between Nine Wells and Marrow. No household routes are shown.'],
+ kharadi:['Kharazim','#B18A49','south','The Hidden People trade between Nine Wells and Marrow. No household routes are shown.'],
  republic:['Republic of Veskar','#617039','veskar','The six carriers and the convoy corridor. Filling rights at West Spring are contested.'],
  local:['Independent','#AE9E80','brasswell','Local households and councils. A contract with a distant power does not transfer ownership.']
 };
-const claimKeys={...enclaves,'Vardessian escorts':['vardessia'],Vardess:['vardessia'],'Veskar water convoys':['republic'],'Six carriers':['republic'],'Spring claims':['republic','local'],'Northern fuel contracts':['local'],'Charter quays':['free-ports'],'Harbour patrol':['free-ports'],'Ninth supply line':['local','local'],'Winter stores':['industrial'],Korel:['industrial'],Ilyat:['synod'],'Ward circuit':['synod']};
+const claimKeys={...enclaves,'Black Eagle escorts':['vardessia'],Vardess:['vardessia'],'Veskar water convoys':['republic'],'Six carriers':['republic'],'Spring claims':['republic','local'],'Northern fuel contracts':['local'],'Charter quays':['free-ports'],'Harbour patrol':['free-ports'],'Ninth supply line':['local','local'],'Winter stores':['industrial'],Korel:['industrial'],Ilyat:['synod'],'Ward circuit':['synod']};
 const postKeys={...holdings,4:'republic',10:'free-ports',23:'vardessia',24:'vardessia',28:'industrial',29:'synod',0:'local',2:'local',3:'local',5:'local',6:'local',11:'local',21:'local',22:'local',25:'local',26:'local',27:'local',31:'local'};
 for(const [key,[name,,ink,,,,kind,,,,,brief]] of Object.entries(minorPowers)){
  parties[key]=[name,ink,key,kind+' · '+brief];

@@ -1,7 +1,8 @@
 (()=>{
 'use strict'
 const $=s=>document.querySelector(s),book=$('article'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const powers={vardessia:'Vardessian Empire',industrial:'The Iron Republic',synod:'The Ilyan Theocracy','free-ports':'The Free Ports',banners:'The Pirate Clans',kharadi:'The Kharadi',republic:'Republic of Veskar',league:'Eastern League',...Object.fromEntries(Object.entries(minorPowers).map(([id,row])=>[id,row[0]]))}
+const legacyOrigin={'Vardessian Empire':'vardessia','The Iron Republic':'industrial','The Ilyan Theocracy':'synod','The Kharadi':'kharadi'}
+const powers={vardessia:'The Order of the Black Eagle',industrial:'The Volkov Federation',synod:'The Ilyan Houses','free-ports':'The Free Ports',banners:'The Pirate Clans',kharadi:'The Kharazim',republic:'Republic of Veskar',league:'Eastern League',...Object.fromEntries(Object.entries(minorPowers).map(([id,row])=>[id,row[0]]))}
 const attrs={STR:['Strength','Close Combat','Heavy Weapons','Stamina'],AGL:['Agility','Driving','Ranged Combat','Mobility'],INT:['Intelligence','Recon','Survival','Tech'],EMP:['Empathy','Command','Medical Aid','Persuasion']}
 const die={A:12,B:10,C:8,D:6,F:0},tabs=['Identity','Skills','Medical','Equipment','Combat','Service','Biography','Journal','Advancement']
 const fields={
@@ -357,7 +358,7 @@ function derived(){
  put('xp','Earned '+earned+'   /   Spent '+spent+'   /   Balance '+(earned-spent))
  const refs=$('#refs')
  if(refs){
- const power=Object.keys(powers).find(k=>powers[k]===pc.power),i=nodes.findIndex(r=>r[2]===pc.home)
+ const power=Object.keys(powers).find(k=>powers[k]===pc.power)||legacyOrigin[pc.power],i=nodes.findIndex(r=>r[2]===pc.home)
  refs.innerHTML=(power?'<a href="/archives#'+power+'" target="_blank" rel="noopener">Affiliation file ↗︎</a>':'')+(i>=0?'<a target="_blank" rel="noopener" href="/chart#loc-'+i+'">Birthplace ↗︎</a>':'')
  $('#signature').textContent=pc.name||'Unsigned'
  }
