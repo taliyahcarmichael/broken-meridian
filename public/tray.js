@@ -96,7 +96,7 @@ function paint(el,sides,value,t,index){
  ctx.restore()
  })
 }
-return (plan,cast,resolve,sound,values)=>{
+const throwDice=(plan,cast,resolve,sound,values)=>{
  const d=document.createElement('dialog')
  d.id='diceTray';d.setAttribute('aria-label',plan.title)
  d.innerHTML=`<div class="intop"><span></span></div>
@@ -244,4 +244,5 @@ return (plan,cast,resolve,sound,values)=>{
  }
  load(plan)
 }
+throwDice.paint=paint;return throwDice
 })()
