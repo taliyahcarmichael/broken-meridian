@@ -284,7 +284,8 @@ function lampLevel(d, r) {
   const u = Math.max(0, Math.min(1, (d / (r * 1.22) - 0.01) / 0.99));
   return 1 - u * u * (3 - 2 * u);
 }
-function ambientAt(t) {
+let day175=false;function ambientAt(t) {
+  if(day175)return 1
   let sum = 0;
   for (const [x, y, r] of lights) {
     const level = lampLevel(Math.hypot(t.x - x, t.y - y), r);
@@ -336,7 +337,7 @@ function powered(grid, i) {
 var powerOff = 0;
 var brokenMask = 0;
 function switchGrid(grid) {
-  powerOff = grid.off;
+  day175=!!grid.day;powerOff = grid.off;
   brokenMask = grid.broken;
   lights.splice(0, lights.length, ...lamps.filter((l, i) => powered(grid, i)));
 }
@@ -777,7 +778,7 @@ function move(p, input, turn) {
   return d;
 }
 function room(storage = null, all = false, directory = []) {
-  let grid = { off: 0, broken: 0, locked: true, forced: false };
+  let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
   switchGrid(grid);
   let loot = worldLoot();truck173=rig173?.create();let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
@@ -919,6 +920,11 @@ function room(storage = null, all = false, directory = []) {
   function referee(m) {
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
+    if(op==='sky175'){
+      if(typeof m.day==='boolean')grid.day=m.day
+      if([0,1,2].includes(m.rain))grid.rain=m.rain
+      switchGrid(grid);persist();return
+    }
     if (op === "pause") {
       const now = performance.now();
       if (!paused) started = now;
@@ -1014,7 +1020,7 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   function guardFire(w, t) {
-    if (w.action || w.suppressed || !w.health || !w.ammo || w.jam || gadgetSlot(w.slot) || !t.health || side(w) === side(t)) return false;
+    if (w.holstered || w.action || w.suppressed || !w.health || !w.ammo || w.jam || gadgetSlot(w.slot) || !t.health || side(w) === side(t)) return false;
     const d = Math.hypot(t.x - w.x, t.y - w.y), gun = kit[w.slot];
     if (d > gun.range || !sees(w,t,roster(),fields)||!visible137(w,t,gun137(w),gun137(t))) return false;
     const a = Math.atan2(t.y - w.y, t.x - w.x);
@@ -1124,9 +1130,14 @@ function room(storage = null, all = false, directory = []) {
       saveStatus = "Save failed";
     }
   }
+  function work175(p,tool=false,obj){
+    p.sling175=false;p.job175=tool?1020:620;p.tool175=tool
+    if(obj)p.workAngle175=Math.atan2(obj.y-p.y,obj.x-p.x)
+    else p.workAngle175=p.a
+  }
   function advance(p, now) {
     const elapsed = Math.max(0, now - (p.clock ?? now));
-    p.clock = now;
+    p.clock = now;if(p.job175)p.job175=Math.max(0,p.job175-elapsed);
     if (turn < 0 && p.suppressed && now >= p.pinnedUntil) {
       p.suppressed = p.skip = false;
     }
@@ -1321,7 +1332,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1332,6 +1343,7 @@ function room(storage = null, all = false, directory = []) {
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
       const desk = client.gm ? { overview, preview, control,
+        items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
@@ -1534,7 +1546,11 @@ function room(storage = null, all = false, directory = []) {
         if (turn !== -1 && turn !== id) return;
         if(truck173&&m.cmd==='tractor'){
           if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast)return
-          note(p,rig173.use(truck173,p,m.key,roster(),clearSpot))
+          const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
+          const result=rig173.use(truck173,p,m.key,roster(),clearSpot)
+          if(choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
+            work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
+          note(p,result)
           if(turn>=0)p.fast=false
           broadcast();return
         }
@@ -1548,6 +1564,7 @@ function room(storage = null, all = false, directory = []) {
             p.ack++;
             if (s.credit >= 1) {
               const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn):move(p,held173?[u[0],u[1],42]:u,turn);
+              if(moved)p.job175=0;
               if (moved && turn >= 0) {
                 p.watch = null;
                 p.aimed = false;
@@ -1567,6 +1584,12 @@ function room(storage = null, all = false, directory = []) {
           }
         }
         if (p.action || m.cmd === "input") return;
+        if(m.cmd==='holster'&&!p.drag&&p.carrying<0&&p.rider<0){
+          p.holstered=!p.holstered;p.watch=p.push=null;p.aimed=false;work175(p);p.job175=280;p.sling175=true
+          note(p,p.holstered?'Holstered · B to draw':'Weapon drawn');broadcast();return
+        }
+        if(p.holstered&&['fire','push','reload','watch','aim','clear'].includes(m.cmd))return
+        if(['fire','equip','reload'].includes(m.cmd))p.job175=0
         if (m.cmd === "push" && p.push) {
           const shot = p.push;
           p.push = null;
@@ -1657,7 +1680,7 @@ function room(storage = null, all = false, directory = []) {
         if (m.cmd === "repair" && turn < 0 && p.plate && p.vest === 1 && p.bag.parts) {
           if (!--p.bag.parts) delete p.bag.parts;
           p.vest = 2;
-          note(p, "Plate patched");
+          work175(p,true);note(p, "Plate patched");
           broadcast();
           return;
         }
@@ -1685,7 +1708,7 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         if (["search", "take", "store","quick"].includes(m.cmd)) {
-          const moved=loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
+          if(m.cmd==="search"||m.cmd==="quick")work175(p);const moved=loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
           if(m.cmd==="quick"&&moved!==undefined)note(p,moved?"Picked up · "+(goods[m.item]?.[0]||kit[Number(m.item.slice(3))]?.name||"Item"):"No space for this item");
           broadcast();
           return;
@@ -1693,7 +1716,7 @@ function room(storage = null, all = false, directory = []) {
         if (m.cmd === "switch") {
           const i = panelNear(p);
           if (i < 0 || m.slot !== i || m.expected !== grid.off || p.carrying >= 0) return;
-          grid.off ^= panels[i].bit;
+          work175(p,false,panels[i]);grid.off ^= panels[i].bit;
           switchGrid(grid);
           broadcast();
           return;
@@ -1722,14 +1745,14 @@ function room(storage = null, all = false, directory = []) {
           if (turn >= 0 && turn !== id || p.action) return;
           const nextMask = toggleGate(doors, p, [...bots, ...Array.from(seats.values(), (v) => v.p)], m.slot);
           if (nextMask !== doors) {
-            doors = nextMask;
+            work175(p);doors = nextMask;
             applyDoors(doors);
             broadcast();
           }
           return;
         }
         if (m.cmd === "equip" && Number.isInteger(m.slot) && kit[m.slot] && p.owned[m.slot]) {
-          p.slot = m.slot;
+          p.holstered=false;p.slot = m.slot;
           p.ammo = p.loaded[p.slot];
           broadcast();
           return;
