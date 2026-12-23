@@ -262,6 +262,13 @@ button.onclick=async()=>{
    if(closed)return
    market=!!waiting.market141
   }
+  if(market){
+   status.textContent='Unpacking Market Row…'
+   const sprites=await api('market142')
+   if(closed)return
+   if(!sprites.car_junk_1||!sprites.nm_car_junk_1)throw Error('Market Row assets missing. Reload the table.')
+   html=html.replace('<script src="'+location.origin+'/client127.js">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js">')
+  }
   if(market)html=html.replace('<script src="'+location.origin+'/client127.js">','<script src="'+location.origin+'/market141.js"></script><script src="'+location.origin+'/client127.js">')
   status.textContent=market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
