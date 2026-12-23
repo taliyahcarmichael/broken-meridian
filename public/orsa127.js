@@ -1,4 +1,4 @@
-import {room as yardRoom} from './room127.js?v=191'
+import {room as yardRoom} from './room127.js?v=192'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Exploration & Combat'
@@ -70,7 +70,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=191"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=192"></script>'
 }
 async function describe(pc,kind){
  await pc.setLocalDescription(await (kind==='offer'?pc.createOffer():pc.createAnswer()))
@@ -243,9 +243,9 @@ button.onclick=async()=>{
    }
    if(market||garage){
     const script=garage?'workshop172':'market141'
-    await import('./'+script+'.js?v=191')
+    await import('./'+script+'.js?v=192')
     globalThis.activeMarket141=garage?globalThis.fieldScene172:globalThis.market141
-    try{room=(await import('./room127.js?v=191&'+script)).room}finally{delete globalThis.activeMarket141}
+    try{room=(await import('./room127.js?v=192&'+script)).room}finally{delete globalThis.activeMarket141}
    }
   }
   let html
@@ -276,9 +276,9 @@ button.onclick=async()=>{
    const sprites=await api('market142')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=191">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=191">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=192">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=192">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=191">','<script src="'+location.origin+(garage?'/workshop172.js?v=191':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=191">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=192">','<script src="'+location.origin+(garage?'/workshop172.js?v=192':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=192">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…' 
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

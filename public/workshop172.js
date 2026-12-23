@@ -1024,7 +1024,15 @@ globalThis.fieldScene172.tractor=(()=>{
    }
   }
   if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+(p.taint?'Contaminated · ':'')+p.canteen+'/5 L','Drink 0.5 L')
-  if(!item&&p.deck===1&&v.kit.some(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26)))add('showerWater',p,waterName(v),'Use shower · 10 L')
+  if(!item&&p.deck===1){
+   const shower=v.kit.find(i=>i.loc==='inside'&&i.k==='shower'&&near(p,r.transform(v.trailer,i.x,i.y),26))
+   if(shower){
+    const supply=r.supply(v,shower),state=r.quality(supply),heated=r.hot(v,shower)
+    const name='Shower · '+state+' · '+(supply?.water??supply?.litres??0).toFixed(1)+' L'
+    add('showerWater',p,name,state==='Contaminated'?'Filter water first':heated?'Hot decon · Full · 10 L':'Cold rinse · −50 pts · 10 L')
+    if(r.residue(p).pack)add('laundryWater',p,name,'Wash packed clothing · '+(heated?'Full':'−50 pts')+' · 10 L')
+   }
+  }
   if(!item&&!p.deck)for(const a of v.kit)if(a.loc==='floor'&&near(p,a,30))add('lift:'+a.id,a,catalog[a.k][0],'Pick up')
   if(Object.values(zones).some(Boolean))add('outfit',zones.rack?rack:p,zones.rack?'Equipment stores':'Vehicle fittings',item?'Place · '+catalog[item.k][0]:zones.rack?'Browse & lift equipment':'Edit equipment')
   if(item){
@@ -1074,14 +1082,8 @@ globalThis.fieldScene172.tractor=(()=>{
    case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));p.taint=r.mix(p,p.canteen||0,v,n);v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
    case 'dumpWater':p.canteen=0;p.taint=0;return 'Canteen emptied'
    case 'drinkWater':p.canteen-=.5;return r.drink(p,p)
-   case 'showerWater':{
-    const shower=v.kit.find(a=>a.loc==='inside'&&a.k==='shower'),src=shower&&outlet(v,shower)
-    if(!src)return 'Reconnect shower in Engineering'
-    const drum=src.k==='drum'?v.kit[src.id]:null
-    if((drum?drum.litres:v.water)<10)return 'Need 10 L at source'
-    if(drum)drum.litres-=10;else v.water-=10
-    return (r.hot(v,shower)?'Hot shower':'Shower')+' · used 10 L'
-   }
+   case 'laundryWater':
+   case 'showerWater':return r.decon(v,p,key==='laundryWater')
    case 'readWater':return waterName(v)
    default:return
   }
@@ -1319,7 +1321,7 @@ globalThis.fieldScene172.tractor=(()=>{
    const state=latest()
    if(!state)return
    ledger.style.cssText='padding:10px;border-left:3px solid #ca9e62;background:#111a1c;color:#a6d9ce;font:12px monospace';ledger.textContent='POWER  ·  '+r.summary(state,loc==='chassis'||loc==='cab')+' · Tank '+r.quality(state)+' · Cabin pollution '+Math.round(state.cabinAir||0)+'% · Intake '+(state.intake||0)+'%'
-   const signature=r.quality(state)+JSON.stringify(state.wires)+JSON.stringify(state.kit.map(a=>[a.loc,a.x,a.y,a.live,a.on,a.hot,a.gas,a.source,a.powered,a.k==='water'?r.describe(state,a):null,Math.floor(a.diesel*10),Math.floor(a.grams)]))
+   const signature=r.quality(state)+JSON.stringify(state.wires)+JSON.stringify(state.kit.map(a=>[a.loc,a.x,a.y,a.live,a.on,a.hot,a.gas,a.source,a.powered,['water','shower'].includes(a.k)?r.describe(state,a):null,Math.floor(a.diesel*10),Math.floor(a.grams)]))
    if(start||systems.dataset.code===signature)return
    systems.dataset.code=signature;systems.replaceChildren()
    if(!editing)v=state
@@ -1330,7 +1332,7 @@ globalThis.fieldScene172.tractor=(()=>{
     if(r.draw[a.k]||a.k==='gen')add(name+' · '+r.describe(state,a),'toggle')
     if(a.k==='gen')add('Transfer up to 5 L diesel','refuel')
     if(r.service(a.k)==='water'){
-     add(name+' · '+(r.outlet(state,a)?.name||'Choose source'),'feed')
+     add(name+' · '+(r.outlet(state,a)?.name||'Choose source')+(a.k==='shower'?' · '+r.describe(state,a):''),'feed')
      if(a.k!=='water'&&r.indoor(state,'boiler'))add(name+' · heater '+(a.hot===false?'off':'linked'),'heat')
      if(a.k==='kitchen'&&r.indoor(state,'gas'))add('Hob · '+(a.gas===false?'link gas':r.indoor(state,'gas').grams+' g linked'),'gas')
     }
@@ -1806,7 +1808,67 @@ globalThis.fieldScene172.tractor=(()=>{
   const distance=Math.hypot(p.x-hotspot.x,p.y-hotspot.y)
   return Math.max(0,Math.ceil(20*(1-distance/hotspot.radius))/10)
  }
- Object.assign(r,{hotspot,radiationAt})
+ // Stored items keep individual residue values in the same order as the inventory stack.
+ function moveResidue(from,to,key,count,existing){
+  const queue=from.packedDust?.[key]
+  const moved=queue?.splice(0,count)||[]
+  if(queue&&!queue.some(Boolean))delete from.packedDust[key]
+  if(!moved.some(Boolean)&&!to.packedDust?.[key])return
+  const dest=(to.packedDust??={})[key]??=Array(existing).fill(0)
+  for(let i=0;i<count;i++)dest.push(moved[i]||0)
+ }
+ function changeLayer(p,slot,old,next){
+  const worn=p.wornDust??={},base=p.baseDust??={}
+  if(old&&worn[slot]){
+   const key=slot+old
+   const stack=(p.packedDust??={})[key]??=Array(p.bag[key]||0).fill(0)
+   stack.unshift(worn[slot])
+  }else if(old&&p.packedDust?.[slot+old])p.packedDust[slot+old].unshift(0)
+  if(!old)base[slot]=worn[slot]||0
+  worn[slot]=next?(p.packedDust?.[slot+next]?.shift()||0):(base[slot]||0)
+  if(!next)delete base[slot]
+ }
+ function residue(p){
+  const peak=o=>Math.max(0,...Object.values(o||{}))
+  let pack=peak(p.baseDust)
+  for(const stack of Object.values(p.packedDust||{}))pack=Math.max(pack,...stack)
+  return {skin:Math.ceil(p.skinDust||0),gear:Math.ceil(peak(p.wornDust)),pack:Math.ceil(pack)}
+ }
+ function fallout(p,dt,inside){
+  if(p.radRate){
+   if(inside)return
+   const dust=p.radRate*dt*2,suit=p.outfit?.outer===3
+   p.skinDust=Math.min(100,(p.skinDust||0)+dust*(suit?.1:.65))
+   const worn=p.wornDust??={}
+   for(const slot of Object.keys(clothing)){
+    if((slot==='face'||slot==='outer')&&!p.outfit?.[slot])continue
+    if(suit&&slot!=='outer'&&slot!=='face')continue
+    worn[slot]=Math.min(100,(worn[slot]||0)+dust)
+   }
+  }else if(p.skinDust||p.wornDust||p.packedDust){
+   const {skin,gear,pack}=residue(p)
+   p.dose=Math.min(150,p.dose+dt*(skin*.0007+gear*.0006+pack*.0002))
+  }
+ }
+ function decon(v,p,laundry){
+  const shower=indoor(v,'shower'),src=supply(v,shower)
+  if(!src)return 'Reconnect shower in Engineering'
+  if((src.water??src.litres)<10)return 'Need 10 L at source'
+  if(dirty(src))return 'Contaminated · Filter the shower supply first'
+  const heated=hot(v,shower),wash=x=>Math.max(0,(x||0)-(heated?100:50))
+  const error=water(v,shower,10)
+  if(error)return error
+  if(laundry){
+   for(const stack of Object.values(p.packedDust||{}))for(let i=0;i<stack.length;i++)stack[i]=wash(stack[i])
+   for(const k in p.baseDust)p.baseDust[k]=wash(p.baseDust[k])
+  }else{
+   p.skinDust=wash(p.skinDust)
+   for(const k in p.wornDust)p.wornDust[k]=wash(p.wornDust[k])
+  }
+  const {skin,gear,pack}=residue(p)
+  return (laundry?'Laundry':heated?'Hot shower':'Cold shower')+' · 10 L · '+(laundry?'Pack '+pack+'%':'Skin '+skin+'% · Worn '+gear+'%')+' · Dose unchanged'
+ }
+ Object.assign(r,{hotspot,radiationAt,residue,moveResidue,decon})
  function environment(v,dt,grid,players){
   v.radMode=grid.radiation||'local'
   v.airMode=grid.air||'local'
@@ -1834,6 +1896,7 @@ globalThis.fieldScene172.tractor=(()=>{
    p.inhaled=Math.max(0,(p.inhaled||0)-1.5*(toxic?filtered/toxic:dt))+unfiltered
    p.radRate=radiationAt(v.radMode,p)
    p.dose=Math.min(150,(p.dose||0)+p.radRate*dt*(p.outfit?.outer===3?.2:1))
+   fallout(p,dt,inside||v.seats.includes(p.id))
    if(p.dose>=30){
     p.energy=Math.min(p.energy,p.dose>=90?15:40)
     p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
@@ -1907,7 +1970,7 @@ globalThis.fieldScene172.tractor=(()=>{
   p.energy=Math.min(100,(p.energy||0)+3)
   return dirty(from)?'Drank 0.5 L · Contaminated water':'Drank 0.5 L'
  }
- function hot(v,a){const heater=indoor(v,'boiler');return a?.hot!==false&&heater?.powered}
+ function hot(v,a){const heater=indoor(v,'boiler');return a?.hot!==false&&heater?.on&&heater.powered}
  function describe(v,a){
   if(a.k==='gen')return (a.on?'Running':'Stopped')+' · '+a.diesel.toFixed(2)+' L diesel'
   if(a.k==='cell')return Math.round(a.wh)+' / 1000 Wh'
@@ -1924,7 +1987,14 @@ globalThis.fieldScene172.tractor=(()=>{
    if(a.k==='fridge'&&a.powered&&a.loc==='inside')text+=' · Preserves cabin food'
    return text
   }
-  if(a.k==='shower'||a.k==='kitchen')return (hot(v,a)?'Hot':'Cold')+(a.k==='kitchen'?(indoor(v,'gas')&&a.gas!==false?' · Gas linked':' · No gas'):'')
+  if(a.k==='shower'){
+   const src=supply(v,a)
+   if(!src)return 'No supply'
+   if(dirty(src))return 'Filter water first'
+   if((src.water??src.litres)<10)return 'Need 10 L'
+   return hot(v,a)?'Hot · Full decon':'Cold · −50 points'
+  }
+  if(a.k==='kitchen')return (hot(v,a)?'Hot':'Cold')+(a.k==='kitchen'?(indoor(v,'gas')&&a.gas!==false?' · Gas linked':' · No gas'):'')
   return ''
  }
  function interact(v,p,add){
@@ -1962,6 +2032,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(+arg&&!(p.bag?.[key]>0))return 'Find this garment first'
    p.bag??={}
    if(!+arg&&old&&Object.entries(p.bag).reduce((n,[k,v])=>n+v*(k==='parts'?2:1),0)>=24)return 'Pack full'
+   changeLayer(p,id,old,+arg)
    if(+arg&&!--p.bag[key])delete p.bag[key]
    if(old)p.bag[id+old]=(p.bag[id+old]||0)+1
    p.outfit={...p.outfit,[id]:+arg}
