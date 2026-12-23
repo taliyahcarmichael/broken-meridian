@@ -277,6 +277,7 @@ div.idpic{display:block;color:#342a21;border-radius:0}
  main{grid-template-columns:clamp(183px,16.2vw,278px) minmax(0,1fr) clamp(211px,16vw,280px)}
  .terminal{align-self:start;max-height:100%;overflow:auto}
  #results{display:none}
+ .terminal .card.indexing #results{display:block;max-height:clamp(120px,32vh,390px);overflow:auto}
  .terminal .card{flex:none}
  .card input{font-size:12px}
 }
@@ -336,8 +337,8 @@ div.idpic{display:block;color:#342a21;border-radius:0}
 </style><link rel="stylesheet" href="/archive154.css" media="screen"></head><body><main>
 <header><svg width="58" viewBox="0 0 84 36" fill="#d8a362" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><strong>ARCHIVES</strong><span class="brand">/ THE BROKEN MERIDIAN</span><span class="stripe flex"></span><button id="mobile">INDEX</button><button id="audio" aria-label="Sound controls">SFX ♪</button><button id="lamp" aria-label="Desk lamp" aria-pressed="true"><span>LAMP</span></button><a href="/office">OFFICE</a><a href="/chart">CHART ROOM</a><a href="/">Gazette</a></header>
 <nav class="metal"><div class="plate">DEPARTMENTS</div><div id="drawers" class="flex scroll"></div></nav>
-<div id="desk"><nav class="scroll" id="records" aria-label="Record index"></nav><button id="ribbon" aria-label="Remove bookmark" hidden></button><button id="tab" title="Return to file cover"></button><nav id="sections" hidden aria-label="Dossier sections"></nav><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
-<section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">RECORD INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all records" aria-label="Search all records"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
+<div id="desk"><nav class="scroll" id="records" aria-label="Department files"></nav><button id="ribbon" aria-label="Remove bookmark" hidden></button><button id="tab" title="Return to file cover"></button><nav id="sections" hidden aria-label="Dossier sections"></nav><article tabindex="0" class="scroll"><div id="sheet"><div id="leaves"></div></div><div id="pager"><button id="prev" aria-label="Previous page">◂ PREV</button><output id="number"></output><button id="next" aria-label="Next page">NEXT ▸</button></div><div id="flip"></div></article></div>
+<section class="metal terminal"><button id="fixture" aria-label="Toggle work light"></button><div class="card flex"><label for="query">MASTER INDEX <small>F. 02</small></label><input id="query" type="search" placeholder="Search all departments" aria-label="Search all departments"><div id="count" aria-live="polite"></div><div id="results" class="scroll"></div></div><div id="tools"><button class="key" id="mark">☆ Mark</button><button class="key" id="saved">Bookmarks</button><button class="key" id="recent">Recent</button><button class="key" id="annotate">Notes</button></div></section>
 <footer><i></i>PUBLIC COLLECTION<span class="stripe flex"></span><span class="wide">DIRECTORATE OF RECORDS AND PRESERVATION</span><span>200 A.S. · DRAFT</span></footer>
 </main><dialog id="memo" aria-label="FIELD NOTES"><form method="dialog">FIELD NOTES<button>Close ×</button></form><div id="notes"><label for="note">FIELD NOTES · THIS BROWSER ONLY</label><textarea id="note" maxlength="10000" placeholder="Add an observation…"></textarea><span id="state" role="status"></span></div></dialog><dialog id="mix" aria-label="AUDIO PANEL"><form method="dialog">AUDIO PANEL<button>Close ×</button></form><label>MECHANISMS<input type="range" id="effects"></label><button id="mute"></button></dialog>
 <script src="/insignia.js"></script><script>
@@ -950,7 +951,7 @@ function plan(r){
  }).join('')+'<circle cx="260" cy="103" r="8" stroke="#922f1c" fill="#ddc395" stroke-width="3"/></svg>'
 }
 const find=id=>records.find(r=>r.id===id),code=r=>(r.id==='directorate'?'FAC':r.dept==='Timeline'?'CHR':r.dept.slice(0,3).toUpperCase())+' / '+String(records.indexOf(r)+1).padStart(3,'0');
-let active,category='All records',mode='',q=$('input'),sheet=$('#sheet'),main=$('main');
+let active,category='',mode='',q=$('input'),sheet=$('#sheet'),main=$('main');
 function load(k,fallback){try{return JSON.parse(localStorage.getItem('bm-arc:'+k))??fallback}catch{return fallback}}
 function save(k,data){try{localStorage.setItem('bm-arc:'+k,JSON.stringify(data));return true}catch{return false}}
 let recent=load('recent',[]),saved=load('saved',[]);
@@ -958,25 +959,27 @@ function browse(open){main.classList.toggle('browse',open);$('#mobile').textCont
 $('#mobile').onclick=()=>browse(!main.classList.contains('browse'));
 function list(){
  let key=q.value.trim().toLowerCase();
+ const files=records.filter(r=>r.dept===category);
+ const indexing=!!(key||mode);
+ $('#results').parentElement.classList.toggle('indexing',indexing);
  let rows=mode?(mode==='recent'?recent:saved).map(find).filter(Boolean):records;
- rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,r.region,r.fields,r.profile,r.person?.role,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category==='All records'||category===r.dept);
+ rows=rows.filter(r=>key?[r.title,r.dept,r.source,r.status,r.note,r.region,r.fields,r.profile,r.person?.role,...r.body,r.quote,code(r)].join(' ').toLowerCase().includes(key):mode||category===r.dept);
  if(key){const rank=r=>r.title.toLowerCase()===key?0:r.title.toLowerCase().includes(key)?1:2;rows.sort((a,b)=>rank(a)-rank(b))}
  $('#count').textContent=(key?'SEARCH':mode.toUpperCase()||category.toUpperCase())+' · '+rows.length;
- $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+'</small>'+r.title+'</a>').join('')||'<p style="font:inherit">No records here. Try All records.</p>';
+ $('#results').innerHTML=rows.map((r,i)=>'<a style="--i:'+i+'" href="#'+r.id+'" aria-current="'+(active===r)+'"><small>'+code(r)+(indexing?' · '+r.dept:'')+'</small>'+r.title+'</a>').join('')||'<p>'+(key?'No matches. Try a name or file number.':mode==='saved'?'No bookmarks yet.':'No recent files.')+'</p>';
  const rail=$('#records');
- rail.replaceChildren(...rows.map(r=>{
+ rail.replaceChildren(...files.map(r=>{
   const a=document.createElement('a');
   a.href='#'+r.id;a.title=r.title;a.dataset.code=code(r).slice(-3);
   a.setAttribute('aria-label',r.title);a.setAttribute('aria-current',String(r===active));
   a.innerHTML='<small>'+code(r)+'</small><span>'+r.title+'</span>';
   return a
  }));
- if(!rows.length)rail.innerHTML=$('#results').innerHTML;
  const chosen=rail.querySelector('[aria-current=true]');
  if(chosen){
   if(chosen.offsetTop<rail.scrollTop||chosen.offsetTop+chosen.offsetHeight>rail.scrollTop+rail.clientHeight)rail.scrollTop=chosen.offsetTop-5
  }else rail.scrollTop=0;
- all('.drawer').forEach(b=>b.setAttribute('aria-pressed',!key&&!mode&&category===b.dataset.cat));
+ all('.drawer').forEach(b=>b.setAttribute('aria-pressed',category===b.dataset.cat));
  for(let n of ['saved','recent'])$('#'+n).setAttribute('aria-pressed',mode===n);
  $('#mark').textContent=saved.includes(active.id)?'★ Unmark':'☆ Mark';
  $('#ribbon').hidden=!saved.includes(active.id);$('#mark').setAttribute('aria-pressed',saved.includes(active.id))
@@ -1263,8 +1266,8 @@ function fileReady(){
 }
 function read(){
 
- const firstVisit=!active;let r=active=find(location.hash.slice(1))||records[0];
- if((firstVisit&&location.hash)||(r.dept==='Timeline'||category!=='All records')&&!q.value&&!mode)category=r.dept;document.title=r.title+' · Meridian Archives';
+ const r=active=find(location.hash.slice(1))||records[0];
+ category=r.dept;document.title=r.title+' · Meridian Archives';
  recent=[r.id,...recent.filter(id=>id!==r.id)].slice(0,12);save('recent',recent);
  let photo=r.art==null?'':'<div role="img" aria-label="'+captions[r.art]+'" class="photo" style="background-position:50% '+r.art*100/3+'%"></div><div class="caption">Plate 0'+(r.art+1)+' · '+captions[r.art]+'</div>';
  $('#tab').textContent=code(r);
@@ -1283,15 +1286,18 @@ function mark(){
  list();if(!ok)$('#mark').textContent='Session only'
 }
 function annotate(){browse(false);$('#memo').showModal();$('#note').focus();$('#notes').scrollIntoView({block:'nearest'})}
-for(let name of ['Timeline','All records','Factions','History','Personnel','Military','Vehicles','Armoury','Anomalies','Religion','Bestiary','Locations','Civilian Life']){
+for(let name of ['Timeline','Factions','History','Personnel','Military','Vehicles','Armoury','Anomalies','Religion','Bestiary','Locations','Civilian Life']){
  let button=document.createElement('button');button.dataset.cat=name;button.className='drawer';button.innerHTML='<span>'+name+'</span>';
  button.onclick=()=>openDrawer(button,name);
  $('#drawers').append(button)
 }
 $('#ribbon').onclick=$('#mark').onclick=mark;$('#annotate').onclick=annotate;
 for(let n of ['saved','recent'])$('#'+n).onclick=()=>{mode=mode===n?'':n;q.value='';list()};
-q.oninput=()=>{mode='';list();$('#records').scrollTop=0};
-q.onkeydown=e=>{if(e.key==='Enter')$('#results a')?.click()};
+q.oninput=()=>{mode='';list();$('#results').scrollTop=0};
+q.onkeydown=e=>{
+ if(e.key==='Enter')$('#results a')?.click();
+ if(e.key==='Escape'){q.value='';mode='';list()}
+};
 document.addEventListener('click',e=>{let a=e.target.closest('a');if(a?.getAttribute('href')==='#'+active.id)read()});
 addEventListener('hashchange',read);read();
 function finish(panel){
