@@ -44,58 +44,152 @@ function night(){
  for(const canvas of [surface,dim]){canvas.width=image.naturalWidth;canvas.height=image.naturalHeight}
  const {width,height}=dim
  dc.drawImage(image,0,0,width,height)
+ // Restore a clear pane behind the mug using the neighbouring strip of harbour.
+ dc.save()
+ dc.scale(width/900,height/507)
+ dc.beginPath()
+ dc.moveTo(556,58);dc.lineTo(594,58);dc.lineTo(588,118);dc.lineTo(560,120);dc.closePath();dc.clip()
+ dc.drawImage(image,521*width/900,57*height/507,34*width/900,64*height/507,555,57,40,64)
+ dc.restore()
  const day=surface.getContext('2d'),light=dc.getImageData(0,0,width,height)
- const rgb=light.data
+ const rgb=light.data,nightFrame=dc.createImageData(width,height),d=nightFrame.data
  for(let i=0;i<rgb.length;i+=4){
-  const x=(i/4%width)/width,y=Math.floor(i/4/width)/height
-  const falloff=.92-.48*((x-.34)**2+(y-.46)**2)
-  for(let j=i;j<i+3;j++)rgb[j]*=falloff
+  const x=(i/4%width)*900/width,y=Math.floor(i/4/width)*507/height
+  const outside=y<148&&x>280&&x<720&&y<Math.max(122,148-Math.max(0,24-Math.abs(x-574))*2)&&
+   (x>324||x>302+y*.17)&&!(x>688&&y>114)
+  const distance=((x-278)/207)**2+((y-203)/172)**2
+  const pool=1/(1+distance)
+  const flame=Math.max(0,1-((x-278)/67)**2-((y-157)/85)**2)
+  const rim=Math.max(0,1-((x-532)/350)**2-((y-140)/155)**2)
+  const r=rgb[i],g=rgb[i+1],b=rgb[i+2]
+  const ambient=.24+.15*rim
+  const lamp=.86*pool+.16*flame
+  const cold=(r*.39+g*.45+b*.16)*ambient*(1-.94*Math.min(1,flame*2))
+  d[i]=cold*.57;d[i+1]=cold*.72;d[i+2]=cold*.88;d[i+3]=255
+  rgb[i]=d[i]+r*lamp;rgb[i+1]=d[i+1]+g*lamp*.91;rgb[i+2]=d[i+2]+b*lamp*.75
+  if(outside){
+   const v=r>130&&r>b*2 ? .82 : .61
+   for(let c=0;c<3;c++)d[i+c]=rgb[i+c]=[r,g,b][c]*v
+  }
  }
  day.putImageData(light,0,0)
- dc.putImageData(light,0,0)
- const frame=dc.getImageData(0,0,dim.width,dim.height),d=frame.data
- for(let i=0;i<d.length;i+=4){
-  const x=(i/4%width)*900/width,y=Math.floor(i/4/width)*507/height
-  if(y<158&&x>285&&x<722&&d[i+2]>d[i])continue
-  const glass=Math.max(0,1-((x-278)/52)**2-((y-158)/73)**2)
-  const level=(.4+.22*Math.min(1,Math.abs(x-288)/400))*(1-.84*Math.min(1,glass*2))
-  const l=(d[i]*.45+d[i+1]*.4+d[i+2]*.15)*level
-  d[i]=l*.55+d[i]*level*.23;d[i+1]=l*.78+d[i+1]*level*.27;d[i+2]=l*1.07+d[i+2]*level*.3
+ dc.putImageData(nightFrame,0,0)
+ // Soft penumbrae project away from the lantern across the desk.
+ const mask=document.createElement('canvas')
+ mask.width=900;mask.height=507
+ const ink=mask.getContext('2d')
+ function cast(points,opacity){
+  ink.fillStyle='rgba(0,0,0,'+opacity+')'
+  ink.beginPath()
+  for(const [x,y] of points)ink.lineTo(x,y)
+  ink.closePath();ink.fill()
  }
- dc.putImageData(frame,0,0)
+ cast([[0,178],[75,243],[229,257],[0,308]],.71)
+ cast([[383,246],[495,245],[625,264],[538,271],[397,263]],.61)
+ cast([[552,222],[610,242],[744,253],[739,269],[543,239]],.57)
+ cast([[697,241],[900,243],[900,306],[771,280]],.65)
+ cast([[318,326],[340,366],[336,409],[320,353],[279,412]],.48)
+ cast([[293,422],[448,447],[470,477],[320,441]],.5)
+ cast([[581,418],[629,402],[706,454],[651,469]],.64)
+ cast([[684,309],[854,350],[900,383],[900,463],[815,422],[786,367]],.52)
+ cast([[713,392],[746,465],[821,495],[772,421]],.55)
+ day.save();day.filter='blur(6px)';day.drawImage(mask,0,0,width,height);day.restore()
+
 }
 if(image.complete&&image.naturalWidth)night();else image.onload=night
 const ctx=$('#weather').getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)')
-let timer
+const lights=[[372,106,376],[464,110,464],[645,102,646],[656,102,656],[685,95,684]]
+let glintAt=6+Math.random()*12,gustAt=3+Math.random()*5
+function harbour(t){
+ for(const [x,y,water] of lights){
+  const pulse=.5+.32*Math.sin(t*.95+x)+.18*Math.sin(t*2.2+y)
+  ctx.fillStyle='rgba(9,10,16,'+(.59*pulse)+')'
+  ctx.fillRect(x-5,y-4,10,8)
+  ctx.fillStyle='rgba(255,179,78,'+(.36*(1-pulse))+')'
+  ctx.fillRect(x-2,y-1,4,2)
+  for(let k=0;k<7;k++){
+   const shift=Math.round(Math.sin(t*2+k*5+x)*2)
+   ctx.fillRect(water+shift-2,121+k*3,3+k%3,1)
+  }
+ }
+}
+function steam(t){
+ ctx.save()
+ ctx.globalCompositeOperation='screen'
+ for(let i=0;i<66;i++){
+  const a=i/66,phase=t*2.1-a*9
+  const x=572+a*(10*Math.sin(phase)+6*Math.cos(t*1.4-a*6)+5)
+  const w=1+a*5+.7*Math.cos(phase)
+  ctx.fillStyle='rgba(183,183,176,'+(.085*(1-a)*Math.min(1,a*12))+')'
+  ctx.fillRect(Math.round(x-w),123-i,Math.ceil(w*2),2)
+  ctx.fillRect(Math.round(x-w*.48),123-i,Math.ceil(w),1)
+ }
+ ctx.restore()
+}
+function glint(t){
+ if(t<glintAt)return
+ const u=(t-glintAt)/2.6
+ if(u>1){glintAt=t+23+Math.random()*48;return}
+ if(!lit)return
+ ctx.save()
+ ctx.translate(691,289);ctx.rotate(.216)
+ const x=u*103
+ const g=ctx.createLinearGradient(x-16,0,x+16,0)
+ g.addColorStop(0,'#ffe2ae00');g.addColorStop(.5,'#ffe2ae');g.addColorStop(1,'#ffe2ae00')
+ ctx.globalAlpha=.83*Math.sin(u*Math.PI)**2
+ ctx.fillStyle=g;ctx.fillRect(0,-1,104,1.8)
+ ctx.restore()
+}
+// Lift the top sheet along a diagonal hinge. Its projection stays fixed at the fold.
+function lift(x,y,edge,side,h){
+ if(h<.15||!dim.width)return
+ const src=lit?$('#day'):dim
+ const det=edge[0]*side[1]-side[0]*edge[1]
+ const a=h*(side[1]-edge[1])/det,b=h*(edge[0]-side[0])/det
+ function corner(){
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(...edge);ctx.lineTo(...side);ctx.closePath()
+ }
+ ctx.save();ctx.translate(x,y);corner()
+ ctx.fillStyle='rgba(7,4,3,'+Math.min(.86,h*.24)+')';ctx.fill()
+ ctx.transform(1,a,0,1+b,0,-h)
+ corner();ctx.clip()
+ ctx.drawImage(src,-x,-y,900,507)
+ ctx.fillStyle='rgba(255,206,126,'+(h*(lit ? .016 : .003))+')';ctx.fill()
+ ctx.restore()
+}
+function wind(t){
+ const u=t-gustAt
+ if(u<0)return
+ if(u>4){gustAt=t+13+Math.random()*22;return}
+ const rise=v=>v<0||v>3?0:Math.sin(v*Math.PI/3)**2*(.8+.2*Math.sin(v*6))
+ lift(49,484,[66,-14],[-9,-44],5*rise(u))
+ lift(678,452,[-74,3],[-10,-48],4*rise(u-.72))
+}
+let timer,elapsed=0,last=0
 function draw(){
- const t=performance.now()/1000
+ const now=performance.now();elapsed+=Math.min(80,now-last);last=now
+ const t=elapsed/1000
  ctx.clearRect(0,0,900,507)
  ctx.save()
  ctx.beginPath()
  for(const [x,w] of [[291,94],[399,103],[518,94],[625,91]]){
-  ctx.rect(x,0,w,20);ctx.rect(x,29,w,115)
+  ctx.rect(x,0,w,20);ctx.rect(x,29,w,x===518?90:115)
  }
  ctx.clip()
- ctx.fillStyle='#c6edff30'
+ ctx.fillStyle='#c6edff16'
  for(let i=0;i<146;i++){
   const y=(i*41+t*(130+i%11*18))%162-12,x=310+i*83%422-y*.09
   ctx.fillRect(x|0,y|0,1,2+i%7)
  }
  for(let i=0;i<25;i++){
   const y=(t*(6+i%6)+i*31)%154
-  ctx.fillStyle='#c3efff3a';ctx.fillRect(328+i*73%374,y|0,1,6)
+  ctx.fillStyle='#c3efff19';ctx.fillRect(328+i*73%374,y|0,1,6)
  }
  ctx.restore()
- ctx.fillStyle='#daeaf321'
- for(let i=0;i<18;i++){
-  const a=(t*.36+i*.051)%1
-  ctx.globalAlpha=1-a
-  ctx.fillRect(573+Math.sin(a*9-t*2)*5|0,120-a*50|0,3,3)
- }
- ctx.globalAlpha=1
+ harbour(t);steam(t);glint(t);wind(t)
  if(!lit)return
- const glow=ctx.createRadialGradient(282,153,4,282,153,117)
- glow.addColorStop(0,'rgba(255,202,89,'+(.16+.05*Math.sin(11*t)+.04*Math.sin(17*t))+')')
+ const glow=ctx.createRadialGradient(278,160,3,278,160,85)
+ glow.addColorStop(0,'rgba(255,202,89,'+(.067+.016*Math.sin(11*t)+.012*Math.sin(17*t))+')')
  glow.addColorStop(1,'#ff810000');ctx.fillStyle=glow;ctx.fillRect(164,35,236,236)
  for(let i=0;i<3;i++){
   const x=282+Math.sin(t*(1.5+i*.34)+i)*54+Math.cos(t*4+i)*14|0
