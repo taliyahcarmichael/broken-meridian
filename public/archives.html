@@ -984,6 +984,14 @@ for(const i of greatCircuit.stops){
  r.near=[...new Set([...r.near,...adjacent])];
  r.links=[...new Set([...r.links,'circuit','rodina',...[...adjacent].map(loc)])]
 }
+{
+ const village=records.find(r=>r.id===loc(greatCircuit.ids.bereza));
+ village.body.splice(2,1,'A retired passenger car on the opposite platform serves as a family home. From the supper table the children can see the winding bench. They know the hour by which of their neighbours is standing at it.',
+ 'Above the footbridge, the gardeners grow salad greens under lamps salvaged from the inspection pits. The morning shift carries water up the stairs. The evening shift brings the harvest down in the same buckets.');
+ const yard=records.find(r=>r.id===loc(greatCircuit.ids.korel));
+ yard.body.splice(2,0,'Nine workshops share one heavy repair cradle. The crane crew has first call on the town’s power. When the lamps dim on the residential terraces, people step out onto the balconies to see what is coming off the engine.',
+ 'During overhaul the sidings take on street names. A child sent to fetch bread can follow the chalk arrows from the school car to the kitchens. On the last morning the yard clerk walks the platforms with a wet rag, taking the streets down one by one.');
+}
 function chronology(){
  return '<div class="run">'+eras.map(([era,span,events])=>'<section class="era"><h2>'+era+' <small>'+span+'</small></h2>'+events.map(([id,date,title,status])=>'<a href="#'+id+'"><b>'+date+'</b> '+title+' <em>'+status+'</em></a>').join('')+'</section>').join('')+'</div><div class="scribble">The dates follow the western register. Keep both accounts of the first night.</div>'
 }
@@ -1046,6 +1054,10 @@ const seal='<svg class="seal" viewBox="0 0 100 100" aria-label="Directorate arch
 function grid(pairs){return '<div class="data">'+pairs.map(([label,value])=>'<div class="cell"><small>'+label+'</small>'+(value||'<span class="bar" role="img" aria-label="Redacted"></span>')+'</div>').join('')+'</div>'}
 const uniforms={vardessia:'Chapter Sergeant',industrial:'Foundry Engineer',synod:'Sister of Mercy','free-ports':'Harbour Warden',banners:'Road Captain',kharadi:'Pathfinder'};
 function form(r,photo){
+ if(r.station===greatCircuit.ids.bereza||r.station===greatCircuit.ids.korel){
+  const n=r.station===greatCircuit.ids.bereza?3:4,[caption,alt]=rodinaPlates[n];
+  photo='<div style="break-inside:avoid"><button class="rodinaArt" data-plate="'+n+'" aria-label="Enlarge illustration. '+alt+'" style="background-image:url(/'+(n===3?'bereza':'korel')+'-station.webp);background-position:center;aspect-ratio:2"></button><div class="caption">'+caption+'</div></div>';
+ }
  if(r.person){
   const {role,faction,station,posting,contact}=r.person;
   const ref=id=>'<a class="xref" href="#'+id+'">'+find(id).title+'</a>';
@@ -1219,7 +1231,9 @@ function referenceProse(record){
 const rodinaPlates=[
  ['Kamenny Most · First Light','Rodina emerges into the snow at Kamenny Most, a single lamp burning at the tip of her rounded nose.'],
  ['Eastern crossing · The driving watch','Two drivers work under amber gauges with the tunnel signals ahead.'],
- ['Car 86 · The evening meal','Vera cooks beside the bunks as a child checks the tomato plants and a guard watches the door.']
+ ['Car 86 · The evening meal','Vera cooks beside the bunks as a child checks the tomato plants and a guard watches the door.'],
+ ['Bereza · The school platform','A traction motor hangs opposite a converted family carriage beneath the garden footbridge.'],
+ ['Korel · Annual overhaul','The heavy repair cradle and residential terraces of the underground rail town.']
 ]
 function rodinaPart(part){
  const plate=['#The lead engine','#The driving watch','#Car 86'].findIndex(title=>part.startsWith(title+'\n'));
@@ -1232,7 +1246,7 @@ document.addEventListener('click',e=>{
  const d=document.createElement('dialog'),pic=tile.cloneNode(false);
  pic.removeAttribute('data-plate');pic.setAttribute('aria-label','Close enlarged illustration');pic.style.cursor='zoom-out';
  d.style.cssText='width:min(94vw,1254px,245vh);max-width:95vw;padding:7px;background:#251e16;color:#eedcb7;border:2px solid #97744a';
- d.append(pic,document.createTextNode(rodinaPlates[+tile.dataset.plate][0]+' · Click to close'));
+ if(+tile.dataset.plate>=3)d.style.width='min(94vw,1774px,165vh)';d.append(pic,document.createTextNode(rodinaPlates[+tile.dataset.plate][0]+' · Click to close'));
  document.body.append(d);d.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal()
 })
 function dossierText(part){
