@@ -17,7 +17,15 @@ dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px 
 dialog.innerHTML='<strong style="color:#f1c78c">COMBAT & EXPLORATION</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
 const status=dialog.querySelector('p')
 document.body.append(dialog)
-let end
+let end,resume
+const disconnect=document.createElement('button')
+disconnect.type='button'
+disconnect.style.cssText=button.style.cssText+';color:#efbca7;background:#291c1b'
+disconnect.onclick=()=>{if(resume&&confirm(disconnect.title))end?.()}
+window.addEventListener('keydown',e=>{
+ if(!resume||e.key!=='F8'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
+ e.preventDefault();e.stopImmediatePropagation();resume()
+},true)
 dialog.querySelector('button').onclick=()=>end?.()
 dialog.oncancel=e=>{e.preventDefault();end?.()}
 const wait=n=>new Promise(r=>setTimeout(r,n))
@@ -68,12 +76,29 @@ async function describe(pc,kind){
  return pc.localDescription.sdp
 }
 button.onclick=async()=>{
+ if(resume)return resume()
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,peer,world
  const records=new Map(),peers=new Set(),pending=new Set()
+ function resetNav(){
+  resume=null;disconnect.remove();button.textContent='Combat & Exploration'
+ }
+ function park(){
+  if(closed||resume||!stage.open)return
+  stage.close()
+  button.textContent='Resume field · F8'
+  disconnect.textContent=info.gm?'Close field':'Leave field'
+  disconnect.title=info.gm?'Close the field and disconnect all players?':'Disconnect from the field?'
+  button.after(disconnect);button.focus()
+  resume=()=>{
+   if(token!==localStorage.getItem('bm.seat.v1'))return leave()
+   resetNav();stage.showModal();frame.contentWindow.focus()
+  }
+ }
  function finish(message){
+  resetNav()
   if(closed)return
   closed=true;clearInterval(timer)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
@@ -140,7 +165,8 @@ button.onclick=async()=>{
   removeEventListener('message',ready)
   port=e.ports[0]
   port.onmessage=({data})=>{
-   if(data.returnToTable)return leave()
+   if(data.returnToTable)return park()
+   if(resume)return
    if(data.cmd==='sync127'&&seat){
     if(info.practice)return port.postMessage({report:'Open a live session to sync Personnel'})
     if(busy)return
