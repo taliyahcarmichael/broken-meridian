@@ -14,6 +14,8 @@ function prop(x, y, w, h, key, turn = 0) {
 function wall(x, y, w, h) {
   add(x, y, w, h, 4);
 }
+const street141=globalThis.activeMarket141;
+if(street141)street141.build(wall,prop);else{
 wall(256, 48, 720, 16);
 wall(256, 64, 16, 125);
 wall(256, 246, 16, 82);
@@ -76,6 +78,7 @@ for (let i = 0; i < 2; i++) add(65, 84 + i * 102, 145, 64, 2 - i);
 add(180, 532, 64, 156, 0);
 prop(243, 330, 38, 49, "dumpster_opened");
 for (const [x, y] of [[75, 326], [72, 577], [101, 741], [216, 777], [72, 815], [295, 725]]) prop(x - 30, y - 30, 60, 60, "tree_3_1");
+}
 function spawn() {
   return { x: 640, y: 448, vx: 0, vy: 0, distance: 0 };
 }
@@ -98,6 +101,7 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ if(name.startsWith("bm_"))return name==="bm_bench"?60:name==="bm_cold"?235:110;
  const exact={office_chair_1:80.25,table_office_1:80.3,trash_can_10:160,trash_bag_2:17,toolbox_1:90.3,locker_series:260.35,car_1:140,forklift_1_body:150,train_car_1:400,tree_3_1:300,dumpster_opened:160.3,pallet_3:10,pallet_5:10,pallet_9:50,shelves_2_2:260,field_crate:95,generator_1:250.4,generator_medium_1:250,truck_cab_trailer1:250};
  if(name.startsWith('warehouse_shelves_'))return +name.split('_').pop()<=10?260.4:260;
  if(name.startsWith('barrel_top_'))return 110.35;
@@ -159,7 +163,7 @@ function canPose137(p,cmd){
  return !blocks.some(b=>b[6]>0&&obstructs137(b,p.x,p.y,z))
 }
 function ray(...args){return trace137(...args)}
-var lights = [[534, 302, 168, 0], [692, 301, 161, 1], [812, 303, 125, 0], [901, 137, 106, 1], [782, 132, 99, 1], [461, 71, 183, 1], [282, 256, 130, 0], [684, 73, 154, 0], [502, 543, 163, 1], [632, 542, 140, 0], [801, 802, 184, 0], [402, 801, 174, 1], [568, 650, 136, 1], [180, 393, 165, 1], [217, 525, 164, 0], [1e3, 383, 157, 0], [1050, 523, 188, 1], [1051, 164, 153, 1], [1024, 811, 174, 0], [112, 78, 156, 0], [251, 768, 150, 1], [616, 374, 156, 1], [920, 459, 134, 1], [1163, 401, 186, 0], [1140, 737, 146, 0], [974, 629, 123, 0], [108, 580, 121, 1]];
+var lights = street141?street141.lights.slice():[[534, 302, 168, 0], [692, 301, 161, 1], [812, 303, 125, 0], [901, 137, 106, 1], [782, 132, 99, 1], [461, 71, 183, 1], [282, 256, 130, 0], [684, 73, 154, 0], [502, 543, 163, 1], [632, 542, 140, 0], [801, 802, 184, 0], [402, 801, 174, 1], [568, 650, 136, 1], [180, 393, 165, 1], [217, 525, 164, 0], [1e3, 383, 157, 0], [1050, 523, 188, 1], [1051, 164, 153, 1], [1024, 811, 174, 0], [112, 78, 156, 0], [251, 768, 150, 1], [616, 374, 156, 1], [920, 459, 134, 1], [1163, 401, 186, 0], [1140, 737, 146, 0], [974, 629, 123, 0], [108, 580, 121, 1]];
 var vision = { near: 14, dark: 65, far: 315, nv: 390, angle: 1.19, beam: 0.36, reach: 300, lit: 0.34 };
 function clear(x, y, t, standing = false) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
@@ -230,8 +234,8 @@ function obscured(p, t, fields) {
   });
 }
 var gates = [
-  { id:"freight", name: "Freight shutter", x: 552, y: 314, w: 124, h: 12 },
-  { id:"dispatch", lock:true, swing:{x:882,y:264,w:6,h:56}, name: "Dispatch door", x: 832, y: 314, w: 56, h: 12 }
+  { id:"freight", name: street141?"Co-op shutter":"Freight shutter", x: 552, y: 314, w: 124, h: 12 },
+  { id:"dispatch", lock:true, swing:{x:882,y:264,w:6,h:56}, name: street141?"Pharmacy door":"Dispatch door", x: 832, y: 314, w: 56, h: 12 }
 ];
 // Door geometry comes from the active map, including optional swing clearance.
 const doorShapes = gates.map(g => ({
@@ -311,7 +315,7 @@ function terrainState(hp) {
 function gone(x, y) {
   return fragile.some((o) => o.x === x && o.y === y && !blocks.includes(o.block));
 }
-var panels = [
+var panels = street141?street141.panels:[
   { x: 600, y: 444, label: "Main DB", bit: 16 },
   { x: 567, y: 291, label: "Receiving", bit: 1 },
   { x: 907, y: 346, label: "Dispatch", bit: 2 },
@@ -596,6 +600,7 @@ function worldLoot(saved = null) {
   function add2(kind, x, y, w, h, name, stock) {
     list.push({ id: list.length, kind, x, y, w, h, name, stock, arms: {}, version: 0 });
   }
+  if(street141)for(const entry of street141.loot)add2(...structuredClone(entry));else{
   for (const [x, y, w, h, key] of props) {
     if (key === "locker_series") add2("locker", x, y, w, h, "Service lockers", { helmet: 1, cell: 2, med: 1, pistol: 12, flare: 1 });
     if (key === "field_crate") add2("crate", x, y, w, h, "Supply crate", { vest: 1, ak: 30, shell: 6, smoke: 1, food: 2 });
@@ -603,9 +608,6 @@ function worldLoot(saved = null) {
   }
   add2("ground", 661, 443, 12, 10, "Field pouch", { ak: 15, med: 1, helmet: 1, vest: 1 });
   add2("ground", 769, 431, 12, 10, "Loose supplies", { food: 1, flare: 1 });
-  function arm(o, i) {
-    o.arms[i] = { loaded: kit[i].cap, reserve: kit[i].cap * 2 };
-  }
   const lockers = list.filter((o) => o.kind === "locker"), crates = list.filter((o) => o.kind === "crate");
   arm(lockers[0], 5);
   arm(lockers[1], 8);
@@ -613,6 +615,11 @@ function worldLoot(saved = null) {
   arm(crates[0], 7);
   arm(crates[1], 11);
   arm(list.at(-1), 10);
+  }
+  function arm(o, i) {
+    o.arms[i] = { loaded: kit[i].cap, reserve: kit[i].cap * 2 };
+  }
+
   if (saved) list.splice(0, list.length, ...saved);
   function fallen(t) {
     if(t.type==="Cinderback") return;
@@ -724,7 +731,7 @@ function worldLoot(saved = null) {
 var calls = ["Iris", "Finch", "Ash", "Pike", "Wren"];
 var allowance = 400;
 function soldier(id, all = false) {
-  return { ...spawn(), ...fresh(), drag: null, stress: 0, suppressed: false, skip: false, bag: {}, helmet: 0, plate: false, vest: 0, health: 4, energy: 60, power: 55, owned: kit.map((_, i) => i < 5 || all), search: -1, id, x: 640 - id * 37, y: 448 + id % 2 * 26, a: 0, prone: false, action: null, nv: false, light: false, left: allowance, slow: true, slot: 0, loaded: kit.map((k, i) => i < 5 || all ? k.cap : 0), reserve: kit.map((k, i) => i < 5 || all ? k.reserve : 0), ammo: 30, ack: 0 };
+  return { ...spawn(), ...fresh(), drag: null, stress: 0, suppressed: false, skip: false, bag: {}, helmet: 0, plate: false, vest: 0, health: 4, energy: 60, power: 55, owned: kit.map((_, i) => i < 5 || all), search: -1, id, x:street141?145-id*27:640-id*37, y:street141?468+id%2*32:448+id%2*26, a: 0, prone: false, action: null, nv: false, light: false, left: allowance, slow: true, slot: 0, loaded: kit.map((k, i) => i < 5 || all ? k.cap : 0), reserve: kit.map((k, i) => i < 5 || all ? k.reserve : 0), ammo: 30, ack: 0 };
 }
 function targets() {
   return [[843, 448], [345, 429], [608, 281]].map(([x, y], i) => ({ x, y, hp: 4, helmet: i ? 1 : 0, vest: i === 2 ? 2 : 0, id: 5 + i }));
@@ -1403,7 +1410,7 @@ function room(storage = null, all = false, directory = []) {
     seats.set(id, s);
     if (!npc && turn >= 0 && !order.includes(id)) order.push(id);
     if (gm) {
-      const list = savedNPC ?? targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] }));
+      const list = savedNPC ?? (street141?[]:targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
       bots = [];
       for (const m of list) deploy(m, !!savedNPC);
     }
