@@ -765,6 +765,21 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   c.restore()
   rig.drawKit(c,v,deck,players)
+  if(!v.preview&&(v.radMode||'local')==='local'){
+   const {x,y}=rig.hotspot
+   c.save();c.translate(x,y)
+   c.font='bold 8px monospace';c.textAlign='center'
+   for(const dx of [-46,46]){
+    c.fillStyle='#171b1b';c.fillRect(dx-17,-12,34,26)
+    c.fillStyle='#e3b852';c.fillRect(dx-15,-10,30,22)
+    c.fillStyle='#211e19';c.fillText('RAD',dx,10)
+    c.fillRect(dx-1,-5,3,3)
+    for(let i=0;i<3;i++){
+     c.beginPath();c.moveTo(dx,-4);c.arc(dx,-4,6,i*2*Math.PI/3,(2*i+1)*Math.PI/3);c.fill()
+    }
+   }
+   c.restore()
+  }
   if(!v.preview&&(v.airMode||'local')==='local'){
    const {x,y,radius}=rig.plume
    c.save();c.translate(x,y)
@@ -1513,6 +1528,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  // Temperature ranges are game balance values. Each layer widens one end of the comfort band.
  const clothing={
+  face:[['Unmasked',0,0,0],['Gas mask',0,0,0]],
   torso:[['Field shirt',3,1,0],['Desert tunic',1,5,0],['Wool pullover',8,-3,0]],
   outer:[['No jacket',0,0,0],['Rain shell',3,-2,75],['Winter parka',15,-8,55]],
   legs:[['Cargo trousers',3,0,5],['Linen trousers',1,3,0],['Thermal trousers',8,-4,15]],
@@ -1526,13 +1542,13 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
- const medicalGoods={fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
- const packKg={food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,feet1:.7,feet2:1.5}
+ const medicalGoods={cartridge:['Mask filter','FILT'],geiger:['Geiger counter','RAD'],radmed:['Rad purge','RX'],fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
+ const packKg={face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
  function loadout(v,p){
   const limit=(p.strDie||8)*6
-  let kg=(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
+  let kg=(p.outfit?.face?.8:0)+(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
   for(const [k,n] of Object.entries(p.bag||{}))kg+=n*(packKg[k]??.8)
   for(const [i,owned] of (p.owned||[]).entries())if(owned){
    kg+=weaponKg[i]||0
@@ -1574,7 +1590,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  const garments={}
  for(const [slot,items] of Object.entries(clothing)){
-  items.forEach(([name],i)=>{if(i)garments[slot+i]=[name,{torso:'TOP',outer:'COAT',legs:'LEG',feet:'BOOT'}[slot]]})
+  items.forEach(([name],i)=>{if(i)garments[slot+i]=[name,{face:'MASK',torso:'TOP',outer:'COAT',legs:'LEG',feet:'BOOT'}[slot]]})
  }
  const caches={
   'Crew lockers':{outer2:1,legs2:1},
@@ -1583,6 +1599,12 @@ globalThis.fieldScene172.tractor=(()=>{
   'Overalls':{torso1:1,legs1:1}
  }
  function seedGarments(list){
+  for(const o of list)if(!o.protection190){
+   if(o.name==='Crew lockers')Object.assign(o.stock,{face1:2,cartridge:4,geiger:1})
+   if(o.name==='Mechanic lockers')Object.assign(o.stock,{face1:2,cartridge:4})
+   if(o.name==='First aid bench')Object.assign(o.stock,{radmed:4,geiger:1})
+   o.protection190=true
+  }
   for(const o of list)if(!o.supplies189){
    if(o.name==='First aid bench')o.stock.remedy=3
    if(o.name==='Night shift provisions')Object.assign(o.stock,{fresh:3,spoiled:1})
@@ -1631,7 +1653,17 @@ globalThis.fieldScene172.tractor=(()=>{
   delete stock.fresh;holder.freshLife=0
   if(holder.version!=null)holder.version++
  }
+ // RU are fictional game units. A cartridge handles airborne toxins only.
+ const hotspot={x:1953,y:521,radius:190}
+ function radiationAt(mode,p){
+  if(mode==='clear')return 0
+  if(mode==='fallout')return 1
+  const distance=Math.hypot(p.x-hotspot.x,p.y-hotspot.y)
+  return Math.max(0,Math.ceil(20*(1-distance/hotspot.radius))/10)
+ }
+ Object.assign(r,{hotspot,radiationAt})
  function environment(v,dt,grid,players){
+  v.radMode=grid.radiation||'local'
   v.airMode=grid.air||'local'
   const purifier=indoor(v,'clean'),filter=indoor(v,'filter'),waterUnit=indoor(v,'water')
   const working=a=>!!(a?.powered&&r.outlet(v,a))
@@ -1650,7 +1682,17 @@ globalThis.fieldScene172.tractor=(()=>{
    if(p.dead||p.type==='Cinderback')continue
    const inside=p.deck===1
    p.airRisk=Math.round(inside?v.cabinAir:airAt(v,p))
-   p.inhaled=Math.max(0,(p.inhaled||0)+(p.airRisk>12?p.airRisk/100:-1.5)*dt)
+   const toxic=p.airRisk>12?p.airRisk/100:0
+   const filtered=p.outfit?.face?Math.min(p.filterLife||0,dt*toxic):0
+   if(filtered)p.filterLife=Math.max(0,p.filterLife-filtered)
+   const unfiltered=Math.max(0,dt*toxic-filtered)
+   p.inhaled=Math.max(0,(p.inhaled||0)-1.5*(toxic?filtered/toxic:dt))+unfiltered
+   p.radRate=radiationAt(v.radMode,p)
+   p.dose=Math.min(150,(p.dose||0)+p.radRate*dt)
+   if(p.dose>=30){
+    p.energy=Math.min(p.energy,p.dose>=90?15:40)
+    p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
+   }
    if(p.inhaled>=15){expose(p,'air');p.inhaled=0}
    if(!p.npc)spoil(p,p.bag,inside&&chilled?0:dt*(p.air>=32?2:1))
   }
@@ -1760,6 +1802,14 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function action(v,p,key){
   const [cmd,id,arg]=key.split(':'),a=v.kit[+id]
+  if(key==='wear:filter:1'){
+   if(!p.outfit?.face)return 'Equip a gas mask first'
+   if(!(p.bag?.cartridge>0))return 'No spare filter'
+   if(p.filterLife>=120)return 'Filter full'
+   if(!--p.bag.cartridge)delete p.bag.cartridge
+   p.filterLife=120
+   return 'New filter · 100%'
+  }
   if(cmd==='wear'){
    if(!Object.hasOwn(clothing,id)||!/^\d$/.test(arg)||!clothing[id][+arg])return 'Invalid garment'
    const old=p.outfit?.[id]||0,key=id+arg
@@ -1770,6 +1820,10 @@ globalThis.fieldScene172.tractor=(()=>{
    if(+arg&&!--p.bag[key])delete p.bag[key]
    if(old)p.bag[id+old]=(p.bag[id+old]||0)+1
    p.outfit={...p.outfit,[id]:+arg}
+   if(id==='face'&&+arg&&!p.filterLife){
+    if(p.bag.cartridge)return action(v,p,'wear:filter:1')
+    return 'Mask fitted · No filter'
+   }
    return 'Equipped · '+clothing[id][+arg][0]
   }
   if(cmd==='pipe'){
