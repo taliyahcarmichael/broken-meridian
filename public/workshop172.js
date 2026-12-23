@@ -332,7 +332,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function use(v,p,key,ps,clear,blocks=[]){
   if(typeof key!=='string'||key.length>80)return 'Invalid action'
-  if(/^(utility|relieve|wire|unwire):/.test(key))return kit().action(v,p,key)
+  if(/^(pipe|utility|relieve|wire|unwire):/.test(key))return kit().action(v,p,key)
   if(/^(lift|place|moveFit):/.test(key)){
    if(seated(v,p.id)||v.hose===p.id||v.line===p.id||v.loose.some(t=>t.by===p.id))return 'Hands busy'
    return kit().use178(v,p,key)
@@ -996,7 +996,7 @@ globalThis.fieldScene172.tractor=(()=>{
   c.fillStyle=ink;c.fillRect(-2,-1,4,4);c.fillRect(-3,6,11,4);c.fillStyle=blue;c.fillRect(-2,7,9,2);c.fillRect(6,8,2,4);c.fillStyle=ink;c.fillRect(-8,-14,16,5)
   c.fillStyle=blue;c.fillRect(-7,-13,14*v.water/r.capacity(v),3);c.restore()
   c.save();c.translate(v.trailer.x,v.trailer.y);c.rotate(v.trailer.a)
-  for(const a of v.kit){
+  if(!v.hidePipes)for(const a of v.kit){
    const end=r.outlet(v,a)
    if(end)r.pipe(c,a,end,deck===1)
    if(deck===1&&a.loc==='inside'&&['shower','kitchen'].includes(a.k)){
@@ -1126,20 +1126,27 @@ globalThis.fieldScene172.tractor=(()=>{
    cables.textContent=wiring?'Done wiring':'Cables'
    draw()
   })
-  const nearest=pt=>ports.find(a=>Math.hypot(pt.x-a.x,pt.y-a.y)<=(a.remote?11:6))
+  const legend=document.createElement('div')
+  legend.style.cssText='font:bold 12px monospace;margin:10px 0'
+  for(const [type,col] of Object.entries(r.colours)){
+   const label=legend.appendChild(document.createElement('span'))
+   label.style.color=col;label.style.marginRight='16px';label.textContent='■ '+type.toUpperCase()
+  }
+  q('section').before(legend)
+  const nearest=pt=>ports.find(a=>Math.hypot(pt.x-a.x,pt.y-a.y)<=(a.remote?11:5.95))
   function board(truck,zoom){
-   q('h2').textContent='Electrical wiring'
+   q('h2').textContent='Utility sockets'
    const hint=q('p')
-   hint.textContent='Drag between sockets to connect. Drag the same pair again to unplug. Dashed cables have no power.'
-   const pos=a=>ports.find(b=>b.id===a.id)
-   r.routes(c,v,pos,zoom,false)
+   hint.textContent='Drag between matching colours. Repeat to disconnect. Dashed cables have no power. Select a fitting in edit mode to reroute air.'
+   const pos=(a,type='power')=>ports.find(b=>b.id===a.id&&b.type===type)
+   r.routes(c,v,a=>a,zoom,ports,loc==='inside')
    const target=cursor&&nearest(cursor)
    if(start&&cursor){
     c.beginPath();c.moveTo(start.x,start.y);c.lineTo(cursor.x,cursor.y)
-    c.lineWidth=1.2;c.strokeStyle=target&&target!==start?r.linked(v,start.id,target.id)?'#ff8068':'#8ef9c5':'#ffc55c';c.stroke()
+    c.lineWidth=1.2;c.strokeStyle=target&&target!==start&&!r.connection(v,start,target)?'#ff5045':r.colours[start.type];c.stroke()
    }
    for(const a of ports){
-    const focus=a===target||a===start,col=focus?'#fff':a.live?'#ffcf61':'#adbfc8'
+    const focus=a===target||a===start,col=r.colours[a.type]
     if(a.remote){
      c.fillStyle='#1b292c';c.fillRect(a.x-18,a.y-13,36,26)
      c.fillStyle=col;c.font='bold 4px monospace';c.textAlign='center'
@@ -1147,13 +1154,19 @@ globalThis.fieldScene172.tractor=(()=>{
      c.fillText(r.catalog[a.k][0],a.x,a.y+10,34)
     }
     const d=focus?5:4;c.beginPath();c.rect(a.x-d,a.y-d,d*2,d*2)
-    c.fillStyle='#101619';c.fill();c.strokeStyle=col;c.lineWidth=.8;c.stroke()
-    c.fillStyle=col;c.fillRect(a.x-1.5,a.y-1.5,3,3)
+    c.fillStyle='#101619';c.fill();c.strokeStyle=focus?'#fff':col;c.lineWidth=.8;c.stroke()
+    c.fillStyle=col;c.fillRect(a.x-1.6,a.y-1.6,3.2,3.2)
    }
-   const name=a=>names[a.loc]+' · '+r.catalog[a.k][0]+' #'+a.id
-   if(!ports.length)hint.textContent='Install a generator, solar panel, battery or electrical appliance to expose its socket.'
-   if(target)hint.textContent=start&&target!==start?(r.linked(v,start.id,target.id)?'Unplug ':'Connect ')+name(start)+' ↔ '+name(target):name(target)+' · '+r.describe(v,target)+' · '+(v.wires.filter(pair=>pair.includes(target.id)).length)+' cables'
-   else if(start)hint.textContent=name(start)+' → Drag to another socket'
+   const name=a=>a.id===-1?'Rear reservoir':names[a.loc]+' · '+r.catalog[a.k][0]+' #'+a.id
+   if(!ports.length)hint.textContent='No sockets on this deck.'
+   if(start&&target&&start!==target){
+    const cmd=r.connection(v,start,target)
+    const remove=cmd&&(cmd.startsWith('unwire')||cmd.endsWith(':off')||cmd.startsWith('utility')&&v.kit[+cmd.split(':')[1]][start.type]!==false)
+    hint.textContent=(cmd?remove?'Disconnect ':'Connect ':'Incompatible sockets · ')+name(start)+' ↔ '+name(target)
+   }else if(start||target){
+    const a=start||target
+    hint.textContent=a.type.toUpperCase()+' · '+name(a)+(a.type==='air'?' · Use Reroute in edit mode':a.type==='power'?' · '+r.describe(v,a):'')
+   }
    for(const [i,j] of v.wires){
     const a=pos({id:i}),b=pos({id:j})
     if(a&&b)button(q('.parts'),'×  '+name(a)+' ↔ '+name(b),()=>send('unwire:'+i+':'+j))
@@ -1217,14 +1230,16 @@ globalThis.fieldScene172.tractor=(()=>{
    if(held)q('h2').textContent=(editing?'Edit ':'Place ')+r.catalog[held.k][0]
    tabs.forEach((b,i)=>b.classList.toggle('on',zones[i]===loc))
    const truck=loc==='cab'||loc==='chassis',zoom=truck?3.3:2.92
-   const preview={...v,preview:true,x:truck?0:420,y:0,a:0,trailer:{...v.trailer,x:truck?-420:0,y:0,a:0},loose:[],seats:[null,null],hose:null,kit:v.kit.filter(i=>i.loc!=='floor'&&(!editing||i.id!==held.id))}
+   const preview={...v,hidePipes:wiring,preview:true,x:truck?0:420,y:0,a:0,trailer:{...v.trailer,x:truck?-420:0,y:0,a:0},loose:[],seats:[null,null],hose:null,kit:v.kit.filter(i=>i.loc!=='floor'&&(!editing||i.id!==held.id))}
+   legend.hidden=!wiring
    cables.style.display=held?'none':''
    if(wiring&&!start){
     let count=0
-    ports=v.kit.filter(a=>r.socket(a)&&(v.trailer.attached||(a.loc==='chassis')===truck)).map(a=>{
+    ports=r.terminals(v,a=>{
      if(a.loc===(truck?'chassis':loc==='inside'?'inside':'roof'))return a
+     if(!r.socket(a)||!v.trailer.attached&&(a.loc==='chassis')!==truck)return
      const i=count++
-     return {...a,remote:true,x:(i%8-3.5)*39,y:159/zoom+14+29*Math.floor(i/8)}
+     return {remote:true,x:(i%8-3.5)*39,y:159/zoom+14+29*Math.floor(i/8)}
     })
    }
    const height=318+(wiring?Math.ceil(ports.filter(a=>a.remote).length/8)*Math.ceil(29*zoom):0)
@@ -1340,7 +1355,7 @@ globalThis.fieldScene172.tractor=(()=>{
   canvas.onpointerup=e=>{
    if(wiring){
     const b=nearest(pointer(e))
-    if(start&&b&&start!==b)send([r.linked(v,start.id,b.id)?'unwire':'wire',start.id,b.id].join(':'))
+    const cmd=r.connection(v,start,b);if(cmd)send(cmd)
     start=cursor=null;draw();return
    }
    if(e.button!==0||!held)return
@@ -1516,6 +1531,12 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function action(v,p,key){
   const [cmd,id,arg]=key.split(':'),a=v.kit[+id]
+  if(cmd==='pipe'){
+   if(!a||a.loc!=='inside'||!['shower','kitchen'].includes(a.k)||!r.access(v,p).inside||r.seated(v,p.id)||r.hand(v,p.id))return 'Check water socket'
+   if(arg==='off'){a.source=null;return 'Water disconnected'}
+   if(!r.sources(v).some(s=>String(s.id)===arg))return 'Invalid source'
+   a.source=+arg;return 'Water connected'
+  }
   if(cmd==='wire'||cmd==='unwire'){
    const b=v.kit[+arg],access=r.access(v,p)
    if(!/^(wire|unwire):\d+:\d+$/.test(key)||!socket(a)||!socket(b)||a===b||r.seated(v,p.id)||r.hand(v,p.id)||
@@ -1570,7 +1591,57 @@ globalThis.fieldScene172.tractor=(()=>{
 // Shared service routes for the workshop plan and the Engineering world overlay.
 ;(()=>{
  const r=globalThis.fieldScene172.tractor
- r.routes=(c,v,point,scale,showPipes=true)=>{
+ r.colours={power:'#ffcc54',water:'#50ccff',hot:'#ff836e',gas:'#d7a4ff',air:'#96ecc5'}
+ r.terminals=(v,project,gap=12)=>{
+  const result=[]
+  function place(a,types){
+   const origin=project(a)
+   if(!origin)return
+   if(origin.remote)types=types.filter(t=>t==='power')
+   types.forEach((type,index)=>{
+    const dx=(index-(types.length-1)/2)*gap
+    for(let ring=0;ring<24;ring++){
+     const n=ring?ring*12:1
+     for(let j=0;j<n;j++){
+      const rad=j*2*Math.PI/n
+      const x=origin.x+dx+ring*gap*.55*Math.cos(rad),y=origin.y+ring*gap*.55*Math.sin(rad)
+      if(result.some(b=>(b.x-x)**2+(b.y-y)**2<gap*gap-.001))continue
+      result.push({...a,type,x,y,origin,remote:origin.remote})
+      return
+     }
+    }
+   })
+  }
+  for(const a of v.kit){
+   const types=r.socket(a)?['power']:[]
+   if(a.loc==='inside'){
+    if(['tank','drum','shower','kitchen'].includes(a.k))types.push('water')
+    if(['boiler','shower','kitchen'].includes(a.k))types.push('hot')
+    if(['gas','kitchen'].includes(a.k))types.push('gas')
+    if(r.service(a.k)==='air')types.push('air')
+   }
+   if(types.length)place(a,types)
+  }
+  place({id:-1,loc:'inside',x:-130,y:0,k:'reservoir'},['water'])
+  return result
+ }
+ r.connection=(v,a,b)=>{
+  if(!a||!b||a.type!==b.type||a.id===b.id)return
+  if(a.type==='power')return (r.linked(v,a.id,b.id)?'unwire:':'wire:')+a.id+':'+b.id
+  if(!['kitchen','shower'].includes(a.k))[a,b]=[b,a]
+  if(!['kitchen','shower'].includes(a.k))return
+  if(a.type==='water'&&['tank','reservoir','drum'].includes(b.k))return 'pipe:'+a.id+':'+(a.source===b.id?'off':b.id)
+  if(a.type==='hot'&&b.k==='boiler')return 'utility:'+a.id+':heat'
+  if(a.type==='gas'&&b.k==='gas')return 'utility:'+a.id+':gas'
+ }
+ r.routes=(c,v,point,scale,board,showPipes=true)=>{
+  const ports=board||r.terminals(v,point,Math.max(5,12/scale))
+  const port=(a,type='power')=>ports.find(b=>b.id===a.id&&b.type===type)
+  c.save();c.strokeStyle='#c1d9d9';c.lineWidth=1/scale
+  for(const p of ports){
+   c.beginPath();c.moveTo(p.origin.x,p.origin.y);c.lineTo(p.x,p.y);c.stroke()
+  }
+  c.restore()
   function line(a,b,col,lane=0,dash=false){
    if(!a||!b)return
    c.save()
@@ -1588,17 +1659,21 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(showPipes)for(const a of v.kit){
    if(a.loc!=='inside')continue
-   const end=r.outlet(v,a),p=point(a)
-   if(end)line(p,point(end),r.service(a.k)==='air'?'#96ecc5':'#50ccff',-2)
+   const end=r.outlet(v,a),air=r.service(a.k)==='air'
+   if(end)line(port(a,air?'air':'water'),air?point(end):port(end,'water'),air?'#96ecc5':'#50ccff',-2)
    if(a.k==='shower'||a.k==='kitchen'){
     const boiler=r.indoor(v,'boiler'),gas=r.indoor(v,'gas')
-    if(boiler&&a.hot!==false)line(p,point(boiler),'#ff836e',1)
-    if(gas&&a.k==='kitchen'&&a.gas!==false)line(p,point(gas),'#d7a4ff',2)
+    if(boiler&&a.hot!==false)line(port(a,'hot'),port(boiler,'hot'),'#ff836e',1)
+    if(gas&&a.k==='kitchen'&&a.gas!==false)line(port(a,'gas'),port(gas,'gas'),'#d7a4ff',2)
    }
   }
   for(const [i,j] of v.wires){
    const a=v.kit[i],b=v.kit[j]
-   line(point(a),point(b),'#ffcc54',0,!a.live)
+   line(port(a),port(b),'#ffcc54',0,!a.live)
+  }
+  if(!board)for(const p of ports){
+   c.fillStyle='#0c191d';c.fillRect(p.x-5/scale,p.y-5/scale,10/scale,10/scale)
+   c.fillStyle=r.colours[p.type];c.fillRect(p.x-3/scale,p.y-3/scale,6/scale,6/scale)
   }
  }
 })()
