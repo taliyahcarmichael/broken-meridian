@@ -297,17 +297,10 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=valley-cover"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=zoom-worker"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
-let seed=871;function rnd(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
-const noiseTable=Float32Array.from({length:65536},()=>rnd()-.5);
-function noise(x,y){
- let a=Math.floor(x),b=Math.floor(y),i=(a+b*256)&65535,u=x-a,v=y-b;
- u*=u*(3-2*u);v*=v*(3-2*v);
- return (noiseTable[i]*(1-u)+noiseTable[(i+1)&65535]*u)*(1-v)+(noiseTable[(i+256)&65535]*(1-u)+noiseTable[(i+257)&65535]*u)*v
-}
 // Stable survey coordinates. New sheets can extend the bounds without moving any fix.
 const newSurvey=!location.search.includes("edition=previous")&&!/^#(region-|loc-|circuit)/.test(location.hash);
 const survey=newSurvey?prepareLeteria():null;
@@ -977,10 +970,14 @@ function dial(){
  disk(110,['#232421','#54514a','#151513']);c.fillStyle='#161815';c.fillRect(-82,-54,164,62);c.fillStyle='#ffd994';c.font=('bold 39px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.fillText(zoom.toFixed(1)+'×',0,-10);
  c.fillStyle='#bfb293';c.font=('18px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.fillText('CHART SCALE',0,29)
 }
-function fit(){
+let cameraFrame=0;
+function redrawCamera(){
+ if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;draw()})
+}
+function fit(defer=false){
  base=Math.min(W/(R-L),H/(B-T));s=zoom*base;
  X=Math.max(L+Math.min(W/s,R-L)/2,Math.min(R-Math.min(W/s,R-L)/2,X));
- Y=Math.max(T+Math.min(H/s,B-T)/2,Math.min(B-Math.min(H/s,B-T)/2,Y));draw()
+ Y=Math.max(T+Math.min(H/s,B-T)/2,Math.min(B-Math.min(H/s,B-T)/2,Y));if(defer)redrawCamera();else draw()
 }
 function resize(){
  // Hidden VTT tabs have no layout. Keep the last valid camera and canvas.
@@ -1184,7 +1181,7 @@ function draw(){
  showGround(cursor)
 }
 function scale(z,p=[W/2,H/2]){
- let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit();dial()
+ let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit(true);dial()
 }
 function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
 // All coordinates are chart kilometres. Last instrument touched draws on top.
@@ -1937,9 +1934,9 @@ map.onpointermove=e=>{
   }
   return
  }
- if(held){if(held.id===e.pointerId)moveTool(p);return}if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
+ if(held){if(held.id===e.pointerId)moveTool(p);return}if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit(true)}
  cursor=world(p);if(pencil&&pinAt(p))cursor=pinAt(p).at;hover=stampAt(p)?.post??nearest(p);map.style.cursor=armed||pencil||plotting?'crosshair':pinAt(p)||toolHit(p)?'grab':ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
- $('#status').textContent=newSurvey?(surveyTown(p)?.[2]||'LETERIA SURVEY'):overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
+ $('#status').textContent=newSurvey?(surveyTown(p)?.[2]||'LETERIA SURVEY'):overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';redrawCamera()
 };
 map.onpointercancel=()=>{
  if(pulling?.origin){pulling.pin.at=pulling.origin;changedChart()}
