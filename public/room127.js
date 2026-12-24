@@ -701,6 +701,7 @@ function trauma(seats,onDamage) {
         if(healed>0)onDamage?.(t,-healed)
         t.health = Math.min(4, n);
         t.ko = false;
+        if(!t.forcedSleep){t.prone=false;t.crouch=false}
       }
     }
     if (t !== p) note(t, p.notice);
@@ -989,7 +990,7 @@ function room(storage = null, all = false, directory = []) {
   const care = trauma(seats,(p,damage)=>{
     if(p.file200&&host?.provision){
       host.provision(p.file200,'damage',damage)
-      if(p.sheetDamage!=null)p.sheetDamage=Math.max(0,Math.min(6,p.sheetDamage+damage))
+      if(p.sheetDamage!=null)p.sheetDamage=Math.max(0,Math.min(p.hitCapacity??6,p.sheetDamage+damage))
     }
   });
   let live = false, hostile = false, nextFire = 0;
@@ -2436,6 +2437,7 @@ function room(storage = null, all = false, directory = []) {
         p.campaignNeeds=true;p.food=Math.max(0,100-r.hungryMinutes/14.4);p.thirst=Math.min(100,r.thirstyMinutes/14.4)
         const die=g=>({A:12,B:10,C:8,D:6})[g]||8
         const cap=Math.ceil((die(s.grades?.STR)+die(s.grades?.AGL))/4)
+        p.hitCapacity=cap
         const boxes=d=>d>=cap?0:Math.max(1,4-d)
         if(p.sheetDamage!==r.damage){const hp=boxes(r.damage||0);p.health=p.sheetDamage==null?Math.min(p.health||((r.damage||0)>=4?hp:0),hp):Math.max(0,Math.min(hp,p.health+hp-boxes(p.sheetDamage)));p.sheetDamage=r.damage}
         p.noDamageHealing=r.hungryMinutes>=1440||r.thirstyMinutes>=1440

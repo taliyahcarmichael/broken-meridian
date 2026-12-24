@@ -10,5 +10,5 @@ for(const [type,side] of [['Zombie','Enemy'],['Zombie','Crew'],['Cinderback','Cr
 Object.assign(target,{type:'Rifle',side:'Crew',dead:true});attempt();assert(!medic.action)
 target.dead=false;attempt();assert.equal(medic.action.name,'aid')
 target.side='Enemy';care.finish(medic,medic.action,()=>true);assert.equal(target.health,0);assert.equal(medic.bag.med,1)
-target.side='Crew';Math.random=()=>0.99;care.finish(medic,medic.action,()=>true);assert(target.health>0)
+target.side='Crew';target.prone=true;Math.random=()=>0.99;care.finish(medic,medic.action,()=>true);assert(target.health>0);assert.equal(target.prone,false)
 console.log('Revive rejected zombies and enemies, rechecked allegiance on completion, and revived a downed ally')
