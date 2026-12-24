@@ -26,7 +26,7 @@ const actor=()=>selected==='example'?{canEdit:true,operator:'Practice'}:data?.ac
 function directory(){
  const list=data.actors.map(a=>action('open','<b>'+esc(a.name||'Unnamed')+(a.callsign?' · '+esc(a.callsign):'')+'</b><small>'+esc(a.role||'Personnel')+' · '+esc(a.operator)+(a.seat===data.id?' / You':'')+'</small>',a.id,'class="person69"')).join('')
  return '<h4>Personnel · '+data.actors.length+'</h4>'+(list||'<p>No campaign characters available.</p>')+
- '<div class="row69">'+action('office','Personnel Records')+'</div>'
+ '<div class="row69">'+action('office','Personnel Records')+(data.gm?action('players','Manage players'):'')+'</div>'
 
 }
 function feed(){
@@ -47,7 +47,8 @@ function render(){
  '<div class="id69">'+portrait+'<div><strong>'+esc(f.name||'Unnamed')+'</strong><small>'+esc([f.call,f.role,a.operator].filter(Boolean).join(' · '))+'</small></div></div>'+
  (a.canEdit?'':'<p>Read only · Controlled by '+esc(a.operator)+'</p>')+
  track('damage','STR','AGL')+track('stress','INT','EMP')+
- '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log'].map(k=>action('tab',k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
+ '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log',...(data.gm&&selected!=='example'?['Permissions']:[])].map(k=>action('tab',k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
+ if(tab==='Permissions')main+=permissionRows.map(p=>'<label>'+esc(p.name)+' <select data-permission="'+esc(p.id)+'">'+['none','viewer','owner'].map(level=>'<option '+(level===p.level?'selected':'')+'>'+level+'</option>').join('')+'</select></label>').join('')||'<p>No players in this campaign.</p>'
  if(tab==='Tests')main+='<div class="tests69">'+Object.entries(attrs).map(([attr,[name,...skills]])=>'<div>'+test(attr,name)+skills.map(k=>test(k,k,attr)).join('')+'</div>').join('')+'</div><div class="row69">'+test('CUF','Coolness under fire')+test('morale','Morale')+'</div><p>'+esc(f.special)+'</p>'
  if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+((f.wounds||[]).map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
  if(tab==='Kit'){
@@ -129,9 +130,31 @@ function roll(key){
   return {dice:[],report:dice.map(([k,n])=>k+' D'+n+' / '+values[k]).join(' · ')+'\n'+(count?count+(count===1?' SUCCESS':' SUCCESSES'):'FAILURE')}
  },file=>{if(file!=='wood'){const audio=new Audio('/'+file+'.mp3');audio.volume=.025;audio.play().catch(()=>{})}},values)
 }
+let permissionRows=[]
+panel.onchange=async event=>{
+ const el=event.target
+ if(!el.dataset.permission)return
+ const file=selected
+ el.disabled=true
+ try{
+  const result=await api('permissions',{action:'set',file,seat:el.dataset.permission,level:el.value})
+  if(selected===file){permissionRows=result.players;content.innerHTML=render()}
+ }catch(error){el.value=permissionRows.find(p=>p.id===el.dataset.permission)?.level;el.disabled=false;alertUser(error)}
+}
+async function playerForm(){
+ const {players}=await api('players',{action:'list'})
+ manager=true
+ content.innerHTML=action('roster','‹ Actors')+'<h4>Player accounts</h4><form id="playerCredentials"><label>Campaign player <select name="seat"><option value="new">New player</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>Username <input name="username" required pattern="[A-Za-z0-9_.\\-]{2,28}" maxlength="28" autocomplete="off"></label><label>New password <input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label><button type="submit">Save player</button></form>'
+ const form=content.querySelector('form')
+ form.elements.seat.onchange=()=>{form.elements.username.value=players.find(p=>p.id===form.elements.seat.value)?.username||'';form.elements.password.value=''}
+ form.onsubmit=async e=>{
+  e.preventDefault();const submit=form.querySelector('button');submit.disabled=true
+  try{await api('players',{action:'save',...Object.fromEntries(new FormData(form))});await playerForm();notice.textContent='Player account saved.'}catch(error){alertUser(error)}finally{submit.disabled=false}
+ }
+}
 panel.onclick=async e=>{
  const b=e.target.closest('button')
- if(!b||posting)return
+ if(!b||!b.dataset.do||posting)return
  const {do:op,val}=b.dataset
  notice.textContent=''
  if(op==='items196')return openItems196()
@@ -140,7 +163,8 @@ panel.onclick=async e=>{
  if(op==='refresh'||op==='roster'||op==='open')return show(op==='open'?val:op==='roster'?'':selected)
  if(op==='legacy'){close();original=true;try{button().click()}finally{original=false}return}
  if(op==='office'||op==='dossier'){parent.postMessage(op==='office'?'office':{dossier:selected},location.origin);return}
- if(op==='tab'){tab=val;content.innerHTML=render();return}
+ if(op==='players'){try{await playerForm()}catch(error){alertUser(error)}return}
+ if(op==='tab'){if(val==='Permissions'){const file=selected;try{const result=await api('permissions',{file});if(selected!==file)return;permissionRows=result.players}catch(error){alertUser(error);return}}tab=val;content.innerHTML=render();return}
  if(op==='test')return roll(val)
  if(op==='place'){if(window.bmPlace){window.bmPlace(record(actor()));close()}else alertUser('Open a scene first.');return}
  posting=true;++ticket

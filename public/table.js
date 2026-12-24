@@ -118,24 +118,25 @@ function studio(){
 }
 const action=$('action')
 action.onchange=()=>{
- const valoria=action.value==='valoria'
+ const password=action.value==='password',valoria=action.value==='valoria'
  $('chooseValoriaCrew').hidden=true;$('valoriaCrew').value=''
  $('linkExisting').hidden=!valoria;$('oldSeatKey').value=''
- $('nameRow').firstChild.nodeValue=valoria?'Valoria player name':'Callsign'
+ $('nameRow').firstChild.nodeValue=password?'Username':valoria?'Valoria player name':'Callsign'
  $('name').maxLength=valoria?80:28
  const join=action.value==='join',resume=action.value==='resume'
  $('nameRow').hidden=resume;$('name').required=!resume
  $('codeRow').hidden=action.value==='create';$('code').required=!$('codeRow').hidden
- $('codeRow').firstChild.nodeValue=valoria?'Valoria player code':resume?'Personal return key':'Crew invitation code'
- $('code').type=resume||valoria?'password':'text';$('code').value=''
- $('help').textContent=valoria?'Use the name and code you use at the Valoria table.':resume?'Use your own key on a new browser.':join?'Ask the table creator for the invitation code.':'You’ll receive a crew code to share and a personal key to keep.'
+ $('codeRow').firstChild.nodeValue=password?'Password':valoria?'Valoria player code':resume?'Personal return key':'Crew invitation code'
+ $('code').type=password||resume||valoria?'password':'text';$('code').value=''
+ $('name').autocomplete=password?'username':'nickname';$('code').autocomplete=password?'current-password':'off'
+ $('help').textContent=password?'Enter your campaign username and password.':valoria?'Use the name and code you use at the Valoria table.':resume?'Use your own key on a new browser.':join?'Ask the table creator for the invitation code.':'You’ll receive a crew code to share and a personal key to keep.'
 }
 let requestedRole
 function login(role){
  requestedRole=role
  $('login').querySelector('h3').textContent=role?role+' login':'Table access'
- for(const option of action.options)option.hidden=role==='GM'?['join','valoria'].includes(option.value):role==='Player'&&option.value==='create'
- action.value=role==='GM'?'create':'valoria'
+ for(const option of action.options)option.hidden=role==='GM'?['join','valoria','password'].includes(option.value):role==='Player'&&option.value==='create'
+ action.value=role==='GM'?'create':'password'
  action.onchange()
  $('error').textContent=''
  $('login').showModal()
@@ -180,7 +181,7 @@ $('access').onsubmit=async e=>{
  e.preventDefault();$('submit').disabled=true
  try{
   const crew=$('code').value.trim()
-  const token=action.value==='valoria'?await signInWithValoria(crew):action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
+  const token=action.value==='password'?(await api({action:'password',name:$('name').value,password:$('code').value},'')).key:action.value==='valoria'?await signInWithValoria(crew):action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
   const row=await api(null,token)
   if(requestedRole&&row.role!==requestedRole)throw Error('That key belongs to a '+row.role+' seat. Use '+row.role+' login.')
   key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';$('oldSeatKey').value='';render(row);newSeat=['join','create'].includes(action.value);openView('table')

@@ -1,5 +1,21 @@
+const aclSchema='CREATE TABLE IF NOT EXISTS actor_permissions(file TEXT,seat TEXT,level TEXT,PRIMARY KEY(file,seat))'
+function actorAccess(alias){
+ return `COALESCE((SELECT level FROM actor_permissions p WHERE p.file=${alias}.file AND p.seat=?1),CASE WHEN json_extract(f.data,'$.gmOnly') THEN 'none' WHEN ${alias}.seat=?1 THEN 'owner' ELSE 'viewer' END)`
+}
+async function actorPermission(db,q,user,b,send,fail){
+ if(!user.gm)return fail('GM access required.',403)
+ await ensurePersonnelRoster(db,q,user.crew)
+ if(!await q('SELECT file FROM personnel_office WHERE file=? AND crew=?',b.file,user.crew).first())return fail('Unknown actor.',404)
+ if(b.action==='set'){
+  if(!['none','viewer','owner'].includes(b.level)||!await q('SELECT id FROM seats WHERE id=? AND crew=? AND id!=?',b.seat,user.crew,user.id).first())return fail('Invalid player or permission.')
+  await q('INSERT INTO actor_permissions VALUES(?,?,?) ON CONFLICT(file,seat) DO UPDATE SET level=excluded.level',b.file,b.seat,b.level).run()
+ }
+ const players=await q(`SELECT s.id,s.name,COALESCE(p.level,CASE WHEN json_extract(f.data,'$.gmOnly') THEN 'none' WHEN o.seat=s.id THEN 'owner' ELSE 'viewer' END) level FROM personnel_office o JOIN files f ON f.id=o.file JOIN seats s ON s.crew=o.crew LEFT JOIN actor_permissions p ON p.file=o.file AND p.seat=s.id WHERE o.file=? AND o.crew=? AND s.id!=? ORDER BY s.name`,b.file,user.crew,user.id).all()
+ return send({players:players.results})
+}
 async function ensurePersonnelRoster(db,q,crew){
  await db.batch([
+  q(aclSchema),
   q('CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT,version INTEGER,name TEXT,data TEXT,updated INTEGER)'),
   q('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)'),
   q('CREATE TABLE IF NOT EXISTS personnel_office(file TEXT PRIMARY KEY,crew TEXT,seat TEXT)'),
@@ -44,7 +60,7 @@ async function officeRegister(db,q,user,b,send,fail){
  if(['roster','natasha'].includes(b.action))await restoreCombatRoster(db,q,user)
  if(b.action==='natasha'){
   const match="(json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')"
-  const existing=()=>q('SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id LEFT JOIN bm_links l ON l.file=f.id WHERE o.crew=? AND '+match+' AND (? OR o.seat=? OR l.crew=?) ORDER BY l.file IS NULL,f.id LIMIT 1',crew,Number(gm),id,crew).first()
+  const existing=()=>q(`SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id LEFT JOIN bm_links l ON l.file=f.id WHERE o.crew=?2 AND ${match} AND (?3 OR ${actorAccess('o')}!='none') ORDER BY l.file IS NULL,f.id LIMIT 1`,id,crew,Number(gm)).first()
   let row=await existing()
   if(row&&b.auto)return send({file:row.id})
   if(row){if(gm)await q('INSERT OR IGNORE INTO bm_links SELECT file,crew,seat,NULL FROM personnel_office WHERE file=?',row.id).run();return send({file:row.id})}
@@ -66,22 +82,22 @@ async function officeRegister(db,q,user,b,send,fail){
   const r=await row();return send({rev:r?.rev||0,draft:JSON.parse(r?.data||'null')})
  }
  if(b.action==='roster'){
-  const rows=await q('SELECT f.id,f.name,f.version,o.seat,l.file IS NOT NULL linked FROM personnel_office o JOIN files f ON f.id=o.file LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew WHERE o.crew=? AND ( ? OR coalesce(json_extract(f.data,\'$.gmOnly\'),0)=0) ORDER BY f.name',crew,Number(gm)).all()
-  return send({rows:rows.results.map(r=>({...r,edit:!!gm||r.seat===id})),gm:!!gm})
+  const rows=await q(`SELECT f.id,f.name,f.version,o.seat,l.file IS NOT NULL linked,${actorAccess('o')} access FROM personnel_office o JOIN files f ON f.id=o.file LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew WHERE o.crew=?2 AND (?3 OR access!='none') ORDER BY f.name`,id,crew,Number(gm)).all()
+  return send({rows:rows.results.map(r=>({...r,edit:!!gm||r.access==='owner'})),gm:!!gm})
  }
  if(!/^[a-f0-9-]{36}$/.test(b.file||''))return fail('Invalid dossier')
- const f=b.file,row=await q('SELECT f.*,o.seat FROM personnel_office o JOIN files f ON o.file=f.id WHERE o.crew=? AND o.file=?',crew,f).first()
+ const f=b.file,row=await q(`SELECT f.*,o.seat,${actorAccess('o')} access FROM personnel_office o JOIN files f ON o.file=f.id WHERE o.crew=?2 AND o.file=?3`,id,crew,f).first()
  if(b.action==='read'){
   if(!row)return fail('Dossier unavailable.',404)
   const data=JSON.parse(row.data)
-  if(data.gmOnly&&!gm)return fail('Dossier unavailable.',404)
+  if(row.access==='none'&&!gm)return fail('Dossier unavailable.',404)
   return send({file:data,version:row.version})
  }
- if(row&&!gm&&JSON.parse(row.data).gmOnly)return fail('Dossier unavailable.',404)
- if(row&&!gm&&row.seat!==id)return fail('Owner or GM only.',403)
+ if(row&&!gm&&row.access==='none')return fail('Dossier unavailable.',404)
+ if(row&&!gm&&row.access!=='owner')return fail('Owner or GM only.',403)
  if(b.action==='link'&&row){await q('INSERT OR IGNORE INTO bm_links VALUES(?,?,?,NULL)',f,crew,row.seat).run();return send({})}
  if(b.action==='delete'&&row){
-  const r=await db.batch([q('DELETE FROM files WHERE id=? AND version=?',f,b.version),q('DELETE FROM bm_links WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_office WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_natasha WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f)])
+  const r=await db.batch([q('DELETE FROM files WHERE id=? AND version=?',f,b.version),q('DELETE FROM bm_links WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_office WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_natasha WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM actor_permissions WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f)])
   return r[0].meta.changes?send({}):fail('Dossier changed.',409)
  }
  if(b.action==='claim'&&!row&&typeof b.key==='string'&&/^[0-9a-f]{64}$/.test(b.key)){
@@ -92,7 +108,7 @@ async function officeRegister(db,q,user,b,send,fail){
  if(b.action!=='save')return fail('Unknown dossier action')
  const d=b.data,rows=['arms','gear','service','history','journal','wounds'],scalar=v=>['boolean','number','string'].includes(typeof v)
  if(!d||d.id!==f||typeof d.name!=='string'||!Number.isSafeInteger(b.version)||!rows.every(k=>Array.isArray(d[k])&&d[k].length<=500&&d[k].every(a=>Array.isArray(a)&&a.length<=20&&a.every(scalar)))||Object.keys(d).some(k=>k.startsWith('_')||['prototype','constructor'].includes(k)||!scalar(d[k])&&!rows.includes(k)&&!(row&&JSON.stringify(d[k])===JSON.stringify(JSON.parse(row.data)[k])))||d.photo&&d.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo))return fail('Invalid Personnel dossier')
- if(!gm&&d.gmOnly)return fail('GM access required.',403)
+ if(!gm&&!!d.gmOnly!==!!(row&&JSON.parse(row.data).gmOnly))return fail('GM access required.',403)
  const raw=JSON.stringify(d);if(new TextEncoder().encode(raw).length>1550000)return fail('Portrait or dossier too large.',413)
  if(row){
   if(raw===row.data)return send({version:row.version})
