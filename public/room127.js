@@ -2014,6 +2014,7 @@ function room(storage = null, all = false, directory = []) {
             note(p,check.text);broadcast();return
           }
           const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
+          if(choice?.key==='swiftHorn'&&result===choice.label)hearNoise(p,500)
           if(choice&&result?.includes('booked ·'))work175(p,true,choice.obj)
           if(!p.action&&choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)

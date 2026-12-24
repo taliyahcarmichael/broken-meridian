@@ -10,6 +10,7 @@ function use(key,p=driver){
  assert.equal(r.use(v,p,key,crew,(x,y)=>!r.inside(v,{x,y}),blocks),row.label)
 }
 use('swiftSit0');use('swiftSit1',other)
+use('swiftHorn');assert(s.hornAt>0)
 use('swiftStart');use('swiftLights')
 assert.equal(r.beams(v).length,6)
 v.seats[0]=3;v.running=true
@@ -39,9 +40,19 @@ const old=r.save(v);delete old.swift
 assert(r.create(old).swift)
 Object.assign(s,{x:774,y:655,a:0,engine:1})
 Object.assign(driver,{x:849,y:655})
+use('swiftHood')
 assert.match(r.use(v,driver,'swiftRepair',crew),/booked/)
 r.shift200(v,crew,()=>({INT:'B'}),()=>10,()=>{})
 assert.equal(s.engine,3)
+use('swiftHood')
+Object.assign(driver,{x:823,y:610})
+use('swiftRemove0')
+assert.equal(s.tyres[0],null)
+const tyre=v.loose.at(-1)
+Object.assign(driver,{x:tyre.x,y:tyre.y})
+use('take'+tyre.id)
+use('swiftFit0')
+assert.equal(s.tyres[0],2)
 Object.assign(driver,{x:734,y:696})
 v.hose=1
 use('swiftPlug');assert.equal(v.hose,'swift')

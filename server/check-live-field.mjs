@@ -44,11 +44,6 @@ export default {async fetch(request,env){
  const room=env.ROOMS.get(env.ROOMS.idFromName(JSON.stringify(['deployment-test',crew])))
  return room.fetch('https://room/join',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'meridian','X-Seat':encodeURIComponent(JSON.stringify(access))}})
 }}`)
-// Clear the two test entrances left by the previous cleanup command.
-for(const stale of ['meridian-check-6d347b24-47c','meridian-check-a8d6fe5b-eaa']){
- const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+stale,{method:'DELETE',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}})
- if(!response.ok&&response.status!==404)throw Error('Old test Worker cleanup HTTP '+response.status)
-}
 try{
  run('deploy')
  for(const ticket of secret){

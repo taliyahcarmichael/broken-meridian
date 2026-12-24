@@ -320,6 +320,7 @@ globalThis.fieldScene172.tractor=(()=>{
    people.some(p=>onDeck(t,p,11))
  }
  // Swift is a separate vehicle sharing the workshop fuel pump and collision map.
+ const swiftWheels=[[49,-30],[49,30],[-51,-30],[-51,30]]
  function swiftPark(v,old){
   const base={x:774,y:655,a:0,fuel:18,engine:3,lights:false,...old,seats:[null,null],speed:0,steer:0,running:false}
   if(!old||!old.camper&&swiftBlocked(v,base,fieldScene172.walls.concat(fieldScene172.props),[])){
@@ -328,6 +329,7 @@ globalThis.fieldScene172.tractor=(()=>{
     if(!swiftBlocked(v,base,fieldScene172.walls.concat(fieldScene172.props),[]))break
    }
   }
+  base.tyres??=[2,2,2,2];base.hood??=false;
   base.camper=true
   return base
  }
@@ -360,8 +362,10 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!seat){
     if(s.running)add('swiftStop',p,tank,'Stop engine')
     else if(disabled(v,'swift'))add('swiftStatus',p,tank,'Repair running gear')
+    else if(s.hood||s.tyres?.some(h=>!h))add('swiftStatus',p,tank,s.hood?'Close engine hood':'Fit or repair tyres')
     else if(!s.engine||!s.fuel||v.hose==='swift')add('swiftStatus',p,tank,!s.engine?'Repair engine':!s.fuel?'Refuel':'Disconnect hose')
     else add('swiftStart',p,tank,'Start engine · WASD drive')
+    add('swiftHorn',p,'Swift hooter','Sound horn')
     add('swiftLights',p,'Swift headlights',s.lights?'Lights off':'Lights on')
    }
    if(!s.running)add('swiftExit',p,'Swift','Step out')
@@ -369,6 +373,18 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(s.running)return false
   if(!v.damage199?.swift?.wreck&&v.hose===p.id&&dist(p,cap)<36)add('swiftPlug',cap,tank,'Connect diesel hose')
+  const tyre=v.loose.find(t=>t.by===p.id)
+  s.tyres??=[2,2,2,2]
+  swiftWheels.forEach(([x,y],i)=>{
+   const hub=transform(s,x,y),hp=s.tyres[i]
+   if(dist(p,hub)>29)return
+   const name='Swift '+(i<2?'front':'rear')+' '+(i%2?'right':'left')
+   if(tyre&&hp==null)add('swiftFit'+i,hub,name,'Fit tyre · '+tyre.hp+'/2')
+   if(!held(v,p.id)&&hp!=null){
+    if(hp<2)add('swiftPatch'+i,hub,name,'Repair tyre · 1 shift + part')
+    add('swiftRemove'+i,hub,name,'Remove tyre · '+hp+'/2')
+   }
+  })
   if(held(v,p.id))return false
   for(const i of [0,1]){
    const door=transform(s,31,sides[i]*32)
@@ -376,12 +392,27 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(dist(p,cap)<36)add('swiftCap',cap,tank,v.hose==='swift'?'Disconnect hose':'Bring diesel hose')
   const hood=transform(s,70,0)
-  if(s.engine<3&&dist(p,hood)<43)add('swiftRepair',hood,'Swift engine · '+s.engine+'/3','Repair · 1 shift')
+  if(dist(p,hood)<43)add('swiftHood',hood,'Swift engine · '+s.engine+'/3',s.hood?'Close hood':'Open hood')
+  if(s.hood&&s.engine<3&&dist(p,hood)<43)add('swiftRepair',hood,'Swift engine · '+s.engine+'/3','Repair · 1 shift')
   return false
  }
  function swiftUse(v,p,key,ps,clear,row){
   const s=v.swift
+  const wheel=Number(key.at(-1))
+  if(key.startsWith('swiftPatch'))return book200(v,p,'swift','patch'+wheel)
+  if(key.startsWith('swiftRemove')){
+   const hub=swiftWheels[wheel],pos=transform(s,hub[0],Math.sign(hub[1])*44)
+   v.loose.push({id:v.serial++,hp:s.tyres[wheel],...pos});s.tyres[wheel]=null;return row.label
+  }
+  if(key.startsWith('swiftFit')){
+   const tyre=v.loose.find(t=>t.by===p.id)
+   s.tyres[wheel]=tyre.hp;v.loose.splice(v.loose.indexOf(tyre),1);return row.label
+  }
   switch(key){
+   case 'swiftHood':s.hood=!s.hood;break
+   case 'swiftHorn':
+    if(Date.now()-(s.hornAt||0)<800)return 'Horn sounding'
+    s.hornAt=Date.now();break
    case 'swiftBoard':case 'swiftCabin':case 'swiftRoof':case 'swiftGround':{
     const deck=key==='swiftGround'?0:key==='swiftRoof'?4:3
     const dest=transform(s,key==='swiftGround'?-101:key==='swiftBoard'?-69:-59,key==='swiftBoard'||key==='swiftGround'?0:-15)
@@ -409,7 +440,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function driveSwift(v,p,u,ps,blocks,turn,impact){
   const s=v.swift
-  if(disabled(v,"swift")||s.seats[0]!==p.id||!s.running||turn>=0&&p.left<=0)return 0
+  if(s.hood||s.tyres?.some(h=>!h)||disabled(v,"swift")||s.seats[0]!==p.id||!s.running||turn>=0&&p.left<=0)return 0
   const approach=(x,t,k)=>x+Math.max(-k/120,Math.min(k/120,t-x))
   const target=u[1]>0?(u[2]===42?-20:-72):u[1]<0?(u[2]===42?32:u[2]===148?225:155):0
   s.speed=approach(s.speed,target,!target?300:s.speed*target<0?410:205)
@@ -839,7 +870,7 @@ globalThis.fieldScene172.tractor=(()=>{
   const j=d.job,kind=j.type,b=body200(v,k)
   d.job=null
   if(!t||j.actor!==t.file200||!t.health||t.dead||dist(t,j)>42||!kit().parked(v,k)||seated(v,t.id))return 'Work interrupted'
-  if(kind.startsWith('patch')&&v.tyres[+kind.at(-1)]==null)return 'Tyre removed · job cancelled'
+  if(kind.startsWith('patch')&&b.tyres[+kind.at(-1)]==null)return 'Tyre removed · job cancelled'
   const part=part200(v,k,kind)
   if(part&&!t.bag.parts)return 'Spare part missing'
   if(kind==='Strip vehicle'&&b.seats.some(id=>id!=null))return 'Strip cancelled · occupied'
@@ -878,7 +909,7 @@ globalThis.fieldScene172.tractor=(()=>{
    const a=items.find(a=>a.broken199)||items.find(a=>a.rel199<(a.k==='radio'?1:5))
    if(a){a.rel199=Math.min(a.k==='radio'?1:5,(a.rel199||0)+n);a.broken199=false}
   }else if(kind==='repair'||kind==='swiftRepair')b.engine=Math.min(3,b.engine+n)
-  else if(kind.startsWith('patch'))v.tyres[+kind.at(-1)]=2
+  else if(kind.startsWith('patch'))b.tyres[+kind.at(-1)]=2
   else if(kind==='glass')v.glass=true
   else if(kind.startsWith('lamp'))v.lamps[+kind.at(-1)]=true
   if(d.rel===5&&!d.wreck)d.cause=''
@@ -1022,7 +1053,11 @@ globalThis.fieldScene172.tractor=(()=>{
     const loss=Math.max(0,raw-Math.max(0,Math.ceil(rating/2)+mod))
     if(loss){
      mobility(loss,'wheel')
-     if(key==='tractor'){
+     if(key==='swift'){
+      body.tyres??=[2,2,2,2]
+      const wheel=swiftWheels.map(([x,y],i)=>({i,d:Math.hypot(along-x,across-y)})).filter(t=>body.tyres[t.i]).sort((a,b)=>a.d-b.d)[0]
+      if(wheel){body.tyres[wheel.i]=Math.max(0,body.tyres[wheel.i]-loss);if(!body.tyres[wheel.i])stop()}
+     }else if(key==='tractor'){
       const idx=wheels.map(([x,y],i)=>({i,d:Math.hypot(along-x*scale,across-y*scale)})).filter(t=>v.tyres[t.i]).sort((a,b)=>a.d-b.d)[0]?.i
       if(idx!=null){v.tyres[idx]=Math.max(0,v.tyres[idx]-loss);if(!v.tyres[idx])stop()}
      }
@@ -1168,6 +1203,17 @@ globalThis.fieldScene172.tractor=(()=>{
    c.fillStyle=s.lights?'#fff5ac':'#ab9773';c.fillRect(57,side*12-2,2,4)
    c.fillStyle=s.speed<0?'#ffe6bd':s.running?'#fe462d':'#8b3326';c.fillRect(-59,side*13-2,2,4)
    if(s.seats[side<0?0:1]!=null){c.fillStyle='#96d3bd';c.fillRect(24,side*21,7,2)}
+  }
+  if(s.hood){
+   c.fillStyle='#252825';c.fillRect(39,-15,18,30)
+   c.fillStyle='#666864';c.fillRect(43,-9,10,18)
+   c.fillStyle='#a09b78';c.fillRect(38,-16,3,32)
+   for(let y=-7;y<=7;y+=4){c.fillStyle='#363a38';c.fillRect(43,y,9,2)}
+  }
+  for(const [i,hp] of (s.tyres||[]).entries()){
+   if(hp===2)continue
+   const x=i<2?36:-38,y=i%2?20:-24
+   c.fillStyle=hp==null?'#66635b':hp===0?'#50332d':'#38312c';c.fillRect(x-6,y,13,5)
   }
   c.restore()
  }
