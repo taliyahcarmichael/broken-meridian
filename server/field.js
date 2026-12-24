@@ -29,7 +29,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
     }else pending.push(d)
     if(pending.length>40)pending.splice(0,pending.length-40)
   }}
-  if(start&&gm)rt.directory=(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile)
+  if(start&&gm)rt.directory=(await q('SELECT f.id,f.name,f.data,f.version FROM personnel_office l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile)
   const previous=!row&&scene==='arrival'?(await q("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'",crew).first())?.raw:null
   const world=fieldRoom194(scene,time,{drill,host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
     previous:scene==='arrival'?()=>previous:null},rt.directory)

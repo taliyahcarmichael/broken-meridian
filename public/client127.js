@@ -1754,7 +1754,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     const label=a=>a.callsign&&a.callsign!==a.name?a.name+' · '+a.callsign:a.name
     campaignActor.replaceChildren(new Option("Generic NPC template",""),...actors.map(a=>new Option(label(a),a.id)))
     list.replaceChildren()
-    if(!actors.length)list.textContent='No Personnel sheets linked to this crew.'
+    if(!actors.length)list.textContent='No campaign characters available.'
     for(const actor of actors){
       const button=document.createElement('button')
       button.type='button';button.draggable=true;button.textContent=label(actor)

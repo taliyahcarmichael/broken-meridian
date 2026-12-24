@@ -31,7 +31,7 @@ const backgrounds={
  ['Travelling family','Road camp','Convoy watch','Your last campsite is empty. Someone folded the awning the way your mother taught you.'],
  ['Salvage crew','Low Cairn','Wreck recovery','You found a working filter in a wreck. Two households had already been promised the first one.']]]
 }
-function enlist({register,ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
+function enlist({canSetVisibility,register,ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
 const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
 const current=()=>backgrounds[s.origin]?.[2]?.[s.background]
@@ -361,6 +361,7 @@ function render(){
  case 5:
  a='<h2>'+esc(s.name)+'</h2><p>'+esc(f.power)+' · '+esc(f.role)+'</p><p>'+esc([f.nationality,f.home,f.unit].filter(Boolean).join(' · '))+'</p>'+summary()+loads(f)+'<p>Hit capacity '+Math.ceil((die[f.STR]+die[f.AGL])/4)+' · Stress capacity '+Math.ceil((die[f.INT]+die[f.EMP])/4)+' · Rads '+f.perm+'</p>'+noteView(f)
  b='<h2>Service record</h2>'+f.service.map(row=>'<p>'+esc(row[0]+' · '+row[1]+' · '+row[2])+'</p>').join('')+'<p>'+esc(f.arms.map(row=>row[0]).join(' + '))+' · '+esc(packs[s.origin]||packs.local)+'</p><p>Filing saves this character to the server and adds them to campaign Actors.</p>'
+ if(canSetVisibility())b+=field('visibility','Dossier visibility',[['players','Visible to players'],['gm','GM only']])
  next='File with campaign'
  }
  if(m&&s.page===0&&!s.rolled)next='Roll childhood'
@@ -408,7 +409,8 @@ dlg.onchange=e=>{
  render()
 }
 async function complete(pub){
- if(!await finishFile(file(),pub))return
+ const character=file();if(canSetVisibility()&&s.visibility==='gm')character.gmOnly=true
+ if(!await finishFile(character,pub))return
  await persistDraft(null);dlg.close();s=null
 }
 dlg.onclick=async e=>{

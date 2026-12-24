@@ -64,8 +64,13 @@ async function register(action,params={}){
  const result=await res.json();if(!res.ok)throw Error(result.error||'Personnel server unavailable.')
  return result
 }
+let officeGM=false
+const visibility=document.createElement('button')
+visibility.type='button'
+$('#share').after(visibility)
+visibility.onclick=()=>{if(!officeGM||!pc||remote)return;pc.gmOnly=!pc.gmOnly;save();controls()}
 async function refresh(){
- const {rows}=await register('roster')
+ const {rows,gm}=await register('roster');officeGM=gm
  visitors=rows.filter(r=>!roster.some(a=>a.id===r.id))
  $('#online').textContent='Campaign register · '+rows.length
  if(pc)rosterView()
@@ -87,6 +92,7 @@ async function sync(r){
  finally{busy.delete(r);if(pending.has(r))sync(r);else if(pc===r)controls()}
 }
 function controls(){
+ visibility.hidden=!officeGM||remote;visibility.textContent=pc.gmOnly?'Visibility · GM only':'Visibility · Players';visibility.setAttribute('aria-pressed',String(!!pc.gmOnly))
  $('#remove').hidden=remote||!pc._version;$('#editFile').textContent=remote?'View dossier':'Edit dossier'
  $('#share').hidden=remote||!pc._pending;$('#share').textContent='Retry server save';$('#share').disabled=busy.has(pc)
 }
@@ -95,9 +101,7 @@ $('#refresh').onclick=()=>refresh().catch(e=>status(e.message))
 async function read(id){
  const rows=await refresh(),entry=rows.find(a=>a.id===id)
  if(!entry)throw Error('Dossier unavailable to this crew.')
- const res=await fetch(api+'/'+id,{cache:'no-store'})
- if(!res.ok)throw Error('Cannot open dossier.')
- const {file,version}=await res.json()
+ const {file,version}=await register('read',{file:id})
  const existing=roster.find(a=>a.id===id)
  if(existing?._pending)return select(existing)
  const record=Object.assign(existing||{},blank(),file,{_version:version})
@@ -431,7 +435,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-const creator=enlist({register,ask,blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:async(r,pub)=>{
+const creator=enlist({canSetVisibility:()=>officeGM,register,ask,blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:async(r,pub)=>{
  if(!await safeLeave())return false
  create(r);const saved=await sync(pc);if(saved)sound('drawer');return saved
 }})
@@ -522,7 +526,7 @@ async function importLegacy(){
    if(!r._version||r._pending)await register('save',{file:r.id,version:r._version||0,data:payload(r)})
    const imported=(await refresh()).find(a=>a.id===r.id)
    if(!imported)throw Error('Import could not be verified.')
-   if(!imported.linked)await register('link',{file:r.id})
+
    await new Promise((ok,no)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(r.id);tx.oncomplete=ok;tx.onabort=()=>no(tx.error)})
   }
  }finally{db.close()}

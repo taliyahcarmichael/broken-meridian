@@ -1,6 +1,4 @@
-// Personnel and unfinished enlistments belong to the authenticated campaign seat.
-async function officeRegister(db,q,user,b,send,fail){
- const {crew,id,gm}=user
+async function ensurePersonnelRoster(db,q,crew){
  await db.batch([
   q('CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT,version INTEGER,name TEXT,data TEXT,updated INTEGER)'),
   q('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)'),
@@ -9,6 +7,12 @@ async function officeRegister(db,q,user,b,send,fail){
   q('CREATE TABLE IF NOT EXISTS personnel_natasha(crew TEXT PRIMARY KEY,file TEXT UNIQUE)')
  ])
  await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
+ await q('INSERT OR IGNORE INTO bm_links(file,crew,seat,controller) SELECT o.file,o.crew,o.seat,NULL FROM personnel_office o JOIN files f ON f.id=o.file WHERE o.crew=?',crew).run()
+}
+// Personnel and unfinished enlistments belong to the authenticated campaign seat.
+async function officeRegister(db,q,user,b,send,fail){
+ const {crew,id,gm}=user
+ await ensurePersonnelRoster(db,q,crew)
  if(b.action==='natasha'){
   const match="(json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')"
   const existing=()=>q('SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id LEFT JOIN bm_links l ON l.file=f.id WHERE o.crew=? AND '+match+' AND (? OR o.seat=? OR l.crew=?) ORDER BY l.file IS NULL,f.id LIMIT 1',crew,Number(gm),id,crew).first()
@@ -33,11 +37,18 @@ async function officeRegister(db,q,user,b,send,fail){
   const r=await row();return send({rev:r?.rev||0,draft:JSON.parse(r?.data||'null')})
  }
  if(b.action==='roster'){
-  const rows=await q('SELECT f.id,f.name,f.version,o.seat,l.file IS NOT NULL linked FROM personnel_office o JOIN files f ON f.id=o.file LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew WHERE o.crew=? AND (? OR o.seat=? OR l.file IS NOT NULL) ORDER BY f.name',crew,Number(gm),id).all()
+  const rows=await q('SELECT f.id,f.name,f.version,o.seat,l.file IS NOT NULL linked FROM personnel_office o JOIN files f ON f.id=o.file LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew WHERE o.crew=? AND ( ? OR coalesce(json_extract(f.data,\'$.gmOnly\'),0)=0) ORDER BY f.name',crew,Number(gm)).all()
   return send({rows:rows.results.map(r=>({...r,edit:!!gm||r.seat===id})),gm:!!gm})
  }
  if(!/^[a-f0-9-]{36}$/.test(b.file||''))return fail('Invalid dossier')
  const f=b.file,row=await q('SELECT f.*,o.seat FROM personnel_office o JOIN files f ON o.file=f.id WHERE o.crew=? AND o.file=?',crew,f).first()
+ if(b.action==='read'){
+  if(!row)return fail('Dossier unavailable.',404)
+  const data=JSON.parse(row.data)
+  if(data.gmOnly&&!gm)return fail('Dossier unavailable.',404)
+  return send({file:data,version:row.version})
+ }
+ if(row&&!gm&&JSON.parse(row.data).gmOnly)return fail('Dossier unavailable.',404)
  if(row&&!gm&&row.seat!==id)return fail('Owner or GM only.',403)
  if(b.action==='link'&&row){await q('INSERT OR IGNORE INTO bm_links VALUES(?,?,?,NULL)',f,crew,row.seat).run();return send({})}
  if(b.action==='delete'&&row){
@@ -52,6 +63,7 @@ async function officeRegister(db,q,user,b,send,fail){
  if(b.action!=='save')return fail('Unknown dossier action')
  const d=b.data,rows=['arms','gear','service','history','journal','wounds'],scalar=v=>['boolean','number','string'].includes(typeof v)
  if(!d||d.id!==f||typeof d.name!=='string'||!Number.isSafeInteger(b.version)||!rows.every(k=>Array.isArray(d[k])&&d[k].length<=500&&d[k].every(a=>Array.isArray(a)&&a.length<=20&&a.every(scalar)))||Object.keys(d).some(k=>k.startsWith('_')||['prototype','constructor'].includes(k)||!scalar(d[k])&&!rows.includes(k)&&!(row&&JSON.stringify(d[k])===JSON.stringify(JSON.parse(row.data)[k])))||d.photo&&d.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo))return fail('Invalid Personnel dossier')
+ if(!gm&&d.gmOnly)return fail('GM access required.',403)
  const raw=JSON.stringify(d);if(new TextEncoder().encode(raw).length>1550000)return fail('Portrait or dossier too large.',413)
  if(row){
   if(raw===row.data)return send({version:row.version})

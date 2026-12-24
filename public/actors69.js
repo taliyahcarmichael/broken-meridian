@@ -25,8 +25,9 @@ let practice=sample(),history=[]
 const actor=()=>selected==='example'?{canEdit:true,operator:'Practice'}:data?.actors.find(a=>a.id===selected)
 function directory(){
  const list=data.actors.map(a=>action('open','<b>'+esc(a.name||'Unnamed')+(a.callsign?' · '+esc(a.callsign):'')+'</b><small>'+esc(a.role||'Personnel')+' · '+esc(a.operator)+(a.seat===data.id?' / You':'')+'</small>',a.id,'class="person69"')).join('')
- return '<h4>Personnel · '+data.actors.length+'</h4>'+(list||'<p>No linked characters yet. Publish a dossier in Personnel, then link it here.</p>')+
- '<div class="row69">'+action('linkMenu','Link dossier')+action('office','Personnel')+action('legacy','Scene actors')+'</div><h4>Example character</h4>'+action('open','<b>Anya Vesk · Switch</b><small>Radio operator · Try the sheet privately</small>','example','class="person69"')
+ return '<h4>Personnel · '+data.actors.length+'</h4>'+(list||'<p>No campaign characters available.</p>')+
+ '<div class="row69">'+action('office','Personnel Records')+'</div>'
+
 }
 function feed(){
  if(selected==='example')return '<h4>Practice rolls</h4>'+(history.map(r=>'<p class="test69">'+esc(r)+'</p>').join('')||'<p>Try a skill under Tests. Only you see these rolls.</p>')
@@ -54,7 +55,7 @@ function render(){
   main+='<div class="row69">'+action('items196','＋ Items')+'<small>Combat '+total('Combat')+' U · Pack '+total('Backpack')+' U</small></div>'
  }
  if(tab==='Kit')main+='<h4>Weapons</h4>'+(f.arms.map((w,i)=>'<div class="weapon69"><b>'+esc(w[0])+'</b><small>'+esc(w[2])+' · REL '+esc(w[5])+' · Damage '+esc(w[7])+' · Range '+esc(w[10])+'</small><div class="row69">'+action('ammo','−',i+'|-1',lock+(+w[3]>0?'':' disabled'))+esc(w[3]||0)+' / '+esc(w[4]||0)+action('ammo','+',i+'|1',lock+(+w[3]<+w[4]?'':' disabled'))+'</div></div>').join('')||'<p>No weapons recorded</p>')+'<h4>Equipment</h4>'+(f.gear.map(g=>'<p class="supply196">'+esc(g[1])+' × <b>'+esc(g[0])+'</b> · '+esc(g[3])+' · '+esc(g[2])+' U each<small>'+esc(g[4])+'</small></p>').join('')||'<p>No equipment recorded</p>')
- if(tab==='Log')main+=feed()+(a.canEdit&&selected!=='example'?action('confirm','Unlink from crew'):'')
+ if(tab==='Log')main+=feed()
  return main
 }
 async function refresh(force=true,opening=false){
@@ -76,9 +77,7 @@ async function refresh(force=true,opening=false){
   let detail=sheet
   if(!a)detail=null
   else if(detail?.file.id!==a.id||detail.version!==a.version){
-   const res=await fetch('/api/sheets/'+a.id,{cache:'no-store'})
-   if(!res.ok)throw Error('Dossier unavailable')
-   detail=await res.json()
+   detail=await api('officeRegister',{action:'read',file:a.id})
   }
   if(req!==ticket)return
   data=next;sheet=detail
@@ -142,20 +141,9 @@ panel.onclick=async e=>{
  if(op==='tab'){tab=val;content.innerHTML=render();return}
  if(op==='test')return roll(val)
  if(op==='place'){if(window.bmPlace){window.bmPlace(record(actor()));close()}else alertUser('Open a scene first.');return}
- if(op==='confirm'){manager=true;content.innerHTML='<p>Unlink '+esc(actor().name)+'? The Personnel dossier stays saved. Remove placed tokens separately.</p><div class="row69">'+action('unlink','Unlink')+action('refresh','Cancel')+'</div>';return}
  posting=true;++ticket
  try{
-  if(op==='linkMenu'){
-   manager=true
-   const files=(await api('officeRegister',{action:'roster'})).rows.filter(r=>r.edit&&!r.linked)
-   content.innerHTML='<h4>Campaign Personnel</h4><p>Linking shares this character with your crew. You and the GM can update gameplay stats.</p>'+files.map(f=>action('link','Link '+esc(f.name||'Unnamed'),f.id,'class="person69"')).join('')+(!files.length?'<p>All available dossiers are linked.</p>':'')+'<div class="row69">'+action('office','Personnel')+action('roster','Cancel')+'</div>'
-   return
-  }
-  if(op==='link'||op==='unlink'){
-   const file=op==='link'?val:selected
-   if(op==='link')await api('officeRegister',{action:'link',file});else await api(op,{file});selected=op==='link'?file:''
-   manager=false;tab='Tests';window.dispatchEvent(new Event('bm-refresh'))
-  }else{
+  {
    const [field,n]=val.split('|')
    const patch=op==='ammo'?{field:'loaded',index:+field,value:Number(sheet.file.arms[field][3]||0)+Number(n)}:{field,value:op==='toggle'?!sheet.file[field]:Number(n)}
    if(selected==='example'){
