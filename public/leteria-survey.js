@@ -74,7 +74,7 @@ function prepareLeteria(workerMode=false){
   const a=Math.floor(u),b=Math.floor(v),k=b*climateWidth+a,f=u-a,g=v-b;
   return (values[k]*(1-f)+values[k+1]*f)*(1-g)+(values[k+climateWidth]*(1-f)+values[k+climateWidth+1]*f)*g
  }
- const printInks=['#d8cfb1','#65764e','#b3a37e','#908475','#8097a3','#99aa80','#413f37'];
+ const printInks=['#dfd3bd','#566941','#b3a37e','#908475','#8197a5','#99aa80','#36312b'];
  const printRGB=printInks.map(hex=>[1,3,5].map(k=>parseInt(hex.slice(k,k+2),16)));
  function landscape(x,y){
   const h=height(x,y),u=x+12*noise(x/26,y/26),v=y+13*noise(y/28,x/28);
@@ -244,7 +244,7 @@ function prepareLeteria(workerMode=false){
   if(useIdle||!window.Worker||!window.OffscreenCanvas){fallback();return}
   try{
    if(!generator){
-    generator=new Worker('/leteria-cover-worker.js?v=4');
+    generator=new Worker('/leteria-cover-worker.js?v=5');
     generator.onmessage=({data})=>finish(data.i,data.j,data.level,data.tile)
    }
    generator.onerror=fallback;generator.postMessage({i,j,level})
@@ -385,10 +385,10 @@ function prepareLeteria(workerMode=false){
  function paperRandom(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
  for(let n=0;n<grain.data.length;n+=4){const light=paperRandom()>.5;
   grain.data[n]=light?255:64;grain.data[n+1]=light?249:48;grain.data[n+2]=light?232:34;
-  grain.data[n+3]=Math.round(5+paperRandom()*31)}
+  grain.data[n+3]=Math.round(5+paperRandom()*24+8*Math.sin(n/(4*192)*2.1))}
  fibre.putImageData(grain,0,0);
- for(let i=0;i<480;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2719':'#fff9e42a';fibre.lineWidth=.55;
-  fibre.beginPath();fibre.moveTo(x,y);fibre.lineTo(x+2+paperRandom()*10,y+paperRandom()*1.3);fibre.stroke()}
+ for(let i=0;i<800;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2719':'#fff9e42a';fibre.lineWidth=.55;
+  fibre.beginPath();fibre.moveTo(x,y);fibre.lineTo(x+1+paperRandom()*7,y+(paperRandom()-.5)*1.4);fibre.stroke()}
  const stockPattern=fibre.createPattern(stock,'repeat');
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();playerLand(c);
@@ -405,7 +405,7 @@ function prepareLeteria(workerMode=false){
   if(on(layers[6])&&zoom>1.5){
    c.save();c.lineJoin='round';c.lineCap='round';
    if(zoom>6){lines(c,trails,'#e1d4b8',2.4/s);c.setLineDash([3/s,2.3/s]);lines(c,trails,'#685845',1.65/s);c.setLineDash([])}
-   lines(c,roads,'#675044',4/s);lines(c,roads,'#dfc8a5',2.7/s);lines(c,roads,'#96583e',1.75/s);c.restore()
+   lines(c,roads,'#dfd1b9',4.5/s);lines(c,roads,'#796957',2.9/s);c.restore()
   }
   sites(c);
   if(on(layers[1])&&on(layers[6])&&s>=1.2)for(const p of crossings){
@@ -417,12 +417,16 @@ function prepareLeteria(workerMode=false){
   const boxes=[];
   if(on(layers[8]))for(const [x,y,name,pop] of leteria.towns){
    if(pop<45/zoom)continue;const [u,v]=screen([x,y]);if(u<0||v<0||u>W||v>H)continue;
-   c.font=(pop>30?'bold ':'')+'14px sans-serif';const w=c.measureText(name).width+12;
-   if(boxes.some(b=>u<b.x+b.w&&u+w>b.x&&Math.abs(v-b.y)<15))continue;
-   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(Math.min(2,.95+s*.12),Math.min(2,.95+s*.12));c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+13,v+4);c.fillText(name,u+13,v+4)
+   const size=(pop>30?20:18)+(s>=6?2:0),left=u+12,baseline=v+size*.32;
+   c.font=(pop>30?'600 ':'500 ')+size+'px Arial, sans-serif';
+   const w=c.measureText(name).width+5;
+   if(boxes.some(b=>left<b.x+b.w&&left+w>b.x&&Math.abs(v-b.y)<size+2))continue;
+   boxes.push({x:left,y:v,w});c.textAlign='left';c.lineJoin='round';c.lineWidth=2.6;
+   c.strokeStyle='#e5dac4df';c.fillStyle='#29261f';
+   c.strokeText(name,left,baseline);c.fillText(name,left,baseline)
   }
   if(on(layers[1])&&s>.42){
-   c.save();c.font='italic 12px Georgia';c.textAlign='center';
+   c.save();c.font='italic 15px Georgia';c.textAlign='center';
    for(const river of riverLines){
     for(let i=1;i<river.points.length;i+=3){const a=river.points[i-1],b=river.points[i],at=[(a[0]+b[0])/2,(a[1]+b[1])/2],[x,y]=screen(at);
      if(x<80||x>W-80||y<32||y>H-44||terrain(...at)===4)continue;
