@@ -151,7 +151,7 @@ function shot137(p,a,range,units,spread=0){
  const ca=Math.cos(a),sa=Math.sin(a),start=gun137(p)
  let target=null,d=range
  for(const t of units){
-  if(t.id===p.id||t.hp===0||t.ko||t.dead||(t.deck===3)!==(p.deck===3))continue
+  if(t.id===p.id||t.hp===0||t.health===0||t.ko||t.dead||(t.deck===3)!==(p.deck===3))continue
   const x=t.x-p.x,y=t.y-p.y,r=x*ca+y*sa
   if(r>0&&r<d&&Math.abs(x*sa-y*ca)<11+r*spread&&visible137(p,t)){
    d=r;target=t

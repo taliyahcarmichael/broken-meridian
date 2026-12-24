@@ -1322,7 +1322,7 @@ function shot137(p,a,range,units,spread=0){
  const ca=Math.cos(a),sa=Math.sin(a),start=gun137(p)
  let target=null,d=range
  for(const t of units){
-  if(t.id===p.id||t.hp===0||t.ko||t.dead||(t.deck===3)!==(p.deck===3))continue
+  if(t.id===p.id||t.hp===0||t.health===0||t.ko||t.dead||(t.deck===3)!==(p.deck===3))continue
   const x=t.x-p.x,y=t.y-p.y,r=x*ca+y*sa
   if(r>0&&r<d&&Math.abs(x*sa-y*ca)<11+r*spread&&visible137(p,t)){
    d=r;target=t
@@ -2709,7 +2709,7 @@ const visor181=(()=>{
  document.body.append(host)
  const nav=panel.querySelector('nav'),bar=panel.querySelector('aside'),tip=panel.querySelector('output')
  const [edit,exit]=bar.querySelectorAll('button')
- const available=()=>F&&!F.desk?.overview&&!F.desk?.preview&&!T.npc&&Ve()&&!T.action&&!Ai.active&&!document.querySelector('#fit178')&&!document.body.classList.contains('talk139')
+ const available=()=>F&&T&&!F.desk?.overview&&!F.desk?.preview&&!['Zombie','Cinderback'].includes(T.type)&&!Ai.active&&!me&&!fi&&Y.hidden&&!document.querySelector('#fit178')&&!document.body.classList.contains('talk139')
  const fitting=()=>truck173&&!T.drag&&T.carrying<0&&rig173.options(truck173,T).find(o=>o.key==='outfit')
  const open=()=>{if(fitting())editEquipment181()}
  const toggle=()=>{engineering181=!engineering181;nav.hidden=tip.hidden=true;Lr=-1;pick138=''}
@@ -2925,7 +2925,7 @@ const visor181=(()=>{
    b.className='sector';b.style.clipPath='polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')'
    const [x,y]=xy(a,35)
    b.innerHTML='<span style="left:'+x+'%;top:'+y+'%"><svg viewBox="0 0 24 24"><path d="'+paths[icon]+'"/></svg>'+label+'</span>'
-   b.disabled=!!disabled;b.onclick=()=>{nav.hidden=true;run()}
+   b.disabled=!!disabled||(!Ve()||T.action)&&!['Inventory','Back'].includes(label);b.onclick=()=>{nav.hidden=true;run()}
   })
   const hub=nav.appendChild(document.createElement('button'))
   hub.className='hub';hub.onclick=()=>nav.hidden=true
@@ -2933,7 +2933,7 @@ const visor181=(()=>{
   Ce.clear();Lr=-1;nav.hidden=false
  }
  window.addEventListener('contextmenu',e=>{
-  if(!available()||e.target!==r&&e.target!==host&&e.target!==document.body)return
+  if(!available()||e.target.closest?.('button,input,select,textarea,dialog,#pack,.rail'))return
   e.preventDefault();e.stopImmediatePropagation()
   if(nav.hidden)menu();else nav.hidden=true
  },true)
