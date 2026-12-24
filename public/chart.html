@@ -297,7 +297,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-survey.js?v=printed-ruins"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-source.js"></script><script src="/leteria-survey.js?v=azgaar-paths"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -707,7 +707,7 @@ function terrainStats(type,road){
 const modText=n=>n==null?'—':n>0?'+'+n:String(n);
 function showGround(at){
  const {type,road,scar,z,river}=groundAt(at),g=groundTypes[type];
- const detail=scar?'Scar · check crossing':river?'River · check crossing':type===4?'Boat or amphibious':type===0?['','Ice','Forest','Farmland','Grassland','Waste'][z]:'';
+ const detail=newSurvey?(river?'River crossing · ':'')+survey.biomeName(...at):scar?'Scar · check crossing':river?'River · check crossing':type===4?'Boat or amphibious':type===0?['','Ice','Forest','Farmland','Grassland','Waste'][z]:'';
  const title=(road?'Road / ':'')+g[0]+(detail?' · '+detail:'');
  $('#coords').textContent=coord(at)+'  ·  '+title.toUpperCase();
  if(!on(terrainButton))return;
