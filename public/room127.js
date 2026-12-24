@@ -340,7 +340,7 @@ var panels = street141?street141.panels:[
   { x: 667, y: 356, label: "Yard", bit: 8 }
 ];
 var lamps = lights.slice();
-var circuitOf = (i) => i === 2 || i === 3 || i === 4 ? 1 : i < 8 ? 0 : i <= 12 ? 2 : 3;
+var circuitOf = (i) => street141?.lights[i]?.[4] ?? (i === 2 || i === 3 || i === 4 ? 1 : i < 8 ? 0 : i <= 12 ? 2 : 3);
 function powered(grid, i) {
   return !(grid.off & (16 | 1 << circuitOf(i))) && !(grid.broken & 1 << i);
 }

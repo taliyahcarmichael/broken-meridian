@@ -52,7 +52,7 @@ globalThis.natashaPoses=(()=>{
  function frame(name,index){
   const def=clips[name],key=name+'/'+index
   if(cache.has(key))return cache.get(key)
-  const once=['punch','subdue','vaultLand','fall','rise','goProne','crouchDown','sitDown','standUp','lie','wake','stagger','shove','swing','block'].includes(name)
+  const once=['drinkSoda','punch','subdue','vaultLand','fall','rise','goProne','crouchDown','sitDown','standUp','lie','wake','stagger','shove','swing','block'].includes(name)
   const t=once?index/11*(def.keys.length-1):index/12*def.keys.length,i=Math.floor(t),a=def.keys[i],b=def.keys[(i+1)%def.keys.length],f=t-i
   const [lx,ly,rx,ry,lf,lfy,rf,rfy,lean,head]=a.map((v,j)=>Math.round(v+(b[j]-v)*f))
   const img=document.createElement('canvas');img.width=img.height=64

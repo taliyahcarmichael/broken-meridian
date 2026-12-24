@@ -78,7 +78,7 @@ globalThis.fieldScene172=(()=>{
   put(x,y,24,24,'barrel_top_1');put(x+26,y+2,24,24,'barrel_top_2')
  }
  for(let x=145;x<1800;x+=195)put(x,1448,68,68,'tree_3_1')
- const lights=[[1604,215,162,1],[1638,753,152,0],[652,1007,155,1],[1588,1295,168,0],[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[875,288,142,0],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
+ const lights=[[1604,215,162,1],[1638,753,152,0],[652,1007,155,1],[1588,1295,168,0],[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[875,288,142,0,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
  [485,387,155,0],[791,408,164,1],[495,693,163,1],[814,683,152,0],[314,723,133,0],
  [1006,561,154,0],[1091,178,168,1],[1021,816,137,1],[138,559,135,0],[381,258,118,1],[1375,408,188,0],[1836,722,195,1],[1024,1248,185,0],[471,968,173,1]]
  const panels=[[313,410,'Workshop main',16],[516,285,'Stores',1],[958,169,'Office',2],[394,734,'Inspection pits',4],[963,557,'Yard',8]]
@@ -509,7 +509,10 @@ globalThis.fieldScene172.tractor=(()=>{
    for(const [i,machine] of (fieldScene172.vendors||[]).entries()){
     const tray={x:machine.x,y:machine.y+16},can={x:machine.x+5,y:machine.y+25}
     if(v.soda?.[i]?.ready&&dist(can,p)<=26)add('soda:'+i,can,'Soda can','Drink')
-    if(!v.soda?.[i]?.ready&&dist(tray,p)<=26)add('vend:'+i,tray,'Vending machine','Dispense soda')
+    if(dist(tray,p)<=26){
+     if(v.soda?.[i]?.ready)add('inspectVendor:'+i,tray,'Vending machine','Check dispenser')
+     else add('vend:'+i,tray,'Vending machine','Dispense soda')
+    }
    }
   }
   for(const t of v.fires200||[])if(dist(t,p)<=40)add('extinguish:'+t.id,t,'Fire','Extinguish · Mobility')
@@ -658,6 +661,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
+  if(key.startsWith('inspectVendor:'))return 'A can is waiting below the dispenser'
   if(/^(vend|soda):/.test(key)){
    const i=Number(key.split(':')[1]),ready=key.startsWith('vend:')
    v.soda??={}
