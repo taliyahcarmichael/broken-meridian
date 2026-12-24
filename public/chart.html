@@ -272,7 +272,7 @@ footer{font-size:11px}
 <circle cx="60" cy="60" r="43" stroke="#e7d6a3" stroke-width="9" stroke-dasharray="1.6 20.915" fill="none"/>
 <text x="60" y="31" fill="#ff9b65">N</text><text x="60" y="97">S</text><text x="26" y="64">W</text><text x="94" y="64">E</text>
 <g id="needle"><path d="M60 16L54 60H66Z" fill="#e8643e"/><path d="M60 104L54 60H66Z" fill="#d3cfac"/><circle cx="60" cy="60" r="5" stroke="#0d100e" fill="#bc975e"/></g></svg></button></div><canvas id="armature" aria-hidden="true"></canvas><button id="worklamp" aria-label="Move work lamp" aria-pressed="true" title="Drag or use arrows to aim · Click to switch"><i></i><i></i></button><div id="pool"></div><div id="window"><canvas id="rim" aria-hidden="true"></canvas><canvas id="map" tabindex="0" aria-label="Survey chart. Drag to pan, scroll to zoom or use arrow keys. Choose a station from the index for its dossier."></canvas>
-<div id="groundNote" hidden><strong id="groundName"></strong><div id="groundKey"></div><div>Drive pace<b></b></div><div>Driving<b></b></div><div>Foraging<b></b></div><div>Hunting<b></b></div><div>Scrounging<b></b></div><div>Range · hexes<b></b></div><small id="altGround"></small><small>— unavailable · PM 138</small></div><div id="plate"><span></span><small>FIELD SURVEY · 200 A.S.</small><small id="railKey" style="letter-spacing:0;line-height:1.45"><b>RODINA</b> · GREAT CIRCUIT<br><b style="color:#842e20">━━ Surface</b> &nbsp; <b style="color:#203e53">┅┅ Tunnel</b> &nbsp; ··· Branch</small></div>
+<div id="groundNote" hidden><strong id="groundName"></strong><div id="groundKey"></div><div>Drive pace<b></b></div><div>Driving<b></b></div><div>Foraging<b></b></div><div>Hunting<b></b></div><div>Scrounging<b></b></div><div>Range · hexes<b></b></div><small id="altGround"></small><small>— unavailable · PM 138</small></div><div id="plate"><span></span><small>FIELD SURVEY · 10 KM HEXES</small><small id="railKey" style="letter-spacing:0;line-height:1.45"><b>RODINA</b> · GREAT CIRCUIT<br><b style="color:#842e20">━━ Surface</b> &nbsp; <b style="color:#203e53">┅┅ Tunnel</b> &nbsp; ··· Branch</small></div>
 <details id="factions"><summary>Factions</summary><div id="keyRows"></div><p id="holding">Select a name to locate it. Select a seal for a field report.</p><select id="outposts" hidden aria-label="Faction districts"></select><button id="allClaims">Show all</button></details><button id="focusTag" hidden></button><div id="keyBox" hidden><span><i style="border:2px solid #782720;background:#78272044"></i>CONTROL</span><span><i style="border:1px dashed #285253;background:#28525326"></i>INFLUENCE</span><span><i style="background:repeating-linear-gradient(135deg,#ab3818 0 1px,transparent 1px 4px)"></i>DISPUTED</span><br><span>○ STATION</span><span>━ · ━ EST. TRACK</span><span>BLANK · NO VERIFIED CLAIM</span></div><div id="note" hidden></div>
 </div><section id="file" hidden><button id="close" aria-label="Close dossier">✕</button><img id="crest" alt="" hidden><small id="serial"></small><h2></h2><b></b><p></p><small id="fix"></small><div id="visits"></div><button id="from">Measure from here</button> <a id="read" style="display:inline-block;padding:10px 1px;text-decoration:underline">ARCHIVE ↗</a></section><button id="rest" aria-label="Lift survey clipboard" title="Open field notes"><small>PO  /  SURVEY</small><strong>Field notes</strong><em>Chart room</em></button></div>
 <aside><div class="tag"><i class="bolt"></i>Navigation · 04<i class="bolt"></i></div>
@@ -667,18 +667,25 @@ function hexGround(at){
  return hexCache.get(key)
 }
 function groundAt(at){return {...hexGround(at),road:nearRoad(...at),river:nearRiver(...at)}}
-function renderHexes(c,west,east,north,south){
- if(s<1.55)return;
- c.save();c.lineWidth=.65/s;c.strokeStyle='#36291c66';
+function renderHexes(c,west,east,north,south,terrain){
+ // At world scale a 10 km cell is smaller than a readable printed line.
+ if(10*s<9)return;
+ const h=10/Math.sqrt(3),edges=new Path2D();
+ c.save();
  for(let j=Math.floor(north/hexPitch)-1;j<=Math.ceil(south/hexPitch)+1;j++){
- const y=j*hexPitch;
- for(let x=10*Math.floor(west/10)-10+5*(j&1);x<east+10;x+=10){
- const {type,scar}=hexGround([x,y]),h=10/Math.sqrt(3);
- c.beginPath();c.moveTo(x,y-h);c.lineTo(x+5,y-h/2);c.lineTo(x+5,y+h/2);c.lineTo(x,y+h);c.lineTo(x-5,y+h/2);c.lineTo(x-5,y-h/2);c.closePath();
- c.fillStyle=scar?'#633223':groundTypes[type][1];c.fill();c.stroke();
- c.fillStyle='#30231688';c.fillRect(x-1/s,y-1/s,2/s,2/s)
- }}
- c.restore()
+  const y=j*hexPitch;
+  for(let x=10*Math.floor(west/10)-10+5*(j&1);x<east+10;x+=10){
+   if(terrain){
+    const {type,scar}=hexGround([x,y]);
+    c.beginPath();c.moveTo(x,y-h);c.lineTo(x+5,y-h/2);c.lineTo(x+5,y+h/2);
+    c.lineTo(x,y+h);c.lineTo(x-5,y+h/2);c.lineTo(x-5,y-h/2);c.closePath();
+    c.fillStyle=scar?'#633223':groundTypes[type][1];c.fill();
+   }
+   // Each shared side is inked once, including across staggered rows.
+   edges.moveTo(x-5,y-h/2);edges.lineTo(x,y-h);edges.lineTo(x+5,y-h/2);edges.lineTo(x+5,y+h/2);
+  }
+ }
+ c.lineWidth=.7/s;c.strokeStyle='#36291c66';c.stroke(edges);c.restore()
 }
 function readCentre([x,y]){
  const a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
@@ -1060,17 +1067,9 @@ function draw(){
  stamps.length=0;ledger.hidden=!on(political)||!file.hidden||ruling;
  $('#focusTag').hidden=ledger.hidden||!focusKey;
  const politicalView=on(political)&&zoom>=4;keyBox.hidden=!politicalView||ruling||!file.hidden;
- if(on(terrainButton))renderHexes(c,X-W/2/s,X+W/2/s,Y-H/2/s,Y+H/2/s);
+ const west=Math.max(L,X-W/2/s),east=Math.min(R,X+W/2/s),north=Math.max(T,Y-H/2/s),south=Math.min(B,Y+H/2/s);
+ renderHexes(c,west,east,north,south,on(terrainButton)&&s>=1.55);
  if(politicalView)inkClaims(c,path);
- const unit=[25,50,100,200,500,1000,2000,5000,10000].find(v=>v*s>70)||10000;
- let west=Math.max(L,X-W/2/s),east=Math.min(R,X+W/2/s),north=Math.max(T,Y-H/2/s),south=Math.min(B,Y+H/2/s);
- for(let x=Math.ceil(west/unit)*unit;x<=east;x+=unit){
- path([[x,north],[x,south]],'#35241566',1/s);
- for(let y=Math.ceil(north/unit)*unit;y<=south;y+=unit){
- if(x===Math.ceil(west/unit)*unit)path([[west,y],[east,y]],'#35241566',1/s);
- path([[x-4/s,y],[x+4/s,y]],ink,1.2/s);path([[x,y-4/s],[x,y+4/s]],ink,1.2/s);
- if(zoom>=5&&!politicalView){c.font=('bold '+10/s+'px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.fillStyle='#4e361eb0';c.fillText(Math.round(x/unit)+'·'+Math.round(y/unit),x+5/s,y-5/s)}
- }}
  const mark=(x,y,label,col,icon)=>{
  if(x<west||x>east||y<north||y>south)return;
  c.save();c.translate(x,y);c.scale(1/s,1/s);c.font=('bold 11px monospace').replace(/Georgia|monospace/,fieldChart.active?'OrsaGrid, monospace':'$&');c.textAlign='left';c.fillStyle=col;c.fillText(icon,-5,4);
