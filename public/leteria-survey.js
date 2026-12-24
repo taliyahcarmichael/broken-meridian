@@ -11,8 +11,50 @@ function prepareLeteria(){
  function terrain(x,y){const a=Math.floor((x+4320)/4),b=Math.floor((y+2042)/4);if(a<0||a>=2560||b<0||b>=1271)return 4;const n=(a+b*2560)*4;return lookup.get(ids[n]*65536+ids[n+1]*256+ids[n+2])??areas.find(v=>probe.isPointInPath(v.shape,x,y,'evenodd'))?.type??4}
  const probe=document.createElement('canvas').getContext('2d');
  const lineData=points=>{const pairs=[];for(let i=0;i<points.length;i+=2)pairs.push([points[i],points[i+1]]);return pairs};
- const roadLines=leteria.roads.map(([group,points])=>({group,points:lineData(points),path:path(points)}));
- const riverLines=leteria.rivers.map(points=>({points:lineData(points),path:path(points)}));
+ const surface=Uint8Array.from(atob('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'),c=>c.charCodeAt(0)),nx=142,ny=70;
+ const streams=[["Lyne", 47], ["Don", 149], ["Rowanrill", 51], ["Pang", 114], ["Woolbeck", 79], ["Lea", 756], ["Wharfe", 399], ["Sence", 136], ["Maidenwater", 46], ["Looe", 64], ["Plym", 63], ["Tern", 55], ["Dane", 43], ["New Water", 153], ["Redwater", 125], ["Dore", 43], ["Barrenrill", 45], ["Teign", 53], ["Adur", 58], ["Greenbrook", 41], ["Colne", 296], ["Itchen", 59], ["Clun", 43], ["Rother", 43], ["Tone", 105], ["Test", 72], ["Thornburn", 74], ["Oxwash", 125], ["Millersrun", 103], ["Axe", 135], ["Otterrill", 164], ["Barrenwater", 122], ["Hull", 139], ["Crookwater", 38], ["Beverwater", 75], ["Knightbourne", 31], ["Crowrill", 40], ["Bain", 81], ["Narrowrun", 72], ["Eamont", 40], ["Otterbourne", 71], ["Humber", 60], ["Dart", 58], ["Wreake", 111], ["Oldburn", 82], ["Barebourne", 76], ["East Water", 36], ["Ryebourne", 59], ["Severn", 98], ["Otterbrook", 62], ["Far Water", 45], ["Weaver", 75], ["Lyd", 180], ["Fowey", 63], ["Yealm", 41], ["Otterburn", 46], ["Hayle", 67], ["Withywater", 58], ["Wensum", 53], ["Torridge", 51], ["Thornwater", 61], ["Salburn", 32], ["Blackbourne", 50], ["Greatlode", 164], ["Hallowbrook", 55], ["Langbrook", 32], ["Brue", 54], ["Beaverwater", 79], ["Rye", 116], ["Cam", 48]];
+ function height(x,y){
+  const u=Math.max(0,Math.min(nx-1.001,(x+4320)*nx/10240-.5)),v=Math.max(0,Math.min(ny-1.001,(y+2042)*ny/5084-.5));
+  const a=Math.floor(u),b=Math.floor(v),k=b*nx+a,fx=u-a,fy=v-b;
+  return (surface[k]*(1-fx)+surface[k+1]*fx)*(1-fy)+(surface[k+nx]*(1-fx)+surface[k+nx+1]*fx)*fy
+ }
+ function surveyedRoad(raw){
+  const pts=lineData(raw),out=[pts[0]];
+  for(let i=1;i<pts.length;i++){
+   const [x,y]=pts[i-1],[u,v]=pts[i],dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+   const n=Math.max(1,Math.ceil(len/4)),ax=-dy/(len||1),ay=dx/(len||1);
+   for(let j=1;j<n;j++){
+    const t=j/n,px=x+dx*t,py=y+dy*t;
+    const slope=height(px-ax*5,py-ay*5)-height(px+ax*5,py+ay*5);
+    const offset=Math.sin(Math.PI*t)**2*Math.min(4,len*.08)*(Math.tanh(slope*.35)+noise(px/17,py/17)*1.7);
+    const xx=px+ax*offset,yy=py+ay*offset;
+    out.push(terrain(xx,yy)===4?[px,py]:[xx,yy])
+   }
+   out.push(pts[i])
+  }
+  return out
+ }
+ const roadLines=leteria.roads.map(([group,raw])=>{const points=surveyedRoad(raw);return {group,points,path:path(points.flat())}});
+ const riverLines=leteria.rivers.map((raw,i)=>({points:lineData(raw),path:path(raw),name:streams[i][0],flow:streams[i][1]}));
+ const roads=roadLines.filter(r=>r.group==='roads'),trails=roadLines.filter(r=>r.group!=='roads');
+ // A crossing records a geometric intersection; the survey has no bridge-condition data.
+ const riverBins=new Map(),crossings=[];
+ function bins(a,b,visit){
+  for(let i=Math.floor(Math.min(a[0],b[0])/64);i<=Math.floor(Math.max(a[0],b[0])/64);i++)
+   for(let j=Math.floor(Math.min(a[1],b[1])/64);j<=Math.floor(Math.max(a[1],b[1])/64);j++)visit(i+','+j)
+ }
+ for(const river of riverLines)for(let n=1;n<river.points.length;n++){
+  const segment=[river.points[n-1],river.points[n]];bins(...segment,k=>{if(!riverBins.has(k))riverBins.set(k,[]);riverBins.get(k).push(segment)})
+ }
+ for(const road of roads)for(let n=1;n<road.points.length;n++){
+  const a=road.points[n-1],b=road.points[n],dx=b[0]-a[0],dy=b[1]-a[1];
+  bins(a,b,k=>{for(const [u,v] of riverBins.get(k)||[]){
+   const ex=v[0]-u[0],ey=v[1]-u[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-7)continue;
+   const ux=u[0]-a[0],uy=u[1]-a[1],t=(ux*ey-uy*ex)/den,f=(ux*dy-uy*dx)/den;
+   if(t<0||t>1||f<0||f>1)continue;const x=a[0]+t*dx,y=a[1]+t*dy;
+   if(terrain(x,y)!==4&&!crossings.some(p=>(p.x-x)**2+(p.y-y)**2<.5))crossings.push({x,y,angle:Math.atan2(dy,dx)})
+  }})
+ }
  function lines(c,arr,color,width){c.strokeStyle=color;c.lineWidth=width;for(const line of arr)c.stroke(line.path)}
  const shore=new Path2D();for(const area of areas)shore.addPath(area.shape);
  // Layout is in survey kilometres. Each patch has a stable centre and outline.
@@ -41,7 +83,12 @@ function prepareLeteria(){
   const woods=((density[k]||0)*(1-fx)+(density[k+1]||0)*fx)*(1-fy)+((density[k+2560]||0)*(1-fx)+(density[k+2561]||0)*fx)*fy;
   return .51*woods+.38+noise(x/13,y/13)*1.55+noise(x/4.5+87,y/4.5)*.71+noise(x/1.7,y/1.7)*.16
  }
- function coverAt(x,y,t){if(t===0||t===1)return mosaic(x,y)>.64?1:0;return t}
+ function localHeight(x,y){return height(x,y)+4*noise(x/28,y/28)+1.8*noise(x/9,y/9)}
+ function coverAt(x,y,t,h=localHeight(x,y)){
+  if(t>3)return t;
+  if(h>=70)return 3;if(h>=50)return 2;
+  return mosaic(x,y)>.64?1:0
+ }
  function travelType(x,y){
   const i=Math.floor(x/block),j=Math.floor(y/block),t=terrain(x,y);
   if(ruinIndex.get(key(i,j))?.some(r=>((x-r.x)/r.r)**2+((y-r.y)/(.72*r.r))**2<=1))return 6;
@@ -60,11 +107,26 @@ function prepareLeteria(){
    const ix=Math.floor((x+4320)/4),iy=Math.floor((y+2042)/4),n=(ix+iy*2560)*4;
    const t=lookup.get(ids[n]*65536+ids[n+1]*256+ids[n+2])??terrain(x,y);
    const idx=(v*size+u)*4;if(t===undefined||t===4)continue;
-   const type=coverAt(x,y,t),tone=noise(x/8,y/8)*10+noise(x/2,y/2)*5+(rand()-.5)*9;
+   const relief=(height(x-6,y-6)-height(x+6,y+6));
+   const h=localHeight(x,y),type=coverAt(x,y,t,h),contour=(type===2||type===3)?Math.max(0,1-Math.abs(h/4-Math.round(h/4))*32)*9:0;
+   const tone=-contour+Math.max(-20,Math.min(18,relief*3.8))+noise(x/8,y/8)*10+noise(x/2,y/2)*5+(rand()-.5)*9;
    for(let ch=0;ch<3;ch++)pixels.data[idx+ch]=rgb[type][ch]+tone;
    pixels.data[idx+3]=255
   }
   g.putImageData(pixels,0,0);
+  // Faded field boundaries survive along former access roads on open, level ground.
+  for(let cy=0;cy<8;cy++)for(let cx=0;cx<8;cx++){
+   const x=i*64+(cx+.5)*8,y=j*64+(cy+.5)*8;
+   const road=nearestRoad(x,y);
+   if(road.distance>14||terrain(x,y)!==0||mosaic(x,y)>.57||noise(x/33,y/33)<-.1)continue;
+   g.save();g.translate((cx+.5)*size/8,(cy+.5)*size/8);
+   g.rotate(road.angle+.45*noise(x/13,y/13));g.scale(1/step,1/step);
+   for(let n=0;n<4;n++){
+    const u=(n%2-1)*1.5,v=(Math.floor(n/2)-1)*1.1,w=.75+rand()*.65,h=.5+rand()*.5;
+    g.beginPath();g.moveTo(u,v);g.lineTo(u+w,v+.1);g.lineTo(u+w*.9,v+h);g.lineTo(u+.12,v+h*.92);g.closePath();
+    g.fillStyle=n%2?'#a3976455':'#b8ad8388';g.fill();g.lineWidth=.09;g.strokeStyle='#716e4b88';g.stroke()
+   }g.restore()
+  }
   for(let m=0;size===128&&m<210;m++){
    const u=rand()*128,v=rand()*128,x=i*64+u/2,y=j*64+v/2,t=terrain(x,y);
    if(t===4)continue;const cover=coverAt(x,y,t);
@@ -92,6 +154,37 @@ function prepareLeteria(){
   if(t===5){c.moveTo(-6,3);c.lineTo(5,3);c.moveTo(-1,2);c.lineTo(-3,-2);c.moveTo(0,2);c.lineTo(1,-4);c.stroke()}
  }
  const stamps=palette.map((color,type)=>{const tile=document.createElement('canvas');tile.width=64;tile.height=74;const g=tile.getContext('2d');g.translate(32,37);g.scale(2.6,2.6);g.beginPath();for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;g.lineTo(13.9*Math.cos(a),13.9*Math.sin(a))}g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#675f4b66';g.lineWidth=.55;g.stroke();symbol(g,type);return tile});
+ // Local street blocks follow the nearest recorded approach into each ruin.
+ const buildings=new Map(),approaches=new Map();
+ for(const route of roads)for(let n=1;n<route.points.length;n+=3){
+  const [x,y]=route.points[n],[u,v]=route.points[n-1],k=key(Math.floor(x/64),Math.floor(y/64));
+  if(!approaches.has(k))approaches.set(k,[]);
+  approaches.get(k).push([x,y,Math.atan2(y-v,x-u)])
+ }
+ function nearestRoad(x,y){
+  let best=null,distance=Infinity;const i=Math.floor(x/64),j=Math.floor(y/64);
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const pt of approaches.get(key(a,b))||[]){
+   const d=(pt[0]-x)**2+(pt[1]-y)**2;if(d<distance){distance=d;best=pt}
+  }return {angle:best?.[2]||0,distance:Math.sqrt(distance)}
+ }
+ for(const town of leteria.towns){
+  const [x,y,,pop]=town,{angle}=nearestRoad(x,y);
+  const footprint=new Path2D(),radius=Math.min(3.8,1.1+Math.sqrt(pop)*.22);
+  const count=Math.min(36,7+Math.round(Math.sqrt(pop)*3));
+  for(let k=0;k<count;k++){const a=k*2.39996,r=radius*Math.sqrt((k+.5)/count);
+   const u=r*Math.cos(a),v=r*.72*Math.sin(a);if(Math.abs(v)<radius*.09)continue;
+   footprint.rect(u,v,radius*(.13+.09*Math.abs(Math.cos(k*3))),radius*.12)}
+  buildings.set(town,{angle,footprint,radius})
+ }
+ function sites(c){
+  if(s<1||!on(layers[8]))return;
+  const [west,north]=world([0,0]),[east,south]=world([W,H]);c.save();c.clip(shore,'evenodd');
+  for(const [town,site] of buildings){
+   const [x,y]=town;if(x<west-5||x>east+5||y<north-5||y>south+5)continue;
+   c.save();c.translate(x,y);c.rotate(site.angle);c.beginPath();c.ellipse(0,0,site.radius*1.13,site.radius*.82,0,0,Math.PI*2);
+   c.fillStyle='#b4a185b5';c.fill();c.fillStyle='#473f34';c.fill(site.footprint);c.restore()
+  }c.restore()
+ }
  function coordinates(c){
   if(!on(layers[9])||10*s<8)return;
   const [west,north]=world([0,0]),[east,south]=world([W,H]);
@@ -107,14 +200,34 @@ function prepareLeteria(){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();land(c);
   drawCover(c);
   if(on(layers[9]))renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
-  if(on(layers[1])){c.save();c.clip(shore,'evenodd');lines(c,riverLines,'#ddd8bc',Math.max(2.8/s,1.25));lines(c,riverLines,'#567989',Math.max(1.65/s,.82));c.restore()}
-  if(on(layers[6])&&zoom>1.5){lines(c,roadLines.filter(r=>r.group==='roads'),'#645b4a',3.25/s);lines(c,roadLines.filter(r=>r.group==='roads'),'#d1bf9a',1.8/s);if(zoom>6){c.setLineDash([3/s,3/s]);lines(c,roadLines.filter(r=>r.group!=='roads'),'#635c4b',1.25/s);c.setLineDash([])}}
+  sites(c);
+  if(on(layers[1])){c.save();c.clip(shore,'evenodd');c.lineJoin='round';c.lineCap='round';
+   for(const r of riverLines){const width=Math.max(1.1/s,Math.min(1.7,.12+Math.sqrt(r.flow)*.032));
+    c.lineWidth=width+1/s;c.strokeStyle='#d9d4b9';c.stroke(r.path);c.lineWidth=width;c.strokeStyle='#557c90';c.stroke(r.path)}c.restore()}
+  if(on(layers[6])&&zoom>1.5){lines(c,roads,'#645b4a',3.25/s);lines(c,roads,'#d1bf9a',1.8/s);if(zoom>6){c.setLineDash([3/s,3/s]);lines(c,trails,'#635c4b',1.25/s);c.setLineDash([])}}
+  if(on(layers[1])&&on(layers[6])&&s>=1.2)for(const p of crossings){
+   const [u,v]=screen([p.x,p.y]);if(u<0||v<0||u>W||v>H)continue;
+   c.save();c.translate(p.x,p.y);c.scale(1/s,1/s);c.rotate(p.angle);c.strokeStyle='#413e33';c.lineWidth=1.1;c.beginPath();
+   for(const side of [-1,1]){c.moveTo(-3,side*4);c.lineTo(-2,side*2.5);c.lineTo(2,side*2.5);c.lineTo(3,side*4)}c.stroke();c.restore()
+  }
   c.restore();const boxes=[];
   if(on(layers[8]))for(const [x,y,name,pop] of leteria.towns){
    if(pop<45/zoom)continue;const [u,v]=screen([x,y]);if(u<0||v<0||u>W||v>H)continue;
    c.font=(pop>30?'bold ':'')+'14px sans-serif';const w=c.measureText(name).width+12;
    if(boxes.some(b=>u<b.x+b.w&&u+w>b.x&&Math.abs(v-b.y)<15))continue;
-   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(Math.min(2,.95+s*.12),Math.min(2,.95+s*.12));symbol(c,6);c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+13,v+4);c.fillText(name,u+13,v+4)
+   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(Math.min(2,.95+s*.12),Math.min(2,.95+s*.12));if(s<3)symbol(c,6);c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+13,v+4);c.fillText(name,u+13,v+4)
+  }
+  if(on(layers[1])&&s>.42){
+   c.save();c.font='italic 12px Georgia';c.textAlign='center';
+   for(const river of riverLines){
+    for(let i=1;i<river.points.length;i+=3){const a=river.points[i-1],b=river.points[i],at=[(a[0]+b[0])/2,(a[1]+b[1])/2],[x,y]=screen(at);
+     if(x<80||x>W-80||y<32||y>H-44||terrain(...at)===4)continue;
+     const width=c.measureText(river.name).width+18;if(boxes.some(box=>x-width/2<box.x+box.w&&x+width/2>box.x&&Math.abs(y-box.y)<35))continue;
+     let angle=Math.atan2(b[1]-a[1],b[0]-a[0]);if(angle>Math.PI/2)angle-=Math.PI;if(angle< -Math.PI/2)angle+=Math.PI;
+     boxes.push({x:x-width/2,y,w:width});c.save();c.translate(x,y);c.rotate(angle);
+     c.strokeStyle='#e2ddc0';c.lineWidth=2.4;c.strokeText(river.name,0,-4);c.fillStyle='#324e61';c.fillText(river.name,0,-4);c.restore();break
+    }
+   }c.restore()
   }
  }
  return {paper,terrain,travelType,paint,roadLines,riverLines,coordinates,stamps}

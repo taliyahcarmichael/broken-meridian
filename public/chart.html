@@ -297,7 +297,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-survey.js?v=woodland2"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-survey.js?v=roads-relief"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -2039,7 +2039,7 @@ if(newSurvey){
  $('#reset').onclick=()=>{rule(false);jump(800,500,1)};$('#plate span').textContent='LETERIA';$('#plate small').textContent='10 KM HEXES';$('#edition').textContent='TRAVEL SURVEY';
  const legend=document.createElement('details');legend.id='travelLegend';legend.innerHTML='<summary>Map legend</summary>';legend.open=innerWidth>760;
  for(const [i,label] of ['Open','Woods','Hills','Mountain','Lake / sea','Marsh','Ruins'].entries()){const item=document.createElement('span');item.append(survey.stamps[i].cloneNode(),label);const canvas=item.firstChild;canvas.getContext('2d').drawImage(survey.stamps[i],0,0);legend.append(item)}
- for(const [mark,label] of [['━','Road'],['┄','Trail'],['∿','River']]){const item=document.createElement('span');item.textContent=mark+' '+label;legend.append(item)}
+ for(const [mark,label] of [['━','Road'],['┄','Trail'],['∿','River'],['≍','Crossing · check on site']]){const item=document.createElement('span');item.textContent=mark+' '+label;legend.append(item)}
  $('#window').append(legend)
 }
 dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
