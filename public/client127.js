@@ -1924,7 +1924,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       d.translate(innerWidth / 2 - P * k, innerHeight / 2 - z * k),
       d.scale(k, k),
       (d.imageSmoothingEnabled = !1),
-      d.drawImage(i, 0, 0));yardWater175(d,m.tractor,m.grid);rig173?.paint(d,m.tractor,performance.now(),m.players||[],null,0,Wr,m.grid)
+      d.drawImage(i, 0, 0));yardWater175(d,m.tractor,m.grid);rig173?.paint(d,m.tractor,performance.now(),m.players||[],null,0,Wr,m.grid,visible137)
     if(m.grid.day){d.fillStyle='#ffe3a817';d.fillRect(0,0,mapWidth187,mapHeight187)}
     weather175(d,performance.now(),m.grid,m.tractor);
     if(shapeBox.closest("details").open&&!o.classList.contains("folded")){
@@ -3775,7 +3775,7 @@ function render173(x,y,scale,time,players){
  const carrier=players.find(t=>t.id===truck173.hose||t.id===truck173.line)
  const hover=truck173.loose.find(t=>t.by==null&&Math.hypot((bt-x)/scale-t.x,(be-y)/scale-t.y)<14&&Fe(ft,t,players,F.fields))
  const ground=!hover&&F.loot.ground?.find(t=>Math.hypot((bt-x)/scale-t.x-t.w/2,(be-y)/scale-t.y-t.h/2)<14)
- const key=[F.grid.off,F.grid.broken,F.grid.day,F.grid.rain,he.length,Lf,rig173.swiftReady,view179.swift?.x,view179.swift?.y,view179.swift?.a,view179.x,view179.y,view179.a,view179.trailer.x,view179.trailer.y,view179.trailer.a,truck173.running||truck173.swift?.running||truck173.swift?.engine<3||truck173.engine<3||time<rig173.clearSmokeUntil?Math.floor(time/55):0,T.deck,hover?.id,ground?.id,carrier?.x,carrier?.y,carrier?.a,carrier?Math.floor(time/35):0].join('/')+JSON.stringify(truck173)+String(rig173.ready())+ (truck173.seats.some(x=>x!=null)?Math.floor(time/130):'')
+ const key=[F.grid.off,F.grid.broken,F.grid.day,F.grid.rain,F.doors,he.length,Lf,rig173.swiftReady,view179.swift?.x,view179.swift?.y,view179.swift?.a,view179.x,view179.y,view179.a,view179.trailer.x,view179.trailer.y,view179.trailer.a,truck173.running||truck173.swift?.running||truck173.swift?.engine<3||truck173.engine<3||time<rig173.clearSmokeUntil?Math.floor(time/55):0,T.deck,hover?.id,ground?.id,carrier?.x,carrier?.y,carrier?.a,carrier?Math.floor(time/35):0].join('/')+JSON.stringify(truck173)+String(rig173.ready())+ (truck173.seats.some(x=>x!=null)?Math.floor(time/130):'')
  if(key===dirty173)return
  dirty173=key
  const c=surface173.getContext('2d')
@@ -3797,7 +3797,7 @@ function render173(x,y,scale,time,players){
    c.save();c.lineWidth=1.5;c.strokeStyle='#efc37e';c.beginPath()
    c.arc(ground.x+ground.w/2,ground.y+ground.h/2,13,0,Math.PI*2);c.stroke();c.restore()
  }
- rig173.paint(c,view179,time,players,hover,T.deck,Wr,F.grid)
+ rig173.paint(c,view179,time,players,hover,T.deck,Wr,F.grid,visible137)
  sprite173.texture.source.update()
 }
 function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.desk?.overview)

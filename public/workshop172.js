@@ -78,7 +78,7 @@ globalThis.fieldScene172=(()=>{
   put(x,y,24,24,'barrel_top_1');put(x+26,y+2,24,24,'barrel_top_2')
  }
  for(let x=145;x<1800;x+=195)put(x,1448,68,68,'tree_3_1')
- const lights=[[1604,215,162,1],[1638,753,152,0],[652,1007,155,1],[1588,1295,168,0],[ 593,290,138,0],[531,143,114,1],[790,150,121,0],[875,288,142,0,1],[905,127,86,0],[241,425,116,0],[663,177,91,0],[337,483,95,1],
+ const lights=[[1604,215,162,1],[1638,753,152,0],[652,1007,155,1],[1588,1295,168,0],[ 593,290,138,0],[531,143,114,1],[790,150,121,0,1],[875,288,142,0,1],[905,127,86,0,1],[241,425,116,0],[663,177,91,0],[337,483,95,1],
  [485,387,155,0],[791,408,164,1],[495,693,163,1],[814,683,152,0],[314,723,133,0],
  [1006,561,154,0],[1091,178,168,1],[1021,816,137,1],[138,559,135,0],[381,258,118,1],[1375,408,188,0],[1836,722,195,1],[1024,1248,185,0],[471,968,173,1]]
  const panels=[[313,410,'Workshop main',16],[516,285,'Stores',1],[958,169,'Office',2],[394,734,'Inspection pits',4],[963,557,'Yard',8]]
@@ -1297,14 +1297,25 @@ globalThis.fieldScene172.tractor=(()=>{
   if(localX)edge(right,-h/2,right,h/2)
   if(localY)edge(-w/2,bottom,w/2,bottom)
  }
- function vehicleShadow(ctx,body,w,h,height,lights,day,rain){
+ function vehicleShadow(ctx,body,w,h,height,lights,day,rain,visible){
   if(!body)return
   const sun=day?1/(1+rain):0
   let dx=.42*sun,dy=.62*sun,weight=sun
   for(const [x,y,reach] of lights){
    const distance=Math.hypot(body.x-x,body.y-y)
    if(distance<1||distance>=reach)continue
-   const strength=(1-distance/reach)**2
+   let coverage=1
+   if(visible){
+    const lamp={x,y}
+    // Sample along the chassis so a long vehicle can move gradually through a doorway.
+    let lit=0
+    for(const offset of [-.38,0,.38]){
+     const roof=rig.transform(body,w*offset,0)
+     if(visible(lamp,roof,235,190))lit++
+    }
+    coverage=lit/3
+   }
+   const strength=coverage*(1-distance/reach)**2
    dx+=(body.x-x)/distance*strength;dy+=(body.y-y)/distance*strength;weight+=strength
   }
   if(!weight)return
@@ -1312,7 +1323,7 @@ globalThis.fieldScene172.tractor=(()=>{
   rig.projectShadow(ctx,body.x,body.y,w,h,body.a,height*dx/Math.max(.35,weight),height*dy/Math.max(.35,weight))
   ctx.fillStyle='rgba(15,17,24,'+Math.min(.38,.4*weight)+')';ctx.fill()
  }
- rig.paint=function(c,v,time,players,hover,deck=0,activeLights=fieldScene172.lights,sky={}){
+ rig.paint=function(c,v,time,players,hover,deck=0,activeLights=fieldScene172.lights,sky={},visible){
   if(!v)return
   c.save();c.imageSmoothingEnabled=false
   const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -1321,9 +1332,9 @@ globalThis.fieldScene172.tractor=(()=>{
   const steel='#596168',edge='#898984',black='#13151a',rust='#835440',brass='#d0a469'
   const tex=(i,x,y,w,h)=>{const a=art173[i];if(a.naturalWidth)c.drawImage(a,x,y,w,h)}
   if(!v.preview){
-   vehicleShadow(c,v,124*rig.scale,50*rig.scale,22,activeLights,sky.day,sky.rain||0)
-   vehicleShadow(c,v.trailer,318,68,25,activeLights,sky.day,sky.rain||0)
-   vehicleShadow(c,v.swift,156,58,20,activeLights,sky.day,sky.rain||0)
+   vehicleShadow(c,v,124*rig.scale,50*rig.scale,22,activeLights,sky.day,sky.rain||0,visible)
+   vehicleShadow(c,v.trailer,318,68,25,activeLights,sky.day,sky.rain||0,visible)
+   vehicleShadow(c,v.swift,156,58,20,activeLights,sky.day,sky.rain||0,visible)
   }
   for(const [i,{x,y}] of (fieldScene172.vendors||[]).entries()){
    r(x-18,y-10,36,20,black);r(x-17,y-9,34,17,'#744e40');r(x-15,y-8,29,10,'#966855')
