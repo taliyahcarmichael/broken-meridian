@@ -1417,14 +1417,22 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <details><summary>Characters</summary>
  <div class="row"><select id="roster127" aria-label="Field roster"></select></div><small id="detail127"></small>
  <div class="row"><button data-do="take">Possess</button><button data-do="view">View</button></div></details>
+ <details open id="tokenInspector"><summary>Token inspector</summary>
+ <small id="tokenSummary"></small><div class="row"><button data-do="hpMinus">−1 HP</button><input id="editHealth" type="number" min="0" max="4" aria-label="Token HP"><button data-do="hpPlus">+1 HP</button></div>
+ <div class="row"><select id="editPose" aria-label="Stance"><option value="keep">Keep stance</option><option value="standing">Standing</option><option value="prone">Prone</option></select><button data-do="condition">Apply</button></div>
+ <div class="row"><button data-do="downToken">Down</button><button data-do="reviveToken">Revive</button><button data-do="deadToken">Mark dead</button></div>
+ <div class="row"><button data-do="bleed">Bleeding</button><button data-do="suppressed">Suppression</button></div><button data-do="actorSheet">Open Actor sheet</button></details>
  <details><summary>Scene manager</summary>
  <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
  <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Spitter</option><option>Cinderback</option><option>Zombie</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
- <div class="row"><button data-do="place">Place NPC</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove</button></div>
+ <div class="row"><button data-do="place">Place token</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove token</button></div>
+ <details><summary>Groups and staging</summary><small>Shift-click tokens or Shift-drag empty ground to select a group. Drag a selected token to move the group.</small>
+ <label>Template count <input id="tokenCount" type="number" min="1" max="6" value="1"></label>
+ <div class="row"><button data-do="groupMode">Apply behaviour</button><button data-do="holdTokens">Hold AI</button></div>
+ <div class="row"><button data-do="hideTokens">Stage NPCs</button><button data-do="removeGroup">Remove selected</button></div>
+ <select id="stagedRoster" aria-label="Staged tokens"></select><button data-do="revealToken">Reveal</button></details><button data-do="restoreTokens">Undo removal</button>
  <details><summary>Scene preparation</summary>
- <label>Selected actor HP <input id="editHealth" aria-label="Selected actor HP" type="number" min="0" max="4" value="4"></label>
- <select id="editPose" aria-label="Stance"><option value="keep">Keep stance</option><option value="standing">Standing</option><option value="prone">Prone</option></select><button data-do="condition">Apply to actor</button>
  <label>Ground supply <select id="supplyItem"><option value="food">Rations</option><option value="med">Medkits</option><option value="parts">Spare parts</option><option value="cell">Batteries</option><option value="pistol">Pistol rounds</option><option value="shell">Shotgun shells</option><option value="ak">Rifle rounds</option><option value="flare">Flares</option></select></label>
  <label>Quantity <input id="supplyQty" type="number" min="1" max="99" value="1"></label><button data-do="dropSupply">Place on map</button><small id="playerStarts"></small></details>
  <div class="row"><button data-do="point">Patrol points</button><button data-do="clear">Clear route</button></div></details>
@@ -1463,7 +1471,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     c = s("#roster127"),
     u = s(".notice"),
     d = n.getContext("2d"),
-    f = s("input"),
+    f = s('input[placeholder="Callsign"]'),
     p = s("#side127"),
     x = s("#mind127"),
     m,
@@ -1477,6 +1485,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     mt = !1,
     V = "",
     N,
+    pointerWorld=null,group=new Set(),
     j = () => m.desk?.units.find((w) => w.id === _),
     nt = (w, ct = {}) => t({ cmd: "desk", op: w, n: _, ...ct }),
     ht = (w) => {
@@ -1652,7 +1661,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       return true;
     }
     if (actor && ev.button === 2) {
-      $(actor.id);
+      group.clear();$(actor.id);
       const rows = [];
       if(actor.npc)rows.push(["Start dialogue",()=>begin139(actor.id),"Pause the field and speak as this character"])
       if (!["Zombie","Cinderback","Spitter"].includes(actor.type) && (actor.npc || actor.id === 0))
@@ -1663,7 +1672,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       if (actor.npc)
         rows.push(
           [
-            "Edit NPC",
+            "Edit token",
             () => {
               if (o.classList.contains("folded")) foldRail();
               f.closest("details").open = true;
@@ -1671,7 +1680,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
             },
           ],
           ["Assign patrol", () => xt("point")],
-          ["Remove NPC", () => Y("remove")],
+          ["Remove token", () => Y("remove")],
         );
       menuAt(ev, m.calls[actor.id], rows);
       return true;
@@ -1705,6 +1714,16 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     for (const key of ["end", "earlier"])
       s("[data-do=" + key + "]").disabled = !active;
     const actor = j();
+    for(const id of group)if(!m.desk.units.some(q=>q.id===id))group.delete(id);
+    const names=[actor?.dead?'Dead':actor?.health===0?'Down':'',actor?.prone?'Prone':'',actor?.bleed?'Bleeding':'',actor?.suppressed?'Suppressed':'',actor?.forcedSleep?'Asleep':''].filter(Boolean);
+    s('#tokenSummary').textContent=actor?[m.calls[actor.id],actor.health+'/4 HP',actor.npc?actor.mode:'Player',...names,group.size>1?group.size+' selected':''].filter(Boolean).join(' · '):'Select a token';
+    const monster=['Zombie','Cinderback','Spitter'].includes(actor?.type);
+    for(const [key,disabled] of Object.entries({actorSheet:!actor?.file,reviveToken:!actor||actor.health!==0||actor.dead||monster,downToken:!actor?.health,deadToken:!actor?.npc||!!actor?.file||actor.dead,restoreTokens:!m.desk.removedCount,revealToken:!m.desk.staged?.length})){
+      s('[data-do='+key+']').disabled=!!disabled;
+    }
+    const staged=s('#stagedRoster'),stamp=JSON.stringify(m.desk.staged||[]);
+    if(staged.dataset.stamp!==stamp){staged.dataset.stamp=stamp;staged.replaceChildren(...(m.desk.staged||[]).map(q=>new Option(q.name,q.id)))}
+
     const hp=s("#editHealth")
     if(actor&&hp.dataset.snapshot!==actor.id+'/'+actor.health){hp.value=actor.health;hp.dataset.snapshot=actor.id+'/'+actor.health}
     const starts=Object.keys(m.desk.playerStarts||{}).map(id=>m.desk.campaignActors?.find(a=>a.id===id)?.name||'Player')
@@ -1784,6 +1803,12 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
             : w !== "view" && _ !== 0 && !j()?.npc
               ? ht("Player owned \xB7 choose View")
               : nt("select", { watch: w === "view" });
+        if(w==='actorSheet')return parent.bmActor?.(j()?.file);
+        if(w==='hpMinus'||w==='hpPlus')return nt('condition',{step:w==='hpMinus'?-1:1});
+        if(w==='downToken'||w==='reviveToken')return nt('condition',{hp:w==='downToken'?0:1,revive:w==='reviveToken',pose:'standing'});
+        if(['bleed','suppressed','deadToken'].includes(w))return nt('status',{state:w==='deadToken'?'dead':w});
+        if(['groupMode','holdTokens','removeGroup','hideTokens'].includes(w))return nt(w==='holdTokens'?'groupMode':w,{ids:group.size?[...group]:[_],mode:w==='holdTokens'?'Manual':x.value});
+        if(w==='revealToken')return nt(w,{n:+s('#stagedRoster').value});
         if(w==='condition')return nt(w,{hp:s('#editHealth').valueAsNumber,pose:s('#editPose').value})
         if(w==='playerStart'&&!campaignActor.value)return ht('Choose a campaign actor first')
         if (["place", "point", "paint","playerStart","dropSupply"].includes(w)) return xt(w);
@@ -1819,7 +1844,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
         : Y(ct.dataset.do));
   }),
     (c.onchange = () => {
-      ($(+c.value), c.blur(), j() && ((P = j().x), (z = j().y)));
+      (group.clear(),$(+c.value), c.blur(), j() && ((P = j().x), (z = j().y)));
     }),
     (s("#kind127").onchange = (w) => {
       ((f.value = ""),
@@ -1852,7 +1877,8 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     if (!v && interact(w, ct)) return;
     if (w.button) return;
     if (v) {
-      nt(v, {
+      const count=Math.max(1,Math.min(6,s("#tokenCount").valueAsNumber||1));
+      nt(v==="place"&&!campaignActor.value&&count>1?"placeGroup":v, {count,
         ...ct,
         ...(v==="paint"?dims137():{}),type: v === "paint" ? s("#shape127").value : s("#kind127").value,
         sourceFile:["place","playerStart"].includes(v)?campaignActor.value:"",item:s("#supplyItem").value,qty:s("#supplyQty").valueAsNumber,
@@ -1865,11 +1891,15 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     let Ut = m.desk.units.find(
       (Bt) => Math.hypot(ct.x - Bt.x, ct.y - Bt.y) < Math.max(14, 13 / k),
     );
+    if(w.shiftKey&&!Ut){M={box:true,start:ct,q:ct};n.setPointerCapture(w.pointerId);return}
+    if(w.shiftKey&&Ut){if(!group.size)group.add(_);if(group.has(Ut.id))group.delete(Ut.id);else group.add(Ut.id);if(group.size)$(group.values().next().value);return}
+    if(!Ut||!group.has(Ut.id))group.clear();
     (Ut && $(Ut.id),
       (M = { t: Ut, x: w.clientX, y: w.clientY, q: ct }),
       n.setPointerCapture(w.pointerId));
   }),
     (n.onpointermove = (w) => {
+      pointerWorld=ut(w);if(M?.box){M.q=pointerWorld;return}
       if (!M && !v) {
         hovered = gateAt(ut(w))?.id;
         const name=hovered?'':label175(m,ut(w))
@@ -1893,9 +1923,13 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       }
     }),
     (n.onpointerup = (w) => {
+      if(M?.box){
+        group.clear();for(const q of m.desk.units)if((q.x-M.start.x)*(q.x-M.q.x)<=0&&(q.y-M.start.y)*(q.y-M.q.y)<=0)group.add(q.id);
+        if(group.size)$(group.values().next().value);M=null;return;
+      }
       (M?.t &&
         Math.hypot(w.clientX - M.x, w.clientY - M.y) > 4 &&
-        nt("move", M.q),
+        nt(group.size>1?"moveGroup":"move", {...M.q,ids:[...group]}),
         (M = null));
     }),
     (n.onpointercancel = () => (M = null)),
@@ -1994,10 +2028,17 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       }
       d.restore();
     }
+    if(M?.box){d.save();d.strokeStyle='#90d2cd';d.lineWidth=1/k;d.strokeRect(M.start.x,M.start.y,M.q.x-M.start.x,M.q.y-M.start.y);d.restore()}
+    if(v==='place'&&pointerWorld&&!campaignActor.value){
+      const count=Math.min(6,Math.max(1,s('#tokenCount').valueAsNumber||1));
+      d.save();d.strokeStyle='#90d2cd';d.lineWidth=1/k;
+      for(let i=0;i<count;i++){d.beginPath();d.arc(pointerWorld.x+i%3*32,pointerWorld.y+Math.floor(i/3)*32,10,0,Math.PI*2);d.stroke()}
+      d.restore();
+    }
     for (let w of m.desk.units) {
       let ct = M?.t?.id === w.id ? M.q : w,
         Ut =
-          w.id === _
+          (_===w.id||group.has(w.id))
             ? "#ffdc8b"
             : w.side === "Enemy"
               ? "#ef8668"

@@ -99,7 +99,7 @@ async function refresh(force=true,opening=false){
  }catch(e){if(req===ticket)alertUser(e)}
 }
 function show(id=''){
- const root=document.querySelector("#gmTable:modal")||document.body; if(panel.parentNode!==root)root.append(panel)
+ const root=document.querySelector('dialog[aria-label="Exploration & Combat"]:modal')||document.querySelector("#gmTable:modal")||document.body; if(panel.parentNode!==root)root.append(panel)
  selected=id;tab='Tests';manager=false
  notice.textContent='';content.innerHTML='<p>Opening register…</p>'
  if(!panel.matches(':popover-open'))panel.showPopover()

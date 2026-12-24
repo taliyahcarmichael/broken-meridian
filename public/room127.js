@@ -1003,6 +1003,7 @@ function room(storage = null, all = false, directory = []) {
   let live = false, hostile = false, nextFire = 0;
   const profiles = /* @__PURE__ */ new Map();
   installLayout([]);
+  let removedTokens=[], stagedTokens=[];
   let spitterSeeded=false;
   let savedNPC = null, lastPersist = -1e3;
   let order = [], paused = false, control = 0, preview = false, overview = true, clockAI = 0, uid = 8, started = performance.now();
@@ -1022,6 +1023,7 @@ function room(storage = null, all = false, directory = []) {
     }
     if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return false}
     if (!Object.hasOwn(presets, type) || !restore && (!clearSpot(x, y) || roster().some((t) => Math.hypot(t.x - x, t.y - y) < 21)) || roster().filter((t) => t.npc).length >= 24) return;
+    if(!restore)while(stagedTokens.some(q=>q.id===uid)||removedTokens.some(q=>q.id===uid))uid++;
     const [slot, vest, helmet] = presets[type], id = restore ? m.id : uid++;
     uid = Math.max(uid, id + 1);
     const entry = { id, x, y, type, bag: type === "Medic" ? { med: 4 } : {}, name: clean(m.name) || type + " " + (id - 7), side: ["Crew", "Neutral", "Enemy"].includes(m.side) ? m.side : "Enemy", mode: modes.includes(m.mode) ? m.mode : "Manual", slot, vest, helmet, route: [], npc: true };
@@ -1259,6 +1261,61 @@ function room(storage = null, all = false, directory = []) {
       epoch++;
     }
     const feedback=message=>seats.get(0)?.send({report:message})
+    const selected=Array.isArray(m.ids)?[...new Set(m.ids.slice(0,32))].map(id=>seats.get(id)?.p).filter(Boolean):t?[t]:[];
+    if(op==='placeGroup'){
+      if(m.sourceFile||!Number.isInteger(m.count)||m.count<1||m.count>6||!Object.hasOwn(presets,m.type))return;
+      let placed=0;
+      for(let i=0;i<m.count;i++){
+        const before=seats.size;
+        deploy({...m,x:x+(i%3)*32,y:y+Math.floor(i/3)*32});
+        placed+=seats.size-before;
+      }
+      return feedback(placed+' of '+m.count+' tokens placed.');
+    }
+    if(['hideTokens','remove','removeGroup'].includes(op)){
+      const batch=[];
+      for(const unit of selected){
+        if(!unit.npc||unit.rider>=0||unit.carrying>=0||unit.drag||rig173?.seated(truck173,unit.id)||rig173?.held(truck173,unit.id))continue;
+        if(op==='hideTokens'&&(unit.sourceFile||stagedTokens.length>=24))continue;
+        if(control===unit.id)setControl(0,false,true);
+        care.release(unit);unit.action=unit.watch=unit.push=null;unit.vx=unit.vy=0;
+        batch.push(structuredClone(unit));seats.delete(unit.id);
+        if(turn===unit.id)next();
+        order=order.filter(id=>id!==unit.id);
+        if(op==='hideTokens')stagedTokens.push(batch.at(-1));
+      }
+      if(op!=='hideTokens'&&batch.length)removedTokens=batch;
+      if(batch.length)epoch++;
+      return feedback(batch.length+' of '+selected.length+' tokens '+(op==='hideTokens'?'staged.':'removed.'));
+    }
+    if(op==='restoreTokens'||op==='revealToken'){
+      const list=op==='restoreTokens'?removedTokens:stagedTokens;
+      let restored=0;
+      for(const unit of [...list]){
+        if(op==='revealToken'&&unit.id!==n)continue;
+        if(seats.has(unit.id)||!clearSpot(unit.x,unit.y)||roster().some(q=>Math.hypot(q.x-unit.x,q.y-unit.y)<21)||unit.sourceFile&&[...seats.values()].some(q=>q.file===unit.sourceFile))continue;
+        deploy({...unit,clock:performance.now()},true);
+        if(seats.has(unit.id)){list.splice(list.indexOf(unit),1);restored++}
+      }
+      if(restored)epoch++;
+      return feedback(restored?'Restored '+restored+' token(s).':'Clear the original position and check token capacity.');
+    }
+    if(op==='moveGroup'&&t){
+      const dx=x-t.x,dy=y-t.y,ids=new Set(selected.map(q=>q.id));
+      if(!selected.length||!ids.has(n)||selected.some(q=>q.action||q.deck||q.drag||q.carrying>=0||q.rider>=0||rig173?.seated(truck173,q.id)||!clearSpot(q.x+dx,q.y+dy)||roster().some(o=>!ids.has(o.id)&&Math.hypot(o.x-q.x-dx,o.y-q.y-dy)<21)))return feedback('Group move blocked.');
+      for(const q of selected)Object.assign(q,{x:q.x+dx,y:q.y+dy,vx:0,vy:0});
+      epoch++;return;
+    }
+    if(op==='groupMode'){
+      for(const unit of selected)if(unit.npc&&modes.includes(m.mode)){unit.mode=m.mode;unit.vx=unit.vy=0;if(m.mode==='Manual')unit.action=null}
+      return;
+    }
+    if(op==='status'&&t){
+      if(m.state==='bleed'){if(t.dead)return;t.bleed=t.bleed?0:1;t.remaining=1;t.locked=false}
+      if(m.state==='suppressed'){t.suppressed=!t.suppressed;t.skip=t.suppressed;t.pinnedUntil=t.suppressed?performance.now()+2000:0}
+      if(m.state==='dead'&&!t.file200){if(t.health)care.hit(t,t.health,false);t.dead=true;t.bleed=0}
+      return;
+    }
     if(op==='playerStart'){
       const sheet=directory.find(a=>a.id===m.sourceFile)
       if(!sheet||!clearSpot(x,y)||roster().some(p=>Math.hypot(p.x-x,p.y-y)<21))return feedback('Choose a Personnel sheet and clear ground.')
@@ -1282,14 +1339,23 @@ function room(storage = null, all = false, directory = []) {
     }
     if(op==='condition'&&t){
       if(t.dead||t.forcedSleep)return feedback('This actor is dead or under forced sleep.')
+      if(m.step===1||m.step===-1)m.hp=Math.max(0,Math.min(4,t.health+m.step));
+      if(m.hp>t.health&&t.noDamageHealing)return feedback('Food and water are required before healing.');
+      if(m.revive&&(t.health!==0||['Zombie','Spitter','Cinderback'].includes(t.type)))return;
       if(!Number.isInteger(m.hp)||m.hp<0||m.hp>4)return
-      if(t.health>m.hp)care.hit(t,t.health-m.hp,false)
+      if(t.health>m.hp){
+        const damage=t.health-m.hp;
+        care.hit(t,damage,false);
+        if(!m.hp&&t.file200&&host?.provision&&t.hitCapacity>t.sheetDamage){
+          host.provision(t.file200,'damage',t.hitCapacity-t.sheetDamage);t.sheetDamage=t.hitCapacity;
+        }
+      }
       else if(t.health<m.hp){
         if(t.file200&&host?.provision){
-          const next=Math.max(0,4-m.hp),delta=next-(t.sheetDamage??(4-t.health))
+          const next=Math.min((t.hitCapacity||5)-1,Math.max(0,4-m.hp)),delta=next-(t.sheetDamage??(4-t.health))
           host.provision(t.file200,'damage',delta);t.sheetDamage=next
         }
-        t.health=m.hp;t.bleed=0;t.tried=[]
+        t.health=m.hp;t.ko=false;t.bleed=0;t.tried=[]
       }
       if(!t.health||m.pose==='prone')t.prone=true
       else if(m.pose==='standing')t.prone=false
@@ -1314,14 +1380,6 @@ function room(storage = null, all = false, directory = []) {
     if (op === "point" && t?.npc && clearSpot(x, y) && t.route.length < 12) {
       t.route.push({ x, y });
       t.mode = "Patrol";
-    }
-    if (op === "remove" && t?.npc && !t.action) {
-      if (control === n) setControl(0, false, true);
-      care.release(t);
-      seats.delete(n);
-      if (turn === n) next();
-      order = order.filter((k) => k !== n);
-      epoch++;
     }
     if (op === "earlier" && order.indexOf(n) > 0) {
       const i = order.indexOf(n);
@@ -1509,7 +1567,7 @@ function room(storage = null, all = false, directory = []) {
         for (const [key, gear2] of data.profiles) profiles.set(key, gear2);
         checkpoint=data.checkpoint||checkpoint
         waitingForCrew=arrival&&!!data.waitingForCrew
-        truck173=rig173?.create(data.tractor);spitterSeeded=!!data.spitterSeeded;savedNPC = data.units;
+        truck173=rig173?.create(data.tractor);removedTokens=data.removedTokens||[];stagedTokens=data.stagedTokens||[];spitterSeeded=!!data.spitterSeeded;savedNPC = data.units;
         installLayout(data.layout || []);
         grid = data.grid;
         switchGrid(grid);
@@ -1539,7 +1597,7 @@ function room(storage = null, all = false, directory = []) {
       profiles.set(s.key, { prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
-    const raw = JSON.stringify({ version: 115, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
+    const raw = JSON.stringify({ version: 115, removedTokens, stagedTokens, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
     if (raw === lastSave) return;
     try {
       storage.write(raw);
@@ -1848,11 +1906,11 @@ function room(storage = null, all = false, directory = []) {
       });
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
-      const desk = client.gm ? { overview, preview, control,hasCheckpoint:!!checkpoint,
+      const desk = client.gm ? { overview, preview, control,removedCount:removedTokens.length,staged:stagedTokens.map(q=>({id:q.id,name:q.name})),hasCheckpoint:!!checkpoint,
         playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       const footsteps=[]
       for(const z of zombieSteps){
         const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.running?225:145
@@ -1964,6 +2022,17 @@ function room(storage = null, all = false, directory = []) {
     if(!npc&&actor&&grid.playerStarts?.[actor.id]){
       Object.assign(player,grid.playerStarts[actor.id],{berth:null,deck:0})
       delete grid.playerStarts[actor.id]
+    }
+    if(!npc&&!gm&&actor?.id){
+      const linked=[...seats.values()].find(q=>q.file===actor.id&&q.p.npc);
+      if(linked){
+        const token=linked.p;
+        care.release(token);if(truck173)rig173.release(truck173,token);
+        if(control===token.id)setControl(0,false,true);
+        seats.delete(token.id);order=order.map(n=>n===token.id?id:n);if(turn===token.id)turn=id;
+        Object.assign(player,token,{id,npc:false,sourceFile:undefined,type:'Rifle',side:'Crew',mode:'Manual',action:null,watch:null,drag:null,vx:0,vy:0,clock:performance.now()});
+        epoch++;
+      }
     }
     if(storage?.drill&&gm){Object.assign(player,{x:710,y:510,a:Math.PI/2,sprite:"natasha",holstered:true});overview=false}
     if(truck173&&player.berth){
@@ -2476,6 +2545,7 @@ function room(storage = null, all = false, directory = []) {
   if(host){
     const z=host.runtime
     if(z){
+      removedTokens=z.removedTokens||[];stagedTokens=z.stagedTokens||[];
       ({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence}=z)
       if(truck173&&!truck173.swift)truck173.swift=rig173.create(truck173).swift
       calls.splice(0,calls.length,...z.calls)
@@ -2487,7 +2557,7 @@ function room(storage = null, all = false, directory = []) {
       }
     }else loadNPCs()
     restoring=false
-    host.dump=()=>({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence,calls,roles:[...roles139],
+    host.dump=()=>({removedTokens,stagedTokens,pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence,calls,roles:[...roles139],
       seats:[...seats.values()].map(({send,agent,...s})=>s)})
     host.releaseGM=()=>{
       talk=null;talkVersion++
