@@ -2096,7 +2096,7 @@ function room(storage = null, all = false, directory = []) {
           s.credit = Math.min(host?72:48, s.credit + (now - s.last) * 0.12);
           s.last = now;
           for (const u of m.steps) {
-            if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 148].includes(u[2]) || u[3] !== p.ack + 1) break;
+            if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 112, 148].includes(u[2]) || u[3] !== p.ack + 1) break;
             p.ack++;
             if (s.credit >= 1) {
               const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn,(npc,damage)=>{
@@ -2109,7 +2109,7 @@ function room(storage = null, all = false, directory = []) {
               if(moved)p.job175=0;
               if(moved&&!p.npc&&!p.prone&&!p.crouch&&now>=(p.nextFootNoise||0)){
                 p.nextFootNoise=now+320;
-                hearNoise(p,u[2]===148?160:u[2]===88?90:38)
+                hearNoise(p,u[2]===148?160:u[2]>=88?90:38)
               }
               if (moved && turn >= 0) {
                 p.watch = null;
@@ -2165,6 +2165,11 @@ function room(storage = null, all = false, directory = []) {
           if (turn >= 0) p.fast = false;
           broadcast();
           return;
+        }
+        if(m.cmd==='wheelStance'){
+          if(typeof m.crouch!=='boolean'||p.action)return
+          if(!p.prone&&p.crouch===m.crouch)return
+          m={...m,cmd:p.prone&&!m.crouch?'prone':'crouch'}
         }
         if((m.cmd==="prone"||m.cmd==="crouch")&&!canPose137(p,m.cmd)){note(p,"Insufficient clearance");broadcast();return}
         if (turn >= 0 && ["equip", "prone","crouch"].includes(m.cmd)) {

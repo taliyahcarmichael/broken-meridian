@@ -3192,7 +3192,27 @@ if(y.code==="Space"||y.code==="KeyQ"){
  }
  return
 }
-if(y.code==="KeyI"&&F&&!T.suppressed&&T.health&&T.carrying<0&&!me&&!fi){Gt();return}let C=Ze.indexOf(y.code.replace(/^(Digit|Numpad|Key)/,"").replace("Minus","-").replace("Equal","="));if(C>=0&&!y.ctrlKey&&!y.altKey&&!y.metaKey){y.preventDefault(),Uc(C);return}y.code==="KeyC"&&Be("crouch"),y.code==="KeyZ"&&Be("prone"),Ce.add(y.code),y.code==="KeyF"&&Be("lamp"),y.code==="KeyV"&&Be("nv"),y.code==="KeyN"&&Er.invite?.(),y.code==="KeyR"&&Be("reload"),y.code==="KeyE"&&Be("end"),y.code==="KeyT"&&Be("mode"),y.code==="KeyH"&&(Ae.hidden=!Ae.hidden),!fi&&y.code==="Escape"&&(F?.desk?(!y.repeat&&Er.send({cmd:"desk",op:"pause",paused:!F.paused}),me=false):me=!me,Ae.hidden=!1,hr.textContent=me?"YOUR CONTROLS PAUSED   /   ESC TO RESUME":"",Ce.clear())}),addEventListener("keyup",y=>Ce.delete(y.code)),addEventListener("blur",()=>{Ce.clear(),T.vx=T.vy=0}),addEventListener("mousemove",y=>{Y.hidden&&!Ai.active&&!y.target.closest?.("#comms")&&(bt=y.clientX,be=y.clientY)}),addEventListener("wheel",y=>{!Y.hidden||Ai.active||y.target.closest?.("#comms")||(Rt=Math.min(4,Math.max(.65,Rt*Math.exp(-y.deltaY*.001))))});let F,Fc=0,Ps=[],Cs=[],As=0,fi="",ki="",pi=0,qi=T.x,Zi=T.y,Ff=document.querySelector("#info"),Gf=document.querySelector("#help"),Ri=new Map;function beast140(X,t){
+if(y.code==="KeyI"&&F&&!T.suppressed&&T.health&&T.carrying<0&&!me&&!fi){Gt();return}let C=Ze.indexOf(y.code.replace(/^(Digit|Numpad|Key)/,"").replace("Minus","-").replace("Equal","="));if(C>=0&&!y.ctrlKey&&!y.altKey&&!y.metaKey){y.preventDefault(),Uc(C);return}y.code==="KeyC"&&Be("crouch"),y.code==="KeyZ"&&Be("prone"),Ce.add(y.code),y.code==="KeyF"&&Be("lamp"),y.code==="KeyV"&&Be("nv"),y.code==="KeyN"&&Er.invite?.(),y.code==="KeyR"&&Be("reload"),y.code==="KeyE"&&Be("end"),y.code==="KeyT"&&Be("mode"),y.code==="KeyH"&&(Ae.hidden=!Ae.hidden),!fi&&y.code==="Escape"&&(F?.desk?(!y.repeat&&Er.send({cmd:"desk",op:"pause",paused:!F.paused}),me=false):me=!me,Ae.hidden=!1,hr.textContent=me?"YOUR CONTROLS PAUSED   /   ESC TO RESUME":"",Ce.clear())}),addEventListener("keyup",y=>Ce.delete(y.code)),addEventListener("blur",()=>{Ce.clear(),T.vx=T.vy=0}),addEventListener("mousemove",y=>{Y.hidden&&!Ai.active&&!y.target.closest?.("#comms")&&(bt=y.clientX,be=y.clientY)}),addEventListener("wheel",fieldWheel,{passive:false})
+let gait=1,wheelTravel=0,lastWheel=0,gaitSeat=null
+const gaitNames=['Crouch','Walk','Fast walk','Run'],gaitSpeeds=[88,88,112,148]
+function fieldWheel(event){
+ if(!F||!Ve()||T.action||F.desk?.overview||visor181.isOpen()||!Y.hidden||Ai.active||event.ctrlKey||
+   event.target.closest?.('dialog,input,textarea,select,button,#comms,.rail')||truck173&&rig173.seated(truck173,F.id))return
+ if(!event.deltaY)return
+ event.preventDefault()
+ const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1)
+ if(now-lastWheel>220||Math.sign(delta)!==Math.sign(wheelTravel))wheelTravel=0
+ wheelTravel+=delta;lastWheel=now
+ if(Math.abs(wheelTravel)<32)return
+ wheelTravel=0
+ if(gaitSeat!==F.id){gaitSeat=F.id;gait=T.crouch||T.prone?0:1}
+ if(now>(fieldWheel.sent||0)+450){if(T.crouch||T.prone)gait=0;else if(!gait)gait=1}
+ const next=Math.max(0,Math.min(3,gait-Math.sign(delta)))
+ if(next===gait&&!T.prone)return
+ gait=next;fieldWheel.sent=now
+ In();Er.send({cmd:'wheelStance',crouch:gait===0,epoch:F.epoch})
+ ki=gaitNames[gait];pi=now+900
+};let F,Fc=0,Ps=[],Cs=[],As=0,fi="",ki="",pi=0,qi=T.x,Zi=T.y,Ff=document.querySelector("#info"),Gf=document.querySelector("#help"),Ri=new Map;function beast140(X,t){
  const img=t.type==="Zombie"?zombieArt.pose(t,art175,poses175):cinder140.pose(t)
  if(!X.beast){X.beast=a(img);X.record=o[o.length-1]}
  else if(X.record.img!==img){
@@ -3684,7 +3704,7 @@ function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.des
   n()
   if(F&&fromDesk179){U=qi=T.x;b=Zi=T.y;view179=null;fromDesk179=false}
  }
- Lr>=0&&(!Ve()||F.turn>=0||T.action||!T.ammo||Lr!==T.slot?Lr=-1:y>=Nc&&(Be("fire"),Nc=y+jt[Lr].delay+6));let I=innerWidth,pt=innerHeight,W=le=>Number(Ce.has(le)),ot=W("AltLeft")?42:W("ShiftLeft")||W("ShiftRight")?148:88;if(Y.hidden||(T.vx=T.vy=0,Qi=0,qi=T.x,Zi=T.y),Ve())for(Qi+=C;Qi+1e-10>=ts;){if(Ps.length>=120){Qi=0;break}qi=T.x,Zi=T.y;let le=[W("KeyD")-W("KeyA"),W("KeyS")-W("KeyW"),ot,++Fc],Se=predict195(T,le,F.turn);T.distance+=Se,Cs.push(le),Ps.push(le),Cs.length>=4&&In(),Vc+=Se,Wf+=Se*Math.PI/17,Vc>=17&&(Vc-=17,Zt()),Qi-=ts}
+ Lr>=0&&(!Ve()||F.turn>=0||T.action||!T.ammo||Lr!==T.slot?Lr=-1:y>=Nc&&(Be("fire"),Nc=y+jt[Lr].delay+6));let I=innerWidth,pt=innerHeight,W=le=>Number(Ce.has(le)),ot=W("AltLeft")?42:W("ShiftLeft")||W("ShiftRight")?148:gaitSeat===F?.id?gaitSpeeds[gait]:88;if(Y.hidden||(T.vx=T.vy=0,Qi=0,qi=T.x,Zi=T.y),Ve())for(Qi+=C;Qi+1e-10>=ts;){if(Ps.length>=120){Qi=0;break}qi=T.x,Zi=T.y;let le=[W("KeyD")-W("KeyA"),W("KeyS")-W("KeyW"),ot,++Fc],Se=predict195(T,le,F.turn);T.distance+=Se,Cs.push(le),Ps.push(le),Cs.length>=4&&In(),Vc+=Se,Wf+=Se*Math.PI/17,Vc>=17&&(Vc-=17,Zt()),Qi-=ts}
  easeTruck179(y)
  let rt=qi+(T.x-qi)*Qi/ts,Z=Zi+(T.y-Zi)*Qi/ts,at=1-Math.exp(-C*11);
  if(view179&&F){
