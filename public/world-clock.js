@@ -1,8 +1,8 @@
 // All stages edit the same revisioned campaign record as the mantel and journey.
-export function mountWorldClock(parent,position=''){
+export function mountWorldClock(parent){
  const box=document.createElement('details')
- box.style.cssText='font:12px monospace;color:#ece0c4;background:#192325;border:1px solid #798681;padding:5px;z-index:2147483647;'+position
- box.innerHTML='<summary style="cursor:pointer;white-space:nowrap">World clock</summary><div style="padding:7px;min-width:170px"><output></output><div hidden><p><button data-min="-360">− shift</button> <button data-min="360">+ shift</button></p><label>Skip <input aria-label="Minutes" type="number" min="1" step="1" value="60" style="width:5em"> min</label><p><button data-dir="-1">Reverse</button> <button data-dir="1">Advance</button></p></div><small role="status"></small></div>'
+ box.style.cssText='font:12px monospace;color:#ece0c4;background:#192325;border:1px solid #798681;padding:5px'
+ box.innerHTML='<summary style="cursor:pointer;white-space:nowrap">World clock</summary><div style="padding:7px;min-width:0"><output></output><div hidden><p><button data-min="-360">− shift</button> <button data-min="360">+ shift</button></p><label>Skip <input aria-label="Minutes" type="number" min="1" step="1" value="60" style="width:5em"> min</label><p><button data-dir="-1">Reverse</button> <button data-dir="1">Advance</button></p></div><small role="status"></small></div>'
  parent.append(box)
  const summary=box.querySelector('summary'),out=box.querySelector('output'),controls=out.nextElementSibling,msg=box.querySelector('small')
  let rev=-1,gm=false,busy=false,closed=false,seq=0
@@ -23,6 +23,7 @@ export function mountWorldClock(parent,position=''){
   }catch{if(!closed)msg.textContent='Clock unavailable'}
  }
  box.onclick=async e=>{
+  e.stopPropagation()
   const b=e.target.closest('button');if(!b||busy||!gm)return
   const n=b.dataset.min?+b.dataset.min:+b.dataset.dir*Number(box.querySelector('input').value)
   if(!Number.isSafeInteger(n)||!n||b.dataset.dir&&Math.sign(n)!==Number(b.dataset.dir)){msg.textContent='Enter positive whole minutes.';return}
@@ -37,4 +38,5 @@ export function mountWorldClock(parent,position=''){
  const timer=setInterval(refresh,6000);refresh()
  return ()=>{closed=true;clearInterval(timer);window.removeEventListener('storage',change);window.removeEventListener('meridian-clock',change);box.remove()}
 }
-if(document.querySelector('[data-world-clock]'))mountWorldClock(document.querySelector('[data-world-clock]'),'position:fixed;left:8px;top:6px')
+const clockSlot=document.getElementById('toolboxClock')
+if(clockSlot)mountWorldClock(clockSlot)

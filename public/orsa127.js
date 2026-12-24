@@ -1,4 +1,3 @@
-import {mountWorldClock} from './world-clock.js'
 import {fieldRest} from './field-rest.js'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
@@ -91,7 +90,6 @@ async function openField(restartDrill,requested){
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
- let removeClock
  let restPanel
  let drill=false,scene='arrival'
  function resetNav(){
@@ -118,7 +116,7 @@ async function openField(restartDrill,requested){
   if(closed)return
   closed=true;clearInterval(timer)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
-  removeClock?.();restPanel?.close();dialogue?.close();seat?.leave();port?.close();stage?.close();stage?.remove()
+  restPanel?.close();dialogue?.close();seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
@@ -221,7 +219,7 @@ async function openField(restartDrill,requested){
    })
    dialogue.update(d.dialogue139)
   }
-  if(!drill&&d.players){removeClock??=mountWorldClock(stage,"position:absolute;right:10px;bottom:58px");restPanel??=fieldRest(stage,api,info,directory);restPanel.observe(d)}
+  if(!drill&&d.players){restPanel??=fieldRest(stage,api,info,directory);restPanel.observe(d)}
   if(d.tractor&&info.gm)updateFleet(d.tractor)
   if(info.gm&&d.desk)d.desk.campaignActors=directory.map(({id,name,callsign})=>({id,name,callsign}))
   port.postMessage(d)
