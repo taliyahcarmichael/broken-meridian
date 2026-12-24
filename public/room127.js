@@ -1017,9 +1017,9 @@ function room(storage = null, all = false, directory = []) {
     const { x, y, type } = m;
     const sheet=m.sourceFile&&directory.find(a=>a.id===m.sourceFile);
     if(!restore&&m.sourceFile&&[...seats.values()].some(s=>s.file===m.sourceFile)){
-      seats.get(0)?.send({report:'This actor is already in the field. Select the existing unit.'});return
+      seats.get(0)?.send({report:'This actor is already in the field. Select the existing unit.'});return false
     }
-    if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return}
+    if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return false}
     if (!Object.hasOwn(presets, type) || !restore && (!clearSpot(x, y) || roster().some((t) => Math.hypot(t.x - x, t.y - y) < 21)) || roster().filter((t) => t.npc).length >= 24) return;
     const [slot, vest, helmet] = presets[type], id = restore ? m.id : uid++;
     uid = Math.max(uid, id + 1);
@@ -1294,7 +1294,7 @@ function room(storage = null, all = false, directory = []) {
       else if(m.pose==='standing')t.prone=false
     }
     if (op === "place") {
-      const count=seats.size;deploy(m);
+      const count=seats.size;if(deploy(m)===false)return;
       if(count===seats.size)seats.get(0)?.send({report:roster().filter(p=>p.npc).length>=24?"Field limit reached (24 NPCs).":"Choose unoccupied open ground for this NPC."});
     }
     if (op === "move" && t && clearSpot(x, y) && !t.action && t.rider < 0 && t.carrying < 0 && !t.drag) {

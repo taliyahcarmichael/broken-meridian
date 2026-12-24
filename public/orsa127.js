@@ -223,7 +223,7 @@ async function openField(restartDrill,requested){
   }
   if(!drill&&d.players){removeClock??=mountWorldClock(stage,"position:absolute;right:10px;bottom:58px");restPanel??=fieldRest(stage,api,info,directory);restPanel.observe(d)}
   if(d.tractor&&info.gm)updateFleet(d.tractor)
-  if(info.gm&&d.desk)d.desk.campaignActors=directory.map(({id,name})=>({id,name}))
+  if(info.gm&&d.desk)d.desk.campaignActors=directory.map(({id,name,callsign})=>({id,name,callsign}))
   port.postMessage(d)
  }
  async function ready(e){
@@ -332,35 +332,62 @@ async function openField(restartDrill,requested){
   }
    return
   }
-  try{
-   const {url:address,ticket}=await api('fieldTicket',{scene})
+  let socket,acceptInput=false,rejoining=false,failures=0
+  seat={leave:()=>socket?.close(),receive:command=>{
+   if(acceptInput&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(command))
+  }}
+  port.onmessage=({data})=>{
+   if(data.returnToTable)return park()
+   if(!resume)seat.receive(data)
+  }
+  function retry(){
    if(closed)return
-   const socket=new WebSocket(address,['meridian',ticket])
-   seat={leave:()=>socket.close(),receive:command=>{
-    if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(command))
-   }}
-   port.onmessage=({data})=>{
-    if(data.returnToTable)return park()
-    if(!resume)seat.receive(data)
+   acceptInput=false;rejoining=true;failures++
+   if(failures>8)return finish('Could not reconnect to the field. Reopen it to rejoin your crew.')
+   display({report:'Connection interrupted · reconnecting to the field…'})
+   timer=setTimeout(connect,Math.min(8000,500*2**(failures-1)))
+  }
+  async function connect(){
+   try{
+    const {url:address,ticket}=await api('fieldTicket',{scene})
+    if(closed)return
+    const ws=new WebSocket(address,['meridian',ticket]);socket=ws
+    ws.onmessage=async({data})=>{
+     if(closed||socket!==ws)return
+     const packet=JSON.parse(data)
+     if(packet.error)return finish(packet.error)
+     if(packet.records){
+      try{for(const rec of packet.records)if(rec.version){
+       const saved=await api('sync127',rec)
+       if(socket===ws)seat.receive({cmd:'synced194',file:rec.file,version:saved.version})
+      }}catch(e){if(!closed)display({report:e.message})}
+     }else{
+      if(packet.players){
+       if(rejoining){packet.rejoined=true;rejoining=false}
+       failures=0;acceptInput=true
+      }
+      display(packet)
+     }
+    }
+    ws.onclose=event=>{
+     if(closed||socket!==ws)return
+     if(event.code===4002)return finish('This seat was opened in another field session.')
+     if(event.code===1008)return finish(event.reason||'Field entry denied.')
+     retry()
+    }
+   }catch(e){
+    if(closed)return
+    if(token!==localStorage.getItem('bm.seat.v1')||e.status===401||e.status===403)return finish(e.message)
+    retry()
    }
-   socket.onmessage=async({data})=>{
-    const packet=JSON.parse(data)
-    if(packet.error)return finish(packet.error)
-    if(packet.records){
-     try{for(const rec of packet.records)if(rec.version){
-      const saved=await api('sync127',rec)
-      seat.receive({cmd:'synced194',file:rec.file,version:saved.version})
-     }}catch(e){display({report:e.message})}
-    }else display(packet)
-   }
-   socket.onclose=()=>{if(!closed)finish('Field disconnected. Reopen the field to rejoin your crew.')}
-  }catch(e){finish(e.message)}
+  }
+  await connect()
  }
  try{
-  directory=(await api('list')).actors||[]
-  if(closed)return
   info=await api('fieldEnter')
   scope=info.scope
+  directory=(await api('list',{workshopRoster:!!info.gm})).actors||[]
+  if(closed)return
   if(info.gm){
    if(!info.workshop){
     const legacy=localStorage.getItem('workshop172/'+scope.split('/')[0]+'/'+info.actor.id)

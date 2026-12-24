@@ -31,7 +31,7 @@ export class FieldRoom{
   })
   for(const a of access.directory)if(!this.directory.some(b=>a.id===b.id))this.directory.push(a)
   const key=(access.gm?'gm-':'player-')+access.actor.id
-  for(const [k,p] of this.peers)if(k===key||p.user===access.id||p.gm&&access.gm)this.drop(k,p)
+  for(const [k,p] of this.peers)if(k===key||p.user===access.id||p.gm&&access.gm)this.drop(k,p,4002)
   const pair=new WebSocketPair(),ws=pair[1];ws.accept()
   const peer={ws,gm:access.gm,user:access.id}
   this.peers.set(key,peer)
@@ -81,10 +81,10 @@ export class FieldRoom{
   const p=this.peers.get(key)
   if(p?.ws.readyState===1)p.ws.send(JSON.stringify(packet))
  }
- drop(key,p){
+ drop(key,p,code=1000){
   if(this.peers.get(key)!==p)return
   this.peers.delete(key);p.agent?.leave();if(p.gm)this.host.releaseGM()
-  try{p.ws.close(1000,'Field closed')}catch{}
+  try{p.ws.close(code,code===4002?'Seat opened elsewhere':'Field closed')}catch{}
   if(!this.peers.size){clearInterval(this.tick);clearInterval(this.save);clearInterval(this.clock);this.tick=null}
   this.checkpoint()
  }

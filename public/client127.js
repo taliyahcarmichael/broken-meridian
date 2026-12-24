@@ -1402,12 +1402,14 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  #command127 .menu128{position:absolute;z-index:4;min-width:175px;max-width:240px;display:grid;gap:6px;color:#f2d29e}
  #command127 .menu128 button{text-align:left}
  #command127 .menu128 strong{overflow-wrap:anywhere}
+ #fieldActorList{display:grid;gap:3px;max-height:180px;overflow:auto} #fieldActorList button{text-align:left;cursor:grab}
  #command127 details .row button{padding:7px 3px}
 </style>
  <canvas id="map127" hidden></canvas>
   <div class="glass rail" hidden>
  <div class="head128"><b>${street141?street141.title||"MARKET ROW":"DIRECTOR"}</b><button data-do="fold" title="Collapse toolbar" aria-label="Collapse toolbar" aria-expanded="true">‹</button></div>
  <div class="body128">
+ <details open><summary>Actors</summary><small>Drag a campaign actor onto open ground, or select one and click the map.</small><div id="fieldActorList"></div></details>
  <details open><summary>Combat <span id="phase128"></span></summary>
  <div class="row"><button data-do="tabletop">Tabletop</button><button data-do="arcade">Live Action</button><button data-do="pause">Pause</button></div>
  <div class="row"><button data-do="end">Next turn</button><button data-do="earlier">↑ Initiative</button></div></details>
@@ -1723,13 +1725,32 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     s("[data-do=power]").textContent = current?.on ? "Switch off" : "Switch on";
   }
   const campaignActor=s("#campaignActor");
-  let campaignKey="";
+  let campaignKey=null;
   function refreshCampaignActors(actors){
     const key=JSON.stringify(actors);
     if(key===campaignKey)return;
     campaignKey=key;
     const selected=campaignActor.value;
-    campaignActor.replaceChildren(new Option("Generic NPC template",""),...actors.map(a=>new Option(a.name,a.id)));
+    const list=s('#fieldActorList')
+    const label=a=>a.callsign&&a.callsign!==a.name?a.name+' · '+a.callsign:a.name
+    campaignActor.replaceChildren(new Option("Generic NPC template",""),...actors.map(a=>new Option(label(a),a.id)))
+    list.replaceChildren()
+    if(!actors.length)list.textContent='No Personnel sheets linked to this crew.'
+    for(const actor of actors){
+      const button=document.createElement('button')
+      button.type='button';button.draggable=true;button.textContent=label(actor)
+      button.onclick=event=>{
+        event.stopPropagation()
+        campaignActor.value=actor.id;campaignActor.onchange()
+        if(v!=='place')xt('place')
+        ht('Click open ground to place '+actor.name)
+      }
+      button.ondragstart=event=>{
+        event.dataTransfer.effectAllowed='copy'
+        event.dataTransfer.setData('application/x-meridian-actor',actor.id)
+      }
+      list.append(button)
+    }
     campaignActor.value=actors.some(a=>a.id===selected)?selected:"";
   }
   campaignActor.onchange=()=>{
@@ -1811,7 +1832,19 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     x: P + (w.clientX - innerWidth / 2) / k,
     y: z + (w.clientY - innerHeight / 2) / k,
   });
-  ((n.onpointerdown = (w) => {
+  n.ondragover=event=>{
+    if(m?.gm&&m.desk?.overview&&event.dataTransfer.types.includes('application/x-meridian-actor')){
+      event.preventDefault();event.dataTransfer.dropEffect='copy'
+    }
+  }
+  n.ondrop=event=>{
+    const id=event.dataTransfer.getData('application/x-meridian-actor')
+    if(!m?.gm||!m.desk?.overview||!m.desk.campaignActors?.some(actor=>actor.id===id))return
+    event.preventDefault()
+    if(v)xt()
+    nt('place',{...ut(event),sourceFile:id,type:'Rifle',side:'Crew',mode:'Manual'})
+  }
+  ;((n.onpointerdown = (w) => {
     closePopup();
     tip175.hidden=true;let ct = ut(w);
     if (w.button && v) {
@@ -3591,7 +3624,7 @@ if(y>=5&&C.hp===0){let kt="patrol"+y+ +!!C.ko+ +!!C.marked;return Rs.has(kt)||Rs
   gain.gain.value=cue.level
   sound.connect(filter).connect(pan).connect(gain).connect(O.destination);sound.start()
  }
-if(y.dialogue139!==undefined){Ce.clear();Lr=-1;document.body.classList.toggle("talk139",!!y.dialogue139)}if(y.report){Hf(y);return}if(y.chat){Ai.message(y.chat,F?.id);return}let C=JSON.stringify(y.layout||[]),I=C!==Lf;if(I&&(Oi(y.layout||[]),Lf=C),y.calls)for(let rt in y.calls)nr[rt]=y.calls[rt];for(let rt of M.fresh(y)){if(rt.kind!=="blood")continue;let Z=[...y.bots,...y.players].find(at=>Math.hypot(rt.x-at.x,rt.y-at.y)<2);Z&&P.set(Z.id,performance.now()+105)}const lighting175=sky175.day!==!!y.grid.day;sky175.day=!!y.grid.day;let pt=lighting175||(F?.grid.off??0)!==y.grid.off||(F?.grid.broken??0)!==y.grid.broken;pt&&Ui(y.grid),F&&F.grid.off!==y.grid.off&&Wt((F.grid.off^y.grid.off)&16?"breaker_box1":"light_switch",.34),F?.grid.locked&&!y.grid.locked&&Wt(y.grid.forced?"lock_break":"unlock1",.5),(M.sync(y)||pt||I)&&(Nf.getContext("2d").drawImage(Li(),0,0),c.rebuild(),h.texture.source.update()),d!==y.doors&&(_=d<0?y.doors:d,m=performance.now(),d=y.doors,rs(d),c.relight(d),h.texture.source.update());let W=y.players.find(rt=>rt.id===y.id);if(!W)return;let ot=!F||F.id!==y.id||y.epoch!==F.epoch;if(F&&F.resetID!==y.resetID&&(ve=null,pi=0,Y.hidden=!0,ut=-1,w=0),ot?(Ps=[],Cs=[],Fc=W.ack,Ce.clear()):Ps=Ps.filter(rt=>rt[3]>W.ack),F&&W.health<T.health&&document.querySelector("#medhud")?.animate([{boxShadow:"0 0 42px #e24537"},{boxShadow:"none"}],600),(!W.health||W.suppressed)&&(Ps=[],Cs=[],Fc=W.ack,qi=W.x,Zi=W.y,Y.hidden=!0,ut=-1),T.drag&&!W.drag){let rt=y.loot.options.findIndex(Z=>Z.body===T.drag.id);w=Math.max(0,rt)}sky175.day=!!y.grid.day;sky175.rain=y.grid.rain||0;const prior195=view179
+if(y.dialogue139!==undefined){Ce.clear();Lr=-1;document.body.classList.toggle("talk139",!!y.dialogue139)}if(y.report){Hf(y);return}if(y.chat){Ai.message(y.chat,F?.id);return}let C=JSON.stringify(y.layout||[]),I=C!==Lf;if(I&&(Oi(y.layout||[]),Lf=C),y.calls)for(let rt in y.calls)nr[rt]=y.calls[rt];for(let rt of M.fresh(y)){if(rt.kind!=="blood")continue;let Z=[...y.bots,...y.players].find(at=>Math.hypot(rt.x-at.x,rt.y-at.y)<2);Z&&P.set(Z.id,performance.now()+105)}const lighting175=sky175.day!==!!y.grid.day;sky175.day=!!y.grid.day;let pt=lighting175||(F?.grid.off??0)!==y.grid.off||(F?.grid.broken??0)!==y.grid.broken;pt&&Ui(y.grid),F&&F.grid.off!==y.grid.off&&Wt((F.grid.off^y.grid.off)&16?"breaker_box1":"light_switch",.34),F?.grid.locked&&!y.grid.locked&&Wt(y.grid.forced?"lock_break":"unlock1",.5),(M.sync(y)||pt||I)&&(Nf.getContext("2d").drawImage(Li(),0,0),c.rebuild(),h.texture.source.update()),d!==y.doors&&(_=d<0?y.doors:d,m=performance.now(),d=y.doors,rs(d),c.relight(d),h.texture.source.update());let W=y.players.find(rt=>rt.id===y.id);if(!W)return;let ot=!F||F.id!==y.id||y.rejoined||y.epoch!==F.epoch;if(F&&F.resetID!==y.resetID&&(ve=null,pi=0,Y.hidden=!0,ut=-1,w=0),ot?(Ps=[],Cs=[],Fc=W.ack,Ce.clear()):Ps=Ps.filter(rt=>rt[3]>W.ack),F&&W.health<T.health&&document.querySelector("#medhud")?.animate([{boxShadow:"0 0 42px #e24537"},{boxShadow:"none"}],600),(!W.health||W.suppressed)&&(Ps=[],Cs=[],Fc=W.ack,qi=W.x,Zi=W.y,Y.hidden=!0,ut=-1),T.drag&&!W.drag){let rt=y.loot.options.findIndex(Z=>Z.body===T.drag.id);w=Math.max(0,rt)}sky175.day=!!y.grid.day;sky175.rain=y.grid.rain||0;const prior195=view179
  Object.assign(T,W);truck173=restore195(y,T)
  for(let rt of Ps)T.distance+=predict195(T,rt,y.turn)
  reconcile195(prior195,truck173,ot||F?.resetID!==y.resetID,T.id)
