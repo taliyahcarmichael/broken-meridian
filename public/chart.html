@@ -297,7 +297,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-survey.js"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-survey.js?v=continuous"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -668,7 +668,7 @@ function hexGround(at){
  }
  return hexCache.get(key)
 }
-function groundAt(at){return {...hexGround(at),road:nearRoad(...at),river:(!newSurvey||survey.terrain(...at)!==4)&&nearRiver(...at)}}
+function groundAt(at){return {...(newSurvey?readCentre(at):hexGround(at)),road:nearRoad(...at),river:(!newSurvey||survey.terrain(...at)!==4)&&nearRiver(...at)}}
 function renderHexes(c,west,east,north,south,terrain){
  // At world scale a 10 km cell is smaller than a readable printed line.
  if(10*s<9)return;
@@ -715,7 +715,7 @@ function showGround(at){
  const value=[d===1?'×1':'×1/'+d,modText(drive),modText(food),modText(hunt),modText(scrap),'2D10'+(enc>1?'×'+enc:'')];
  const key=title+value.join();if(groundNote.dataset.key===key)return;
  groundNote.dataset.key=key;$('#groundName').textContent=title;
- $('#altGround').textContent=road?'Off road  ×1/'+g[2]+' · drive '+modText(g[3])+' · scrap '+modText(g[6])+' · 2D10×'+g[7]:river?'By boat  ×1 · drive +2 · hunt 0 · 2D10×4':'10 km hex · centre terrain';
+ $('#altGround').textContent=road?'Off road  ×1/'+g[2]+' · drive '+modText(g[3])+' · scrap '+modText(g[6])+' · 2D10×'+g[7]:river?'By boat  ×1 · drive +2 · hunt 0 · 2D10×4':newSurvey?'Terrain at pointer':'10 km hex · centre terrain';
  groundNote.querySelectorAll('b').forEach((el,i)=>el.textContent=value[i])
 }
 const routeGroundCache=new Map();
@@ -2031,8 +2031,9 @@ function surveyTown(p){if(!on(layers[8]))return null;return leteria.towns.find((
 function selectTown(t){jump(t[0],t[1],Math.max(zoom,12));$('#status').textContent=t[2];$('#index').value=String(leteria.towns.indexOf(t))}
 if(newSurvey){
  document.documentElement.classList.add('leteria');
- for(const b of [political,$('#brief'),regionMenu,$('#sector'),ledger,$('#rest'),railKey,$('label[for="region"]'),$('label[for="sector"]'),...layers.filter((_,i)=>![1,6,8,11].includes(i))])b.style.setProperty('display','none','important');
- layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Ruins';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect the travel modifiers for a hex';
+ for(const b of [political,$('#brief'),regionMenu,$('#sector'),ledger,$('#rest'),railKey,$('label[for="region"]'),$('label[for="sector"]'),...layers.filter((_,i)=>![1,6,8,9,11].includes(i))])b.style.setProperty('display','none','important');
+ layers[9].textContent='Hex grid';layers[9].setAttribute('aria-pressed','true');
+ layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Ruins';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect terrain at the pointer';
  $('#index').replaceChildren(new Option('Find ruins',''));leteria.towns.map((t,i)=>[t[2],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,i])=>$('#index').add(new Option(name,i)));
  $('#index').onchange=e=>{if(e.target.value!=='')selectTown(leteria.towns[+e.target.value])};
  $('#reset').onclick=()=>{rule(false);jump(800,500,1)};$('#plate span').textContent='LETERIA';$('#plate small').textContent='10 KM HEXES';$('#edition').textContent='TRAVEL SURVEY';

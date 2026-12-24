@@ -15,19 +15,52 @@ function prepareLeteria(){
  const riverLines=leteria.rivers.map(points=>({points:lineData(points),path:path(points)}));
  function lines(c,arr,color,width){c.strokeStyle=color;c.lineWidth=width;for(const line of arr)c.stroke(line.path)}
  const shore=new Path2D();for(const area of areas)shore.addPath(area.shape);
- // Build the index lazily, once the chart's staggered hex geometry is ready.
- let ruins;
+ // Layout is in survey kilometres. Each patch has a stable centre and outline.
+ const block=42,patches=new Map(),ruinIndex=new Map();
+ const key=(i,j)=>i+','+j;
+ for(const [x,y,,pop] of leteria.towns){
+  const r=Math.min(3.8,1.1+Math.sqrt(pop)*.22);
+  for(let i=Math.floor((x-r)/block);i<=Math.floor((x+r)/block);i++)
+   for(let j=Math.floor((y-r)/block);j<=Math.floor((y+r)/block);j++){
+    const k=key(i,j);if(!ruinIndex.has(k))ruinIndex.set(k,[]);
+    ruinIndex.get(k).push({x,y,r})
+   }
+ }
+ function patch(i,j){
+  const k=key(i,j);if(patches.has(k))return patches.get(k);
+  let seed=(Math.imul(i+137,73856093)^Math.imul(j+479,19349663))>>>0;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  const x=(i+random())*block,y=(j+random())*block,type=terrain(x,y);
+  let result=null;
+  if([0,1,2,3,5].includes(type)){
+   const rx=4+random()*12,ry=3+random()*7,phase=random()*6.28;
+   const shape=new Path2D(),points=[];
+   for(let n=0;n<16;n++){const a=n*Math.PI/8,r=1+.22*Math.sin(3*a+phase)+.14*Math.cos(5*a-phase);
+    points.push([x+rx*r*Math.cos(a),y+ry*r*Math.sin(a)])}
+   const last=points.at(-1),first=points[0];shape.moveTo((last[0]+first[0])/2,(last[1]+first[1])/2);
+   points.forEach(([u,v],n)=>{const next=points[(n+1)%points.length];shape.quadraticCurveTo(u,v,(u+next[0])/2,(v+next[1])/2)});shape.closePath();
+   result={shape,type,cover:type===0?1:type===1?0:type,color:['#7e8b67','#dfd6bb','#b4a080','#86786c',null,'#92a588'][type]}
+  }
+  if(patches.size>20000)patches.clear();patches.set(k,result);return result
+ }
  function travelType(x,y){
-  if(!ruins)ruins=new Set(leteria.towns.map(t=>hexCentre(t).join(',')));
-  if(ruins.has(x+','+y))return 6;
-  const t=terrain(x,y);if(t===4)return 4;
-  // Broad biome polygons describe the region. Clearings and wooded pockets
-  // follow a continuous field so adjacent hexes form navigable features.
-  const patch=noise(x/43,y/43)*.72+noise(x/16,y/16)*.28;
-  if(t===1&&patch>.19)return 0;
-  if(t===0&&patch<-.23)return 1;
-  if(t===2&&patch>.20)return 0;
+  const i=Math.floor(x/block),j=Math.floor(y/block),t=terrain(x,y);
+  if(ruinIndex.get(key(i,j))?.some(r=>((x-r.x)/r.r)**2+((y-r.y)/(.72*r.r))**2<=1))return 6;
+  if(t===0||t===1)for(let b=j+1;b>=j-1;b--)for(let a=i+1;a>=i-1;a--){
+   const p=patch(a,b);if(p?.type===t&&probe.isPointInPath(p.shape,x,y))return p.cover
+  }
   return t>=8?0:t
+ }
+ function drawCover(c){
+  if(s<.27)return;
+  const [west,north]=world([0,0]),[east,south]=world([W,H]),groups=new Map();
+  for(let j=Math.floor(Math.max(T,north)/block)-1;j<=Math.floor(Math.min(B,south)/block)+1;j++)
+   for(let i=Math.floor(Math.max(L,west)/block)-1;i<=Math.floor(Math.min(R,east)/block)+1;i++){
+    const p=patch(i,j);if(!p)continue;if(!groups.has(p.type))groups.set(p.type,[]);groups.get(p.type).push(p)
+   }
+  for(const [type,list] of groups){c.save();c.clip(areas.find(a=>a.type===type).shape,'evenodd');
+   c.fillStyle=list[0].color;const ink=new Path2D();for(const p of list)ink.addPath(p.shape);c.fill(ink);
+   if(type===2||type===3){c.strokeStyle='#75665477';c.lineWidth=.65/s;c.stroke(ink)}c.restore()}
  }
  const palette=['#e4dac0','#96a078','#c8b48c','#a79685','#a7c1c6','#acb394','#c6baa3'];
  function symbol(c,t){
@@ -39,20 +72,8 @@ function prepareLeteria(){
   if(t===5){c.moveTo(-6,3);c.lineTo(5,3);c.moveTo(-1,2);c.lineTo(-3,-2);c.moveTo(0,2);c.lineTo(1,-4);c.stroke()}
  }
  const stamps=palette.map((color,type)=>{const tile=document.createElement('canvas');tile.width=64;tile.height=74;const g=tile.getContext('2d');g.translate(32,37);g.scale(2.6,2.6);g.beginPath();for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;g.lineTo(13.9*Math.cos(a),13.9*Math.sin(a))}g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#675f4b66';g.lineWidth=.55;g.stroke();symbol(g,type);return tile});
- function hexSheet(c){
-  const west=Math.max(L,X-W/2/s),east=Math.min(R,X+W/2/s),north=Math.max(T,Y-H/2/s),south=Math.min(B,Y+H/2/s);
-  if(10*s<8)return;
-  const h=10/Math.sqrt(3);
-  for(let row=Math.floor(north/hexPitch)-1;row<=Math.ceil(south/hexPitch)+1;row++){
-   const y=row*hexPitch;
-   for(let x=Math.floor(west/10)*10-10+5*(row&1);x<=east+10;x+=10){
-    const t=hexGround([x,y]).type;
-    if(t!==4)c.drawImage(stamps[t],x-5,y-h,10,2*h)
-   }
-  }
- }
  function coordinates(c){
-  if(10*s<8)return;
+  if(!on(layers[9])||10*s<8)return;
   const [west,north]=world([0,0]),[east,south]=world([W,H]);
   const every=10*s>=40?1:Math.ceil(40/(10*s)),rows=Math.max(1,Math.ceil(21/(hexPitch*s)));
   c.save();c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';
@@ -64,8 +85,8 @@ function prepareLeteria(){
  }
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();land(c);
-  renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
-  c.save();c.clip(shore,'evenodd');hexSheet(c);c.restore();
+  drawCover(c);
+  if(on(layers[9]))renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
   if(on(layers[1])){c.save();c.clip(shore,'evenodd');lines(c,riverLines,'#50798a',Math.max(1.35/s,1.2));c.restore()}
   if(on(layers[6])&&zoom>1.5){lines(c,roadLines.filter(r=>r.group==='roads'),'#645d50',1.1/s);if(zoom>6){c.setLineDash([3/s,3/s]);lines(c,roadLines.filter(r=>r.group!=='roads'),'#827963',.85/s);c.setLineDash([])}}
   c.restore();const boxes=[];
