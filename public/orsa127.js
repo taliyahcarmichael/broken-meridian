@@ -71,9 +71,10 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=shared-live2"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=draw-slot1"></script>'
 }
-button.onclick=async()=>{
+button.onclick=()=>openField(false)
+async function openField(restartDrill){
  if(resume)return resume()
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
@@ -354,7 +355,7 @@ button.onclick=async()=>{
     }
    }
    status.textContent='Last Service · Workshop'
-   drill=await new Promise(resolve=>{
+   drill=restartDrill||await new Promise(resolve=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
@@ -374,9 +375,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=shared-live2">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=shared-live2">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=draw-slot1">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=draw-slot1">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=shared-live2">','<script src="'+location.origin+'/workshop172.js?v=219"></script><script src="'+location.origin+'/client127.js?v=shared-live2">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=draw-slot1">','<script src="'+location.origin+'/workshop172.js?v=219"></script><script src="'+location.origin+'/client127.js?v=draw-slot1">')
   status.textContent='Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -392,6 +393,13 @@ button.onclick=async()=>{
   // Give the renderer a real viewport during boot, before the modal is raised.
   stage.style.display='block';stage.style.visibility='hidden'
   frame.src=url+'#table';stage.append(frame)
+  if(drill){
+   const reset=document.createElement('button')
+   reset.type='button';reset.textContent='Reset rehearsal'
+   reset.style.cssText=button.style.cssText+';position:fixed;top:10%;right:10px;z-index:2147483647'
+   reset.onclick=()=>{leave();openField(true)}
+   stage.append(reset)
+  }
   setTimeout(()=>{
    if(closed||port)return
    status.textContent='The field is still starting. You can wait or return to the tabletop.'
