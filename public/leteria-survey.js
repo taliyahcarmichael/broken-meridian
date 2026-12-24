@@ -395,7 +395,7 @@ function prepareLeteria(workerMode=false){
  const stockPattern=fibre.createPattern(stock,'repeat');
  const orbital=new Image();
  orbital.onload=()=>requestAnimationFrame(draw);
- orbital.src='/leteria-orbit.webp?v=polar2';
+ orbital.src='/leteria-orbit.webp?v=polar3';
  function paint(c){
   if(zoom<4.5&&orbital.complete&&orbital.naturalWidth){
    if(zoom>3.5)paintChart(c);
