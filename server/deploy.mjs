@@ -17,6 +17,10 @@ function fieldRoom194(scene,time,storage,directory){
  if(scene==='road214')return fieldScene172.tractor
 
  }
+ if(scene==='highway-stop'){
+ ${read('highway-stop.js')}
+ globalThis.activeMarket141=fieldScene172=globalThis.fieldScene172
+ }
  ${engine}
  return room(storage,false,directory)
 }

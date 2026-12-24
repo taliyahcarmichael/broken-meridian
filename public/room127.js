@@ -2372,7 +2372,7 @@ function room(storage = null, all = false, directory = []) {
     };
   }
   function loadNPCs(){
-      const list = savedNPC ?? (street141?[]:targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
+      const list = savedNPC ?? (street141?(street141.encounter||[]):targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
       bots = [];
       if(storage?.drill&&!savedNPC){
         for(const [x,y] of [[720,619],[680,620],[644,680],[693,700]]){

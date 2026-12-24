@@ -84,7 +84,7 @@ async function openField(restartDrill){
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
  let removeClock
  let restPanel
- let drill=false
+ let drill=false,scene='arrival'
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
  }
@@ -238,7 +238,7 @@ async function openField(restartDrill){
    }catch(error){finish(error.message)}
    return
   }
-  const scene='arrival'
+
   if(!info.realtime){
   const session=crypto.randomUUID(),queue=[]
   let seq=0,active=0,lastAngle,moving=false
@@ -359,31 +359,34 @@ async function openField(restartDrill){
      catch(e){if(e.status!==409)throw e}
     }
    }
-   status.textContent='Last Service · Workshop'
-   drill=restartDrill||await new Promise(resolve=>{
+  }
+  {
+   status.textContent='Choose a campaign field'
+   scene=restartDrill?'bay-drill':await new Promise(resolve=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [label,value] of [['Enter shared workshop',false],['Rehearse zombie encounter · GM only',true]]){
+    for(const [label,value] of [['1 · Last Service — Workshop','arrival'],['2 · Mile 47 — Grocery & Motor Service','highway-stop'],...(info.gm?[['Rehearse zombie encounter · GM only','bay-drill']]:[])]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.textContent=label;pick.onclick=()=>done(value);chooser.append(pick)
     }
     status.after(chooser)
    })
+   drill=scene==='bay-drill'
    if(closed)return
   }
   let html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
-  status.textContent='Unpacking workshop…'
+  status.textContent='Unpacking field…'
   {
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
    html=html.replace('<script src="'+location.origin+'/client127.js?v=natasha-full">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=natasha-full">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=natasha-full">','<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=natasha-full">')
-  status.textContent='Opening Last Service…'
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=natasha-full">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=natasha-full">')
+  status.textContent=scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')
