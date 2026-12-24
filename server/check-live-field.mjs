@@ -1,7 +1,7 @@
 // Connect three independent sockets to the deployed FieldRoom. The temporary entrance has
 // no database binding and can address only its own disposable workshop instance.
 import assert from 'node:assert/strict'
-import {writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createHash,randomUUID} from 'node:crypto'
@@ -99,7 +99,31 @@ try{
  }
  assert(yaw>.25&&travel>15,'Driver must turn and translate with Natasha on roof')
  assert(drift<.25,'Roof drift '+drift)
- await interact(natasha,'swiftCabin',()=>self(natasha).deck===3)
+ const beforeJump=natasha.packet.tractor.swift
+ let jumps=0,landing=null,landed=false,postLandTravel=0,landVehicle=null
+ const trace=({data})=>{
+  const pkt=JSON.parse(data),p=pkt.players?.find(p=>p.id===pkt.id)
+  if(!p)return
+  if(p.action?.leap&&!landing){landing={x:p.action.x+p.action.dx,y:p.action.y+p.action.dy};jumps++}
+  if(landing&&!p.action){landed=true;landVehicle??=pkt.tractor.swift}
+ }
+ natasha.ws.addEventListener('message',trace)
+ send(natasha,{cmd:'tractor',key:'leap'})
+ for(let i=0;i<100;i++){
+  input(driver,1,-1);await delay(42)
+  if(!landed)continue
+  const p=self(natasha),s=natasha.packet.tractor.swift
+  assert.equal(p.deck,0,'Passenger reattached to roof')
+  assert(Math.hypot(p.x-landing.x,p.y-landing.y)<0.5,'Landing drifted from launch target')
+  postLandTravel=Math.hypot(s.x-landVehicle.x,s.y-landVehicle.y)
+  if(postLandTravel>35&&Math.abs(s.a-beforeJump.a)>.15)break
+ }
+ natasha.ws.removeEventListener('message',trace)
+ assert.equal(jumps,1,'Jump must start at the Swift roof edge')
+ assert(landed&&postLandTravel>35,'Swift must keep driving past the landed passenger')
+ assert(Math.abs(landVehicle.a-beforeJump.a)>.015,'Swift must turn during flight')
+ await until(()=>gm.packet.desk?.units?.some(p=>p.id===natasha.packet.id&&Math.hypot(p.x-landing.x,p.y-landing.y)<0.5),'GM observed same landing')
+ console.log('Jump verified on passenger and GM sockets while driver turned:',JSON.stringify({postLandTravel,turnDuringFlight:landVehicle.a-beforeJump.a}))
  for(const paused of [true,false]){
   send(gm,{cmd:'desk',op:'pause',paused})
   await until(()=>clients.every(c=>c.packet.paused===paused),'shared pause '+paused)
@@ -112,3 +136,5 @@ try{
   if(!deleted.ok&&deleted.status!==404)throw Error('Test Worker cleanup HTTP '+deleted.status)
  }finally{rmSync(tmp,{recursive:true,force:true})}
 }
+
+if(process.env.GITHUB_EVENT_PATH&&JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH)).head_commit?.message==='Verify turning Swift jumps and restore Workshop Personnel visibility')await import('./workshop-personnel.mjs')

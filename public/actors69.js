@@ -35,7 +35,7 @@ const sample=()=>({id:'example',STR:'C',EMP:'C',wounds:[['Bruised ribs','Chest',
 let practice=sample(),history=[]
 const actor=()=>selected==='example'?{canEdit:true,operator:'Practice'}:data?.actors.find(a=>a.id===selected)
 function directory(){
- const list=data.actors.map(a=>action('open','<b>'+esc(a.name||'Unnamed')+'</b><small>'+esc(a.role||'Personnel')+' · '+esc(a.operator)+(a.seat===data.id?' / You':'')+'</small>',a.id,'class="person69"')).join('')
+ const list=data.actors.map(a=>action('open','<b>'+esc(a.name||'Unnamed')+(a.callsign?' · '+esc(a.callsign):'')+'</b><small>'+esc(a.role||'Personnel')+' · '+esc(a.operator)+(a.seat===data.id?' / You':'')+'</small>',a.id,'class="person69"')).join('')
  return '<h4>Personnel · '+data.actors.length+'</h4>'+(list||'<p>No linked characters yet. Publish a dossier in Personnel, then link it here.</p>')+
  '<div class="row69">'+action('linkMenu','Link dossier')+action('office','Personnel')+action('legacy','Scene actors')+'</div><h4>Example character</h4>'+action('open','<b>Anya Vesk · Switch</b><small>Radio operator · Try the sheet privately</small>','example','class="person69"')
 }
@@ -59,7 +59,7 @@ function render(){
  track('damage','STR','AGL')+track('stress','INT','EMP')+
  '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log'].map(k=>action('tab',k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
  if(tab==='Tests')main+='<div class="tests69">'+Object.entries(attrs).map(([attr,[name,...skills]])=>'<div>'+test(attr,name)+skills.map(k=>test(k,k,attr)).join('')+'</div>').join('')+'</div><div class="row69">'+test('CUF','Coolness under fire')+test('morale','Morale')+'</div><p>'+esc(f.special)+'</p>'
- if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+(f.wounds.map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
+ if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+((f.wounds||[]).map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
  if(tab==='Kit'){
   const total=loc=>f.gear.reduce((n,g)=>n+(g[3]===loc?Number(g[1])*Number(g[2]):0),0)+f.arms.reduce((n,w)=>n+(w[13]===loc?Number(w[12]):0),0)
   main+='<div class="row69">'+action('items196','＋ Items')+'<small>Combat '+total('Combat')+' U · Pack '+total('Backpack')+' U</small></div>'

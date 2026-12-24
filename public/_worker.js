@@ -632,7 +632,7 @@ async function personnel69(req,db,origin){
    db.prepare('CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT,version INTEGER,name TEXT,data TEXT,updated INTEGER)'),
    db.prepare('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)'),
    db.prepare('CREATE TABLE IF NOT EXISTS bm_tests(id INTEGER PRIMARY KEY,crew TEXT,report TEXT)')])
-  const rows=await q('SELECT f.id,f.name,f.version,l.seat,s.name operator,json_extract(f.data,\'$.role\') role FROM bm_links l JOIN files f ON f.id=l.file JOIN seats s ON s.id=l.seat AND s.crew=l.crew WHERE l.crew=? ORDER BY f.name',crew).all()
+  const rows=await q('SELECT f.id,f.name,f.version,l.seat,coalesce(s.name,\'Crew\') operator,json_extract(f.data,\'$.call\') callsign,json_extract(f.data,\'$.role\') role FROM bm_links l JOIN files f ON f.id=l.file LEFT JOIN seats s ON s.id=l.seat AND s.crew=l.crew WHERE l.crew=? ORDER BY f.name',crew).all()
   const rolls=await q('SELECT report FROM bm_tests WHERE crew=? ORDER BY id DESC LIMIT 6',crew).all()
   return send({gm,id,actors:rows.results.map(a=>({...a,canEdit:gm||id===a.seat})),rolls:rolls.results.map(r=>r.report)})
  }
