@@ -638,6 +638,7 @@ async function personnel69(req,db,origin){
 
   }
   await ensurePersonnelRoster(db,q,crew)
+  if(gm)await restoreCombatRoster(db,q,user)
   const rows=await q('SELECT f.id,f.name,f.version,l.seat,coalesce(s.name,\'Crew\') operator,json_extract(f.data,\'$.call\') callsign,json_extract(f.data,\'$.role\') role FROM personnel_office l JOIN files f ON f.id=l.file LEFT JOIN seats s ON s.id=l.seat AND s.crew=l.crew WHERE l.crew=? AND (? OR coalesce(json_extract(f.data,\'$.gmOnly\'),0)=0) ORDER BY f.name',crew,Number(gm)).all()
   const rolls=await q('SELECT report FROM bm_tests WHERE crew=? ORDER BY id DESC LIMIT 6',crew).all()
   return send({gm,id,actors:rows.results.map(a=>({...a,canEdit:gm||id===a.seat})),rolls:rolls.results.map(r=>r.report)})

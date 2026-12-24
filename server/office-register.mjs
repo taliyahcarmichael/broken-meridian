@@ -9,10 +9,39 @@ async function ensurePersonnelRoster(db,q,crew){
  await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
  await q('INSERT OR IGNORE INTO bm_links(file,crew,seat,controller) SELECT o.file,o.crew,o.seat,NULL FROM personnel_office o JOIN files f ON f.id=o.file WHERE o.crew=?',crew).run()
 }
+// One-time repair for the original combat-test campaign.
+async function restoreCombatRoster(db,q,user){
+ const {crew,id,gm}=user
+ if(!gm||!await q("SELECT 1 FROM sqlite_master WHERE name='orsa117_access'").first())return
+ const campaign=await q('SELECT crew FROM orsa117_access LIMIT 2').all()
+ if(campaign.results.length!==1||campaign.results[0].crew!==crew)return
+ await q('CREATE TABLE IF NOT EXISTS combat_roster_repair(crew TEXT PRIMARY KEY)').run()
+ if(await q('SELECT 1 FROM combat_roster_repair WHERE crew=?',crew).first())return
+ await restoreWorkshopPersonnel(db,q,user)
+ await ensurePersonnelRoster(db,q,crew)
+ const active=await q("SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id WHERE o.crew=? AND (json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')",crew).all()
+ if(active.results.length>1)return
+ const file=active.results[0]?.id||crypto.randomUUID()
+ const ops=[]
+ if(!active.results.length){
+  const sheet={history:[],wounds:[],...officeNatasha,id:file}
+  ops.push(q('INSERT OR IGNORE INTO personnel_natasha VALUES(?,?)',crew,file),
+    q('INSERT INTO files SELECT ?,?,1,?,?,? WHERE EXISTS(SELECT 1 FROM personnel_natasha WHERE crew=? AND file=?)',file,crypto.randomUUID(),sheet.name,JSON.stringify(sheet),Date.now(),crew,file),
+    q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,? FROM personnel_natasha WHERE crew=? AND EXISTS(SELECT 1 FROM files f WHERE f.id=personnel_natasha.file)',id,crew),
+    q('INSERT OR IGNORE INTO bm_links SELECT file,crew,?,NULL FROM personnel_natasha WHERE crew=? AND EXISTS(SELECT 1 FROM files f WHERE f.id=personnel_natasha.file)',id,crew))
+ }
+ const samples=await q("SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id WHERE o.crew=? AND f.name='Anya Vesk' AND json_extract(f.data,'$.sample')=1 AND json_extract(f.data,'$.call')='Switch' AND json_extract(f.data,'$.serial')='VR · 0378'",crew).all()
+ for(const a of samples.results){
+  ops.push(q('DELETE FROM bm_links WHERE file=? AND crew=?',a.id,crew),q('DELETE FROM personnel_office WHERE file=? AND crew=?',a.id,crew),q('DELETE FROM files WHERE id=? AND NOT EXISTS(SELECT 1 FROM bm_links WHERE file=?) AND NOT EXISTS(SELECT 1 FROM personnel_office WHERE file=?)',a.id,a.id,a.id))
+ }
+ ops.push(q('INSERT OR IGNORE INTO combat_roster_repair SELECT ? WHERE EXISTS(SELECT 1 FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND (f.id=? OR f.id=(SELECT file FROM personnel_natasha WHERE crew=?)))',crew,crew,file,crew))
+ await db.batch(ops)
+}
 // Personnel and unfinished enlistments belong to the authenticated campaign seat.
 async function officeRegister(db,q,user,b,send,fail){
  const {crew,id,gm}=user
  await ensurePersonnelRoster(db,q,crew)
+ if(['roster','natasha'].includes(b.action))await restoreCombatRoster(db,q,user)
  if(b.action==='natasha'){
   const match="(json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')"
   const existing=()=>q('SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id LEFT JOIN bm_links l ON l.file=f.id WHERE o.crew=? AND '+match+' AND (? OR o.seat=? OR l.crew=?) ORDER BY l.file IS NULL,f.id LIMIT 1',crew,Number(gm),id,crew).first()
