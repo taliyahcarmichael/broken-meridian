@@ -2728,6 +2728,9 @@ footer span{display:flex;gap:5px;align-items:center}
 const promptBody143=shadow143.querySelector('section')
 const ui138=document.createElement('style')
 ui138.textContent=`
+#fieldCameraZoom{display:none;color:#daf0e7;font:13px monospace;background:#101c22;padding:5px;pointer-events:auto}
+main.expanded #fieldCameraZoom{display:flex;align-items:center;gap:6px}
+#fieldCameraZoom input{width:90px}
 #near138[hidden]{display:none!important}
 body #fieldNav,body #fieldNav section,body #command127 .glass,body #command127 #actions127,body #command127 .notice,body #pack,body #kit button{
  border-radius:0;border:1px solid #466271;border-top:2px solid #709699;background:#0b171feb;backdrop-filter:none;box-shadow:0 0 0 2px #070c11,3px 4px #0005;color:#dae7e5;font:13px/1.35 monospace;letter-spacing:0}
@@ -3240,7 +3243,32 @@ if(y.code==="Space"||y.code==="KeyQ"){
 if(y.code==="KeyI"&&F&&!T.suppressed&&T.health&&T.carrying<0&&!me&&!fi){Gt();return}let C=Ze.indexOf(y.code.replace(/^(Digit|Numpad|Key)/,"").replace("Minus","-").replace("Equal","="));if(C>=0&&!y.ctrlKey&&!y.altKey&&!y.metaKey){y.preventDefault(),Uc(C);return}y.code==="KeyC"&&Be("crouch"),y.code==="KeyZ"&&Be("prone"),Ce.add(y.code),y.code==="KeyF"&&Be("lamp"),y.code==="KeyV"&&Be("nv"),y.code==="KeyN"&&Er.invite?.(),y.code==="KeyR"&&Be("reload"),y.code==="KeyE"&&Be("end"),y.code==="KeyT"&&Be("mode"),y.code==="KeyH"&&(Ae.hidden=!Ae.hidden),!fi&&y.code==="Escape"&&(F?.desk?(!y.repeat&&Er.send({cmd:"desk",op:"pause",paused:!F.paused}),me=false):me=!me,Ae.hidden=!1,hr.textContent=me?"YOUR CONTROLS PAUSED   /   ESC TO RESUME":"",Ce.clear())}),addEventListener("keyup",y=>Ce.delete(y.code)),addEventListener("blur",()=>{Ce.clear(),T.vx=T.vy=0}),addEventListener("mousemove",y=>{Y.hidden&&!Ai.active&&!y.target.closest?.("#comms")&&(bt=y.clientX,be=y.clientY)}),addEventListener("wheel",fieldWheel,{passive:false})
 let gait=1,wheelTravel=0,lastWheel=0,gaitSeat=null
 const gaitNames=['Crouch','Walk','Fast walk','Run'],gaitSpeeds=[88,88,112,148]
+const cameraSetting=document.createElement('label')
+cameraSetting.id='fieldCameraZoom'
+cameraSetting.innerHTML='<span>Camera zoom</span> <input type="range" aria-label="Camera zoom" min="60" max="180" step="10"> <output></output> <small>Alt + wheel</small>'
+document.querySelector('#help').after(cameraSetting)
+const zoomSlider=cameraSetting.querySelector('input')
+function setCameraZoom(value,save){
+ const percent=Number.isFinite(value)?Math.min(180,Math.max(60,Math.round(value/10)*10)):100
+ Rt=percent/100;zoomSlider.value=String(percent)
+ cameraSetting.querySelector('output').textContent=percent+'%'
+ if(save)try{localStorage.setItem('meridian.cameraZoom',String(percent))}catch{}
+}
+let savedZoom=100
+try{savedZoom=Number(localStorage.getItem('meridian.cameraZoom')??100)}catch{}
+setCameraZoom(savedZoom,false)
+zoomSlider.addEventListener('input',()=>setCameraZoom(Number(zoomSlider.value),true))
+let zoomTravel=0,lastZoomWheel=0
 function fieldWheel(event){
+ if(event.altKey&&!event.ctrlKey&&!event.metaKey&&F&&!F.desk?.overview&&Y.hidden&&!Ai.active&&!visor181.isOpen()&&!event.target.closest?.('dialog,input,textarea,select,button,#comms,.rail')){
+  if(!event.deltaY)return
+  event.preventDefault()
+  const now=performance.now(),delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1)
+  if(now-lastZoomWheel>220||Math.sign(delta)!==Math.sign(zoomTravel))zoomTravel=0
+  lastZoomWheel=now;zoomTravel+=delta
+  if(Math.abs(zoomTravel)>=32){setCameraZoom(Rt*100-Math.sign(delta)*10,true);zoomTravel=0;ki='Zoom '+zoomSlider.value+'%';pi=now+900}
+  return
+ }
  if(!F||!Ve()||T.action||F.desk?.overview||visor181.isOpen()||!Y.hidden||Ai.active||event.ctrlKey||
    event.target.closest?.('dialog,input,textarea,select,button,#comms,.rail')||truck173&&rig173.seated(truck173,F.id))return
  if(!event.deltaY)return
