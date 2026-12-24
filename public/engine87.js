@@ -2574,9 +2574,9 @@ aside .tools button:first-child{grid-column:1/-1}
 #gmTable .bar button:hover{filter:brightness(1.23)}
 #gmTable .seats .addUser{display:none!important}
 </style>
-<div class="bar"><strong>The Broken Meridian</strong><button>Scenes</button><button>Actors</button><button>Session</button><button>Focus</button></div>
+<div class="bar"><strong>The Broken Meridian</strong><button hidden style="display:none">Scenes</button><button>Actors</button><button>Session</button><button>Focus</button></div>
 <div class="layout">
-<div class="rail"><b>Scene library</b><div class="list"></div><button>\uFF0B New scene</button></div>
+<div class="rail" hidden style="display:none"><b>Scene library</b><div class="list"></div><button>\uFF0B New scene</button></div>
 <div class="center">
 <div class="frame"></div>
 <div class="tools"><strong></strong><button>Edit & notes</button><button>Fit / Fill</button><button class="gold">Set active</button></div>

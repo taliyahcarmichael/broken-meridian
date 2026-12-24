@@ -28,6 +28,27 @@ for(const [id,label,x,y,points] of items){
  svg.insertAdjacentHTML('beforeend','<polygon role="button" tabindex="0" aria-label="'+label+'" data-go="'+id+'" points="'+points+'"/><g><rect x="'+(x-w/2)+'" y="'+(y-12)+'" width="'+w+'" height="24"/><text x="'+x+'" y="'+(y+4)+'">'+label.toUpperCase()+'</text></g>')
  const btn=document.createElement('button');btn.textContent=label;btn.dataset.go=id;$('nav').append(btn)
 }
+const stageNames={theatre:'Theatre of Mind',arrival:'Last Service Workshop','highway-stop':'Mile 47'}
+const selectStage=$('#campaignStage'),joinStage=$('#joinCampaign')
+let stageRequest=0
+async function currentStage(scene,join=false){
+ const seq=++stageRequest
+ try{
+  const response=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'campaignScene',scene})})
+  const data=await response.json()
+  if(seq!==stageRequest)return
+  if(!response.ok||!stageNames[data.scene])throw Error(data.error||'Scene unavailable')
+  selectStage.hidden=!data.gm;selectStage.value=data.scene
+  joinStage.textContent='Join '+stageNames[data.scene];joinStage.disabled=false
+  if(scene==='theatre'&&data.gm)send('stage-theatre')
+  if(join)send('join-scene-'+data.scene)
+ }catch(error){if(seq===stageRequest){joinStage.textContent='Retry scene';joinStage.title=error.message;joinStage.disabled=false}}
+}
+let setting=false
+selectStage.onchange=async()=>{setting=true;selectStage.disabled=joinStage.disabled=true;await currentStage(selectStage.value);selectStage.disabled=false;setting=false}
+joinStage.onclick=()=>currentStage(undefined,true)
+currentStage()
+setInterval(()=>{if(!setting&&!document.hidden&&document.activeElement!==selectStage)currentStage()},4000)
 function hints(){
  document.body.classList.toggle('labels')
 }

@@ -1305,7 +1305,7 @@ return {act,view,allowed}
 async function orsa116(db,q,user,body,send,fail){
  const {crew,id,gm}=user
  const live=await q('SELECT status,round FROM bm_'+crew+'_vtt_live WHERE id=1').first().catch(()=>null)
- const hosted=['fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame','fieldTicket','fieldRest','drillProfile'].includes(body.action)
+ const hosted=['campaignScene','fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame','fieldTicket','fieldRest','drillProfile'].includes(body.action)
  if(live?.status!=='Live'&&!gm&&!hosted)return fail('Ask the GM to open the table.',403)
  if(!gm&&!hosted){
   const member=await q("SELECT 1 FROM bm_"+crew+"_vtt_seats s JOIN bm_links l ON (s.hero=l.file OR s.hero=l.seat) WHERE l.crew=? AND l.seat=? AND s.round=?",crew,id,live.round).first()
@@ -1354,6 +1354,13 @@ async function orsa116(db,q,user,body,send,fail){
  }
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
+  if(action==='campaignScene'){
+   if(body.scene!==undefined&&(!gm||!['theatre','arrival','highway-stop'].includes(body.scene)))return fail('GM scene selection required',403)
+   await db.prepare('CREATE TABLE IF NOT EXISTS campaign_stage(crew TEXT PRIMARY KEY,scene TEXT NOT NULL)').run()
+   if(body.scene!==undefined)await q('INSERT INTO campaign_stage VALUES(?,?) ON CONFLICT(crew) DO UPDATE SET scene=excluded.scene',crew,body.scene).run()
+   const row=await q('SELECT scene FROM campaign_stage WHERE crew=?',crew).first()
+   return send({scene:row?.scene||'theatre',gm:!!gm})
+  }
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
   if(!a)return fail('Link a Personnel sheet to your seat first.',403)
   if(action==='fieldRest'){

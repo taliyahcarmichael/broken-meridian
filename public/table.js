@@ -522,8 +522,23 @@ function mountWatch(doc){
  gm?.addEventListener('cancel',e=>{if(roomActive)e.preventDefault()})
 }
 async function fromDesk(action){
+ if(typeof action!=='string')return
+ if(action==='stage-theatre'){if(user.role==='GM'&&!watchDoc.querySelector('.theatreOpen'))watchDoc.querySelector('[data-mode=Roleplay]')?.click();return}
  if(action==='seat'){newSeat=false;watchHint(user.name+' · '+user.role);account();return}
- if(action==='table'){campaignRoom(false);return}
+ if(action==='table'){
+  if(user.role==='GM'){
+   const response=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'campaignScene',scene:'theatre'})}).catch(()=>null)
+   if(!response?.ok){watchHint('Could not set Theatre of Mind. Try again.');return}
+  }
+  campaignRoom(false);if(!watchDoc.querySelector('.theatreOpen'))watchDoc.querySelector('[data-mode=Roleplay]')?.click();return
+ }
+ if(action.startsWith('join-scene-')){
+  const scene=action.slice(11)
+  if(!['arrival','highway-stop','theatre'].includes(scene))return
+  campaignRoom(false)
+  $('table').contentWindow.dispatchEvent(new ($('table').contentWindow.CustomEvent)('campaign-join',{detail:scene}))
+  return
+ }
  if(action==='studio'){studio();return}
  if(action==='handouts'){
   const bar=watchDoc.querySelector('.vdesk .bar,body>section>header')
@@ -587,6 +602,7 @@ function deskFile(target,action){
  else f.addEventListener('load',start,{once:true})
 }
 window.addEventListener('message',e=>{
+ if(e.origin===location.origin&&e.source===$('table').contentWindow&&e.data?.meridianTheatre){campaignRoom(false);return}
  if(e.origin!==location.origin||!watch||e.source!==watch.contentWindow||active!=='table'||!roomActive)return
  fromDesk(e.data?.watch162)
 })

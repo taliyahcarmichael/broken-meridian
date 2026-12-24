@@ -76,8 +76,17 @@ async function load(token,scope,stopped){
  return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=natasha-full"></script>'
 }
 button.onclick=()=>openField(false)
-async function openField(restartDrill){
- if(resume)return resume()
+window.addEventListener('campaign-join',e=>openField(false,e.detail))
+function enterTheatre(){
+ const mode=document.querySelector('[data-mode=Roleplay]')
+ if(mode&&!document.querySelector('.theatreOpen'))mode.click()
+ window.top.postMessage({meridianTheatre:true},location.origin)
+}
+let parkedScene
+async function openField(restartDrill,requested){
+ if(resume&&(!requested||requested===parkedScene))return resume()
+ if(resume)end?.()
+ if(requested==='theatre')return enterTheatre()
  if(end)return
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
@@ -98,6 +107,7 @@ async function openField(restartDrill){
   disconnect.textContent=info.gm?'Close field':'Leave field'
   disconnect.title=info.gm?'Leave the field? Other players can continue.':'Disconnect from the field?'
   (offline?.offsetWidth?offline:button).after(disconnect);button.focus()
+  parkedScene=scene
   resume=()=>{
    if(token!==localStorage.getItem('bm.seat.v1'))return leave()
    resetNav();stage.showModal();frame.contentWindow.focus();if(autoPause)seat.receive({cmd:'desk',op:'pause',paused:false})
@@ -362,11 +372,12 @@ async function openField(restartDrill){
   }
   {
    status.textContent='Choose a campaign field'
-   scene=restartDrill?'bay-drill':await new Promise(resolve=>{
+   const current=await api('campaignScene')
+   scene=restartDrill?'bay-drill':requested||(!info.gm?current.scene:null)||await new Promise(resolve=>{
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [label,value] of [['1 · Last Service — Workshop','arrival'],['2 · Mile 47 — Grocery & Motor Service','highway-stop'],...(info.gm?[['Rehearse zombie encounter · GM only','bay-drill']]:[])]){
+    for(const [label,value] of [['Theatre of Mind','theatre'],['1 · Last Service — Workshop','arrival'],['2 · Mile 47 — Grocery & Motor Service','highway-stop'],...(info.gm?[['Rehearse zombie encounter · GM only','bay-drill']]:[])]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.textContent=label;pick.onclick=()=>done(value);chooser.append(pick)
@@ -375,6 +386,8 @@ async function openField(restartDrill){
    })
    drill=scene==='bay-drill'
    if(closed)return
+   if(info.gm&&!drill&&!requested)await api('campaignScene',{scene})
+   if(scene==='theatre'){leave();enterTheatre();return}
   }
   let html=await load(token,scope,()=>closed||localStorage.getItem('bm.seat.v1')!==token)
   if(closed)return
@@ -401,6 +414,17 @@ async function openField(restartDrill){
   // Give the renderer a real viewport during boot, before the modal is raised.
   stage.style.display='block';stage.style.visibility='hidden'
   frame.src=url+'#table';stage.append(frame)
+  if(!drill){
+   const back=document.createElement('button')
+   back.textContent='Return to Theatre of Mind'
+   back.style.cssText=button.style.cssText+';position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:2147483647'
+   back.onclick=async()=>{
+    back.disabled=true
+    try{if(info.gm)await api('campaignScene',{scene:'theatre'});leave();enterTheatre()}
+    catch(error){back.disabled=false;back.textContent=error.message+' · Retry'}
+   }
+   stage.append(back)
+  }
   if(drill){
    const reset=document.createElement('button')
    reset.type='button';reset.textContent='Reset rehearsal'

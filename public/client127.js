@@ -1398,11 +1398,16 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <details><summary>Characters</summary>
  <div class="row"><select id="roster127" aria-label="Field roster"></select></div><small id="detail127"></small>
  <div class="row"><button data-do="take">Possess</button><button data-do="view">View</button></div></details>
- <details><summary>NPCs &amp; patrols</summary>
+ <details><summary>Scene manager</summary>
  <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
  <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Cinderback</option><option>Zombie</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
- <div class="row"><button data-do="place">Place NPC</button><button data-do="settings">Apply</button><button data-do="remove">Remove</button></div>
+ <div class="row"><button data-do="place">Place NPC</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove</button></div>
+ <details><summary>Scene preparation</summary>
+ <label>Selected actor HP <input id="editHealth" aria-label="Selected actor HP" type="number" min="0" max="4" value="4"></label>
+ <select id="editPose" aria-label="Stance"><option value="keep">Keep stance</option><option value="standing">Standing</option><option value="prone">Prone</option></select><button data-do="condition">Apply to actor</button>
+ <label>Ground supply <select id="supplyItem"><option value="food">Rations</option><option value="med">Medkits</option><option value="parts">Spare parts</option><option value="cell">Batteries</option><option value="pistol">Pistol rounds</option><option value="shell">Shotgun shells</option><option value="ak">Rifle rounds</option><option value="flare">Flares</option></select></label>
+ <label>Quantity <input id="supplyQty" type="number" min="1" max="99" value="1"></label><button data-do="dropSupply">Place on map</button><small id="playerStarts"></small></details>
  <div class="row"><button data-do="point">Patrol points</button><button data-do="clear">Clear route</button></div></details>
  <details><summary>Environment</summary>
  <div class="row"><select id="day175" aria-label="Time of day"><option value="0">Night</option><option value="1">Day</option></select>
@@ -1681,6 +1686,10 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     for (const key of ["end", "earlier"])
       s("[data-do=" + key + "]").disabled = !active;
     const actor = j();
+    const hp=s("#editHealth")
+    if(actor&&hp.dataset.snapshot!==actor.id+'/'+actor.health){hp.value=actor.health;hp.dataset.snapshot=actor.id+'/'+actor.health}
+    const starts=Object.keys(m.desk.playerStarts||{}).map(id=>m.desk.campaignActors?.find(a=>a.id===id)?.name||'Player')
+    s('#playerStarts').textContent=starts.length?'Awaiting entry: '+starts.join(', '):'';
     s("[data-do=view]").disabled=["Zombie","Cinderback"].includes(actor?.type);s("[data-do=take]").disabled = ["Zombie","Cinderback"].includes(actor?.type)||!!actor && !actor.npc && actor.id !== 0;
     for (const key of ["settings", "remove", "point", "clear"])
       s("[data-do=" + key + "]").disabled = !actor?.npc;
@@ -1737,7 +1746,9 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
             : w !== "view" && _ !== 0 && !j()?.npc
               ? ht("Player owned \xB7 choose View")
               : nt("select", { watch: w === "view" });
-        if (["place", "point", "paint"].includes(w)) return xt(w);
+        if(w==='condition')return nt(w,{hp:s('#editHealth').valueAsNumber,pose:s('#editPose').value})
+        if(w==='playerStart'&&!campaignActor.value)return ht('Choose a campaign actor first')
+        if (["place", "point", "paint","playerStart","dropSupply"].includes(w)) return xt(w);
         if (w === "power") return nt("power", { bit: +s("#circuit").value });
         if (w === "fold") return foldRail();
         if (w === "sync") {
@@ -1796,7 +1807,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       nt(v, {
         ...ct,
         ...(v==="paint"?dims137():{}),type: v === "paint" ? s("#shape127").value : s("#kind127").value,
-        sourceFile:v==="place"?campaignActor.value:"",
+        sourceFile:["place","playerStart"].includes(v)?campaignActor.value:"",item:s("#supplyItem").value,qty:s("#supplyQty").valueAsNumber,
         name: f.value,
         side: p.value,
         mode: x.value,

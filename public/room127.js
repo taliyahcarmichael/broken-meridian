@@ -1009,6 +1009,9 @@ function room(storage = null, all = false, directory = []) {
   function deploy(m, restore = false) {
     const { x, y, type } = m;
     const sheet=m.sourceFile&&directory.find(a=>a.id===m.sourceFile);
+    if(!restore&&m.sourceFile&&[...seats.values()].some(s=>s.file===m.sourceFile)){
+      seats.get(0)?.send({report:'This actor is already in the field. Select the existing unit.'});return
+    }
     if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return}
     if (!Object.hasOwn(presets, type) || !restore && (!clearSpot(x, y) || roster().some((t) => Math.hypot(t.x - x, t.y - y) < 21)) || roster().filter((t) => t.npc).length >= 24) return;
     const [slot, vest, helmet] = presets[type], id = restore ? m.id : uid++;
@@ -1247,6 +1250,42 @@ function room(storage = null, all = false, directory = []) {
       paused = !paused;
       epoch++;
     }
+    const feedback=message=>seats.get(0)?.send({report:message})
+    if(op==='playerStart'){
+      const sheet=directory.find(a=>a.id===m.sourceFile)
+      if(!sheet||!clearSpot(x,y)||roster().some(p=>Math.hypot(p.x-x,p.y-y)<21))return feedback('Choose a Personnel sheet and clear ground.')
+      const online=[...seats.values()].find(s=>s.file===sheet.id)
+      if(online){
+        if(online.p.npc||online.p.deck||online.p.rider>=0||online.p.action||online.p.drag||online.p.carrying>=0)return feedback('Finish the current action or remove the linked NPC first.')
+        Object.assign(online.p,{x,y,vx:0,vy:0});epoch++
+      }else{grid.playerStarts??={};grid.playerStarts[sheet.id]={x,y}}
+      feedback(online?'Player moved.':'Entry position saved for '+sheet.name)
+    }
+    if(op==='dropSupply'){
+      if(!Object.hasOwn(goods,m.item)||!Number.isInteger(m.qty)||m.qty<1||m.qty>99||!clearSpot(x,y))return feedback('Choose a supply, quantity and clear ground.')
+      let pile=loot.list.find(o=>o.kind==='ground'&&Math.hypot(o.x+6-x,o.y+5-y)<12)
+      if(!pile){
+        pile=loot.list.find(o=>o.kind==='ground'&&!Object.keys(o.stock).length&&!Object.keys(o.arms).length&&!roster().some(p=>p.search===o.id))
+        if(!pile&&loot.list.length>=512)return feedback('Ground item limit reached.')
+        if(!pile){pile={id:loot.list.length};loot.list.push(pile)}
+        Object.assign(pile,{kind:'ground',x:x-6,y:y-5,w:12,h:10,name:'Field supplies',stock:{},arms:{},version:0})
+      }
+      pile.stock[m.item]=Math.min(999,(pile.stock[m.item]||0)+m.qty);pile.version++
+    }
+    if(op==='condition'&&t){
+      if(t.dead||t.forcedSleep)return feedback('This actor is dead or under forced sleep.')
+      if(!Number.isInteger(m.hp)||m.hp<0||m.hp>4)return
+      if(t.health>m.hp)care.hit(t,t.health-m.hp,false)
+      else if(t.health<m.hp){
+        if(t.file200&&host?.provision){
+          const next=Math.max(0,4-m.hp),delta=next-(t.sheetDamage??(4-t.health))
+          host.provision(t.file200,'damage',delta);t.sheetDamage=next
+        }
+        t.health=m.hp;t.bleed=0;t.tried=[]
+      }
+      if(!t.health||m.pose==='prone')t.prone=true
+      else if(m.pose==='standing')t.prone=false
+    }
     if (op === "place") {
       const count=seats.size;deploy(m);
       if(count===seats.size)seats.get(0)?.send({report:roster().filter(p=>p.npc).length>=24?"Field limit reached (24 NPCs).":"Choose unoccupied open ground for this NPC."});
@@ -1483,7 +1522,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1779,7 +1818,7 @@ function room(storage = null, all = false, directory = []) {
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
       const desk = client.gm ? { overview, preview, control,hasCheckpoint:!!checkpoint,
-        items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
+        playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
@@ -1890,6 +1929,10 @@ function room(storage = null, all = false, directory = []) {
           break
         }
       }
+    }
+    if(!npc&&actor&&grid.playerStarts?.[actor.id]){
+      Object.assign(player,grid.playerStarts[actor.id],{berth:null,deck:0})
+      delete grid.playerStarts[actor.id]
     }
     if(storage?.drill&&gm){Object.assign(player,{x:710,y:510,a:Math.PI/2,sprite:"natasha",holstered:true});overview=false}
     if(truck173&&player.berth){
