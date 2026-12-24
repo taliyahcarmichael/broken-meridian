@@ -986,7 +986,7 @@ function room(storage = null, all = false, directory = []) {
   const roster = () => [...seats.values()].map((v) => v.p);
   const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .’'-]/gu, "").slice(0, 20);
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
-  const presets = { Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
+  const presets = { Zombie:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
     return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
@@ -1007,7 +1007,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function setControl(n, watch = false, top = false) {
     const t = seats.get(n)?.p;
-    if (t?.type==="Cinderback" || !t || n !== 0 && !t.npc && !watch) return;
+    if (["Zombie","Cinderback"].includes(t?.type) || !t || n !== 0 && !t.npc && !watch) return;
     control = n;
     preview = watch;
     overview = top;
@@ -1321,6 +1321,7 @@ function room(storage = null, all = false, directory = []) {
     const dice = roll(w, d, t), hits = count(dice);
     const bodyHit=vehicleShot(w,d,d,t,dice)
     const label=bodyHit?bodyHit.label:hits?strike(t,w.slot,hits,w):"MISS";
+    hearNoise(w,510);
     events.push({ serial: ++serial, id: w.id, x: w.x, y: w.y, slot: w.slot, a, len:bodyHit?.len??d, dice, label });
     return true;
   }
@@ -1341,6 +1342,16 @@ function room(storage = null, all = false, directory = []) {
     }
     return (w.sides || [10, 8]).map((n) => die(Math.max(6, n - penalty + (w.aimed ? 2 : 0) > 12 ? 12 : n - penalty + (w.aimed ? 2 : 0))));
   }
+  // A sound stores a location, so an unseen operator can slip away after making noise.
+  function hearNoise(source,radius){
+    const now=performance.now()
+    for(const z of roster()){
+      if(z.type!=="Zombie"||!z.health||side(z)===side(source)||(z.deck||0)!==(source.deck||0))continue
+      const reach=visible137(z,source)?radius:radius*.45
+      if(Math.hypot(z.x-source.x,z.y-source.y)<=reach)
+        z.heard={x:source.x,y:source.y,until:now+4000}
+    }
+  }
   function think(now) {
     if (now - clockAI < 48) return;
     const elapsed = Math.min(120, now - clockAI);
@@ -1351,10 +1362,20 @@ function room(storage = null, all = false, directory = []) {
       const d = (q) => Math.hypot(t.x - q.x, t.y - q.y);
       const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields)).sort((a, b) => d(a) - d(b))[0];
       let goal = t.mode === "Patrol" ? t.route[t.way || 0] : null;
+      let speed=t.type==="Cinderback"?86:42
+      if(t.type==="Zombie"){
+        if(enemy){
+          t.lastSight={x:enemy.x,y:enemy.y,until:now+2800}
+          t.chaseMs=Math.min(5500,(t.chaseMs||0)+elapsed)
+        }else t.chaseMs=Math.max(0,(t.chaseMs||0)-elapsed)
+        speed=22+90*t.chaseMs/5500
+        if(!enemy)goal=t.heard?.until>now?t.heard:t.lastSight?.until>now?t.lastSight:goal
+        if(!goal&&!enemy)t.vx=t.vy=0
+      }
       if (enemy && t.mode === "Civilian") goal = { x: 2 * t.x - enemy.x, y: 2 * t.y - enemy.y };
       else if (enemy && side(t) !== "Neutral") {
         t.a = Math.atan2(enemy.y - t.y, enemy.x - t.x);
-        if(t.type==="Cinderback"){
+        if(t.type==="Cinderback"||t.type==="Zombie"){
           if(d(enemy)<=29){
             t.vx=t.vy=0;
             if(now >= (t.fireAt||0) && (turn<0||t.slow)){
@@ -1380,7 +1401,7 @@ function room(storage = null, all = false, directory = []) {
           continue;
         }
         t.a = Math.atan2(goal.y - t.y, goal.x - t.x);
-        for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), t.type==="Cinderback"?86:42], turn);
+        for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), speed], turn);
       }
     }
   }
@@ -1730,7 +1751,7 @@ function room(storage = null, all = false, directory = []) {
         items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(t.type==="Cinderback"?{distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       client.send({ tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
         fires200:players.filter(t=>t.fireDie200&&t.health&&Math.hypot(t.x-s.p.x,t.y-s.p.y)<=40).map(t=>({id:t.id,x:t.x,y:t.y}))}, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
@@ -1787,7 +1808,7 @@ function room(storage = null, all = false, directory = []) {
     player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       if(!npc.sourceFile||!npc.owned)player.owned = kit.map((_, i) => i === player.slot || i === 1);
-      if(player.type==="Cinderback"){
+      if(["Zombie","Cinderback"].includes(player.type)){
         player.owned.fill(false);player.reserve.fill(0);player.loaded.fill(0);player.ammo=0;
       }
       calls[id] = npc.name;
@@ -1990,6 +2011,10 @@ function room(storage = null, all = false, directory = []) {
                 note(p,'Vehicle impact · '+damage+' damage')
               }):move(p,held173?[u[0],u[1],42]:u,turn);
               if(moved)p.job175=0;
+              if(moved&&!p.npc&&!p.prone&&!p.crouch&&now>=(p.nextFootNoise||0)){
+                p.nextFootNoise=now+320;
+                hearNoise(p,u[2]===148?160:u[2]===88?90:38)
+              }
               if (moved && turn >= 0) {
                 p.watch = null;
                 p.aimed = false;
@@ -2244,6 +2269,7 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         s.shot = now;
+        hearNoise(p,510);
         p.loaded[p.slot] = --p.ammo;
         if (turn >= 0) p.slow = false;
         let {len,target}=shot137(p,p.a,gun.range,[...bots,...Array.from(seats.values(),s=>s.p)],shotgunSlot(p.slot)?(p.slot===10?.125:.067):0);

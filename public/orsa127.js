@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/client127.js?v=220"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=zombie1"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -225,7 +225,19 @@ button.onclick=async()=>{
     const motion=m.steps?.some(step=>step[0]||step[1])
     const urgent=m.cmd!=='look'&&(m.cmd!=='input'||motion!=null&&motion!==moving)
     if(m.steps?.length)moving=motion
-    if(queue.length>=180)return finish('Connection stalled. Reopen the field.')
+    const tail=queue.at(-1)
+    if(tail&&tail.epoch===m.epoch&&(tail.cmd==='look'||tail.cmd==='input')&&(m.cmd==='look'||m.cmd==='input')){
+     const steps=[...(tail.steps||[]),...(m.steps||[])]
+     if(steps.length<=36){
+      queue[queue.length-1]={...m,cmd:steps.length?'input':m.cmd,steps}
+      if(wake&&urgent)wake()
+      return
+     }
+    }
+    if(queue.length>=180&&!m.steps?.length){
+     if(m.cmd!=='look'&&m.cmd!=='input')display({report:'Connection busy. Wait for the field to catch up, then repeat this action.'})
+     return
+    }
     queue.push(m)
     active=performance.now()+900
     if(wake&&urgent)wake()
@@ -243,8 +255,8 @@ button.onclick=async()=>{
    for(let retry=0;!closed;retry++){
     try{result=await api('fieldFrame',request);break}
     catch(err){
-     if(retry>=3||err.status<500||!navigator.onLine&&retry>=2)return finish(err.message)
-     await wait(300*(retry+1))
+     if(retry>=8||(err.status<500&&err.status!==429))return finish(err.message)
+     await wait(Math.min(4000,300*2**retry))
     }
    }
    if(closed)return
@@ -328,9 +340,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=220">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=220">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=zombie1">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=zombie1">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=220">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=220">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=zombie1">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=zombie1">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
