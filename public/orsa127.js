@@ -233,6 +233,89 @@ button.onclick=async()=>{
    return
   }
   const scene=garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
+  if(!info.realtime){
+  const session=crypto.randomUUID(),queue=[]
+  let seq=0,active=0,lastAngle,moving=false
+  seat={
+   leave:()=>api('fieldFrame',{session,scene,seq:seq+1,leave:true}).catch(()=>{}),
+   receive:m=>{
+    if(m.cmd==='look'||m.cmd==='input'){
+     if(!m.steps?.length&&m.a===lastAngle)return
+     lastAngle=m.a
+    }
+    const motion=m.steps?.some(step=>step[0]||step[1])
+    const urgent=m.cmd!=='look'&&(m.cmd!=='input'||motion!=null&&motion!==moving)
+    if(m.steps?.length)moving=motion
+    const tail=queue.at(-1)
+    if(tail&&tail.epoch===m.epoch&&(tail.cmd==='look'||tail.cmd==='input')&&(m.cmd==='look'||m.cmd==='input')){
+     const steps=[...(tail.steps||[]),...(m.steps||[])]
+     if(steps.length<=36){
+      queue[queue.length-1]={...m,cmd:steps.length?'input':m.cmd,steps}
+      if(wake&&urgent)wake()
+      return
+     }
+    }
+    if(queue.length>=180&&!m.steps?.length){
+     if(m.cmd!=='look'&&m.cmd!=='input')display({report:'Connection busy. Wait for the field to catch up, then repeat this action.'})
+     return
+    }
+    queue.push(m)
+    active=performance.now()+900
+    if(wake&&urgent)wake()
+   }
+  }
+  port.onmessage=({data})=>{
+   if(data.returnToTable)return park()
+   if(!resume)seat.receive(data)
+  }
+  let wake
+  while(!closed){
+   const started=performance.now(),commands=queue.splice(0,32)
+   const request={scene,session,seq:++seq,start:seq===1,commands}
+   let result
+   for(let retry=0;!closed;retry++){
+    try{result=await api('fieldFrame',request);break}
+    catch(err){
+     if(retry>=8||(err.status<500&&err.status!==429))return finish(err.message)
+     await wait(Math.min(4000,300*2**retry))
+    }
+   }
+   if(closed)return
+   const {packet,messages,records}=result
+   packet.events=[]
+   for(const m of messages){
+    if(m.events)packet.events.push(...m.events)
+    else if(m.dialogue139!==undefined)packet.dialogue139=m.dialogue139
+   }
+   display(packet)
+   for(const m of messages)if(m.chat||m.report)display(m)
+   if(records&&!busy){
+    busy=true
+    ;(async()=>{
+     let count=0
+     try{
+      if(info.practice)throw Error('Open a live session to sync Personnel')
+      for(const rec of records){
+       if(!rec.version)continue
+       const result=await api('sync127',rec)
+       seat.receive({cmd:'synced194',file:rec.file,version:result.version})
+       count++
+      }
+      display({report:count?'Personnel synced · '+count:'No linked sheets online'})
+     }catch(e){display({report:count+' synced · '+e.message})}
+     finally{busy=false}
+    })()
+   }
+   const pace=resume||document.hidden?550:active>performance.now()||packet.online>1?75:400
+   const delay=Math.max(0,pace-(performance.now()-started))
+   if(delay)await new Promise(resolve=>{
+    const done=()=>{clearTimeout(timer);wake=null;resolve()}
+    timer=setTimeout(done,delay)
+    if(!resume&&!document.hidden)wake=done
+   })
+  }
+   return
+  }
   try{
    const {url:address,ticket}=await api('fieldTicket',{scene})
    if(closed)return

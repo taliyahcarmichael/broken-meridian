@@ -17,4 +17,4 @@ const config={name:'meridian-field',main:out,compatibility_date:'2025-06-01',wor
 writeFileSync(dir+'/field-wrangler.json',JSON.stringify(config))
 execFileSync(dir+'/node_modules/.bin/wrangler',['deploy','--config',dir+'/field-wrangler.json'],{stdio:'inherit'})
 const file='public/_worker.js'
-writeFileSync(file,readFileSync(file,'utf8').replace('__MERIDIAN_SOCKET__','wss://meridian-field.'+subdomain+'.workers.dev'))
+writeFileSync(file,readFileSync(file,'utf8').replaceAll('__MERIDIAN_SOCKET__','wss://meridian-field.'+subdomain+'.workers.dev'))

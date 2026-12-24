@@ -1385,7 +1385,7 @@ async function orsa116(db,q,user,body,send,fail){
   if(action==='fieldEnter'){
    await db.prepare('CREATE TABLE IF NOT EXISTS field193(crew TEXT, scene TEXT, version INTEGER NOT NULL, raw TEXT NOT NULL, write_id TEXT NOT NULL, updated INTEGER, PRIMARY KEY(crew,scene))').run()
    const workshop=gm&&!!await q("SELECT 1 FROM field193 WHERE crew=? AND scene='workshop'",crew).first()
-   return send({scope,gm:!!gm,actor:a,workshop,practice:live?.status!=='Live'})
+   return send({scope,gm:!!gm,actor:a,workshop,realtime:'__MERIDIAN_SOCKET__'.startsWith('wss://'),practice:live?.status!=='Live'})
   }
   if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail,fieldProfile)
  }

@@ -41,6 +41,7 @@ jobs:
             exit 1
           fi
       - name: Publish shared field runtime
+        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
