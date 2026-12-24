@@ -57,3 +57,16 @@ for(let i=0;i<100&&!heard;i++){
 }
 assert(heard,'rear-right step heard before visual contact')
 console.log('Rear sound, toilet use, floor mess, Swift fittings and saved state passed')
+
+for(const [x,y] of [[-70,0],[42,0],[0,23],[0,-23]]){
+ v.swift.a=0.78
+ const jumper={id:83,deck:4,bag:{},...rig.transform(v.swift,x,y)}
+ const edge=rig.options(v,jumper).find(o=>o.key==='leap')
+ assert(edge)
+ assert.equal(rig.use(v,jumper,'leap',[jumper,{id:84,...edge.obj}],()=>true),'Landing blocked')
+ assert.equal(jumper.deck,4)
+ assert.equal(rig.use(v,jumper,'leap',[jumper],()=>true),'Jump down')
+ assert(jumper.action.leap);assert.equal(jumper.deck,0)
+ assert(!rig.inside(v,{...edge.obj},9))
+}
+console.log('Swift rotated roof jumps on all four edges and occupied landings passed')

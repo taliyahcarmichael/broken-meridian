@@ -350,6 +350,13 @@ globalThis.fieldScene172.tractor=(()=>{
   if(!s||v.seats.includes(p.id))return false
   const rear=transform(s,-82,0),ladder=transform(s,-59,-15)
   if(swiftDeck(p)){
+   if(p.deck===4&&!p.prone){
+    const q=local(s,p)
+    const edges=[{gap:24-Math.abs(q.y),x:q.x,y:Math.sign(q.y||1)*61},
+     {gap:q.x+72,x:-110,y:q.y},{gap:44-q.x,x:110,y:q.y}]
+    const edge=edges.reduce((a,b)=>a.gap<=b.gap?a:b)
+    if(edge.gap<=14)add('leap',transform(s,edge.x,edge.y),'Swift roof edge','Jump down')
+   }
    if(dist(p,ladder)<23)add(p.deck===3?'swiftRoof':'swiftCabin',ladder,'Swift roof hatch',p.deck===3?'Climb onto roof':'Descend into cabin')
    if(p.deck===3&&!s.running&&dist(p,rear)<30)add('swiftGround',rear,'Swift rear hatch','Step outside')
    return false
