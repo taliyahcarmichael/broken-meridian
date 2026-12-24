@@ -68,7 +68,7 @@ function render(){
  if(tab==='Log')main+=feed()+(a.canEdit&&selected!=='example'?action('confirm','Unlink from crew'):'')
  return main
 }
-async function refresh(force=true){
+async function refresh(force=true,opening=false){
  const req=++ticket
  if(selected==='example'){
   sheet={file:practice}
@@ -76,7 +76,12 @@ async function refresh(force=true){
   return
  }
  try{
-  const next=await api('list')
+  let next=await api('list')
+  if(opening&&next.gm){
+   const local=next.actors.some(a=>a.callsign==='Natasha'||a.name==='Natalia Dmitrievna')?null:
+     (await published().catch(()=>[])).find(f=>f.serial==='VF · BZ-086'||f.sprite==='natasha')
+   next=await api('list',{workshopRoster:true,...(local?{source:{id:local.id,key:local._key}}:{})})
+  }
   if(req!==ticket)return
   const a=next.actors.find(v=>v.id===selected)
   const changed=force||JSON.stringify(next)!==JSON.stringify(data)
@@ -99,7 +104,7 @@ function show(id=''){
  selected=id;tab='Tests';manager=false
  notice.textContent='';content.innerHTML='<p>Opening register…</p>'
  if(!panel.matches(':popover-open'))panel.showPopover()
- refresh()
+ refresh(true,true)
 }
 window.bmPortrait=id=>/^[a-f0-9-]{36}$/.test(id)?"/api/sheets/"+id+"?portrait=1":""
 window.bmActor=id=>{

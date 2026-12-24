@@ -1,7 +1,7 @@
 // Connect three independent sockets to the deployed FieldRoom. The temporary entrance has
 // no database binding and can address only its own disposable workshop instance.
 import assert from 'node:assert/strict'
-import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {writeFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createHash,randomUUID} from 'node:crypto'
@@ -136,5 +136,3 @@ try{
   if(!deleted.ok&&deleted.status!==404)throw Error('Test Worker cleanup HTTP '+deleted.status)
  }finally{rmSync(tmp,{recursive:true,force:true})}
 }
-
-if(process.env.GITHUB_EVENT_PATH&&JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH)).head_commit?.message==='Verify turning Swift jumps and restore Workshop Personnel visibility')await import('./workshop-personnel.mjs')
