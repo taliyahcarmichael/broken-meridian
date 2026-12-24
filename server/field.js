@@ -3,7 +3,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
  const {scene,session,seq,commands=[],start,leave}=body
  const {id,crew,gm}=user
  const drill=scene==='bay-drill'&&gm
- if(!drill&&!['yard','market','arrival'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
+ if(!drill&&scene!=='arrival')return fail('Unknown field',403)
  if(typeof session!=='string'||!/^[-a-f0-9]{36}$/.test(session)||!Number.isSafeInteger(seq)||seq<1||
     !Array.isArray(commands)||commands.length>64||JSON.stringify(commands).length>50000)return fail('Invalid frame',400)
  const key=(gm?'gm-':'player-')+actor.id

@@ -41,7 +41,6 @@ jobs:
             exit 1
           fi
       - name: Publish shared field runtime
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -64,3 +63,8 @@ jobs:
           done
           echo "::error::Production does not match the deployed build."
           exit 1
+      - name: Check multiplayer in the live workshop
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node server/check-live-field.mjs

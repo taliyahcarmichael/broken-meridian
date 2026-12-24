@@ -22,7 +22,8 @@ const request=(id,action,data={})=>handler(db,(s,...a)=>db.prepare(s).bind(...a)
  sql.exec("UPDATE bm_"+crew+"_vtt_live SET status='Offline'")
  assert.equal(await request('unlinked','fieldEnter'),403)
  assert.equal((await request('p','fieldEnter')).gm,false)
- for(const scene of ['arrival','market','yard']){
+ for(const scene of ['market','yard','workshop'])assert.equal(await request('gm','fieldFrame',{scene}),403)
+ for(const scene of ['arrival']){
  const tokens={p:crypto.randomUUID(),gm:crypto.randomUUID()}
  const run=(id,seq,commands=[],leave=false)=>request(id,'fieldFrame',{scene,session:tokens[id],seq,start:seq===1,commands,leave})
  const first=await run('p',1)

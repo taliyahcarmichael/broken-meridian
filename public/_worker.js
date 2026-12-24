@@ -1353,7 +1353,7 @@ async function orsa116(db,q,user,body,send,fail){
   if(!a)return fail('Link a Personnel sheet to your seat first.',403)
   if(action==='fieldTicket'){
    const scene=body.scene
-   if(!['arrival','market','yard'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
+   if(scene!=='arrival')return fail('Unknown field',403)
    const directory=gm?(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile):[]
    const ticket=crypto.randomUUID()
    await db.prepare('CREATE TABLE IF NOT EXISTS field_tickets(ticket TEXT PRIMARY KEY,expires INTEGER,data TEXT)').run()

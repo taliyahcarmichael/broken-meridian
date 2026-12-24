@@ -15,9 +15,7 @@ function fieldRoom194(scene,time,storage,directory){
  ${read('workshop172.js')}
  globalThis.activeMarket141=fieldScene172=globalThis.fieldScene172
  if(scene==='road214')return fieldScene172.tractor
- }else if(scene==='market'){
- ${read('market141.js')}
- globalThis.activeMarket141=market141=globalThis.market141
+
  }
  ${engine}
  return room(storage,false,directory)
