@@ -1445,7 +1445,8 @@ globalThis.fieldScene172.tractor=(()=>{
     for(let j=0;j<3;j++)r(x-6,14+j*3,12,1,'#493e33')
     if(v.seats[i]!=null){
      const actor=art173[poses[v.seats[i]%5][Math.floor(time/130)%12]]
-     if(actor.naturalWidth){c.save();c.translate(x,18);c.rotate(Math.PI);c.drawImage(actor,-12,-12,24,25);c.restore()}
+     const portrait=rig.seatedPortrait?.(players.find(p=>p.id===v.seats[i]),i,time)
+     if(portrait||actor.naturalWidth){c.save();c.translate(x,18);c.rotate(Math.PI);if(portrait)c.drawImage(portrait,-23,-23,46,46);else c.drawImage(actor,-12,-12,24,25);c.restore()}
     }
     if(v.doors[i]){
      c.save();c.translate(i?-25:25,30);c.rotate(i?-1.12:1.12)
@@ -1510,6 +1511,12 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(!v.preview){
    rig.swiftPlan(c,v,deck===3?'swiftInside':'swiftRoof')
+   if(v.swift)for(let seat=0;seat<2;seat++){
+    const id=v.swift.seats[seat];if(id==null)continue
+    const frame=rig.seatedPortrait?.(players.find(p=>p.id===id),seat,time)
+    if(frame){const pos=rig.transform(v.swift,31,seat?14:-10)
+     c.save();c.translate(pos.x,pos.y);c.rotate(v.swift.a+Math.PI/2);c.drawImage(frame,-20,-20,40,40);c.restore()}
+   }
    for(const bay of Object.keys(rig.bays)){
     if(bay==='swift'&&!v.swift)continue
     const h=rig.hatch(v,bay),body=bay==='swift'?v.swift:bay==='tanker'?v.trailer:v

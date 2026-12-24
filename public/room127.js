@@ -1488,7 +1488,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function advance(p, now) {
     const elapsed = Math.max(0, now - (p.clock ?? now));
-    p.clock = now;if(p.job175)p.job175=Math.max(0,p.job175-elapsed);
+    p.clock = now;if(p.poseMs>0)p.poseMs=Math.max(0,p.poseMs-elapsed);if(p.job175)p.job175=Math.max(0,p.job175-elapsed);
     if (turn < 0 && p.suppressed && now >= p.pinnedUntil) {
       p.suppressed = p.skip = false;
     }
@@ -1753,7 +1753,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { sprite:t.sprite, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -2018,6 +2018,9 @@ function room(storage = null, all = false, directory = []) {
           if(choice&&result?.includes('booked ·'))work175(p,true,choice.obj)
           if(!p.action&&choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
+          const cues=[[/^Drank /,'drink'],[/^Cooked ·/,'eat'],[/^(Hot|Cold) (shower|wash)/,'wash'],[/^(Used toilet|Bowels emptied|Bladder emptied)$/,'toilet']]
+          const cue=cues.find(([pattern])=>pattern.test(result))
+          if(cue){p.poseCue=cue[1];p.poseMs=1000}
           note(p,result)
           if(turn>=0)p.fast=false
           broadcast();return
@@ -2086,7 +2089,7 @@ function room(storage = null, all = false, directory = []) {
           if (turn < 0 && m.cmd !== "clear" || turn >= 0 && !p.fast || gadgetSlot(p.slot)) return;
           if (m.cmd === "clear") {
             if (!p.jam) return;
-            p.jam = false;
+            p.jam = false;p.poseCue='jam';p.poseMs=850;
           }
           if (m.cmd === "aim") p.aimed = true;
           if (m.cmd === "watch") {
@@ -2181,7 +2184,7 @@ function room(storage = null, all = false, directory = []) {
             const item=k==='discard'?'spoiled':k
             if(!(p.bag[item]>0))return
             if(!--p.bag[item])delete p.bag[item]
-            if(k!=='discard'){
+            if(k!=='discard'){p.poseCue='eat';p.poseMs=1000;
               p.food=Math.min(100,(p.food??85)+(k==='fresh'?50:15))
               if(k==='fresh')p.energy=Math.min(100,p.energy+35)
               else {rig173.expose(p,'food');note(p,'Spoiled meal · Exposure risk')}
@@ -2193,6 +2196,7 @@ function room(storage = null, all = false, directory = []) {
           const cap = 100;
           if (p[stat] >= cap&&!(truck173&&k==='food'&&(p.food??85)<100)) return;
           if(truck173&&k==='food')p.food=Math.min(100,(p.food??85)+40)
+          if(k==='food'){p.poseCue='eat';p.poseMs=1000}
           p[stat] = Math.min(cap, p[stat] + 50);
           if (!--p.bag[k]) delete p.bag[k];
           broadcast();
