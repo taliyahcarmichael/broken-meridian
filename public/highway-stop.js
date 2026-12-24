@@ -12,7 +12,7 @@ globalThis.fieldScene172=(()=>{
   walls.push([start,406,right-start,12])
  }
  building(304,848,[[554,642]])
- building(992,1568,[[1056,1192],[1312,1456]])
+ building(992,1568,[[1056,1192],[1232,1280],[1312,1456]])
  for(const [i,key] of ['basket_potato_1','basket_bread_1','basket_tomato_1'].entries())
   stock(332+i*55,145,40,35,key,['Potato bin','Bread basket','Produce crate'][i],i===2?{}:{food:1},'crate')
  for(const [i,key] of ['store_shelf_milk_3','store_shelf_bottle_2','store_shelf_bottle_3'].entries())
@@ -52,6 +52,6 @@ globalThis.fieldScene172=(()=>{
   c.fillText('WAYSIDE GROCERY',336,435);c.fillText('MILE 47   /   MOTOR SERVICE',1002,435);c.restore()
  }
  return {width,height,title:'MILE 47',layoutKey:'mile47-v1',notice:'MILE 47<br>Wayside Grocery and Motor Service',props,walls,loot,encounter,
-  doors:[{id:'grocery',name:'Grocery doors',x:554,y:406,w:88,h:12}],lights:[[605,375,144,0],[1102,300,150,1],[1370,300,146,1]],panels:[{x:1020,y:380,label:'Service lights',bit:1}],
+  doors:[{id:'grocery',name:'Grocery doors',x:554,y:406,w:88,h:12},{id:'service',name:'Mechanic’s door',x:1232,y:406,w:48,h:12,swing:{x:1274,y:358,w:6,h:48}}],lights:[[605,375,144,0],[1102,300,150,1],[1370,300,146,1]],panels:[{x:1020,y:380,label:'Service lights',bit:1}],
   build(w,p){walls.forEach(a=>w(...a));props.forEach(a=>p(...a))},paint,signs}
 })()
