@@ -22,3 +22,6 @@ aside button img{flex-shrink:0}
 #cast.many .actor span{padding:3px;font-size:10px}
 #cast.many .actor em{display:none}
 @media(max-width:900px){#speech{padding-right:20px;padding-bottom:32px}header{flex-wrap:wrap}#info .bar{font-size:10px}#cast.many .actor{width:100%}}
+
+#info h1 button{font:inherit;color:inherit;background:transparent;border:0;padding:0;text-align:left;text-transform:inherit}
+#titleForm input{min-width:0;flex:1}#titleForm button{flex:none}

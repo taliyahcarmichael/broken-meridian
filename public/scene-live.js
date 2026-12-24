@@ -103,7 +103,7 @@ function render(){
  conditions()
  $('#modes').innerHTML=gm?modes.map((v,i)=>btn('mode'+i,v,v===mode,['scene','talk','radio'][i])).join(''):'<b>'+mode.toUpperCase()+'</b>'
  $('#roles').innerHTML=(gm?btn('yt','YouTube',false,'play')+btn('director','Director',open):'')+btn('chat','Table chat')
- $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO':'THE LONG ROAD')+'</small><h1>'+esc(state.title||'Untitled scene')+'</h1></div><div class="bar"><b>'+esc(time)+'</b>'+setting.toUpperCase()+' · '+weather.toUpperCase()+'</div>'
+ $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO':'THE LONG ROAD')+'</small><h1>'+(gm?btn('edittitle',esc(state.title||'Untitled scene')):esc(state.title||'Untitled scene'))+'</h1></div><div class="bar"><b>'+esc(time)+'</b>'+setting.toUpperCase()+' · '+weather.toUpperCase()+'</div>'
  const stage=$('#cast')
  const current=cast.findIndex(a=>a.key===(room.focus||latest?.theatre.key))
  stage.className=cast.length>6?'many':''
@@ -116,7 +116,7 @@ function speech(){
  const draft=$('#say input')?.value||'',active=document.activeElement===$('#say input')
  const mine=cast.find(a=>a.key===performer)
  const i=cast.findIndex(a=>a.key===latest?.theatre.key)
- const label=i>=0?name(i):latest?.speaker||'The Scene'
+ const label=i>=0?name(i):latest?.speaker||'Narrator'
  if(!cast.some(a=>a.key===voice))voice=''
  const select=gm?'<select aria-label="Speaker"><option value="">Narrator</option>'+cast.map((a,j)=>'<option value="'+j+'" '+(voice===a.key?'selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>':''
  $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(latest?'<p>'+esc(latest.text)+'</p>':'')+(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
@@ -133,7 +133,10 @@ function panel(){
  if(lastPanel===signature)return
  lastPanel=signature
  const scroll=side.scrollTop
- const titleDraft=$('#titleForm input')?.value
+ const previous=$('#titleForm input')
+ const editing=previous && document.activeElement===previous
+ const cursor=editing?[previous.selectionStart,previous.selectionEnd]:null
+ const titleDraft=previous && previous.value!==previous.defaultValue?previous.value:null
  let html='<div class="row"><strong>DIRECTOR</strong>'+btn('director','Close ×')+'</div><form id="titleForm"><input aria-label="Scene name" placeholder="Scene name" required maxlength="48" value="'+esc(titleDraft??s.title??'')+'"><button>Set title</button></form><nav>'+tabs.map((t,i)=>btn('tab'+i,t,i===tab,['cast','scene','sun','dice'][i])).join('')+'</nav>'
  if(tab===0){
   html+='<section id="onstage"><h2>On stage · '+cast.length+' / 12</h2>'+cast.map((a,i)=>'<div class="row" data-id="'+i+'">'+btn('focus'+i,pic(a)+'<div>'+esc(a.name)+'<small>Focus</small></div>',room.focus===a.key).replace('class="','draggable="true" class="person ')+btn('mask'+i,a.masked?'Reveal':'Mask')+btn('edit'+i,'Edit')+'</div>').join('')+'</section>'+btn('narrate','Narrate',false,'talk')+btn('refresh','Refresh crew')+'<section id="reserve"><h2>Reserve · <span id="count"></span></h2><p>Drag here to dismiss. Click + to introduce.</p><input type="search" class="wide" id="search" placeholder="Search characters…" value="'+esc(query)+'"><div class="row">'+['All','Players','NPCs'].map((v,i)=>btn('kind'+i,v,kind===i)).join('')+'</div><div class="grid" id="results"></div></section>'
@@ -146,6 +149,8 @@ function panel(){
  if(tab===2)html+='<h2>Scene conditions</h2><label>Time<input class="wide" id="time" type="time" value="'+esc(time)+'"></label><label>Location<select id="setting">'+opts(['Indoors','Outdoors','Vehicle','Underground','Shelter'],setting)+'</select></label><label>Weather<select id="weather">'+opts(['Clear','Rain','Snow','Fog'],weather)+'</select></label><label>Lighting<input class="wide" id="light" type="range" min="22" max="140" value="'+(s.light??100)+'"></label>'
  if(tab===3)html+='<h2>Scene controls</h2>'+['narrate','roll','history','combat','yt','end'].map((a,i)=>btn(a,['Narrate','Personnel skills','Dialogue log','Exploration & combat','YouTube player','End scene'][i]).replace('class="','class="wide ')).join('')
  side.innerHTML=html
+ const titleInput=$('#titleForm input');titleInput.defaultValue=s.title||'';titleInput.value=titleDraft??titleInput.defaultValue
+ if(editing){const field=$('#titleForm input');field.focus({preventScroll:true});field.setSelectionRange(...cursor)}
  if(tab===0)reserve()
  side.scrollTop=scroll
 }
@@ -201,6 +206,7 @@ document.onclick=async e=>{
  switch(cmd){
  case 'close':return modal.close()
  case 'mode':return cue('mode',modes[i])
+ case 'edittitle':open=true;panel();$('#titleForm input').focus();$('#titleForm input').select();return
  case 'director':open=!open;return render()
  case 'tab':tab=i;panel();$('aside').scrollTop=0;return
  case 'kind':kind=i;lastPanel='';return panel()
@@ -259,7 +265,10 @@ document.onsubmit=async e=>{
   if(await save('post',{text:v,recipient:f.querySelector('select').value,channel:'whisper',theatre:undefined})){modal.close();note('Whisper sent')}
   return
  }
- if(f.id==='titleForm')return cue('title',v)
+ if(f.id==='titleForm'){
+  if(await cue('title',v)){const field=$('#titleForm input');if(field && field.value.trim()===v)field.value=field.defaultValue=v;note('Scene title saved')}
+  return
+ }
  if(f.id==='rename'){modal.close();return save('gallery',{task:'rename',id:context,value:v})}
  if(f.id!=='say'||sending)return
  sending=true

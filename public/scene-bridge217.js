@@ -2,17 +2,39 @@
 window.mountMeridianScene=function(root,gm,request,chat){
  const frame=document.createElement('iframe')
  frame.className='meridianScene'
- frame.title='The Scene'
+ frame.title='Theatre of Mind'
  frame.hidden=true
  const style=document.createElement('style')
  style.textContent=`
- .meridianScene{position:fixed!important;left:0;top:var(--sceneTop,44px);width:100%;height:calc(100dvh - var(--sceneTop,44px));border:0;background:#14160f;z-index:35}
- .theatreOpen>.conversation{z-index:39!important}
- .theatreOpen>.conversation.mini{top:auto!important;bottom:5px!important;right:4px!important}
+ .sceneWorkspace{display:grid;grid-template-columns:minmax(0,1fr) auto;position:fixed;inset:var(--sceneTop,44px) 0 0;z-index:35;background:#161710}
+ .sceneWorkspace[hidden],.nightWatch .sceneWorkspace{display:none}
+ .sceneWorkspace>.meridianScene{position:static!important;width:100%!important;height:100%!important;min-width:0;min-height:0;border:0;background:#14160f}
+ .sceneWorkspace>.conversation:not([hidden]){position:static!important;inset:auto!important;transform:none!important;align-self:stretch;min-height:0;width:clamp(270px,23vw,380px)!important;--fill:100%!important}
+ .sceneWorkspace>.conversation.mini:not([hidden]){width:auto!important;align-self:end}
  .theatreOpen>.bar,.theatreOpen>header{z-index:41!important}
- @media(min-width:971px){.theatreOpen:has(>.conversation:not(.mini):not([hidden]))>.meridianScene{width:calc(100% - min(340px,26vw))}}
+ @media(max-width:970px){.sceneWorkspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.sceneWorkspace>.conversation:not(.mini):not([hidden]){width:100%!important;height:min(34dvh,280px)!important}.sceneWorkspace>.conversation.mini{justify-self:end}}
  `
- root.append(style,frame)
+ const workspace=document.createElement('div')
+ workspace.className='sceneWorkspace'
+ workspace.hidden=true
+ workspace.append(frame)
+ root.append(style,workspace)
+ const host=root.querySelector('.conversation')
+ const anchor=document.createComment('Table chat')
+ if(host){
+  host.before(anchor)
+  const panelStyle=document.createElement('style')
+  panelStyle.textContent=':host([data-scene-docked]) .panel:not([hidden]){height:100%!important;max-height:100%!important}'
+  host.shadowRoot?.append(panelStyle)
+ }
+ function dock(){
+  const active=!workspace.hidden&&!document.documentElement.classList.contains('nightWatch')
+  if(!host||active===host.hasAttribute('data-scene-docked'))return
+  if(active)workspace.append(host)
+  else anchor.after(host)
+  host.toggleAttribute('data-scene-docked',active)
+ }
+ new MutationObserver(dock).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
  let me,round,room,scene,performer='',version=-1,roster=[],gallery=[],actors=[],view,observer=false
  const lines=new Map()
  let queue=Promise.resolve()
@@ -20,7 +42,8 @@ window.mountMeridianScene=function(root,gm,request,chat){
  const bar=root.querySelector(':scope>.bar,:scope>header')
  if(bar)new ResizeObserver(size).observe(bar)
  function reset(){
-  frame.hidden=true
+  frame.hidden=workspace.hidden=true
+  dock()
   root.classList.remove('theatreOpen')
   room=scene=view=null
   frame.removeAttribute('src')
@@ -104,7 +127,7 @@ window.mountMeridianScene=function(root,gm,request,chat){
    if(!id)return
    if(room?.id!==id){
     lines.clear()
-    chat.fold(true)
+    chat.fold(false)
     if(!gm)document.dispatchEvent(new Event('meridianSceneEnter'))
    }
    room=stage.theatre?.id===id?stage.theatre:{id,cast:[],cue:stage.theatreBlocks?.find(x=>x.scene===map.id)?.cue}
@@ -117,9 +140,10 @@ window.mountMeridianScene=function(root,gm,request,chat){
   if(!gm&&data.performer!==undefined)performer=data.performer
   if(data.observer!==undefined)observer=data.observer
   merge(data.chat)
-  frame.hidden=data.status!=='Live'
+  frame.hidden=workspace.hidden=data.status!=='Live'
+  dock()
   root.classList.toggle('theatreOpen',!frame.hidden)
-  if(!frame.hidden&&!frame.hasAttribute('src'))frame.src='/scene-live?v=217'
+  if(!frame.hidden&&!frame.hasAttribute('src'))frame.src='/scene-live?v=docked'
   size()
   paint()
  }}
