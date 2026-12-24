@@ -1206,7 +1206,11 @@ function room(storage = null, all = false, directory = []) {
     }
     if (op === "pause") {
       const now = performance.now();
-      if (!paused) started = now;
+      if(typeof m.paused==="boolean" && m.paused===paused)return;
+      if (!paused) {
+        started = now;
+        for(const p of roster()){p.vx=0;p.vy=0}
+      }
       else {
         const span = now - started;
         nextFire+=span;clockAI+=span;
@@ -1214,6 +1218,9 @@ function room(storage = null, all = false, directory = []) {
         for (const a of roster()) {
           a.clock = now;
           if (a.action) a.action.start += span;
+          if(a.heard?.until)a.heard.until+=span;
+          if(a.lastSight?.until)a.lastSight.until+=span;
+          if(a.nextFootNoise)a.nextFootNoise+=span;
           if (a.pinnedUntil) a.pinnedUntil += span;
         }
         for (const f of fields) {

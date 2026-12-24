@@ -40,6 +40,11 @@ jobs:
             echo "::error::Set CLOUDFLARE_API_TOKEN in repository Actions secrets, then rerun."
             exit 1
           fi
+      - name: Publish shared field runtime
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'c1bdf43ee935df2d15dabea891ef30bb' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node server/publish-field.mjs
       - name: Publish to broken-meridian.pages.dev
         working-directory: ${{ runner.temp }}
         env:

@@ -1304,7 +1304,7 @@ return {act,view,allowed}
 async function orsa116(db,q,user,body,send,fail){
  const {crew,id,gm}=user
  const live=await q('SELECT status,round FROM bm_'+crew+'_vtt_live WHERE id=1').first().catch(()=>null)
- const hosted=['fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame','drillProfile'].includes(body.action)
+ const hosted=['fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame','fieldTicket','drillProfile'].includes(body.action)
  if(live?.status!=='Live'&&!gm&&!hosted)return fail('Ask the GM to open the table.',403)
  if(!gm&&!hosted){
   const member=await q("SELECT 1 FROM bm_"+crew+"_vtt_seats s JOIN bm_links l ON (s.hero=l.file OR s.hero=l.seat) WHERE l.crew=? AND l.seat=? AND s.round=?",crew,id,live.round).first()
@@ -1351,6 +1351,16 @@ async function orsa116(db,q,user,body,send,fail){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
   if(!a)return fail('Link a Personnel sheet to your seat first.',403)
+  if(action==='fieldTicket'){
+   const scene=body.scene
+   if(!['arrival','market','yard'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
+   const directory=gm?(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile):[]
+   const ticket=crypto.randomUUID()
+   await db.prepare('CREATE TABLE IF NOT EXISTS field_tickets(ticket TEXT PRIMARY KEY,expires INTEGER,data TEXT)').run()
+   await q('DELETE FROM field_tickets WHERE expires<?',now).run()
+   await q('INSERT INTO field_tickets VALUES(?,?,?)',ticket,now+60000,JSON.stringify({crew,scene,gm:!!gm,id,actor:a,directory})).run()
+   return send({ticket,url:'__MERIDIAN_SOCKET__'})
+  }
   if(action==='drillProfile'){
    if(!gm)return fail('GM required',403)
    const rows=(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results

@@ -25,3 +25,8 @@ function fieldRoom194(scene,time,storage,directory){
 ${field}
  ${readFileSync('server/travel214.js','utf8')}
 `)
+if(process.env.FIELD_WORKER_OUT){
+ const bundled=readFileSync(process.argv[2]||'public/_worker.js','utf8')
+ const runtime=bundled.slice(bundled.indexOf('// Bundled field runtime'),bundled.indexOf('// A request advances one shared timeline.')).replace('now:()=>time','now:typeof time==="function"?time:()=>time')
+ writeFileSync(process.env.FIELD_WORKER_OUT,runtime+readFileSync('server/socket.js','utf8'))
+}
