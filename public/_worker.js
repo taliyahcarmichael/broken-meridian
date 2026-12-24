@@ -1358,6 +1358,7 @@ async function orsa116(db,q,user,body,send,fail){
    return actorRestStatus(db,crew,file,body.mode,send)
   }
   if(action==='fieldTicket'){
+   await ensureRestClock(db,crew)
    const scene=body.scene
    if(scene!=='arrival')return fail('Unknown field',403)
    const directory=gm?(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile):[]
@@ -1389,11 +1390,12 @@ async function orsa116(db,q,user,body,send,fail){
    return send({cars})
   }
   if(action==='fieldEnter'){
+   await ensureRestClock(db,crew)
    await db.prepare('CREATE TABLE IF NOT EXISTS field193(crew TEXT, scene TEXT, version INTEGER NOT NULL, raw TEXT NOT NULL, write_id TEXT NOT NULL, updated INTEGER, PRIMARY KEY(crew,scene))').run()
    const workshop=gm&&!!await q("SELECT 1 FROM field193 WHERE crew=? AND scene='workshop'",crew).first()
    return send({scope,gm:!!gm,actor:a,workshop,realtime:'__MERIDIAN_SOCKET__'.startsWith('wss://'),practice:live?.status!=='Live'})
   }
-  if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail,fieldProfile)
+  if(action==='fieldFrame')return fieldFrame194(q,user,a,body,send,fail,fieldProfile,db)
  }
  if(action==='sync127'){
   if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
@@ -1494,6 +1496,10 @@ async function journey205(req,db,origin){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)))).join('-')
  const seat=await db.prepare('SELECT crew,id=(SELECT id FROM seats b WHERE b.crew=a.crew ORDER BY rowid LIMIT 1) gm FROM seats a WHERE token=?').bind(await seatDigest(db,token,digest)).first()
  if(!seat)return send({},401)
+ if(req.method==='POST'&&new URL(req.url).searchParams.has('clock')){
+  if(!seat.gm||req.headers.get('Origin')!==origin)return send({},403)
+  return shiftWorldClock(req,db,seat.crew,send)
+ }
  if(req.method==='POST'&&seat.gm&&req.headers.get('Origin')===origin)return travel214(req,db,seat.crew,send)
  await db.prepare('CREATE TABLE IF NOT EXISTS road_campaign(crew TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)').run()
  if(req.method==='GET'){
@@ -1521,7 +1527,7 @@ async function journey205(req,db,origin){
    return send({gm:false,conditions,rev:row?.rev||0,trips:shared})
   }
   if(!seat.gm)return send({},403)
-  return send({rev:row?.rev||0,trips})
+  return send({rev:row?.rev||0,trips,conditions})
  }
  if(!seat.gm||req.method!=='PUT'||req.headers.get('Origin')!==origin)return send({},403)
  await ensureRestClock(db,seat.crew)

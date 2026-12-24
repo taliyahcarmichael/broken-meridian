@@ -3343,7 +3343,8 @@ function nataLive(actor,id,moving,time,shadow){
  const action=actor.action?.name,transition=nataTransitions.get(id)
  if(action==='vault'||action==='reload'||action==='throw')return
  let name,phase
- if(transition&&time-transition.start<nata.clips[transition.name].ms){
+ if(actor.forcedSleep&&!actor.dead)name="sleep"
+ else if(transition&&time-transition.start<nata.clips[transition.name].ms){
   name=transition.name;phase=Math.max(0,(time-transition.start)/nata.clips[name].ms)
  }else if(actor.health===0||actor.dead||actor.ko)name=actor.dead?'death':'down'
  else if(['aid','stabilize','exam','dress','splint','treat','purge'].includes(action))name='aid'

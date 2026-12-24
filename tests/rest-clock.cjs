@@ -4,6 +4,7 @@ const {ensureRestClock,actorRestStatus}=Function(fs.readFileSync('server/travel2
 const sql=new DatabaseSync(':memory:')
 const db={prepare(s){const st=sql.prepare(s);let a=[];return {bind(...v){a=v;return this},first:()=>st.get(...a),run:()=>st.run(...a)}}}
 ;(async()=>{
+ sql.exec('CREATE TABLE files(id PRIMARY KEY,data,version);CREATE TABLE bm_links(crew,file);')
  await ensureRestClock(db,'crew')
  const state=(mode,file='Natasha')=>actorRestStatus(db,'crew',file,mode,s=>s)
  const clock=(date,time)=>sql.prepare("INSERT INTO road_campaign VALUES('crew',1,?) ON CONFLICT(crew) DO UPDATE SET data=excluded.data,rev=rev+1").run(JSON.stringify({conditions:{date,time}}))

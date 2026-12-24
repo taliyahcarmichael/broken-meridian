@@ -1,5 +1,5 @@
 // A request advances one shared timeline. Never accept a client clock, seat or snapshot.
-async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
+async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
  const {scene,session,seq,commands=[],start,leave}=body
  const {id,crew,gm}=user
  const drill=scene==='bay-drill'&&gm
@@ -19,7 +19,8 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
   if(!me&&leave)return send({left:true})
   if(!me&&(!start||seq!==1))return fail('Field session expired. Reopen the field.',409)
   let packet,raw=data?JSON.stringify(data):null
-  const host={runtime:rt.state,agents:new Map(),sender:k=>d=>{
+  const stress=[]
+  const host={stress:drill?null:file=>stress.push(file),runtime:rt.state,agents:new Map(),sender:k=>d=>{
     const pending=rt.pending[k]??=[]
     if(d.players){
       if(k===key)packet=d
@@ -55,6 +56,10 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
       me={key,user:id,gm:!!gm,session,seq:0}
       rt.active.push(me)
     }
+    if(!drill&&db){
+     if(!rt.clockAt||now-rt.clockAt>=2000){rt.clock=await fieldClock(db,crew);rt.clockAt=now}
+     world.campaign(rt.clock)
+    }
     me.seen=now
     if(seq>me.seq){
       for(const m of commands){
@@ -64,6 +69,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
       }
       me.seq=seq
     }
+    if(stress.length)rt.clockAt=0
     world.broadcast()
     if(gm&&!drill&&commands.some(m=>m?.cmd==='sync127'))records=world.records().map(r=>({...r,version:host.dump().seats.find(s=>s.file===r.file)?.version}))
   }
@@ -81,9 +87,12 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
     save.runtime194=rt
   }
   raw=JSON.stringify(save,(_,v)=>v instanceof Map?{_map194:[...v]}:v instanceof Set?{_set194:[...v]}:v)
-  const changed=row?
-    await q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? RETURNING version',raw,'host',now,crew,scene,row.version).first():
-    await q("INSERT INTO field193(crew,scene,version,raw,write_id,updated) VALUES(?,?,1,?,'host',?) ON CONFLICT(crew,scene) DO NOTHING RETURNING version",crew,scene,raw,now).first()
+  const commit=row?
+    q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? RETURNING version',raw,'host',now,crew,scene,row.version):
+    q("INSERT INTO field193(crew,scene,version,raw,write_id,updated) VALUES(?,?,1,?,'host',?) ON CONFLICT(crew,scene) DO NOTHING RETURNING version",crew,scene,raw,now)
+  const changed=stress.length&&db?(await db.batch([...stress.map((file,i)=>q(
+    'INSERT INTO field_stress_event SELECT ?,?,? WHERE coalesce((SELECT version FROM field193 WHERE crew=? AND scene=?),0)=? ON CONFLICT DO NOTHING',
+    session+':'+seq+':'+i,crew,file,crew,scene,row?.version||0)),commit])).at(-1).results[0]:await commit.first()
   if(changed)return send(leave?{left:true}:{packet,messages,records})
  }
  return fail('Field busy',503)

@@ -15,16 +15,16 @@ export function fieldRest(stage,api,info,directory){
  const duration=n=>Math.floor(n/60)+'h'+(n%60?' '+n%60+'m':'')
  function paint(){
   meter.hidden=!state?.time
-  summary.textContent=!state?'…':!state.time?'Clock unset':state.sleeping?(state.slept===360?'Rested':'Sleeping'):state.remaining===0?'Deprived':duration(state.remaining)
-  label.textContent=!state?'Loading rest record…':!state.time?'Set the mantel clock to begin.':state.sleeping?
+  summary.textContent=!state?'…':!state.time?'Clock unset':state.forced?'Forced sleep':state.sleeping?(state.slept===360?'Rested':'Sleeping'):state.remaining===0?'Deprived':duration(state.remaining)
+  label.textContent=!state?'Loading rest record…':!state.time?'Set the mantel clock to begin.':state.forced?'Collapsed · '+duration(state.forced)+' until she can wake.':state.sleeping?
    (state.slept===360?'Sleep shift complete.':'Uninterrupted sleep · '+duration(state.slept)+' / 6h'):
    state.remaining===0?'Sleep deprived · complete a 6h sleep shift.':state.remaining<=360?'Sleep is due · '+duration(state.remaining)+' until deprivation.':'Time until sleep deprivation · '+duration(state.remaining)
   meter.max=state?.sleeping?360:1440;meter.low=state?.sleeping?90:360;meter.high=state?.sleeping?270:720;meter.optimum=meter.max
   meter.setAttribute('aria-label',state?.sleeping?'Sleep shift completed in minutes':'Rest stamina remaining in campaign minutes')
   meter.value=state?.sleeping?state.slept:state?.remaining??0
   meter.title=label.textContent
-  clock.textContent=state?.time?'Campaign clock · '+state.date+' · '+state.time:''
-  button.disabled=!state?.time||(!state.sleeping&&previous.get(selected)?.active);button.textContent=state?.sleeping?'Wake up':'Start sleep shift'
+  clock.textContent=state?.time?'Campaign clock · '+state.date+' · '+state.time+' · Stress '+state.stress:''
+  button.disabled=!!state?.forced||!state?.time||(!state.sleeping&&previous.get(selected)?.active);button.textContent=state?.sleeping?'Wake up':'Start sleep shift'
  }
  function sync(file=selected,mode){
   const gen=generation
@@ -46,7 +46,7 @@ export function fieldRest(stage,api,info,directory){
  const refresh=()=>{if(!closed&&stage.open&&!document.hidden)sync()}
  const timer=setInterval(()=>{if(Date.now()>=nextRead)refresh()},3000)
  const storage=e=>{if(e.key==='road.changed')refresh()}
- window.addEventListener('storage',storage);window.addEventListener('focus',refresh)
+ window.addEventListener('meridian-clock',refresh);window.addEventListener('storage',storage);window.addEventListener('focus',refresh)
  paint();sync()
  return {observe(packet){
   const p=packet.players?.find(a=>a.id===packet.id),file=p?.file200
@@ -56,5 +56,5 @@ export function fieldRest(stage,api,info,directory){
   if(bunk&&!old?.bunk&&!active)sync(file,'sleep')
   else if(old?.bunk&&!bunk||active&&!old?.active)sync(file,'wake')
   previous.set(file,{bunk,active});if(file===selected&&old?.active!==active)paint()
- },close(){closed=true;clearInterval(timer);window.removeEventListener('storage',storage);window.removeEventListener('focus',refresh);root.remove()}}
+ },close(){closed=true;clearInterval(timer);window.removeEventListener('meridian-clock',refresh);window.removeEventListener('storage',storage);window.removeEventListener('focus',refresh);root.remove()}}
 }

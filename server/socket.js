@@ -20,7 +20,12 @@ export class FieldRoom{
    this.version=row?.version||0;this.raw=row?.raw||null
    let previous=null
    if(!this.ephemeral&&!row&&this.scene==='arrival')previous=(await this.db.prepare("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'").bind(this.crew).first())?.raw
-   this.host={agents:new Map(),sender:key=>packet=>this.send(key,packet)}
+   this.stressWrites=Promise.resolve()
+   this.host={stress:this.ephemeral?null:file=>{
+    const id=crypto.randomUUID()
+    this.stressWrites=this.stressWrites.then(()=>this.db.prepare('INSERT INTO field_stress_event VALUES(?,?,?) ON CONFLICT DO NOTHING').bind(id,this.crew,file).run()).catch(e=>console.error('Field stress',e.message))
+    this.ctx.waitUntil(this.stressWrites)
+   },agents:new Map(),sender:key=>packet=>this.send(key,packet)}
    this.world=fieldRoom194(this.scene,()=>Date.now(),{host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:this.scene==='arrival'?()=>previous:null,status:()=>'Shared field'},this.directory)
   })
   for(const a of access.directory)if(!this.directory.some(b=>a.id===b.id))this.directory.push(a)
@@ -32,6 +37,7 @@ export class FieldRoom{
   peer.agent=this.world.join(packet=>this.send(key,packet),access.gm,access.actor.id,access.actor)
   if(!peer.agent){this.peers.delete(key);ws.close(1008,'Room full')}
   else{
+   if(!this.ephemeral)this.world.campaign(await fieldClock(this.db,this.crew))
    ws.addEventListener('message',({data})=>{
     if(this.peers.get(key)!==peer||typeof data!=='string'||data.length>50000)return
     let command;try{command=JSON.parse(data)}catch{return}
@@ -47,6 +53,11 @@ export class FieldRoom{
    ws.addEventListener('close',leave);ws.addEventListener('error',leave)
    if(!this.tick){
     this.tick=setInterval(()=>this.world.broadcast(),1000/20)
+    if(!this.ephemeral)this.clock=setInterval(async()=>{
+     if(this.readingClock)return
+     this.readingClock=true
+     try{const writes=this.stressWrites;await writes;const rows=await fieldClock(this.db,this.crew);if(writes===this.stressWrites)this.world.campaign(rows)}catch(e){console.error('Workshop clock',e.message)}finally{this.readingClock=false}
+    },2000)
     this.save=setInterval(()=>this.checkpoint(),5000)
    }
    this.world.broadcast()
@@ -61,7 +72,7 @@ export class FieldRoom{
   if(this.peers.get(key)!==p)return
   this.peers.delete(key);p.agent?.leave();if(p.gm)this.host.releaseGM()
   try{p.ws.close(1000,'Field closed')}catch{}
-  if(!this.peers.size){clearInterval(this.tick);clearInterval(this.save);this.tick=null}
+  if(!this.peers.size){clearInterval(this.tick);clearInterval(this.save);clearInterval(this.clock);this.tick=null}
   this.checkpoint()
  }
  checkpoint(){

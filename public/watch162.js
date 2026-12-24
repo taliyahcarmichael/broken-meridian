@@ -362,7 +362,7 @@ async function changeWorld(next,rev){
  t.history.push({event:'Desk adjustment',km:t.stops[t.progress].km,stop:t.progress,date:t.date,clock:t.clock,sky:t.sky,temp:t.temp,fuel:t.fuel,water:t.water,food:t.food})
  }
  await run(JSON.stringify(data))
- localStorage.setItem('road.changed',String(Date.now()))
+ localStorage.setItem('road.changed',String(Date.now()));window.dispatchEvent(new Event('meridian-clock'))
  await sync()
 }
 async function inspect(id){
@@ -523,3 +523,5 @@ new IntersectionObserver(([e])=>{showing=e.isIntersecting;animate()}).observe(ro
 motion.addEventListener('change',animate);document.addEventListener('visibilitychange',animate)
 window.addEventListener('message',e=>{if(e.source===top&&e.origin===location.origin&&e.data?.watchStatus)$('#hint').textContent=e.data.watchStatus})
 })()
+
+window.addEventListener('meridian-clock',sync)

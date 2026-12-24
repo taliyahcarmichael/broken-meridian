@@ -257,7 +257,7 @@ async function persist(){
    rev=(await api(JSON.stringify({rev,trips,conditions:live?undefined:baseWorld}))).rev
   }
   statusRoad('Saved')
-  localStorage.setItem('road.changed',String(Date.now()))
+  localStorage.setItem('road.changed',String(Date.now()));window.dispatchEvent(new Event('meridian-clock'))
   if(planId){sessionStorage.removeItem('road.transfer.'+planId);history.replaceState(null,'','/long-road'+location.hash)}
  }catch(e){
   dirty=true;conflict=e.message==='409'
@@ -421,7 +421,7 @@ async function advance(){
    return
   }
   trips=result.trips;rev=result.rev;switchTrip(trips.length-1)
-  statusRoad('Saved');localStorage.setItem('road.changed',String(Date.now()))
+  statusRoad('Saved');localStorage.setItem('road.changed',String(Date.now()));window.dispatchEvent(new Event('meridian-clock'))
   toast(result.event+' · '+result.spent+' L spent · '+result.fed.length+' provisioned')
  }catch(e){
   statusRoad('Check shift')
@@ -561,3 +561,5 @@ async function checkRolls220(){
  }catch{}
 }
 setInterval(checkRolls220,3200)
+
+window.addEventListener('meridian-clock',refreshDesk)

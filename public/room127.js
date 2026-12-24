@@ -1201,7 +1201,7 @@ function room(storage = null, all = false, directory = []) {
       if(typeof m.cleanCistern==='boolean')grid.cleanCistern=m.cleanCistern
       if(m.temp==='auto')delete grid.temp
       else if(Number.isInteger(m.temp)&&m.temp>=-40&&m.temp<=55)grid.temp=m.temp
-      if(typeof m.day==='boolean')grid.day=m.day
+      if(!grid.worldTime&&typeof m.day==='boolean')grid.day=m.day
       if([0,1,2].includes(m.rain))grid.rain=m.rain
       switchGrid(grid);persist();return
     }
@@ -1626,7 +1626,7 @@ function room(storage = null, all = false, directory = []) {
       check(t,bail){
         const grade=seats.get(t.id)?.grades?.CUF
         if(die(({A:12,B:10,C:8,D:6})[grade]||6)>=6)return
-        t.stress++
+        gainStress(t)
         if(bail){
           t.bail199=true
           note(t,'CUF failed · forced exit')
@@ -1646,7 +1646,7 @@ function room(storage = null, all = false, directory = []) {
     const support = friends.some((v) => v !== t && sees(t, v, friends, fields));
     const failed = checked && Math.floor(Math.random() * 8) + 1 < 6 && (!support || Math.floor(Math.random() * 6) + 1 < 6);
     if (failed) {
-      t.stress++;
+      gainStress(t);
       t.prone = true;
       t.vx = t.vy = 0;
       t.drag = null;
@@ -1753,7 +1753,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { forcedSleep:t.forcedSleep,sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -1785,7 +1785,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function next() {
     if(truck173&&turn>=0&&turn===order.at(-1))for(const d of Object.values(truck173.damage199||{}))if(d.fire>0)d.fire=Math.max(0,d.fire-10)
-    const eligible = roster().filter((t) => !t.dead && !seats.get(t.id).dummy && t.health > 0).map((t) => t.id);
+    const eligible = roster().filter((t) => !t.dead && !t.forcedSleep && !seats.get(t.id).dummy && t.health > 0).map((t) => t.id);
     if (turn < 0) {
       order = eligible;
       for (let i = order.length - 1; i > 0; i--) {
@@ -1947,6 +1947,7 @@ function room(storage = null, all = false, directory = []) {
         }
         if (m.epoch !== epoch) return;
         const p = s.p, now = performance.now();
+        if(p.forcedSleep&&!(gm&&["mode","end","live"].includes(m.cmd)))return
         advance(p, now);
         if (gm && m.cmd === "hostile") {
           hostile = !hostile;
@@ -2079,7 +2080,7 @@ function room(storage = null, all = false, directory = []) {
           if (!t?.health || shot.epoch !== epoch || shot.slot !== p.slot || Math.hypot(t.x - shot.x, t.y - shot.y) > 1 || !sees(p, t, roster(), fields)) return;
           const dice2 = shot.dice.map((n, i) => n === 1 ? n : die((p.sides || [10, 8])[i]));
           const hits = count(dice2);
-          p.stress++;
+          gainStress(p);
           if (dice2.filter((n) => n === 1).length >= 2) p.jam = true;
           note(p, (hits ? strike(t, p.slot, hits, p) : "Miss") + (p.jam ? " \xB7 JAM" : " \xB7 Pushed"));
           broadcast();
@@ -2393,7 +2394,29 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   loot.syncCargo()
-  return { join, broadcast, persist, saved: (file, v) => {
+  function gainStress(p){
+    p.stress++
+    if(p.file200&&host?.stress){
+      host.stress(p.file200)
+      const grade=seats.get(p.id)?.grades||{},die=g=>({A:12,B:10,C:8,D:6})[g]||8
+      if(p.sleepDeprived&&p.stress>=Math.ceil((die(grade.INT)+die(grade.EMP))/4)){
+        p.forcedSleep=true;p.prone=true;p.vx=p.vy=0;p.action=null
+      }
+    }
+  }
+  function campaign(rows){
+    const time=rows?.[0]?.time
+    if(time){grid.worldTime=time;const hour=Number(time.slice(0,2));grid.day=day175=hour>=5&&hour<20}
+    for(const s of seats.values()){
+      const r=rows?.find(r=>r.file&&r.file===s.file)
+      if(!r)continue
+      const p=s.p
+      p.stress=r.stress||0
+      p.sleepDeprived=!!r.deprived;p.forcedSleep=!!r.forced
+      if(p.forcedSleep){p.vx=p.vy=0;p.action=p.watch=p.drag=null;p.prone=true;if(turn===p.id)next()}
+    }
+  }
+  return { join, broadcast, persist, campaign, saved: (file, v) => {
     for (const s of seats.values()) if (s.file === file) s.version = v;
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {

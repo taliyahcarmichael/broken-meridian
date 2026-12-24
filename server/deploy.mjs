@@ -20,6 +20,7 @@ function fieldRoom194(scene,time,storage,directory){
  ${engine}
  return room(storage,false,directory)
 }
+${readFileSync('server/field-clock.js','utf8')}
 ${field}
  ${readFileSync('server/travel214.js','utf8')}
 `)

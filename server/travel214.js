@@ -130,6 +130,8 @@ async function travel214(req,db,crew,send,accepted=null){
  // Claim this revision only if every participating file and vehicle is unchanged.
  // D1 executes the batch as a single transaction. A failed claim gates every debit.
  const receipt=t.receipt214=crypto.randomUUID()
+ if(elapsed)await ensureRestClock(db,crew)
+ t.sleepOrders=elapsed?party.map((p,i)=>({file:p.id,sleep:!decision&&t.tasks[i]==='Rest'&&!(moved&&encounter)?1:0})):[]
  const snapshot=JSON.stringify(trips)
  if(new TextEncoder().encode(snapshot).length>1500000)return fail('Campaign archive is full.')
  const current="EXISTS(SELECT 1 FROM road_campaign WHERE crew=? AND rev=? AND json_extract(data,'$[#-1].receipt214')=?)"
@@ -152,23 +154,13 @@ async function travel214(req,db,crew,send,accepted=null){
   const version=party.find(p=>p.id===id).version
   if(f.lastIssue196!==version)f.fieldBase196=version
   f.lastIssue196=version+1
-  batch.push(q(`UPDATE files SET data=json_set(data,'$.gear',json(?),'$.roadPaid214',?,'$.fieldBase196',?,'$.lastIssue196',?),updated=?,version=version+1 WHERE id=? AND version=? AND ${current}`,JSON.stringify(f.gear),f.roadPaid214,f.fieldBase196??version,version+1,Date.now(),id,version,...args))
+  batch.push(q(`UPDATE files SET data=json_set(data,'$.gear',json(?),'$.roadPaid214',?,'$.fieldBase196',?,'$.lastIssue196',?),updated=?,version=version+1 WHERE id=? AND ${current}`,JSON.stringify(f.gear),f.roadPaid214,f.fieldBase196??version,version+1,Date.now(),id,...args))
  }
  if(spent){
   const path=key==='swift'?'.swift.fuel':'.fuel'
   batch.push(q(`UPDATE field193 SET raw=json_replace(raw,'$.tractor${path}',?,'$.runtime194.state.truck173${path}',?),version=version+1,updated=? WHERE crew=? AND scene='arrival' AND ${current}`,t.fuel,t.fuel,Date.now(),crew,...args))
  }
  if(accepted)batch.push(q(`UPDATE ${table} SET rev=rev+1,data=json_set(data,'$.settled',1,'$.event',?) WHERE id=1 AND json_extract(data,'$.serial')=? AND ${current}`,event,accepted.serial,...args))
- // Apply the crew's sleep orders in the same revision as the six-hour shift.
- if(elapsed){
-  await ensureRestClock(db,crew)
-  const ticks='(SELECT tick FROM rest_clock WHERE crew=?)'
-  for(const [i,p] of party.entries()){
-   const sleep=!decision&&t.tasks[i]==='Rest'&&!(moved&&encounter)
-   batch.push(q(`INSERT INTO rest_actor(crew,file,rested) SELECT ?,?,0 WHERE ${current} ON CONFLICT DO NOTHING`,crew,p.id,...args))
-   batch.push(q(`UPDATE rest_actor SET rested=CASE WHEN ? THEN ${ticks} WHEN bed IS NOT NULL AND ${ticks}-360-bed>=360 THEN max(rested,${ticks}-360) ELSE rested END,bed=NULL WHERE crew=? AND file=? AND ${current}`,sleep?1:0,crew,crew,crew,crew,p.id,...args))
-  }
- }
  const result=await db.batch(batch)
  if(!result[0].results.length)return fail('The fleet, crew or journey changed. Review and retry. Nothing spent.',409)
  return send({trips,rev:rev+1,spent,fed,event})
@@ -177,7 +169,7 @@ async function travel214(req,db,crew,send,accepted=null){
 // Campaign minutes advance only on a committed edit to the shared journey clock.
 async function ensureRestClock(db,crew){
  const q=(sql,...values)=>db.prepare(sql).bind(...values)
- try{if(await q('SELECT crew FROM rest_clock WHERE crew=?',crew).first())return}
+ try{if(await q('SELECT crew FROM rest_clock WHERE crew=?',crew).first()){await ensureSleepRules(db);return}}
  catch(e){if(!String(e).includes('no such table'))throw e}
  await db.prepare('CREATE TABLE IF NOT EXISTS road_campaign(crew TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)').run()
  await db.prepare('CREATE TABLE IF NOT EXISTS rest_clock(crew TEXT PRIMARY KEY,high INTEGER,tick INTEGER NOT NULL DEFAULT 0)').run()
@@ -195,6 +187,7 @@ async function ensureRestClock(db,crew){
  }
  await q(`INSERT OR IGNORE INTO rest_clock(crew,high) SELECT ?,(${minute('data')}) FROM road_campaign WHERE crew=?`,crew,crew).run()
  await q('INSERT OR IGNORE INTO rest_clock(crew) VALUES(?)',crew).run()
+ await ensureSleepRules(db)
 }
 async function actorRestStatus(db,crew,file,mode,send){
  await ensureRestClock(db,crew)
@@ -202,11 +195,74 @@ async function actorRestStatus(db,crew,file,mode,send){
  const tick='(SELECT tick FROM rest_clock WHERE crew=?)'
  await q('INSERT OR IGNORE INTO rest_actor(crew,file,rested) VALUES(?,?,0)',crew,file).run()
  if(mode==='sleep')await q(`UPDATE rest_actor SET bed=${tick} WHERE crew=? AND file=? AND bed IS NULL`,crew,crew,file).run()
- if(mode==='wake')await q(`UPDATE rest_actor SET rested=CASE WHEN ${tick}-bed>=360 THEN ${tick} ELSE rested END,bed=NULL WHERE crew=? AND file=? AND bed IS NOT NULL`,crew,crew,crew,file).run()
- const row=await q(`SELECT tick,rested,bed,coalesce(json_extract(data,'$[#-1].date'),json_extract(data,'$.conditions.date')) date,
+ if(mode==='wake')await q(`UPDATE rest_actor SET rested=CASE WHEN ${tick}-bed>=360 THEN ${tick} ELSE rested END,bed=NULL WHERE crew=? AND file=? AND bed IS NOT NULL AND NOT EXISTS(SELECT 1 FROM sleep_lock k JOIN rest_clock c USING(crew) WHERE k.crew=rest_actor.crew AND k.file=rest_actor.file AND k.until_tick>c.tick)`,crew,crew,crew,file).run()
+ const row=await q(`SELECT tick,rested,bed,(SELECT max(0,k.until_tick-tick) FROM sleep_lock k WHERE k.crew=c.crew AND k.file=a.file) forced,(SELECT json_extract(f.data,'$.stress') FROM files f WHERE f.id=a.file) stress,coalesce(json_extract(data,'$[#-1].date'),json_extract(data,'$.conditions.date')) date,
   coalesce(json_extract(data,'$[#-1].clock'),json_extract(data,'$.conditions.time'),case json_extract(data,'$[#-1].phase') when 0 then '06:00' when 1 then '12:00' when 2 then '18:00' when 3 then '00:00' end) time
   FROM rest_clock c JOIN rest_actor a USING(crew) LEFT JOIN road_campaign j USING(crew) WHERE c.crew=? AND a.file=?`,crew,file).first()
  const {date,time}=row
  const sleeping=row.bed!=null,slept=sleeping?Math.min(360,row.tick-row.bed):0
- return send({date,time,sleeping,slept,remaining:slept===360?1440:Math.max(0,1440-(row.tick-row.rested))})
+ return send({date,time,sleeping,slept,forced:row.forced||0,stress:row.stress||0,remaining:slept===360?1440:Math.max(0,1440-(row.tick-row.rested))})
+}
+// Database triggers settle clock edits, sheet changes and travel shifts in their
+// original transaction. The work rows exist only during that transaction.
+async function ensureSleepRules(db){
+ try{await db.prepare('SELECT 1 FROM sleep_rules_ready LIMIT 1').first();return}catch(e){if(!String(e).includes('no such table'))throw e}
+ const run=sql=>db.prepare(sql).run()
+ await run('CREATE TABLE IF NOT EXISTS sleep_lock(crew TEXT,file TEXT,until_tick INTEGER,PRIMARY KEY(crew,file))')
+ await run('CREATE TABLE IF NOT EXISTS sleep_order(crew TEXT,file TEXT,asleep INTEGER,PRIMARY KEY(crew,file))')
+ await run('CREATE TABLE IF NOT EXISTS sleep_step(crew TEXT,file TEXT,rested INTEGER,bed INTEGER,stress INTEGER,cap INTEGER,cold INTEGER,prevdays INTEGER,due INTEGER,collapse INTEGER,PRIMARY KEY(crew,file))')
+ const die=key=>`(CASE json_extract(f.data,'$.${key}') WHEN 'A' THEN 12 WHEN 'B' THEN 10 WHEN 'D' THEN 6 ELSE 8 END)`
+ const cap=`((${die('INT')}+${die('EMP')}+3)/4)`
+ await run('CREATE TABLE IF NOT EXISTS field_stress_event(id TEXT PRIMARY KEY,crew TEXT,file TEXT)')
+ await run(`CREATE TRIGGER IF NOT EXISTS field_stress_apply AFTER INSERT ON field_stress_event BEGIN
+ UPDATE files SET data=json_set(data,'$.stress',min((SELECT ${cap} FROM files f WHERE f.id=NEW.file),coalesce(json_extract(data,'$.stress'),0)+1)),version=version+1
+ WHERE id=NEW.file AND EXISTS(SELECT 1 FROM bm_links WHERE crew=NEW.crew AND file=NEW.file); END`)
+ await run(`CREATE TRIGGER IF NOT EXISTS sleep_order_begin BEFORE UPDATE ON road_campaign BEGIN
+ DELETE FROM sleep_order WHERE crew=NEW.crew;
+ INSERT OR REPLACE INTO sleep_order SELECT NEW.crew,json_extract(value,'$.file'),json_extract(value,'$.sleep') FROM json_each(NEW.data,'$[#-1].sleepOrders') WHERE json_extract(NEW.data,'$[#-1].receipt214') IS NOT json_extract(OLD.data,'$[#-1].receipt214'); END`)
+ await run(`CREATE TRIGGER IF NOT EXISTS sleep_clock_settle AFTER UPDATE OF tick ON rest_clock WHEN NEW.tick>OLD.tick BEGIN
+ INSERT OR IGNORE INTO rest_actor(crew,file) SELECT NEW.crew,file FROM bm_links WHERE crew=NEW.crew ON CONFLICT DO NOTHING;
+ UPDATE rest_actor SET rested=CASE WHEN bed IS NOT NULL AND OLD.tick-bed>=360 THEN OLD.tick ELSE rested END,
+ bed=CASE WHEN (SELECT asleep FROM sleep_order o WHERE o.crew=NEW.crew AND o.file=rest_actor.file) THEN coalesce(bed,OLD.tick) ELSE NULL END
+ WHERE crew=NEW.crew AND file IN(SELECT file FROM sleep_order WHERE crew=NEW.crew) AND file NOT IN(SELECT file FROM sleep_lock WHERE crew=NEW.crew AND until_tick>OLD.tick);
+ INSERT INTO sleep_step(crew,file,rested,bed,stress,cap,cold,prevdays,due)
+ SELECT a.crew,a.file,a.rested,a.bed,coalesce(json_extract(f.data,'$.stress'),0),${cap},coalesce(json_extract(f.data,'$.Hypothermic'),0),
+ max(0,(OLD.tick-a.rested)/1440),max(0,(min(NEW.tick,coalesce(a.bed+359,NEW.tick))-a.rested)/1440-max(0,(OLD.tick-a.rested)/1440))
+ FROM rest_actor a JOIN files f ON f.id=a.file JOIN bm_links l ON l.file=f.id AND l.crew=a.crew WHERE a.crew=NEW.crew GROUP BY a.file;
+ UPDATE sleep_step SET collapse=rested+1440*(prevdays+max(1,cap-stress)) WHERE crew=NEW.crew AND due>0 AND stress+due>=cap;
+ UPDATE sleep_step SET bed=collapse WHERE crew=NEW.crew AND collapse IS NOT NULL;
+ INSERT OR REPLACE INTO sleep_lock SELECT crew,file,collapse+360 FROM sleep_step WHERE crew=NEW.crew AND collapse IS NOT NULL ON CONFLICT(crew,file) DO UPDATE SET until_tick=excluded.until_tick;
+ UPDATE rest_actor SET bed=(SELECT s.bed FROM sleep_step s WHERE s.crew=NEW.crew AND s.file=rest_actor.file) WHERE crew=NEW.crew AND file IN(SELECT file FROM sleep_step WHERE crew=NEW.crew AND collapse IS NOT NULL);
+ UPDATE sleep_step SET stress=max(0,min(cap,stress+due)-CASE WHEN bed IS NULL OR cold THEN 0 ELSE max(0,(NEW.tick-bed)/360-max(0,(OLD.tick-bed)/360,CASE WHEN bed+360>rested+1440 THEN 1 ELSE 0 END)) END) WHERE crew=NEW.crew;
+ UPDATE files SET data=json_set(data,'$.stress',(SELECT stress FROM sleep_step s WHERE s.crew=NEW.crew AND s.file=files.id)),version=version+1 WHERE id IN(SELECT file FROM sleep_step WHERE crew=NEW.crew) AND coalesce(json_extract(data,'$.stress'),0)<>(SELECT stress FROM sleep_step s WHERE s.crew=NEW.crew AND s.file=files.id);
+ UPDATE rest_actor SET rested=CASE WHEN bed IS NOT NULL AND NEW.tick-bed>=360 THEN NEW.tick ELSE rested END,bed=NULL WHERE crew=NEW.crew AND file IN(SELECT file FROM sleep_order WHERE crew=NEW.crew) AND file NOT IN(SELECT file FROM sleep_lock WHERE crew=NEW.crew AND until_tick>NEW.tick);
+ DELETE FROM sleep_step WHERE crew=NEW.crew; DELETE FROM sleep_order WHERE crew=NEW.crew; END`)
+ const deprived=`a.crew=c.crew AND a.file=NEW.id AND c.tick-a.rested>=1440 AND (a.bed IS NULL OR c.tick-a.bed<360)`
+ await run(`CREATE TRIGGER IF NOT EXISTS sleep_recovery_guard BEFORE UPDATE OF data ON files WHEN coalesce(json_extract(NEW.data,'$.stress'),0)<coalesce(json_extract(OLD.data,'$.stress'),0) AND EXISTS(SELECT 1 FROM rest_actor a JOIN rest_clock c ON ${deprived}) AND NOT EXISTS(SELECT 1 FROM sleep_step WHERE file=NEW.id) BEGIN SELECT RAISE(ABORT,'Sleep deprived: complete a sleep shift before healing stress'); END`)
+ await run(`CREATE TRIGGER IF NOT EXISTS sleep_stress_collapse AFTER UPDATE OF data ON files WHEN coalesce(json_extract(NEW.data,'$.stress'),0)>coalesce(json_extract(OLD.data,'$.stress'),0) AND NOT EXISTS(SELECT 1 FROM sleep_step WHERE file=NEW.id) BEGIN
+ INSERT OR REPLACE INTO sleep_lock SELECT a.crew,a.file,c.tick+360 FROM rest_actor a JOIN rest_clock c ON ${deprived} JOIN files f ON f.id=NEW.id WHERE json_extract(NEW.data,'$.stress')>=${cap} AND NOT EXISTS(SELECT 1 FROM sleep_lock k WHERE k.crew=a.crew AND k.file=a.file AND k.until_tick>c.tick);
+ UPDATE rest_actor SET bed=(SELECT until_tick-360 FROM sleep_lock k WHERE k.crew=rest_actor.crew AND k.file=NEW.id) WHERE file=NEW.id AND EXISTS(SELECT 1 FROM sleep_lock k JOIN rest_clock c USING(crew) WHERE k.file=NEW.id AND k.crew=rest_actor.crew AND k.until_tick>c.tick); END`)
+ await run('CREATE TABLE IF NOT EXISTS sleep_rules_ready(version INTEGER)')
+}
+
+async function shiftWorldClock(req,db,crew,send){
+ const {rev,minutes}=await req.json()
+ if(!Number.isSafeInteger(rev)||!Number.isSafeInteger(minutes)||!minutes)return send({error:'Enter a whole number of minutes.'},400)
+ await ensureRestClock(db,crew)
+ const row=await db.prepare('SELECT rev,data FROM road_campaign WHERE crew=?').bind(crew).first()
+ if(rev!==(row?.rev||0))return send({error:'Clock changed. Review the current time.'},409)
+ const data=row?JSON.parse(row.data):{conditions:{date:'0218-10-18',day:1,time:'06:00',season:'Autumn',weather:'Clear',temp:12}}
+ const trip=Array.isArray(data)&&data.at(-1),v=trip||data.conditions
+ if(!v)return send({error:'Set the initial date on the mantel clock.'},409)
+ const before=Date.parse(v.date+'T'+(trip?(v.clock||['06:00','12:00','18:00','00:00'][v.phase]):v.time)+':00Z')
+ const after=new Date(before+minutes*60000)
+ if(!Number.isFinite(+after)||after.getUTCFullYear()<1||after.getUTCFullYear()>9999)return send({error:'Date outside campaign calendar.'},400)
+ const iso=after.toISOString(),day=v.day+Math.floor(+after/86400000)-Math.floor(before/86400000)
+ if(day<1||day>9999)return send({error:'Outside campaign day range.'},400)
+ v.day=day;v.date=iso.slice(0,10)
+ if(trip){v.clock=iso.slice(11,16);v.phase=(Math.floor(after.getUTCHours()/6)+3)%4}
+ else v.time=iso.slice(11,16)
+ const updated=await (row?db.prepare('UPDATE road_campaign SET data=?,rev=rev+1 WHERE crew=? AND rev=? RETURNING rev').bind(JSON.stringify(data),crew,rev):
+ db.prepare('INSERT INTO road_campaign VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING rev').bind(crew,JSON.stringify(data))).first()
+ return updated?send(updated):send({error:'Clock changed. Review the current time.'},409)
 }
