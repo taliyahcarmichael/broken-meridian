@@ -84,3 +84,11 @@ html.arc154{--ink:#211f13;--paper:#bcaf8c;--olive:#464d30;--gold:#d5b680;--dark:
  .arc154 #pager button{padding-inline:5px;font-size:13px}
  .arc154 #pager #number{font-size:12px;padding:3px}
 }
+
+/* Mount the print around its clip, including the caption printed on it. */
+.arc154 #leaves :is(.photo,.idpic,figure){
+  transform:none;
+  transform-origin:16% 5%;
+  rotate:-1.7deg;
+}
+.arc154 #leaves .idpic.device{rotate:2deg}

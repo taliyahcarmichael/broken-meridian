@@ -174,3 +174,9 @@
  :scope .steps .here{background:var(--page)!important;color:var(--text)!important;box-shadow:inset 0 4px var(--stamp)!important}
  :scope .dim .folder,:scope .dim .stack{filter:brightness(.84) saturate(.72)}
 }
+
+.field150 .photo,.field150 #jphoto{
+  rotate:-1.7deg;
+  transform-origin:16% 5%;
+}
+.field150 .closed #jacket #jphoto{rotate:none}
