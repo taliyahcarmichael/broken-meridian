@@ -334,17 +334,32 @@ async function seatDigest(db,key,digest){
  }
 }
 
+const valoriaVerificationKey={"kty":"EC","crv":"P-256","x":"dZB38Pqe0eUioxLjxdatXgwEc2pn8VCOYNe960jTL_U","y":"Jf1I2yjvndki2IR1CRljrF7knwYNZ_Y823TMn4zswr8"}
+async function readValoriaPass(pass){
+ if(typeof pass!=='string'||pass.length>1800)return null
+ const parts=pass.split('.')
+ if(parts.length!==3||parts.some(p=>!p.length||!/^[A-Za-z0-9_-]+$/.test(p)))return null
+ const bytes=value=>Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+ const json=value=>JSON.parse(new TextDecoder().decode(bytes(value)))
+ try{
+  const head=json(parts[0])
+  if(head.alg!=='ES256'||head.typ!=='JWT')return null
+  const publicKey=await crypto.subtle.importKey('jwk',valoriaVerificationKey,{name:'ECDSA',namedCurve:'P-256'},false,['verify'])
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,bytes(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1])))return null
+  const claims=json(parts[1]),now=Math.floor(Date.now()/1000)
+  if(claims.iss!=='https://veloria-4fk.pages.dev'||claims.aud!=='https://broken-meridian.pages.dev'||
+     !Number.isInteger(claims.iat)||claims.iat>now+5||claims.exp!==claims.iat+90||claims.exp<=now||
+     typeof claims.sub!=='string'||!claims.sub||typeof claims.name!=='string'||!claims.name.trim()||
+     typeof claims.jti!=='string'||!/^[a-f0-9-]{36}$/.test(claims.jti))return null
+  return {id:claims.sub,name:claims.name,jti:claims.jti,expires:claims.exp*1000}
+ }catch{return null}
+}
+
 async function valoriaPlayerLogin(db,input){
  const reply=(status,body)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
  const fail=(status,error)=>reply(status,{error})
- const name=String(input.name||'').trim(),code=input.code
- if(!name||name.length>80||typeof code!=='string'||!code.trim()||code.length>128)return fail(400,'Enter your Valoria player name and code.')
- const verified=await fetch('https://veloria-4fk.pages.dev/api/meridian-player',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,code}),signal:AbortSignal.timeout(8000)}).catch(()=>null)
- if(!verified)return fail(503,'Valoria sign-in is temporarily unavailable.')
- if(verified.status===429)return fail(429,'Too many attempts. Try again later.')
- if(verified.status===401)return fail(401,'Check your Valoria player name and code.')
- const player=verified.ok?await verified.json().catch(()=>null):null
- if(typeof player?.id!=='string'||typeof player.name!=='string'||!player.name.trim())return fail(503,'Valoria sign-in is temporarily unavailable.')
+ const player=await readValoriaPass(input.pass)
+ if(!player)return fail(401,'Sign in again with your Valoria player code.')
  const crews=input.crewCode
   ?(await db.prepare('SELECT crew FROM orsa117_access WHERE crew=?').bind(String(input.crewCode).trim().toLowerCase()).all()).results
   :(await db.prepare('SELECT crew FROM orsa117_access LIMIT 2').all()).results
@@ -353,8 +368,11 @@ async function valoriaPlayerLogin(db,input){
  const q=(sql,...args)=>db.prepare(sql).bind(...args)
  const hash=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).join('-')
  await db.batch([
+  db.prepare('CREATE TABLE IF NOT EXISTS valoria_used_passes(jti TEXT PRIMARY KEY,expires INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS valoria_players(crew TEXT,subject TEXT,seat TEXT UNIQUE,PRIMARY KEY(crew,subject))'),
   db.prepare('CREATE TABLE IF NOT EXISTS valoria_sessions(digest TEXT PRIMARY KEY,seat TEXT NOT NULL,expires INTEGER NOT NULL)')])
+ const [,used]=await db.batch([q('DELETE FROM valoria_used_passes WHERE expires<=?',Date.now()),q('INSERT OR IGNORE INTO valoria_used_passes VALUES(?,?)',player.jti,player.expires)])
+ if(!used.meta.changes)return fail(401,'Sign in again with your Valoria player code.')
  const mapped=()=>q('SELECT seat FROM valoria_players WHERE crew=? AND subject=?',crew,player.id).first()
  let link=await mapped()
  if(!link){

@@ -166,11 +166,21 @@ async function api(body,auth=key){
  if(!r.ok)throw Object.assign(Error(row.error||'Connection failed'),{status:r.status,needsCrew:row.needsCrew===true})
  return row
 }
+async function signInWithValoria(code){
+ const response=await fetch('https://veloria-4fk.pages.dev/api/meridian-player',{
+  method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,code})
+ })
+ const identity=await response.json().catch(()=>null)
+ if(!response.ok||!identity?.pass)throw Error(identity?.error||'Valoria sign-in is temporarily unavailable.')
+ const seat=await api({action:'valoria',pass:identity.pass,returnKey:$('oldSeatKey').value,crewCode:$('valoriaCrew').value},'')
+ return seat.key
+}
 $('access').onsubmit=async e=>{
  e.preventDefault();$('submit').disabled=true
  try{
   const crew=$('code').value.trim()
-  const token=action.value==='valoria'?(await api({action:'valoria',name:$('name').value,code:crew,returnKey:$('oldSeatKey').value,crewCode:$('valoriaCrew').value},'')).key:action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
+  const token=action.value==='valoria'?await signInWithValoria(crew):action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
   const row=await api(null,token)
   if(requestedRole&&row.role!==requestedRole)throw Error('That key belongs to a '+row.role+' seat. Use '+row.role+' login.')
   key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';$('oldSeatKey').value='';render(row);newSeat=['join','create'].includes(action.value);openView('table')
