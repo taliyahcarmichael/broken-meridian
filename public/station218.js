@@ -384,7 +384,7 @@ function liveClick(id){
  if(id==='exit'){window.frameElement?.closest('dialog')?.close();return true}
  if(id==='archive'){view='archive';draw();return true}
  if(id==='turn'){view=mine?'player':'spectator';draw();return true}
- if(id==='cancel'){if(confirm('Cancel this request for the entire crew? Accepted rolls and push costs will remain.'))submitLive('cancel');return true}
+ if(id==='cancel'){submitLive('cancel');return true}
  if(id==='settle'){submitLive('settle');return true}
  if(id==='new'){submitLive('new');return true}
  if(id==='send'){
@@ -395,7 +395,7 @@ function liveClick(id){
   return true
  }
  if(id==='accept'){submitLive('accept');return true}
- if(id==='push'){if(confirm(person().equipment?'Push once? Each final 1 reduces '+person().equipment.name+' reliability by 1.':'Push once? Each final 1 applies damage or stress directly to this character.'))roll(true);return true}
+ if(id==='push'){roll(true);return true}
  return views.includes(id)||['again','demo','back'].includes(id)
 }
 if(live){

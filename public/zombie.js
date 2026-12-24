@@ -35,3 +35,32 @@ globalThis.zombieArt=(()=>{
   return cache.get(key)
  }}
 })()
+
+// Original north-facing mutant. Each motion has eight pixel poses.
+globalThis.spitterArt=(()=>{
+ const frames=new Map()
+ return {pose(actor){
+  const state=actor.dead||actor.health===0?'fallen':actor.action?.name||'walk'
+  const frame=state==='fallen'?0:actor.action?Math.min(7,Math.floor(actor.action.progress*8)):Math.floor((actor.distance||0)/3)%8
+  const key=state+frame
+  if(frames.has(key))return frames.get(key)
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64
+  const c=canvas.getContext('2d');c.translate(32,32)
+  const step=Math.round(3*Math.sin(frame*Math.PI/4)),brace=state==='spit',dead=state==='fallen'
+  if(dead){c.rotate(.72);c.scale(1.25,.78)}
+  function lump(x,y,w,h,color){c.fillStyle=color;c.fillRect(x+1,y,w-2,h);c.fillRect(x,y+2,w,h-4)}
+  for(const sign of [-1,1]){
+   const stride=dead?5:brace?0:step*sign
+   lump(sign*5-3,4+stride,6,12,'#363d38')
+   const reach=dead?2:state==='claw'?Math.round(6*Math.sin(frame*Math.PI/7)):stride
+   const x=sign*(dead?15:11)
+   lump(x-4,-6,8,12,'#59604d');lump(x-3,-12-reach,6,11+reach,'#777969')
+   lump(x-3,-16-reach,sign===1?8:6,7,'#93917a')
+   c.fillStyle='#c2b89a';c.fillRect(x-2,-17-reach,1,4);c.fillRect(x+1,-18-reach,1,4)
+  }
+  lump(-10,-9,20,21,'#343d34');lump(-9,-9,17,17,'#59634b')
+  for(let i=0;i<4;i++)lump(-6+i*3,-6+i%2*2,4,8,'#747857')
+  lump(-6,-14,12,10,'#828471');lump(-5,-16,10,6,brace&&frame>2?'#f4c364':'#af8646')
+  frames.set(key,canvas);return canvas
+ }}
+})()

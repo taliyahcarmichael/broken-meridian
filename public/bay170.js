@@ -302,8 +302,8 @@ function ui(){
    b.onclick=()=>{
     if(cmd==='refit'){editing=!editing;pick=null;hash='';return}
     if(cmd.startsWith('lamp')){send('lamp',{part:cmd});return}
-    if(cmd==='drain'&&!confirm('Discard all stored water in this rig?'))return
-    if(cmd==='recover'&&!confirm('Tow this unoccupied rig to its original bay?'))return;if(cmd==='hose'&&!v.hose){armed=i;return}send(cmd);b.blur()}
+    
+    if(cmd==='hose'&&!v.hose){armed=i;return}send(cmd);b.blur()}
    return b
   }))
  }

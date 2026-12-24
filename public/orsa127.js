@@ -26,7 +26,7 @@ let end,resume
 const disconnect=document.createElement('button')
 disconnect.type='button'
 disconnect.style.cssText=button.style.cssText+';color:#efbca7;background:#291c1b'
-disconnect.onclick=()=>{if(resume&&confirm(disconnect.title))end?.()}
+disconnect.onclick=()=>{if(resume)end?.()}
 window.addEventListener('keydown',e=>{
  if(!resume||e.key!=='F8'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
  e.preventDefault();e.stopImmediatePropagation();resume()
@@ -193,9 +193,9 @@ async function openField(restartDrill,requested){
    tray.onclick=e=>{
     const task=e.target.dataset.task
     if(!task)return
-    if(task==='scrap'&&!snapshot.damage199?.[unit.value]?.scrap&&!confirm('Allow a mechanic to permanently dismantle this vehicle at its hatch?'))return
+
     if(task==='blast'&&!q('[name=power]').selectedIndex)return
-    if(task==='blast'&&!confirm('Resolve explosive hit on '+unit.value+'? This may destroy it permanently.'))return
+
     seat.receive({cmd:'desk',op:'fleet200',vehicle:unit.value,task,shift:snapshot.shift200||0,
      terrain:q('[name=terrain]').selectedIndex,push:q('[name=push]').checked,power:q('[name=power]').selectedIndex,
      base:+q('[name=base]').value,face:q('[name=face]').value})

@@ -475,7 +475,7 @@ function check(p, label, modifier = 0) {
   return hits;
 }
 function rescueAlly(medic,patient){
-  return !!patient&&!patient.dead&&!['Zombie','Cinderback'].includes(patient.type)&&(medic.side||'Crew')===(patient.side||'Crew');
+  return !!patient&&!patient.dead&&!['Zombie','Cinderback','Spitter'].includes(patient.type)&&(medic.side||'Crew')===(patient.side||'Crew');
 }
 function trauma(seats,onDamage) {
   const get = (id) => seats.get(id)?.p;
@@ -783,7 +783,7 @@ function worldLoot(saved = null) {
     if(truck173)for(const o of list)if(o.bay)positionBay(o)
   }
   function fallen(t) {
-    if(t.type==="Cinderback") return;
+    if(["Cinderback","Spitter"].includes(t.type)) return;
     const existing = list.find((o) => o.body === t.id);
     if (existing) {
       existing.x = t.x - 13;
@@ -1003,13 +1003,14 @@ function room(storage = null, all = false, directory = []) {
   let live = false, hostile = false, nextFire = 0;
   const profiles = /* @__PURE__ */ new Map();
   installLayout([]);
+  let spitterSeeded=false;
   let savedNPC = null, lastPersist = -1e3;
   let order = [], paused = false, control = 0, preview = false, overview = true, clockAI = 0, uid = 8, started = performance.now();
   const side = (p) => p.side || "Crew";
   const roster = () => [...seats.values()].map((v) => v.p);
   const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .’'-]/gu, "").slice(0, 20);
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
-  const presets = { Zombie:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
+  const presets = { Spitter:[0,0,0], Zombie:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
     return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
@@ -1033,7 +1034,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function setControl(n, watch = false, top = false) {
     const t = seats.get(n)?.p;
-    if (["Zombie","Cinderback"].includes(t?.type) || !t || n !== 0 && !t.npc && !watch) return;
+    if (["Zombie","Cinderback","Spitter"].includes(t?.type) || !t || n !== 0 && !t.npc && !watch) return;
     control = n;
     preview = watch;
     overview = top;
@@ -1445,7 +1446,13 @@ function room(storage = null, all = false, directory = []) {
       if (enemy && t.mode === "Civilian") goal = { x: 2 * t.x - enemy.x, y: 2 * t.y - enemy.y };
       else if (enemy && side(t) !== "Neutral") {
         t.a = Math.atan2(enemy.y - t.y, enemy.x - t.x);
-        if(t.type==="Cinderback"||t.type==="Zombie"){
+        if(["Cinderback","Zombie","Spitter"].includes(t.type)){
+          if(t.type==="Spitter" && d(enemy)>29 && d(enemy)<=175 && now>=(t.fireAt||0) && (turn<0||t.slow) && (enemy.deck||0)===(t.deck||0)){
+            t.vx=t.vy=0;t.fireAt=now+4200;
+            if(turn>=0)t.slow=false;
+            t.action={name:"spit",angle:t.a,tx:enemy.x,ty:enemy.y,progress:0,start:now,duration:1050};
+            continue;
+          }
           if(d(enemy)<=29){
             t.vx=t.vy=0;
             if(now >= (t.fireAt||0) && (turn<0||t.slow)){
@@ -1502,7 +1509,7 @@ function room(storage = null, all = false, directory = []) {
         for (const [key, gear2] of data.profiles) profiles.set(key, gear2);
         checkpoint=data.checkpoint||checkpoint
         waitingForCrew=arrival&&!!data.waitingForCrew
-        truck173=rig173?.create(data.tractor);savedNPC = data.units;
+        truck173=rig173?.create(data.tractor);spitterSeeded=!!data.spitterSeeded;savedNPC = data.units;
         installLayout(data.layout || []);
         grid = data.grid;
         switchGrid(grid);
@@ -1532,7 +1539,7 @@ function room(storage = null, all = false, directory = []) {
       profiles.set(s.key, { prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
-    const raw = JSON.stringify({ version: 115, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
+    const raw = JSON.stringify({ version: 115, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
     if (raw === lastSave) return;
     try {
       storage.write(raw);
@@ -1571,6 +1578,12 @@ function room(storage = null, all = false, directory = []) {
       p.x = a.x + a.dx * f;
       p.y = a.y + a.dy * f;
       p.a = a.angle;
+    }
+    if(a.name==="spit" && !a.resolved && a.progress>=.9){
+      a.resolved=true;
+      const distance=Math.hypot(a.tx-p.x,a.ty-p.y);
+      if(p.health && ray(p.x,p.y,a.angle,distance,eye137(p))>=distance-.01)
+        fields.push({slot:-2,born:now,id:++serial,x:a.tx,y:a.ty,expires:now+4200,until:round+1,deck:p.deck||0,side:side(p),hits:[]});
     }
     if(a.name==="claw" && !a.resolved && a.progress>=.48){
       a.resolved=true;
@@ -1806,6 +1819,13 @@ function room(storage = null, all = false, directory = []) {
         p.a = c.a;
       }
     }
+    for(const f of fields){
+      if(f.slot!==-2 || (turn<0?now>=f.expires:round>=f.until))continue;
+      for(const victim of roster()){
+        if(!victim.health||side(victim)===f.side||(victim.deck||0)!==f.deck||f.hits.includes(victim.id)||Math.hypot(victim.x-f.x,victim.y-f.y)>15||!visible137(f,victim,12))continue;
+        f.hits.push(victim.id);care.hit(victim,1,false,"Leg");note(victim,"Mutant acid");
+      }
+    }
     fields = fields.filter((f) => turn < 0 ? now < f.expires : round < f.until);
     persist(false);
     const players = [...seats.values()].map((s) => s.p);
@@ -1832,7 +1852,7 @@ function room(storage = null, all = false, directory = []) {
         playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       const footsteps=[]
       for(const z of zombieSteps){
         const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.running?225:145
@@ -1899,7 +1919,7 @@ function room(storage = null, all = false, directory = []) {
     player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       if(!npc.sourceFile||!npc.owned)player.owned = kit.map((_, i) => i === player.slot || i === 1);
-      if(["Zombie","Cinderback"].includes(player.type)){
+      if(["Zombie","Cinderback","Spitter"].includes(player.type)){
         player.owned.fill(false);player.reserve.fill(0);player.loaded.fill(0);player.ammo=0;
       }
       calls[id] = npc.name;
@@ -2446,6 +2466,11 @@ function room(storage = null, all = false, directory = []) {
         }
       }
       for (const m of list) deploy(m, !!savedNPC);
+      const seed=street141?.encounter?.find(unit=>unit.type==="Spitter");
+      if(seed&&!spitterSeeded){
+        if(savedNPC&&!savedNPC.some(unit=>unit.type==="Spitter"))deploy(seed);
+        spitterSeeded=roster().some(unit=>unit.type==="Spitter");
+      }
 
   }
   if(host){

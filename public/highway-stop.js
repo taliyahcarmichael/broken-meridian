@@ -49,6 +49,7 @@ globalThis.fieldScene172=(()=>{
   canopy.push([x-22,y+38,34,28,'bush_1_1'],[x+47,y+31,28,26,'bush_1_2'])
  }
  const encounter=[[485,201],[578,198],[708,283],[399,331],[614,356],[1144,200],[1320,222],[1443,311],[1091,354],[1275,390],[488,491],[748,459],[905,559],[1123,490],[1390,547],[1587,485],[624,673],[1043,693],[1495,735],[796,831],[1212,869],[1630,844]].map(([x,y])=>({x,y,type:'Zombie',side:'Enemy',mode:'Hostile'}))
+ encounter.push({x:1130,y:376,type:'Spitter',name:'Garage spitter',side:'Enemy',mode:'Hostile'})
  function paint(c,t,art,random){
   function tile(x,y,w,h,key,count){
    c.save();c.beginPath();c.rect(x,y,w,h);c.clip()
