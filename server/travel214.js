@@ -272,7 +272,7 @@ async function shiftWorldClock(req,db,crew,send){
 
 // A provisioning event and its Personnel inventory change commit together.
 async function ensureProvisions(db){
- try{await db.prepare('SELECT 1 FROM provision_ready LIMIT 1').first();return}catch(e){if(!String(e).includes('no such table'))throw e}
+ try{await db.prepare('SELECT 1 FROM field_damage_apply_ready LIMIT 1').first();return}catch(e){if(!String(e).includes('no such table'))throw e}
  const run=s=>db.prepare(s).run()
  await run('CREATE TABLE IF NOT EXISTS provision_actor(crew TEXT,file TEXT,fed INTEGER,watered INTEGER,sips INTEGER DEFAULT 0,down INTEGER,PRIMARY KEY(crew,file))')
  await run('CREATE TABLE IF NOT EXISTS provision_event(id TEXT PRIMARY KEY,crew TEXT,file TEXT,kind TEXT,amount REAL)')
@@ -311,5 +311,10 @@ async function ensureProvisions(db){
  await run(`CREATE TRIGGER IF NOT EXISTS provision_injury AFTER UPDATE OF data ON files WHEN json_extract(NEW.data,'$.damage') IS NOT json_extract(OLD.data,'$.damage') AND NOT EXISTS(SELECT 1 FROM provision_step WHERE file=NEW.id) BEGIN
  UPDATE provision_actor SET down=CASE WHEN (SELECT coalesce(json_extract(f.data,'$.damage'),0)>=${cap} FROM files f WHERE f.id=NEW.id) THEN coalesce(down,(SELECT tick FROM rest_clock WHERE crew=provision_actor.crew)) END WHERE file=NEW.id; END`)
  await run(`CREATE TRIGGER IF NOT EXISTS provision_healing BEFORE UPDATE OF data ON files WHEN json_extract(NEW.data,'$.damage')<json_extract(OLD.data,'$.damage') AND (json_extract(OLD.data,'$.Starving') OR json_extract(OLD.data,'$.Dehydrated')) BEGIN SELECT RAISE(ABORT,'Food and water are required before damage can heal'); END`)
+ await run('CREATE TABLE IF NOT EXISTS field_damage_event(id TEXT PRIMARY KEY,crew TEXT,file TEXT,kind TEXT,amount INTEGER)')
+ await run(`CREATE TRIGGER IF NOT EXISTS field_damage_apply AFTER INSERT ON field_damage_event WHEN NEW.amount<>0 BEGIN
+ UPDATE files SET data=json_set(data,'$.fieldBase196',CASE WHEN json_extract(data,'$.lastIssue196')=version THEN coalesce(json_extract(data,'$.fieldBase196'),version) ELSE version END,'$.lastIssue196',version+1,'$.damage',max(0,min((SELECT ${cap} FROM files f WHERE f.id=NEW.file),coalesce(json_extract(data,'$.damage'),0)+NEW.amount))),version=version+1
+ WHERE id=NEW.file AND EXISTS(SELECT 1 FROM bm_links WHERE file=NEW.file AND crew=NEW.crew); END`)
+ await run('CREATE TABLE IF NOT EXISTS field_damage_apply_ready(version INTEGER)')
  await run('CREATE TABLE IF NOT EXISTS provision_ready(version INTEGER)')
 }

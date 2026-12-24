@@ -22,7 +22,7 @@ export class FieldRoom{
    if(!this.ephemeral&&!row&&this.scene==='arrival')previous=(await this.db.prepare("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'").bind(this.crew).first())?.raw
    this.stressWrites=Promise.resolve()
    this.provisions=[]
-   this.host={provision:this.ephemeral?null:(file,kind,amount)=>this.provisions.push(this.db.prepare('INSERT INTO provision_event VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING').bind(crypto.randomUUID(),this.crew,file,kind,amount)),stress:this.ephemeral?null:file=>{
+   this.host={provision:this.ephemeral?null:(file,kind,amount)=>this.provisions.push(this.db.prepare('INSERT INTO '+(kind==='damage'?'field_damage_event':'provision_event')+' VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING').bind(crypto.randomUUID(),this.crew,file,kind,amount)),stress:this.ephemeral?null:file=>{
     const id=crypto.randomUUID()
     this.stressWrites=this.stressWrites.then(()=>this.db.prepare('INSERT INTO field_stress_event VALUES(?,?,?) ON CONFLICT DO NOTHING').bind(id,this.crew,file).run()).catch(e=>console.error('Field stress',e.message))
     this.ctx.waitUntil(this.stressWrites)
@@ -45,15 +45,7 @@ export class FieldRoom{
     if(!command||typeof command.cmd!=='string')return
     if(command.cmd==='synced194'){if(peer.gm)this.world.saved(command.file,command.version);return}
     peer.agent.receive(command)
-    if(this.provisions.length){
-     const batch=this.provisions.splice(0)
-     this.stressWrites=this.stressWrites.then(async()=>{
-      for(let attempt=0;;attempt++){
-       try{await this.db.batch(batch);return}catch(e){if(attempt>=2)throw e}
-      }
-     }).catch(()=>this.send(key,{report:'Could not save provisions. Reopen the Workshop and check Personnel.'}))
-     this.ctx.waitUntil(this.stressWrites)
-    }
+    this.flushSheet()
     if(command.cmd==='sync127'&&peer.gm){
      const seats=this.host.dump().seats
      this.send(key,{records:this.world.records().map(r=>({...r,version:seats.find(s=>s.file===r.file)?.version}))})
@@ -62,7 +54,7 @@ export class FieldRoom{
    const leave=()=>this.drop(key,peer)
    ws.addEventListener('close',leave);ws.addEventListener('error',leave)
    if(!this.tick){
-    this.tick=setInterval(()=>this.world.broadcast(),1000/20)
+    this.tick=setInterval(()=>{this.world.broadcast();this.flushSheet()},1000/20)
     if(!this.ephemeral)this.clock=setInterval(async()=>{
      if(this.readingClock)return
      this.readingClock=true
@@ -73,6 +65,17 @@ export class FieldRoom{
    this.world.broadcast()
   }
   return new Response(null,{status:101,webSocket:pair[0],headers:{'Sec-WebSocket-Protocol':'meridian'}})
+ }
+ flushSheet(){
+    if(this.provisions.length){
+     const batch=this.provisions.splice(0)
+     this.stressWrites=this.stressWrites.then(async()=>{
+      for(let attempt=0;;attempt++){
+       try{await this.db.batch(batch);return}catch(e){if(attempt>=2)throw e}
+      }
+     }).catch(()=>this.peers.forEach((_,k)=>this.send(k,{report:'Workshop sheet update failed. Reopen and check Personnel.'})))
+     this.ctx.waitUntil(this.stressWrites)
+    }
  }
  send(key,packet){
   const p=this.peers.get(key)

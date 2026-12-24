@@ -22,7 +22,6 @@ function fieldRoom194(scene,time,storage,directory){
 }
 ${readFileSync('server/field-clock.js','utf8')}
 ${field}
- const workshopPersonnelDossier=${JSON.stringify(dossier)}
  ${readFileSync('server/workshop-personnel.mjs','utf8')}
  ${readFileSync('server/travel214.js','utf8')}
 `)

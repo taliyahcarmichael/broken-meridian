@@ -1347,7 +1347,11 @@ async function orsa116(db,q,user,body,send,fail){
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Driving','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
   return {id:row.id,version:row.version,sprite:f.sprite==='natasha'?'natasha':'',fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),gear:natasha216(f,arms)}
  }
- const actor=async seat=>fieldProfile(await q("SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY f.id LIMIT 1",crew,seat).first())
+ const actor=async seat=>{
+  const canonical=gm&&await q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='workshop_personnel'").first()
+  const order=canonical?'CASE WHEN f.id=(SELECT file FROM workshop_personnel WHERE crew=l.crew) THEN 0 ELSE 1 END,':''
+  return fieldProfile(await q('SELECT f.id,f.version,f.name,f.data FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND l.seat=? ORDER BY '+order+'f.id LIMIT 1',crew,seat).first())
+ }
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
@@ -1403,7 +1407,7 @@ async function orsa116(db,q,user,body,send,fail){
   const {file,version,damage,stress,gear:g}=body
   const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
   const caps=[30,12,6,3,2,15,6,30,20,30,2,5,7]
-  if(!valid(damage,4)||!valid(stress,6)||!g||!valid(g.slot,12)||!valid(g.helmet,1)||!valid(g.vest,2)||typeof g.plate!=='boolean'||!g.bag||typeof g.bag!=='object'||!Object.entries(g.bag).every(([k,v])=>['ak','pistol','shell','smoke','flare','food','med','cell','flak','helmet','vest','intel','parts','scope','thermometer','splint','medbag','face1','cartridge','geiger','radmed','remedy','fresh','spoiled','torso1','torso2','outer1','outer2','outer3','legs1','legs2','feet1','feet2'].includes(k)&&valid(v,2000))||!['owned','loaded','reserve'].every(k=>Array.isArray(g[k])&&g[k].length===13)||!g.owned.every(b=>typeof b==='boolean')||!g.loaded.every((n,i)=>valid(n,caps[i]))||!g.reserve.every(n=>valid(n,2000)))return fail('Invalid field record')
+  if(!valid(damage,6)||!valid(stress,6)||!g||!valid(g.slot,12)||!valid(g.helmet,1)||!valid(g.vest,2)||typeof g.plate!=='boolean'||!g.bag||typeof g.bag!=='object'||!Object.entries(g.bag).every(([k,v])=>['ak','pistol','shell','smoke','flare','food','med','cell','flak','helmet','vest','intel','parts','scope','thermometer','splint','medbag','face1','cartridge','geiger','radmed','remedy','fresh','spoiled','torso1','torso2','outer1','outer2','outer3','legs1','legs2','feet1','feet2'].includes(k)&&valid(v,2000))||!['owned','loaded','reserve'].every(k=>Array.isArray(g[k])&&g[k].length===13)||!g.owned.every(b=>typeof b==='boolean')||!g.loaded.every((n,i)=>valid(n,caps[i]))||!g.reserve.every(n=>valid(n,2000)))return fail('Invalid field record')
   const row=await q("SELECT f.data FROM files f JOIN bm_links l ON f.id=l.file WHERE f.id=? AND f.version=? AND l.crew=? AND (l.seat=? OR EXISTS(SELECT 1 FROM bm_"+crew+"_vtt_seats s WHERE s.round=? AND (s.hero=l.file OR s.hero=l.seat)))",file,version,crew,id,live.round).first()
   if(!row)return fail('Sheet changed or seat left. Reopen before syncing.',409)
   const f=JSON.parse(row.data)

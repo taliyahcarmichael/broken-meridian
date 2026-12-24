@@ -78,8 +78,7 @@ async function refresh(force=true,opening=false){
  try{
   let next=await api('list')
   if(opening&&next.gm){
-   const local=next.actors.some(a=>a.callsign==='Natasha'||a.name==='Natalia Dmitrievna')?null:
-     (await published().catch(()=>[])).find(f=>f.serial==='VF · BZ-086'||f.sprite==='natasha')
+   const local=(await published().catch(()=>[])).find(f=>f.serial==='VF · BZ-086'||f.sprite==='natasha')
    next=await api('list',{workshopRoster:true,...(local?{source:{id:local.id,key:local._key}}:{})})
   }
   if(req!==ticket)return

@@ -467,7 +467,7 @@ function check(p, label, modifier = 0) {
   note(p, label + "  " + rolls.join(" / ") + "  \xB7  " + (hits ? hits + " success" : "failed"));
   return hits;
 }
-function trauma(seats) {
+function trauma(seats,onDamage) {
   const get = (id) => seats.get(id)?.p;
   function release(p) {
     const rider = get(p.carrying), carrier = get(p.rider);
@@ -591,6 +591,7 @@ function trauma(seats) {
   function hit(p, damage, critical, location = null) {
     if (p.dead) return;
     release(p);
+    if(damage>0)onDamage?.(p,damage)
     p.health = Math.max(0, p.health - damage);
     p.action = null;
     p.vx = p.vy = 0;
@@ -691,6 +692,8 @@ function trauma(seats) {
       t.tried.push(s.key);
       if (n) {
         if(t.noDamageHealing){note(p,"Damage recovery requires food and water");return}
+        const healed=Math.min(4,n)-t.health
+        if(healed>0)onDamage?.(t,-healed)
         t.health = Math.min(4, n);
         t.ko = false;
       }
@@ -978,7 +981,12 @@ function room(storage = null, all = false, directory = []) {
   let fields = [];
   const seats = /* @__PURE__ */ new Map();
   let resetID = 0, turn = -1, round = 0, epoch = 0, bots = targets(), events = [], serial = 0;
-  const care = trauma(seats);
+  const care = trauma(seats,(p,damage)=>{
+    if(p.file200&&host?.provision){
+      host.provision(p.file200,'damage',damage)
+      if(p.sheetDamage!=null)p.sheetDamage=Math.max(0,Math.min(6,p.sheetDamage+damage))
+    }
+  });
   let live = false, hostile = false, nextFire = 0;
   const profiles = /* @__PURE__ */ new Map();
   installLayout([]);
@@ -1908,9 +1916,10 @@ function room(storage = null, all = false, directory = []) {
     player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||npc?.strDie||8
     if (!player.health) player.prone = true;
     player.ammo = player.loaded[player.slot];
-    player.file200=npc?undefined:actor?.id
-    s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: npc?undefined:actor?.id, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
+    player.file200=npc?player.sourceFile:actor?.id
+    s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: player.file200, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
     }
+    if(player.sourceFile){s.file=player.file200=player.sourceFile}
     seats.set(id, s);
     if (!npc && turn >= 0 && !order.includes(id)) order.push(id);
     if(gm&&!host)loadNPCs()
@@ -2004,7 +2013,7 @@ function room(storage = null, all = false, directory = []) {
         }
         if (turn !== -1 && turn !== id) return;
         if(truck173&&m.cmd==='tractor'){
-          if(p.action||p.drag||p.rider>=0||p.carrying>=0||p.npc||turn>=0&&!p.fast&& !String(m.key).startsWith('extinguish:'))return
+          if(p.action||p.drag||p.rider>=0||p.carrying>=0||(p.npc&&!p.sourceFile)||turn>=0&&!p.fast&& !String(m.key).startsWith('extinguish:'))return
           const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
           if(typeof m.key==='string'&&m.key.startsWith('extinguish:')){
             if(turn>=0&&!p.slow)return
@@ -2428,6 +2437,7 @@ function room(storage = null, all = false, directory = []) {
         if(r.dead){p.dead=true;p.health=0}
         if(p.sheetCanteen===undefined){p.canteen=r.canteen??(p.canteen||Math.min(5,(r.waterRations||0)*2));p.packedWater=Math.max(0,(r.waterRations||0)*2-p.canteen);p.sheetCanteen=true}
       }
+      if(s.version>=r.base&&r.base!=null&&s.version<=r.version)s.version=r.version
       p.stress=r.stress||0
       p.sleepDeprived=!!r.deprived;p.forcedSleep=!!r.forced
       if(p.forcedSleep){p.vx=p.vy=0;p.action=p.watch=p.drag=null;p.prone=true;if(turn===p.id)next()}
@@ -2438,7 +2448,7 @@ function room(storage = null, all = false, directory = []) {
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {
     const { bag, helmet, vest, plate, owned, reserve, loaded, slot } = p;
-    return { file: seats.get(p.id)?.file, id: p.id, damage: 4 - p.health, stress: Math.min(6, p.stress), gear: { bag, helmet, vest, plate, owned, reserve, loaded, slot } };
+    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { bag, helmet, vest, plate, owned, reserve, loaded, slot } };
   }) };
 }
 export {
