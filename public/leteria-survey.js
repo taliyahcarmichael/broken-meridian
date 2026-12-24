@@ -121,6 +121,13 @@ function prepareLeteria(workerMode=false){
    if(terrain(x,y)!==4&&!crossings.some(p=>(p.x-x)**2+(p.y-y)**2<.5))crossings.push({x,y,angle:Math.atan2(dy,dx)})
   }})
  }
+ // Authored Leteria rail alignments in survey kilometres.
+ const railway=new Path2D();
+ for(const route of [
+  [[2618,1371],[2614,1388],[2615,1408],[2626,1424],[2638,1439],[2631,1462],[2630,1480],[2642,1500],[2651,1516],[2657,1536],[2664,1555],[2676,1566],[2694,1575],[2703,1580]],
+  [[2501,1517],[2521,1522],[2546,1521],[2565,1518],[2583,1520],[2604,1525],[2622,1526],[2640,1521],[2651,1516]],
+  [[2020,2254],[2039,2262],[2053,2276],[2073,2292],[2091,2311],[2118,2323],[2155,2336],[2191,2349],[2228,2345],[2256,2348]]
+ ])railway.addPath(path(route.flat()));
  function lines(c,arr,color,width){c.strokeStyle=color;c.lineWidth=width;for(const line of arr)c.stroke(line.path)}
 
  // Layout is in survey kilometres. Each patch has a stable centre and outline.
@@ -153,13 +160,6 @@ function prepareLeteria(workerMode=false){
     if(noise(x/13,y/13)+noise(col*2,row*3)*.5<.04)continue;
     if(!inkBiome(x,y))continue;
     const id=landscape(x,y);
-    if(id===0){
-     if(noise(x/13,y/11)<.14)continue;
-     const lean=.22+.24*noise(row,col);
-     c.beginPath();c.strokeStyle='#56643e91';c.lineWidth=.13;
-     c.moveTo(x-.43,y-.35);c.quadraticCurveTo(x-.12,y-.29,x,y);
-     c.quadraticCurveTo(x+.06,y-.52,x+lean,y-.79);c.stroke();continue
-    }
     if(id!==5&&id!==1)continue;
     const h=.24+.48*(.5+noise(col*17,row*11));
     c.beginPath();
@@ -186,16 +186,6 @@ function prepareLeteria(workerMode=false){
   const g=mask.getContext('2d'),scale=tilePixels/tileKm;
   g.setTransform(scale,0,0,scale,1-col*tilePixels,1-row*tilePixels);
   for(const width of [14,10,6]){g.strokeStyle='#ff00004d';g.lineWidth=width;g.stroke(shore)}
-  g.strokeStyle='#00ff00';g.lineCap='round';
-  for(let a=Math.floor((col*tileKm-8)/64);a<=Math.floor(((col+1)*tileKm+8)/64);a++)for(let b=Math.floor((row*tileKm-8)/64);b<=Math.floor(((row+1)*tileKm+8)/64);b++){
-   for(const [p,q] of riverBins.get(a+','+b)||[]){
-    const x=(p[0]+q[0])/2,y=(p[1]+q[1])/2;
-    const slope=Math.hypot(height(x+4,y)-height(x-4,y),height(x,y+4)-height(x,y-4));
-    const breadth=2+8/(1+slope)+2*noise(x/9,y/9);
-    g.beginPath();g.moveTo(...p);g.lineTo(...q);
-    for(const fraction of [1,.68,.38]){g.lineWidth=breadth*fraction;g.strokeStyle='#00ff0052';g.stroke()}
-   }
-  }
   // Old field strips follow the local road approach and thin out beyond each ruin.
   for(const [town,site] of buildings){
    const [x,y]=town,reach=4+site.radius*1.8;
@@ -223,7 +213,6 @@ function prepareLeteria(workerMode=false){
    const influence=mask[n+3]/255,temperate=type===0||type===1;
    if(influence&&temperate){
     if(mask[n+2]>128){rgb=field>0?[174,167,118]:[202,191,148];opacity=210*influence}
-    else if(mask[n+1]>128){rgb=field>.05?[112,139,96]:[155,173,123];opacity=(185+55*field)*influence}
     else if(mask[n]>128){rgb=field>.12?[151,151,115]:[214,202,159];opacity=(160+70*field)*influence}
    }
    for(let k=0;k<3;k++)pixels.data[n+k]=printRGB[type][k]+(rgb[k]-printRGB[type][k])*opacity/255;
@@ -244,7 +233,7 @@ function prepareLeteria(workerMode=false){
   if(useIdle||!window.Worker||!window.OffscreenCanvas){fallback();return}
   try{
    if(!generator){
-    generator=new Worker('/leteria-cover-worker.js?v=5');
+    generator=new Worker('/leteria-cover-worker.js?v=6');
     generator.onmessage=({data})=>finish(data.i,data.j,data.level,data.tile)
    }
    generator.onerror=fallback;generator.postMessage({i,j,level})
@@ -305,6 +294,7 @@ function prepareLeteria(workerMode=false){
   c.beginPath();
   if(t===1){for(const [x,y] of [[-4,2],[2,-1],[5,4]]){c.moveTo(x-2,y);c.lineTo(x,y-4);c.lineTo(x+2,y);c.closePath()}c.fill()}
   if(t===2||t===3){c.moveTo(-6,3);c.lineTo(-2,t===3?-4:0);c.lineTo(1,2);c.lineTo(3,-1);c.lineTo(6,3);c.stroke()}
+  if(t===0){c.arc(0,0,.9,0,2*Math.PI);c.fill();return}
   if(t===5){c.moveTo(-6,3);c.lineTo(5,3);c.moveTo(-1,2);c.lineTo(-3,-2);c.moveTo(0,2);c.lineTo(1,-4);c.stroke()}
  }
  const stamps=palette.map((color,type)=>{const tile=canvas();tile.width=64;tile.height=74;const g=tile.getContext('2d');g.translate(32,37);g.scale(2.6,2.6);g.beginPath();for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;g.lineTo(13.9*Math.cos(a),13.9*Math.sin(a))}g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#675f4b66';g.lineWidth=.55;g.stroke();symbol(g,type);return tile});
@@ -406,6 +396,10 @@ function prepareLeteria(workerMode=false){
    c.save();c.lineJoin='round';c.lineCap='round';
    if(zoom>6){lines(c,trails,'#e1d4b8',2.4/s);c.setLineDash([3/s,2.3/s]);lines(c,trails,'#685845',1.65/s);c.setLineDash([])}
    lines(c,roads,'#dfd1b9',4.5/s);lines(c,roads,'#796957',2.9/s);c.restore()
+  }
+  if(on(railLayer)&&zoom>1.5){
+   c.save();c.clip(shore,'evenodd');c.strokeStyle='#822d28';c.lineWidth=3.4/s;
+   c.setLineDash([8/s,4/s]);c.stroke(railway);c.restore()
   }
   sites(c);
   if(on(layers[1])&&on(layers[6])&&s>=1.2)for(const p of crossings){
