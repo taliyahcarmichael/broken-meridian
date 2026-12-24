@@ -5,6 +5,8 @@ const loot=worldLoot()
 const unit=id=>({id,x:640,y:448,search:-1,bag:{},loaded:[0],slot:0,carrying:-1,rider:-1,health:4})
 const p=unit(1),q=unit(2)
 const options=()=>loot.snapshot(p,[],()=>true).options
+assert(!options().some(o=>o.kind==='ground'),'21 units is beyond arm’s reach')
+p.x=q.x=642
 const pouch=options().find(o=>o.kind==='ground')
 assert.ok(pouch.preview.some(i=>i.key==='med'))
 const cmd={cmd:'quick',item:'med',source:pouch.id,version:pouch.version}

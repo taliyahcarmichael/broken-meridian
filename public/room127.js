@@ -279,7 +279,7 @@ function gap(g, p) {
 }
 function nearbyGate(p) {
   return gates.findIndex((g) => {
-    if (gap(g, p) > 38 || p.x < g.x || p.x > g.x + g.w) return false;
+    if (gap(g, p) > 20 || p.x < g.x || p.x > g.x + g.w) return false;
     const dy = p.y < g.y ? g.y - p.y : p.y - g.y - g.h;
     return dy <= 0 || ray(p.x, p.y, p.y < g.y ? Math.PI / 2 : -Math.PI / 2, dy) >= dy - 0.01;
   });
@@ -354,7 +354,7 @@ function switchGrid(grid) {
 function panelNear(p) {
   return panels.findIndex((t) => {
     const d = Math.hypot(t.x - p.x, t.y - p.y);
-    return d <= 29 && ray(p.x, p.y, Math.atan2(t.y - p.y, t.x - p.x), d) >= d - 0.01;
+    return d <= 20 && ray(p.x, p.y, Math.atan2(t.y - p.y, t.x - p.x), d) >= d - 0.01;
   });
 }
 function lampAim(p, a, d, limit, broken) {
@@ -814,7 +814,7 @@ function worldLoot(saved = null) {
     }
     const x = Math.max(o.x, Math.min(p.x, o.x + o.w)), y = Math.max(o.y, Math.min(p.y, o.y + o.h));
     const d = Math.hypot(x - p.x, y - p.y);
-    return d <= 35 && !obscured(p, { x, y }, fields) && ray(p.x, p.y, Math.atan2(y - p.y, x - p.x), d) >= d - 0.01;
+    return d <= (o.bay?35:20) && !obscured(p, { x, y }, fields) && ray(p.x, p.y, Math.atan2(y - p.y, x - p.x), d) >= d - 0.01;
   }
   function snapshot(p, fields, visible) {
     const options = [], ground = [];
@@ -845,7 +845,7 @@ function worldLoot(saved = null) {
     if (!o || !near(p, o, fields) || ["body", "ground"].includes(o.kind) && !visible({ x: o.x + o.w / 2, y: o.y + o.h / 2 })) return;
     if (m.cmd === "search") {
       p.search = o.id;
-      return;
+      return true;
     }
     const quick=m.cmd==="quick";
     if(m.version!==o.version){if(o.bay)note(p,'Cargo changed · try again');return}
@@ -1544,7 +1544,10 @@ function room(storage = null, all = false, directory = []) {
   }
   function work175(p,tool=false,obj){
     p.sling175=false;p.job175=tool?1020:620;p.tool175=tool
-    if(obj)p.workAngle175=Math.atan2(obj.y-p.y,obj.x-p.x)
+    if(obj){
+      const x=Math.max(obj.x,Math.min(p.x,obj.x+(obj.w||0))),y=Math.max(obj.y,Math.min(p.y,obj.y+(obj.h||0)))
+      p.workAngle175=Math.atan2(y-p.y,x-p.x)
+    }
     else p.workAngle175=p.a
   }
   function advance(p, now) {
@@ -2281,7 +2284,12 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         if (["search", "take", "store","quick"].includes(m.cmd)) {
-          if(m.cmd==="search"||m.cmd==="quick")work175(p);const moved=loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
+          const moved=loot.transfer(p, m, fields, (t) => sees(p, t, [...seats.values()].map((v) => v.p), fields));
+          if(moved){
+            const object=loot.list[m.source]
+            work175(p,false,object)
+            p.poseCue=object.kind==='ground'?'pickup':'reach';p.poseMs=p.job175=720
+          }
           if(m.cmd==="quick"&&moved!==undefined)note(p,moved?"Picked up · "+(goods[m.item]?.[0]||kit[Number(m.item.slice(3))]?.name||"Item"):"No space for this item");
           broadcast();
           return;
@@ -2318,7 +2326,7 @@ function room(storage = null, all = false, directory = []) {
           if (turn >= 0 && turn !== id || p.action) return;
           const nextMask = toggleGate(doors, p, [...bots, ...Array.from(seats.values(), (v) => v.p)], m.slot);
           if (nextMask !== doors) {
-            work175(p);doors = nextMask;
+            work175(p,false,gates[nearbyGate(p)]);p.poseCue='reach';p.poseMs=p.job175=720;doors = nextMask;
             applyDoors(doors);
             broadcast();
           }
