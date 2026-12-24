@@ -170,7 +170,7 @@ function canPose137(p,cmd){
 }
 function ray(...args){return trace137(...args)}
 var lights = street141?street141.lights.slice():[[534, 302, 168, 0], [692, 301, 161, 1], [812, 303, 125, 0], [901, 137, 106, 1], [782, 132, 99, 1], [461, 71, 183, 1], [282, 256, 130, 0], [684, 73, 154, 0], [502, 543, 163, 1], [632, 542, 140, 0], [801, 802, 184, 0], [402, 801, 174, 1], [568, 650, 136, 1], [180, 393, 165, 1], [217, 525, 164, 0], [1e3, 383, 157, 0], [1050, 523, 188, 1], [1051, 164, 153, 1], [1024, 811, 174, 0], [112, 78, 156, 0], [251, 768, 150, 1], [616, 374, 156, 1], [920, 459, 134, 1], [1163, 401, 186, 0], [1140, 737, 146, 0], [974, 629, 123, 0], [108, 580, 121, 1]];
-var vision = { near: 14, dark: 65, far: 315, nv: 390, angle: 1.19, beam: 0.36, reach: 300, lit: 0.34 };
+var vision = { near: 14, awareness: 56, dark: 65, far: 315, nv: 390, angle: 1.19, beam: 0.36, reach: 300, lit: 0.34 };
 function clear(x, y, t, standing = false) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
   return ray(x, y, Math.atan2(dy, dx), d, standing) >= d - 1e-3;
@@ -181,6 +181,7 @@ function sees(p, t, players, fields = []) {
   const x = t.x - p.x, y = t.y - p.y, d = Math.hypot(x, y);
   if (d > (p.nv ? vision.nv : vision.far) || !visible137(p,t)) return false;
   if (obscured(p, t, fields)) return false;
+  if (!p.npc && p.health > 0 && t.health > 0 && d <= vision.awareness) return true;
   if (d <= vision.near || (p.type==="Cinderback" && d<165)) return true;
   if (x * Math.cos(p.a) + y * Math.sin(p.a) < d * Math.cos(vision.angle)) return false;
   if (d <= vision.dark || p.nv || t.light) return true;
