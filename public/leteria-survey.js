@@ -104,6 +104,13 @@ function prepareLeteria(){
     const x=(col+.5+noise(col*13,row*7)*.94)*step,y=(row+.5+noise(row*19,col*3)*.94)*step;
     if(noise(x/13,y/13)+noise(col*2,row*3)*.5<.04)continue;
     const id=biome(x,y);
+    if(id===3||id===4){
+     if(noise(x/13,y/11)<.14)continue;
+     const lean=.22+.24*noise(row,col);
+     c.beginPath();c.strokeStyle='#56643e91';c.lineWidth=.13;
+     c.moveTo(x-.43,y-.35);c.quadraticCurveTo(x-.12,y-.29,x,y);
+     c.quadraticCurveTo(x+.06,y-.52,x+lean,y-.79);c.stroke();continue
+    }
     if(id!==12&&(id<5||id>9))continue;
     const h=.24+.48*(.5+noise(col*17,row*11));
     c.beginPath();
@@ -119,6 +126,44 @@ function prepareLeteria(){
     }
    }
   }
+  c.restore()
+ }
+ // Printed land-cover detail is illustrative within each surveyed biome.
+ // Cache world-aligned tiles so detail keeps its position as the chart moves.
+ const coverTiles=new Map(),tileKm=64,tilePixels=160;
+ const localInks=[
+  null,['#dfcc9d','#ae885c'],['#ced1aa','#8e986e'],['#ded0a3','#88935e'],
+  ['#e0d8b4','#8e9c69'],['#acba8b','#536f47'],['#96ac80','#406341'],
+  ['#78936d','#365f44'],['#97aa89','#486951'],['#99a67a','#435b39'],
+  ['#c7b190','#927657'],['#f1f0e4','#bacbd0'],['#b1c299','#658861']
+ ].map(pair=>pair?.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))));
+ function coverTile(col,row){
+  const key=col+','+row;
+  if(coverTiles.has(key))return coverTiles.get(key);
+  const tile=document.createElement('canvas');tile.width=tile.height=tilePixels+2;
+  const g=tile.getContext('2d'),pixels=g.createImageData(tile.width,tile.height);
+  for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
+   const x=col*tileKm+(i-.5)*tileKm/tilePixels,y=row*tileKm+(j-.5)*tileKm/tilePixels;
+   const pair=localInks[biome(x,y)];if(!pair)continue;
+   const u=x+17*noise(x/19,y/19),v=y+16*noise(y/23,x/23);
+   const field=noise(u/13,v/11)+.52*noise(u/5,v/5)+.17*noise(x/2.1,y/2.1)
+     +.22*noise(x/47,y/47)+.08*Math.sin(height(x,y)*.37);
+   const distance=Math.abs(field)-.105;
+   if(distance<=0)continue;
+   const rgb=pair[field>0?1:0],n=4*(i+j*tile.width);
+   pixels.data[n]=rgb[0];pixels.data[n+1]=rgb[1];pixels.data[n+2]=rgb[2];
+   pixels.data[n+3]=Math.min(1,distance*14)*220
+  }
+  g.putImageData(pixels,0,0);if(coverTiles.size>=128)coverTiles.delete(coverTiles.keys().next().value);
+  coverTiles.set(key,tile);return tile
+ }
+ function localCover(c){
+  if(s<1.7)return;
+  const [w,n]=world([0,0]),[e,b]=world([W,H]);
+  c.save();c.clip(shore,'evenodd');c.globalAlpha=Math.min(1,(s-1.7)/1.3);
+  for(let j=Math.floor(Math.max(T,n)/tileKm);j<=Math.floor(Math.min(B,b)/tileKm);j++)
+   for(let i=Math.floor(Math.max(L,w)/tileKm);i<=Math.floor(Math.min(R,e)/tileKm);i++)
+    c.drawImage(coverTile(i,j),1,1,tilePixels,tilePixels,i*tileKm,j*tileKm,tileKm,tileKm);
   c.restore()
  }
  function drawCover(c){
@@ -178,7 +223,7 @@ function prepareLeteria(){
   const [west,north]=world([0,0]),[east,south]=world([W,H]);c.save();c.clip(shore,'evenodd');
   for(const [town,site] of buildings){
    const [x,y,,pop]=town;if(x<west-6||x>east+6||y<north-6||y>south+6||pop<45/zoom)continue;
-   c.save();c.translate(x,y);const scale=Math.max(1,4/(s*site.radius));c.scale(scale,scale);ruinInk(c,site);c.restore()
+   c.save();c.translate(x,y);const scale=Math.max(1,8/(s*site.radius));c.scale(scale,scale);ruinInk(c,site);c.restore()
   }c.restore()
  }
  function coordinates(c){
@@ -206,16 +251,16 @@ function prepareLeteria(){
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();land(c);
   c.save();c.clip(shore,'evenodd');c.lineWidth=1.4/s;c.strokeStyle='#eee5c3b0';c.stroke(shore);c.restore();
-  drawCover(c);habitatInk(c);
+  localCover(c);drawCover(c);habitatInk(c);
   if(on(layers[9]))renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
 
   if(on(layers[1])){c.save();c.clip(shore,'evenodd');c.lineJoin='round';c.lineCap='round';
-   for(const r of riverLines){const width=Math.max(1.1/s,Math.min(1.7,.12+Math.sqrt(r.flow)*.032));
+   for(const r of riverLines){const width=Math.max(1.7/s,Math.min(1.7,.12+Math.sqrt(r.flow)*.032));
     c.lineWidth=width+1/s;c.strokeStyle='#d9d4b9';c.stroke(r.path);c.lineWidth=width;c.strokeStyle='#557c90';c.stroke(r.path)}c.restore()}
   if(on(layers[6])&&zoom>1.5){
    c.save();c.lineJoin='round';c.lineCap='round';
-   if(zoom>6){lines(c,trails,'#e1d4b8',2.4/s);c.setLineDash([3/s,2.3/s]);lines(c,trails,'#796c55',1.25/s);c.setLineDash([])}
-   lines(c,roads,'#675044',4/s);lines(c,roads,'#dfc8a5',2.7/s);lines(c,roads,'#9c7155',1.05/s);c.restore()
+   if(zoom>6){lines(c,trails,'#e1d4b8',2.4/s);c.setLineDash([3/s,2.3/s]);lines(c,trails,'#685845',1.65/s);c.setLineDash([])}
+   lines(c,roads,'#675044',4/s);lines(c,roads,'#dfc8a5',2.7/s);lines(c,roads,'#96583e',1.75/s);c.restore()
   }
   sites(c);
   if(on(layers[1])&&on(layers[6])&&s>=1.2)for(const p of crossings){
