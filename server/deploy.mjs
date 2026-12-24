@@ -8,6 +8,7 @@ const field=readFileSync('server/field.js','utf8')
 // Each invocation gets fresh map globals, including collision and lighting state.
 writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runtime
 ${read('stores196.js')}
+const officeNatasha=${JSON.stringify(dossier)}
 const workshopTestDossier=${JSON.stringify(testDossier)}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
@@ -26,6 +27,7 @@ function fieldRoom194(scene,time,storage,directory){
 }
 ${readFileSync('server/field-clock.js','utf8')}
 ${field}
+ ${readFileSync('server/office-register.mjs','utf8')}
  ${readFileSync('server/workshop-personnel.mjs','utf8')}
  ${readFileSync('server/travel214.js','utf8')}
 `)

@@ -31,7 +31,7 @@ const backgrounds={
  ['Travelling family','Road camp','Convoy watch','Your last campsite is empty. Someone folded the awning the way your mother taught you.'],
  ['Salvage crew','Low Cairn','Wreck recovery','You found a working filter in a wreck. Two households had already been promised the first one.']]]
 }
-function enlist({ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
+function enlist({register,ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
 const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
 const current=()=>backgrounds[s.origin]?.[2]?.[s.background]
@@ -96,7 +96,14 @@ function preset(){
  s.rank=['Civilian','Private','Corporal','Courier','Specialist','Sergeant','Lieutenant','Sergeant','Agent'][s.role]
  s.weapon=r[6];s.option=s.secondary=s.utility=null
 }
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(s))}catch{dlg.querySelector('output').textContent='Draft cannot be saved here'}}
+let rev=0,writes=Promise.resolve(),draftError=null
+const persistDraft=draft=>{
+ const snapshot=structuredClone(draft)
+ writes=writes.then(async()=>{const ack=await register('intake',{draft:snapshot,rev});rev=ack.rev;draftError=null}).catch(e=>{draftError=e;const out=dlg.querySelector('output');if(out)out.textContent=e.message})
+ return writes
+}
+const save=()=>persistDraft(s)
+
 const options=a=>a.map(v=>Array.isArray(v)?v:[v,v])
 const field=(k,title,list,ph='')=>'<label>'+title+(list?'<select data-f="'+k+'">'+options(list).map(([v,n])=>'<option value="'+esc(v)+'" '+(String(s[k])===String(v)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>':'<input maxlength="128" data-f="'+k+'" value="'+esc(s[k])+'" placeholder="'+esc(ph)+'" '+(k==='home'?'list="birthplaces"':k==='buddy'?'list="team"':'')+'>')+'</label>'
 const note=(k,t,ph='')=>'<label>'+t+'<textarea data-f="'+k+'" placeholder="'+esc(ph)+'">'+esc(s[k])+'</textarea></label>'
@@ -353,8 +360,8 @@ function render(){
  break}
  case 5:
  a='<h2>'+esc(s.name)+'</h2><p>'+esc(f.power)+' · '+esc(f.role)+'</p><p>'+esc([f.nationality,f.home,f.unit].filter(Boolean).join(' · '))+'</p>'+summary()+loads(f)+'<p>Hit capacity '+Math.ceil((die[f.STR]+die[f.AGL])/4)+' · Stress capacity '+Math.ceil((die[f.INT]+die[f.EMP])/4)+' · Rads '+f.perm+'</p>'+noteView(f)
- b='<h2>Service record</h2>'+f.service.map(row=>'<p>'+esc(row[0]+' · '+row[1]+' · '+row[2])+'</p>').join('')+'<p>'+esc(f.arms.map(row=>row[0]).join(' + '))+' · '+esc(packs[s.origin]||packs.local)+'</p><p>Public filing saves every tab, including your journal, on the server. Anyone can read it. Only this browser can edit it.</p>'+btn('local','Keep as local draft')
- next='File publicly'
+ b='<h2>Service record</h2>'+f.service.map(row=>'<p>'+esc(row[0]+' · '+row[1]+' · '+row[2])+'</p>').join('')+'<p>'+esc(f.arms.map(row=>row[0]).join(' + '))+' · '+esc(packs[s.origin]||packs.local)+'</p><p>Filing saves this character to the server and adds them to campaign Actors.</p>'
+ next='File with campaign'
  }
  if(m&&s.page===0&&!s.rolled)next='Roll childhood'
  if(s.page===3)next='Roll issue'
@@ -402,12 +409,12 @@ dlg.onchange=e=>{
 }
 async function complete(pub){
  if(!await finishFile(file(),pub))return
- dlg.close();try{localStorage.removeItem(key)}catch{};s=null
+ await persistDraft(null);dlg.close();s=null
 }
 dlg.onclick=async e=>{
  const action=e.target.closest('button')?.dataset.act
  if(!action)return
- if(action==='pause'){save();dlg.close();return}
+ if(action==='pause'){await save();if(!draftError)dlg.close();return}
  if(action==='reset'){if(!await ask('Discard this unfinished intake and start over?'))return;start()}
  if(action==='preset')preset()
  if(action==='back')s.page--
@@ -488,8 +495,12 @@ function applyStep(){
  }
 
 }
-return ()=>{
- if(!s)try{s=JSON.parse(localStorage.getItem(key))}catch{}
+return async()=>{
+ if(!s)try{
+  const saved=await register('intake');s=saved.draft;rev=saved.rev;
+  const old=localStorage.getItem(key)
+  if(!s&&old&&await ask('Move your previous enlistment draft into this campaign?','Move draft')){s=JSON.parse(old);await save();if(!draftError)localStorage.removeItem(key)}
+ }catch(e){await ask(e.message,'OK');return}
  if(!s)start()
  if(!s.issueRevision){
   if(!life()&&s.page<=1&&((s.role===3&&s.base==='BABC')||(s.role===4&&s.base==='BBAC')))s.base=roles[s.role][5]

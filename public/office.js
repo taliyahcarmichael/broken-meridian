@@ -57,60 +57,53 @@ function status(s){$('#save').textContent=s}
 const main=$('main'),api='/api/sheets',pending=new Map(),busy=new Set()
 let visitors=[],remote=false
 function payload(r){return Object.fromEntries(Object.entries(r).filter(([k])=>!k.startsWith('_')))}
+const session=localStorage.getItem('bm.seat.v1')
+async function register(action,params={}){
+ if(!session||session!==localStorage.getItem('bm.seat.v1'))throw Error('Sign in at Home to open Personnel.')
+ const res=await fetch('/api/actors',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+session,'Content-Type':'application/json'},body:JSON.stringify({op:'officeRegister',action,...params})})
+ const result=await res.json();if(!res.ok)throw Error(result.error||'Personnel server unavailable.')
+ return result
+}
 async function refresh(){
- try{
- const res=await fetch(api,{cache:'no-store'})
- if(!res.ok)throw Error()
- visitors=(await res.json()).filter(r=>!roster.some(a=>a.id===r.id))
- $('#online').textContent='Shared register · '+(visitors.length+roster.filter(a=>a._version).length)
- rosterView()
- }catch{$('#online').textContent='Server unavailable'}
-}
-function cache(r){
- if(!db)return
- db.transaction('files','readwrite').objectStore('files').put(r)
-}
-function publish(r){
- r._key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
- delete r.sample
- save();draw();if(desk.classList.contains('closed'))closedFile()
+ const {rows}=await register('roster')
+ visitors=rows.filter(r=>!roster.some(a=>a.id===r.id))
+ $('#online').textContent='Campaign register · '+rows.length
+ if(pc)rosterView()
+ return rows
 }
 function queue(r){
- r._pending=true
- clearTimeout(pending.get(r))
- pending.set(r,setTimeout(()=>sync(r),420))
+ r._pending=true;clearTimeout(pending.get(r))
+ pending.set(r,setTimeout(()=>sync(r),350))
 }
 async function sync(r){
- if(busy.has(r))return
- busy.add(r);pending.delete(r)
- if(pc===r)status('Sending to register…')
+ if(busy.has(r))return false
+ clearTimeout(pending.get(r));pending.delete(r);busy.add(r)
  try{
- const res=await fetch(api+'/'+r.id,{method:'PUT',headers:{Authorization:'Bearer '+r._key},body:JSON.stringify({file:payload(r),version:r._version||0})})
- if(!res.ok)throw Error(res.status===409?'Version conflict · export a copy':res.status===413?'File too large · reduce portrait':'Server save failed')
- const first=!r._version
- r._version=(await res.json()).version;r._pending=pending.has(r);cache(r)
- if(first)refresh()
- if(pc===r&&!r._pending){status('✓ Saved on server · public');rosterView()}
- }catch(e){if(pc===r)status(e.message+' · retry below')}
- finally{busy.delete(r);if(pending.has(r)){clearTimeout(pending.get(r));sync(r)}else if(pc===r)controls()}
+  const result=await register('save',{file:r.id,version:r._version||0,data:payload(r)})
+  r._version=result.version;r._pending=pending.has(r);dirty=r._pending
+  if(pc===r){status(r._pending?'Saving…':'Saved on server');rosterView()}
+  return true
+ }catch(e){r._pending=true;dirty=true;if(pc===r)status(e.message);return false}
+ finally{busy.delete(r);if(pending.has(r))sync(r);else if(pc===r)controls()}
 }
 function controls(){
- $('#remove').hidden=remote;$('#editFile').textContent=remote?'Edit a copy':'Edit dossier'
- $('#share').hidden=remote||!!pc._key&&!pc._pending
- $('#share').textContent=pc._key?'Retry save':'Publish full sheet'
- $('#share').disabled=busy.has(pc)||pending.has(pc)
- if(!remote&&pc.sprite==='natasha'){$('#share').hidden=false;$('#share').textContent=pc._version?'Link to campaign':'Publish & link to campaign'}
+ $('#remove').hidden=remote||!pc._version;$('#editFile').textContent=remote?'View dossier':'Edit dossier'
+ $('#share').hidden=remote||!pc._pending;$('#share').textContent='Retry server save';$('#share').disabled=busy.has(pc)
 }
-$('#share').onclick=async()=>{if(!remote&&pc.sprite==='natasha')return enlist216(pc);if(pc._key)sync(pc);else if(await ask('Publish all tabs, portrait and journal to everyone online?'))publish(pc)}
-$('#refresh').onclick=refresh
+$('#share').onclick=()=>sync(pc)
+$('#refresh').onclick=()=>refresh().catch(e=>status(e.message))
 async function read(id){
- try{
- const res=await fetch(api+'/'+id)
- if(!res.ok)throw Error()
- const {file}=await res.json()
- if(file.id!==id||file._key)throw Error()
- select(file,true);sound('drawer')
- }catch{status('Cannot open file · refresh register')}
+ const rows=await refresh(),entry=rows.find(a=>a.id===id)
+ if(!entry)throw Error('Dossier unavailable to this crew.')
+ const res=await fetch(api+'/'+id,{cache:'no-store'})
+ if(!res.ok)throw Error('Cannot open dossier.')
+ const {file,version}=await res.json()
+ const existing=roster.find(a=>a.id===id)
+ if(existing?._pending)return select(existing)
+ const record=Object.assign(existing||{},blank(),file,{_version:version})
+ if(entry.edit&&!existing)roster.push(record)
+ visitors=rows.filter(a=>!roster.some(r=>r.id===a.id))
+ select(record,!entry.edit);return record
 }
 const items=[
  [['Service carbine','Rifle','Ball',10,10,4,1,2,3,'—',5,0,1,'Combat',''],'Stamped at Korel. The little brass disc in the stock still carries the number of its first company.'],
@@ -174,87 +167,25 @@ function finish(panel){
 
 function save(){
  if(remote)return
- if(pc._key)queue(pc)
- controls()
- dirty=true;const v=++revision;status('Filing…')
- const fail=()=>{if(v===revision)status('Not saved · export a backup now')}
- if(!db)return fail()
- try{
- const tx=db.transaction('files','readwrite')
- tx.oncomplete=()=>{if(v===revision){dirty=false;status(pc._key?'Pending server save…':'Local draft')}}
- tx.onabort=fail;tx.objectStore('files').put(pc)
- }catch{fail()}
+ if(!pc.id){pc.id=crypto.randomUUID();roster.push(pc)}
+ dirty=true;queue(pc);controls();status('Saving to server…')
 }
-window.addEventListener('beforeunload',e=>{if(dirty||busy.size||pending.size){e.preventDefault();e.returnValue=''}})
-function select(r,guest=false){remote=guest;pc=r;controls();status(guest?'Public · read only':r._pending?'Unsynced · retry save':r._key?'Saved on server':'Local draft');tab=0;if(!remote)try{localStorage.setItem('bm-office-current',r.id)}catch{};current=0;draw();closedFile()}
-function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);const list=$('#list');list.scrollLeft=list.scrollWidth;list.scrollTop=list.scrollHeight;save()}
+function select(r,guest=false){remote=guest;pc=r;controls();status(r._pending?'Changes awaiting server':r._version?'Saved on server':'Choose or create a dossier');tab=0;current=0;draw();closedFile()}
+function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);save()}
 async function natalia216(){
- const existing=roster.find(r=>r.sprite==='natasha'||r.serial==='VF · BZ-086')
- if(existing)select(existing)
- else{
-  const res=await fetch('/natasha216.json')
-  if(!res.ok)throw Error('Dossier unavailable')
-  const natalia=await res.json()
-  create({...blank(),...natalia})
- }
- openFile()
- if(pc._version)await window.refreshDossier(pc.id)
+ const result=await register('natasha')
+ await read(result.file);openFile()
 }
-async function enlist216(r){
- const seat=localStorage.getItem('bm.seat.v1')
- if(!seat)return status('Sign in at the Gazette, then return to link Natasha.')
- const act=async body=>{
-  const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+seat,'Content-Type':'application/json'},body:JSON.stringify(body)})
-  const data=await res.json()
-  if(!res.ok)throw Error(data.error||'Crew unavailable')
-  return data
- }
- try{
-  $('#share').disabled=true
-  const current=await act({op:'list'})
-  if(current.actors.some(a=>a.id===r.id))return status('Natasha is linked to this crew.')
-  if(current.actors.some(a=>a.name===r.name))return status('A matching character already exists in Actors.')
-  if(!current.gm&&current.actors.some(a=>a.seat===current.id))return status('This seat already has a character.')
-  if(!r._key){
-   r._key=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
-   r._pending=true;cache(r)
-  }
-  if(!r._version||r._pending)await sync(r)
-  if(!r._version||r._pending)return
-  await act({op:'link',file:r.id,key:r._key})
-  const check=await act({op:'list'})
-  if(!check.actors.some(a=>a.id===r.id))throw Error('Link not confirmed. Check Actors.')
-  status('✓ Natasha linked · Open Actors at the table')
- }catch(e){status(e.message)}finally{controls()}
-}
-function launch(){
- let last;try{last=localStorage.getItem('bm-office-current')}catch{}
- if(roster.length){select(roster.find(a=>a.id===last)||roster[0])}
- else create(example())
- refresh()
- for(const r of roster)if(r._pending)queue(r)
+async function launch(){
+ const rows=await refresh()
+ if(location.hash==='#natasha')await natalia216()
+ else if(rows.length)await read(rows.find(r=>'#'+r.id===location.hash)?.id||rows[0].id)
+ else select({...blank(),name:''})
 async function refreshDossier(target){
  const id=target||pc?.id
  if(!id||!pc)return
- const local=roster.find(r=>r.id===id)
- if(local&&!local._version){
-  if(target){select(local);openFile()}
-  return
- }
- if(local?._pending||busy.has(local)||pending.has(local))return
- const before=pc
- try{
-  const response=await fetch(api+'/'+id,{cache:'no-store'})
-  if(!response.ok)throw Error()
-  const {file,version}=await response.json()
-  if(before!==pc||file.id!==id||local?._pending||busy.has(local)||pending.has(local))return
-  if(local&&version>local._version){
-   for(const k of Object.keys(payload(local)))delete local[k]
-   Object.assign(local,file,{_version:version});cache(local)
-  }
-  if(target){select(local||file,!local);openFile()}
-  else if(!local||local===pc){pc=local||file;draw()}
- }catch{if(target)status('Unable to open linked dossier')}
+ if(pc._pending||busy.has(pc))return
+ try{await read(id);if(target)openFile()}catch(e){status(e.message)}
 }
 window.refreshDossier=refreshDossier
 window.openWatchFile=async(id,page)=>{
@@ -270,11 +201,10 @@ window.openWatchFile=async(id,page)=>{
  }
  if(!id&&remote&&roster.length)select(roster[0])
  tab=page;current=0;draw();openFile()
- if(!id)status('Local file · No linked crew file selected')
+ if(!id)status('Campaign Personnel')
 }
 window.dispatchEvent(new Event('watchready'))
-const initial=location.hash.slice(1)
-if(initial==='natasha')natalia216().catch(e=>status(e.message));else refreshDossier(/^[a-f0-9-]{36}$/.test(initial)?initial:'')
+
  document.querySelectorAll('main,nav,aside,.actions button,#new').forEach(finish)
 }
 let drawerObservers=[]
@@ -293,7 +223,7 @@ function rosterView(){
   else el.dataset.open=i
   el.setAttribute('aria-pressed',r.id===pc.id)
   el.querySelector('span').textContent=r.name||'Unnamed record'
-  el.querySelector('small').textContent=guest?'Public · view':r.sample?'Example':r._key?'Yours · public':'Local draft'
+  el.querySelector('small').textContent=guest?'Public · view':r.sample?'Example':'Campaign dossier'
  })
  list.scrollTo(...pos)
 }
@@ -484,7 +414,7 @@ document.addEventListener('click',async e=>{
  const {open,tab:t,track,add,del}=b.dataset
  if(open!=null&&await safeLeave()){sound('drawer');select(roster[open])}
  if(t!=null){current=0;tab=Number(t);draw();sound();if(matchMedia('(max-width:740px)').matches)b.scrollIntoView({inline:'nearest',block:'nearest'});if(desk.getBoundingClientRect().top<0)desk.scrollIntoView()}
- if(b.dataset.read&&await safeLeave())read(b.dataset.read)
+ if(b.dataset.read&&await safeLeave())await read(b.dataset.read).catch(e=>status(e.message))
  if(b.dataset.slot!=null){current=+b.dataset.slot;draw();sound()}
  if(remote)return
  if(b.dataset.issue!=null){
@@ -501,32 +431,18 @@ document.addEventListener('click',async e=>{
  if(b.id==='upload'||b.id==='portrait')$('#picture').click()
  if(b.id==='clear'){delete pc.photo;save();draw()}
 })
-const creator=enlist({ask,blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:async(r,pub)=>{
+const creator=enlist({register,ask,blank,attrs,die,esc,powers,sound,companions:()=>[...roster,...visitors].map(r=>r.name).filter(Boolean),finishFile:async(r,pub)=>{
  if(!await safeLeave())return false
- create(r);if(pub)publish(pc);sound('drawer');return true
+ create(r);const saved=await sync(pc);if(saved)sound('drawer');return saved
 }})
 $('#new').onclick=async()=>{if(pc&&await safeLeave())creator()}
 $('#remove').onclick=async()=>{
- if(!pc||remote||!db||busy.has(pc)||pending.has(pc))return status('Wait for filing to finish')
- const old=pc
- if(!await ask('Permanently delete “'+(old.name||'New recruit')+'”'+(old._key?' from the public register and browser':' from the browser')+'?','Delete dossier'))return
- if(old._key){
- try{
- const res=await fetch(api+'/'+old.id,{method:'DELETE',headers:{Authorization:'Bearer '+old._key}})
- if(!res.ok)throw Error()
- }catch{return status('Delete failed · copy retained')}
- }
- const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(old.id)
- tx.oncomplete=()=>{roster=roster.filter(r=>r!==old);refresh();if(roster.length)select(roster[0]);else create(blank())}
- tx.onabort=()=>status('Delete failed')
+ if(!pc||remote||pc._pending||busy.has(pc))return
+ if(!await ask('Delete this campaign dossier?','Delete dossier'))return
+ try{await register('delete',{file:pc.id,version:pc._version});roster=roster.filter(r=>r!==pc);const rows=await refresh();if(rows.length)await read(rows[0].id);else select(blank())}catch(e){status(e.message)}
 }
 $('#editFile').onclick=async()=>{
  if(!pc||!await safeLeave())return
- if(remote){
- if(!await ask('Create an editable local copy of '+pc.name+'? The public original stays unchanged.','Create copy'))return
- const copy=structuredClone(payload(pc))
- copy.name+=' (copy)';create(copy)
- }
  openFile()
  book.querySelector('input:not([type=hidden]):not(:disabled),textarea:not(:disabled),select:not(:disabled)')?.focus()
 }
@@ -593,14 +509,23 @@ function printable(){
  tab=previous;draw()
 }
 window.onbeforeprint=printable;$('#print').onclick=()=>window.print()
-try{
- const request=indexedDB.open('bm-office-1',1)
- request.onupgradeneeded=()=>request.result.createObjectStore('files',{keyPath:'id'})
- request.onerror=()=>launch()
- request.onsuccess=()=>{
- db=request.result;const all=db.transaction('files').objectStore('files').getAll()
- all.onsuccess=()=>{roster=all.result;launch()}
- all.onerror=()=>{db=null;launch()}
- }
-}catch{launch()}
+// Import an old record only after the GM/player chooses the destination crew.
+async function importLegacy(){
+ if(!indexedDB.databases||!(await indexedDB.databases()).some(d=>d.name==='bm-office-1'))return
+ const db=await new Promise((ok,no)=>{const r=indexedDB.open('bm-office-1');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
+ try{
+  const records=await new Promise((ok,no)=>{const r=db.transaction('files').objectStore('files').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
+  for(const r of records){
+   if(!await ask('File the existing dossier “'+(r.name||'Unnamed')+'” in the shared Personnel register for this campaign and remove its browser copy?','Move to server'))continue
+   const rows=await refresh()
+   if(!rows.some(a=>a.id===r.id)&&r._version)await register('claim',{file:r.id,key:r._key})
+   if(!r._version||r._pending)await register('save',{file:r.id,version:r._version||0,data:payload(r)})
+   const imported=(await refresh()).find(a=>a.id===r.id)
+   if(!imported)throw Error('Import could not be verified.')
+   if(!imported.linked)await register('link',{file:r.id})
+   await new Promise((ok,no)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(r.id);tx.oncomplete=ok;tx.onabort=()=>no(tx.error)})
+  }
+ }finally{db.close()}
+}
+(async()=>{await refresh();await importLegacy();await launch()})().catch(e=>{status(e.message);$('#online').textContent=e.message})
 })()

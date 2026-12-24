@@ -1,0 +1,69 @@
+// Personnel and unfinished enlistments belong to the authenticated campaign seat.
+async function officeRegister(db,q,user,b,send,fail){
+ const {crew,id,gm}=user
+ await db.batch([
+  q('CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT,version INTEGER,name TEXT,data TEXT,updated INTEGER)'),
+  q('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)'),
+  q('CREATE TABLE IF NOT EXISTS personnel_office(file TEXT PRIMARY KEY,crew TEXT,seat TEXT)'),
+  q('CREATE TABLE IF NOT EXISTS personnel_intake(crew TEXT,seat TEXT,rev INTEGER,data TEXT,PRIMARY KEY(crew,seat))'),
+  q('CREATE TABLE IF NOT EXISTS personnel_natasha(crew TEXT PRIMARY KEY,file TEXT UNIQUE)')
+ ])
+ await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
+ if(b.action==='natasha'){
+  const match="(json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')"
+  const existing=()=>q('SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id LEFT JOIN bm_links l ON l.file=f.id WHERE o.crew=? AND '+match+' AND (? OR o.seat=? OR l.crew=?) ORDER BY l.file IS NULL,f.id LIMIT 1',crew,Number(gm),id,crew).first()
+  let row=await existing()
+  if(row&&b.auto)return send({file:row.id})
+  if(row){if(gm)await q('INSERT OR IGNORE INTO bm_links SELECT file,crew,seat,NULL FROM personnel_office WHERE file=?',row.id).run();return send({file:row.id})}
+  if(!gm)return fail('Ask the GM to add Natasha to this campaign.',403)
+  await restoreWorkshopPersonnel(db,q,user)
+  await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
+  row=await existing();if(row)return send({file:row.id})
+  if(await q('SELECT 1 FROM files f WHERE '+match+' AND NOT EXISTS(SELECT 1 FROM personnel_office o WHERE o.file=f.id) AND NOT EXISTS(SELECT 1 FROM bm_links l WHERE l.file=f.id)').first())return fail('An earlier Natasha dossier needs its campaign ownership recovered before it can be linked.',409)
+  const file=crypto.randomUUID(),sheet={history:[],wounds:[],...officeNatasha,id:file}
+  await db.batch([q('INSERT OR IGNORE INTO personnel_natasha VALUES(?,?)',crew,file),
+   q('INSERT INTO files SELECT ?,?,1,?,?,? WHERE EXISTS(SELECT 1 FROM personnel_natasha WHERE crew=? AND file=?)',file,crypto.randomUUID(),sheet.name,JSON.stringify(sheet),Date.now(),crew,file),
+   q('INSERT INTO personnel_office SELECT file,crew,? FROM personnel_natasha WHERE crew=? AND file=?',id,crew,file),
+   q('INSERT INTO bm_links SELECT file,crew,?,NULL FROM personnel_natasha WHERE crew=? AND file=?',id,crew,file)])
+  row=await existing();return row?send({file:row.id}):fail('Dossier unavailable.',409)
+ }
+ if(b.action==='intake'){
+  const row=()=>q('SELECT rev,data FROM personnel_intake WHERE crew=? AND seat=?',crew,id).first()
+  if(Object.hasOwn(b,'draft')){
+   const body=JSON.stringify(b.draft)
+   if(body.length>120000||!Number.isSafeInteger(b.rev))return fail('Invalid enlistment')
+   const result=await q('INSERT INTO personnel_intake SELECT ?,?,1,? WHERE ?=0 OR EXISTS(SELECT 1 FROM personnel_intake WHERE crew=? AND seat=?) ON CONFLICT(crew,seat) DO UPDATE SET data=excluded.data,rev=rev+1 WHERE rev=? RETURNING rev',crew,id,body,b.rev,crew,id,b.rev).first()
+   return result?send(result):fail('Enlistment changed in another session.',409)
+  }
+  const r=await row();return send({rev:r?.rev||0,draft:JSON.parse(r?.data||'null')})
+ }
+ if(b.action==='roster'){
+  const rows=await q('SELECT f.id,f.name,f.version,o.seat,l.file IS NOT NULL linked FROM personnel_office o JOIN files f ON f.id=o.file LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew WHERE o.crew=? AND (? OR o.seat=? OR l.file IS NOT NULL) ORDER BY f.name',crew,Number(gm),id).all()
+  return send({rows:rows.results.map(r=>({...r,edit:!!gm||r.seat===id})),gm:!!gm})
+ }
+ if(!/^[a-f0-9-]{36}$/.test(b.file||''))return fail('Invalid dossier')
+ const f=b.file,row=await q('SELECT f.*,o.seat FROM personnel_office o JOIN files f ON o.file=f.id WHERE o.crew=? AND o.file=?',crew,f).first()
+ if(row&&!gm&&row.seat!==id)return fail('Owner or GM only.',403)
+ if(b.action==='link'&&row){await q('INSERT OR IGNORE INTO bm_links VALUES(?,?,?,NULL)',f,crew,row.seat).run();return send({})}
+ if(b.action==='delete'&&row){
+  const r=await db.batch([q('DELETE FROM files WHERE id=? AND version=?',f,b.version),q('DELETE FROM bm_links WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_office WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f),q('DELETE FROM personnel_natasha WHERE file=? AND NOT EXISTS(SELECT 1 FROM files WHERE id=?)',f,f)])
+  return r[0].meta.changes?send({}):fail('Dossier changed.',409)
+ }
+ if(b.action==='claim'&&!row&&typeof b.key==='string'&&/^[0-9a-f]{64}$/.test(b.key)){
+  const owner=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Bearer '+b.key)))).join('-')
+  const r=await q('INSERT OR IGNORE INTO personnel_office SELECT id,?,? FROM files WHERE id=? AND owner=? AND NOT EXISTS(SELECT 1 FROM bm_links WHERE file=?) RETURNING file',crew,id,f,owner,f).first()
+  return r?send({}):fail('Dossier already assigned or ownership unavailable.',409)
+ }
+ if(b.action!=='save')return fail('Unknown dossier action')
+ const d=b.data,rows=['arms','gear','service','history','journal','wounds'],scalar=v=>['boolean','number','string'].includes(typeof v)
+ if(!d||d.id!==f||typeof d.name!=='string'||!Number.isSafeInteger(b.version)||!rows.every(k=>Array.isArray(d[k])&&d[k].length<=500&&d[k].every(a=>Array.isArray(a)&&a.length<=20&&a.every(scalar)))||Object.keys(d).some(k=>k.startsWith('_')||['prototype','constructor'].includes(k)||!scalar(d[k])&&!rows.includes(k)&&!(row&&JSON.stringify(d[k])===JSON.stringify(JSON.parse(row.data)[k])))||d.photo&&d.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo))return fail('Invalid Personnel dossier')
+ const raw=JSON.stringify(d);if(new TextEncoder().encode(raw).length>1550000)return fail('Portrait or dossier too large.',413)
+ if(row){
+  if(raw===row.data)return send({version:row.version})
+  const r=await q('UPDATE files SET name=?,data=?,updated=?,version=version+1 WHERE id=? AND version=? RETURNING version',d.name,raw,Date.now(),f,b.version).first()
+  return r?send(r):fail('Sheet changed on the server. Reopen it before editing.',409)
+ }
+ if(b.version!==0||await q('SELECT 1 FROM files WHERE id=?',f).first())return fail('Dossier already exists.',409)
+ await db.batch([q('INSERT INTO files VALUES(?,?,1,?,?,?)',f,crypto.randomUUID(),d.name,raw,Date.now()),q('INSERT INTO personnel_office VALUES(?,?,?)',f,crew,id),q('INSERT INTO bm_links VALUES(?,?,?,NULL)',f,crew,id)])
+ return send({version:1})
+}

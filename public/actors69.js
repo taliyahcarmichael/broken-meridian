@@ -19,17 +19,6 @@ async function api(op,opts={}){
 }
 const record=a=>({id:a.id,title:a.name||'Unnamed',role:a.role||'Personnel',kind:'character',level:1})
 window.bmDirectory=async()=> (await api('list')).actors.map(record)
-const published=()=>new Promise((resolve,reject)=>{
- const r=indexedDB.open('bm-office-1',1)
- r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'})
- r.onerror=()=>reject(Error('Cannot read local register'))
- r.onsuccess=()=>{
-  const db=r.result,request=db.transaction('files').objectStore('files').getAll()
-  request.onsuccess=()=>resolve(request.result.filter(v=>v._key&&v._version&&!v._pending))
-  request.onerror=()=>reject(Error('Cannot read local register'))
-  db.close()
- }
-})
 const action=(name,text,value='',extra='')=>'<button data-do="'+name+'" data-val="'+esc(value)+'" '+extra+'>'+text+'</button>'
 const sample=()=>({id:'example',STR:'C',EMP:'C',wounds:[['Bruised ribs','Chest','Morning watch','','Bandaged']],sample:true,name:'Anya Vesk',call:'Switch',serial:'VR · 0378',role:'Radio operator',rank:'Corporal',age:29,unit:'3rd Recovery Section',power:'The Order of the Black Eagle',home:'Bell Rock',language:'Vardic, Trade',photo:'/signal.webp',AGL:'B',INT:'B',CUF:'C',morale:'C',Tech:'B',Recon:'C',Driving:'D',Stamina:'C','Ranged Combat':'C',Survival:'D',Command:'D',special:'Communications',dream:'Hear my brother answer the evening call.',code:'Leave the frequency open for the missing.',buddy:'Eren, the recovery driver',appearance:'Patched field coat. Copper wire holds the left earpiece together.',bio:'Raised among the relay crews at Bell Rock. Anya learned her letters from the names on freight slips. During the embargo she began taking messages for families whose names had fallen off the official roll.',damage:1,stress:2,pack:true,gear:[['Field radio',1,2,'Combat','Handset repaired'],['Water ration',2,.5,'Combat'],['Spare magazine',2,.25,'Combat'],['Blanket',1,1,'Backpack'],['Brass key',1,0,'Tiny']],arms:[['Service carbine','Rifle','Ball',8,10,4,1,2,3,'—',5,0,1,'Combat','Example profile']],service:[['194 A.S.','Enlisted','Signals · Recruit','Bell Rock','Passed the night relay test.'],['198 A.S.','Embargo winter','Corporal','Return Post','Kept the field set running through the evacuation.']],journal:[['200 A.S.','Evening watch','Three clicks on the old frequency. Same time tomorrow.']],history:[['01','Recovery at Return Post',3,0]]})
 let practice=sample(),history=[]
@@ -78,8 +67,7 @@ async function refresh(force=true,opening=false){
  try{
   let next=await api('list')
   if(opening&&next.gm){
-   const local=(await published().catch(()=>[])).find(f=>f.serial==='VF · BZ-086'||f.sprite==='natasha')
-   next=await api('list',{workshopRoster:true,...(local?{source:{id:local.id,key:local._key}}:{})})
+   next=await api('list',{workshopRoster:true})
   }
   if(req!==ticket)return
   const a=next.actors.find(v=>v.id===selected)
@@ -159,14 +147,13 @@ panel.onclick=async e=>{
  try{
   if(op==='linkMenu'){
    manager=true
-   const files=(await published()).filter(r=>!data.actors.some(a=>a.id===r.id))
-   content.innerHTML='<h4>Published on this browser</h4><p>Linking shares this character with your crew. You and the GM can update gameplay stats.</p>'+files.map(f=>action('link','Link '+esc(f.name||'Unnamed'),f.id,'class="person69"')).join('')+(!files.length?'<p>Open Personnel and choose Publish full sheet to make a dossier available here.</p>':'')+'<div class="row69">'+action('office','Personnel')+action('roster','Cancel')+'</div>'
+   const files=(await api('officeRegister',{action:'roster'})).rows.filter(r=>r.edit&&!r.linked)
+   content.innerHTML='<h4>Campaign Personnel</h4><p>Linking shares this character with your crew. You and the GM can update gameplay stats.</p>'+files.map(f=>action('link','Link '+esc(f.name||'Unnamed'),f.id,'class="person69"')).join('')+(!files.length?'<p>All available dossiers are linked.</p>':'')+'<div class="row69">'+action('office','Personnel')+action('roster','Cancel')+'</div>'
    return
   }
   if(op==='link'||op==='unlink'){
    const file=op==='link'?val:selected
-   const key=op==='link'?(await published()).find(r=>r.id===file)?._key:undefined
-   await api(op,{file,key});selected=op==='link'?file:''
+   if(op==='link')await api('officeRegister',{action:'link',file});else await api(op,{file});selected=op==='link'?file:''
    manager=false;tab='Tests';window.dispatchEvent(new Event('bm-refresh'))
   }else{
    const [field,n]=val.split('|')
