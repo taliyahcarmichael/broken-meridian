@@ -108,9 +108,9 @@ async function travel214(req,db,crew,send,accepted=null){
  }else{
   for(const [i,job] of t.tasks.entries()){
    if(!Object.hasOwn(jobs,job))return fail('Choose a valid shift assignment.')
-   if((job!=='Driving'||driving)&&!party[i].grades[jobs[job][0]])return fail('Set '+jobs[job][0]+' on '+party[i].name+'’s sheet first.')
+   if(job!=='Rest'&&(job!=='Driving'||driving)&&!party[i].grades[jobs[job][0]])return fail('Set '+jobs[job][0]+' on '+party[i].name+'’s sheet first.')
   }
-  const checks=t.tasks.flatMap((job,post)=>job==='Driving'&&!driving?[]:[{post,job,skill:jobs[job][1]}]).sort((a,b)=>Number(b.job==='Driving')-Number(a.job==='Driving'))
+  const checks=t.tasks.flatMap((job,post)=>job==='Rest'||job==='Driving'&&!driving?[]:[{post,job,skill:jobs[job][1]}]).sort((a,b)=>Number(b.job==='Driving')-Number(a.job==='Driving'))
   if(checks.length&&!accepted){
    const road={checks,intent:{op,rev,key,cost,drive:!!drive,encounter:!!encounter,files}}
    return station219(db,q,{gm:true,crew},{action:'start',files:checks.map(c=>files[c.post]),title:('The Long Road · '+(drive?next.name:'Camp')).slice(0,74),mode:'Sequential',skill:checks[0].skill,mod:0,help:0,target:1,allow:true},send,fail,road)
@@ -119,7 +119,7 @@ async function travel214(req,db,crew,send,accepted=null){
    moved=true;t.progress++;next.time=time
    if(encounter){next.encounter=true;next.text='A barrier cuts across the road.'}
   }
-  t.tasks.forEach((job,i)=>{if(job!=='Driving')roll(i,job)})
+  t.tasks.forEach((job,i)=>{if(job==='Rest'){t.stops[t.progress].marks.push({person:i,name:'Rest',icon:'sleep',time,dice:[],text:party[i].name+(moved&&encounter?' · Sleep interrupted':' · Slept one shift')})}else if(job!=='Driving')roll(i,job)})
   event=moved?next.name:drive?'Halted':'Camp'
  }
  const spent=decision||moved?cost:0
@@ -159,7 +159,54 @@ async function travel214(req,db,crew,send,accepted=null){
   batch.push(q(`UPDATE field193 SET raw=json_replace(raw,'$.tractor${path}',?,'$.runtime194.state.truck173${path}',?),version=version+1,updated=? WHERE crew=? AND scene='arrival' AND ${current}`,t.fuel,t.fuel,Date.now(),crew,...args))
  }
  if(accepted)batch.push(q(`UPDATE ${table} SET rev=rev+1,data=json_set(data,'$.settled',1,'$.event',?) WHERE id=1 AND json_extract(data,'$.serial')=? AND ${current}`,event,accepted.serial,...args))
+ // Apply the crew's sleep orders in the same revision as the six-hour shift.
+ if(elapsed){
+  await ensureRestClock(db,crew)
+  const ticks='(SELECT tick FROM rest_clock WHERE crew=?)'
+  for(const [i,p] of party.entries()){
+   const sleep=!decision&&t.tasks[i]==='Rest'&&!(moved&&encounter)
+   batch.push(q(`INSERT INTO rest_actor(crew,file,rested) SELECT ?,?,0 WHERE ${current} ON CONFLICT DO NOTHING`,crew,p.id,...args))
+   batch.push(q(`UPDATE rest_actor SET rested=CASE WHEN ? THEN ${ticks} WHEN bed IS NOT NULL AND ${ticks}-360-bed>=360 THEN max(rested,${ticks}-360) ELSE rested END,bed=NULL WHERE crew=? AND file=? AND ${current}`,sleep?1:0,crew,crew,crew,crew,p.id,...args))
+  }
+ }
  const result=await db.batch(batch)
  if(!result[0].results.length)return fail('The fleet, crew or journey changed. Review and retry. Nothing spent.',409)
  return send({trips,rev:rev+1,spent,fed,event})
+}
+
+// Campaign minutes advance only on a committed edit to the shared journey clock.
+async function ensureRestClock(db,crew){
+ const q=(sql,...values)=>db.prepare(sql).bind(...values)
+ try{if(await q('SELECT crew FROM rest_clock WHERE crew=?',crew).first())return}
+ catch(e){if(!String(e).includes('no such table'))throw e}
+ await db.prepare('CREATE TABLE IF NOT EXISTS road_campaign(crew TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)').run()
+ await db.prepare('CREATE TABLE IF NOT EXISTS rest_clock(crew TEXT PRIMARY KEY,high INTEGER,tick INTEGER NOT NULL DEFAULT 0)').run()
+ await db.prepare('CREATE TABLE IF NOT EXISTS rest_actor(crew TEXT,file TEXT,rested INTEGER NOT NULL DEFAULT 0,bed INTEGER,PRIMARY KEY(crew,file))').run()
+ function minute(data){
+  const trip="json_extract("+data+",'$[#-1]')"
+  const day="coalesce(json_extract("+trip+",'$.date'),json_extract("+data+",'$.conditions.date'))"
+  const time="coalesce(json_extract("+trip+",'$.clock'),json_extract("+data+",'$.conditions.time'),case json_extract("+trip+",'$.phase') when 0 then '06:00' when 1 then '12:00' when 2 then '18:00' when 3 then '00:00' end)"
+  return 'CAST(strftime(\'%s\','+day+"||'T'||"+time+') AS INTEGER)/60'
+ }
+ for(const op of ['INSERT','UPDATE']){
+  await db.prepare(`CREATE TRIGGER IF NOT EXISTS rest_clock_${op} AFTER ${op} ON road_campaign BEGIN
+   INSERT INTO rest_clock(crew,high) VALUES(NEW.crew,${minute('NEW.data')})
+   ON CONFLICT(crew) DO UPDATE SET tick=tick+coalesce(max(0,excluded.high-high),0),high=coalesce(max(high,excluded.high),high,excluded.high); END`).run()
+ }
+ await q(`INSERT OR IGNORE INTO rest_clock(crew,high) SELECT ?,(${minute('data')}) FROM road_campaign WHERE crew=?`,crew,crew).run()
+ await q('INSERT OR IGNORE INTO rest_clock(crew) VALUES(?)',crew).run()
+}
+async function actorRestStatus(db,crew,file,mode,send){
+ await ensureRestClock(db,crew)
+ const q=(s,...args)=>db.prepare(s).bind(...args)
+ const tick='(SELECT tick FROM rest_clock WHERE crew=?)'
+ await q('INSERT OR IGNORE INTO rest_actor(crew,file,rested) VALUES(?,?,0)',crew,file).run()
+ if(mode==='sleep')await q(`UPDATE rest_actor SET bed=${tick} WHERE crew=? AND file=? AND bed IS NULL`,crew,crew,file).run()
+ if(mode==='wake')await q(`UPDATE rest_actor SET rested=CASE WHEN ${tick}-bed>=360 THEN ${tick} ELSE rested END,bed=NULL WHERE crew=? AND file=? AND bed IS NOT NULL`,crew,crew,crew,file).run()
+ const row=await q(`SELECT tick,rested,bed,coalesce(json_extract(data,'$[#-1].date'),json_extract(data,'$.conditions.date')) date,
+  coalesce(json_extract(data,'$[#-1].clock'),json_extract(data,'$.conditions.time'),case json_extract(data,'$[#-1].phase') when 0 then '06:00' when 1 then '12:00' when 2 then '18:00' when 3 then '00:00' end) time
+  FROM rest_clock c JOIN rest_actor a USING(crew) LEFT JOIN road_campaign j USING(crew) WHERE c.crew=? AND a.file=?`,crew,file).first()
+ const {date,time}=row
+ const sleeping=row.bed!=null,slept=sleeping?Math.min(360,row.tick-row.bed):0
+ return send({date,time,sleeping,slept,remaining:slept===360?1440:Math.max(0,1440-(row.tick-row.rested))})
 }

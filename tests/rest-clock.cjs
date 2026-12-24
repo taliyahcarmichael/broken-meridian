@@ -1,0 +1,22 @@
+// Run from the repository root with Node 24.
+const assert=require('node:assert/strict'),fs=require('node:fs'),{DatabaseSync}=require('node:sqlite')
+const {ensureRestClock,actorRestStatus}=Function(fs.readFileSync('server/travel214.js','utf8')+';return {ensureRestClock,actorRestStatus}')()
+const sql=new DatabaseSync(':memory:')
+const db={prepare(s){const st=sql.prepare(s);let a=[];return {bind(...v){a=v;return this},first:()=>st.get(...a),run:()=>st.run(...a)}}}
+;(async()=>{
+ await ensureRestClock(db,'crew')
+ const state=(mode,file='Natasha')=>actorRestStatus(db,'crew',file,mode,s=>s)
+ const clock=(date,time)=>sql.prepare("INSERT INTO road_campaign VALUES('crew',1,?) ON CONFLICT(crew) DO UPDATE SET data=excluded.data,rev=rev+1").run(JSON.stringify({conditions:{date,time}}))
+ clock('0218-10-18','06:00');assert.equal((await state()).remaining,1440)
+ clock('0218-10-19','00:00');assert.equal((await state('sleep')).remaining,360)
+ clock('0218-10-19','04:00');assert.equal((await state()).slept,240)
+ assert.equal((await state('wake')).remaining,120)
+ clock('0218-10-19','06:00');assert.equal((await state('sleep')).remaining,0)
+ clock('0218-10-19','09:00');assert.equal((await state('sleep')).slept,180)
+ clock('0218-10-19','12:00');assert.equal((await state()).remaining,1440)
+ assert.equal((await state('wake')).remaining,1440)
+ assert.equal((await state(undefined,'Other')).remaining,0)
+ clock('0218-10-19','10:00');clock('0218-10-19','12:00');assert.equal((await state()).remaining,1440)
+ clock('0218-10-19','13:00');assert.equal((await state()).remaining,1380)
+ console.log('Campaign-time drain, midnight, interrupted and completed sleep, repeated requests, independent actors and clock corrections passed')
+})().catch(e=>{console.error(e);process.exitCode=1})

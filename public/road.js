@@ -397,7 +397,7 @@ async function startShift(op='shift'){
    const due=(!decision||op==='detour')&&!(p.until&&p.until>minute&&p.until<=minute+1440)
    if(due)meals++
    const [attr,skill]=stats214[s.tasks[i]]
-   const dice=decision||s.tasks[i]==='Driving'&&!driving?'No check':attr+' D'+p.grades[attr]+' + '+skill+(p.grades[skill]?' D'+p.grades[skill]:' (untrained)')
+   const dice=!decision&&s.tasks[i]==='Rest'?'Sleep · 6h':decision||s.tasks[i]==='Driving'&&!driving?'No check':attr+' D'+p.grades[attr]+' + '+skill+(p.grades[skill]?' D'+p.grades[skill]:' (untrained)')
    label.textContent=dice+' · '+p.food+' food / '+p.water+' water · '+(due?'1 each due':'covered')
    if(due&&(!p.food||!p.water))error=p.name+' needs a Food ration and Water ration in Combat or Backpack.'
   })
