@@ -2708,21 +2708,21 @@ prompt138.setAttribute('role','status')
 prompt138.setAttribute('aria-label','Nearby actions')
 const shadow143=prompt138.attachShadow({mode:'open'})
 shadow143.innerHTML=`<style>
-:host{all:initial;display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));z-index:180;pointer-events:none;user-select:none;box-sizing:border-box;width:max-content;max-width:min(308px,calc(100vw - 20px));font:bold 14px/18px "Lucida Console",monospace;color:#eef7ef;text-shadow:1px 1px #000}
+:host{all:initial;display:block;position:fixed;left:clamp(8px,calc(50% + 32px),calc(100vw - 204px));top:clamp(70px,calc(50% + 55px),calc(100vh - 134px));z-index:180;pointer-events:none;user-select:none;box-sizing:border-box;width:max-content;max-width:min(308px,calc(100vw - 20px));font:bold 14px/18px "Lucida Console",monospace;color:#eef7ef;text-shadow:1px 1px #000}
 :host([hidden]){display:none!important}
 *{box-sizing:border-box}
 section{background:#0a171eee;box-shadow:0 0 0 2px #050a10,3px 4px 0 #0008,inset 0 0 0 1px #385260;border-left:3px solid #82c9c0;padding:3px;min-width:154px}
-section:has(footer){width:min(282px,calc(100vw - 20px))}
-header,div,footer{display:flex;align-items:center;gap:9px;padding:5px 8px}
+section:has(footer){width:min(194px,calc(100vw - 20px))}
+header,div,footer{display:flex;align-items:center;gap:6px;padding:3px 6px}
 header{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#a2ded6;justify-content:space-between}
 span{min-width:0;overflow-wrap:anywhere}
 small{color:#ffce89;font-size:12px;white-space:nowrap}
 div{color:#b5c8cd;font-size:13px}
 div.active{background:#b9d7d4;color:#10232b;text-shadow:none;font-size:14px;box-shadow:inset 3px 0 #f5bd67}
 kbd{font:bold 12px/16px monospace;white-space:nowrap;background:#12252d;border:1px solid #57717e;border-bottom:2px solid #050b10;color:#ffe8bd;padding:0 5px;text-shadow:1px 1px #05080e}
-footer{justify-content:space-between;flex-wrap:wrap;gap:5px 12px;border-top:1px solid #354551;margin-top:3px;font-size:12px;color:#c1d3da}
+footer{justify-content:space-between;flex-wrap:wrap;gap:3px 6px;border-top:1px solid #354551;margin-top:3px;font-size:12px;color:#c1d3da}
 footer span{display:flex;gap:5px;align-items:center}
-@media(max-width:860px){:host{top:max(72px,calc(env(safe-area-inset-top) + 64px));bottom:auto}}
+@media(max-width:550px){:host{left:50%;transform:translateX(-50%);top:clamp(66px,30vh,150px)}}
 @media(max-height:400px){header,div,footer{padding:2px 5px}}
 </style><section></section>`
 const promptBody143=shadow143.querySelector('section')
