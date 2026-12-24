@@ -23,3 +23,17 @@ for(let i=0;i<queue.length;i++){
 }
 for(const p of [[608,192],[1120,192],[1376,192],[800,800],...map.encounter.map(z=>[Math.round(z.x/16)*16,Math.round(z.y/16)*16])])assert(seen.has(p.join(',')),p.join(','))
 console.log('Two seats joined Mile 47. All 22 zombies and both interiors reachable with grocery doors open.')
+const session=Function(src+';return room')()()
+let view,roster
+const director=session.join(f=>{if(f.desk)roster=f},true)
+const operator=session.join(f=>{if(f.players)view=f},false,'observer',{id:'observer',name:'Observer'})
+const unit=roster.desk.units.find(n=>n.type==='Zombie').id
+const move=(n,x,y)=>director.receive({cmd:'desk',op:'move',n,x,y})
+director.receive({cmd:'desk',op:'settings',n:unit,mode:'Manual'})
+move(view.id,660,445);move(unit,660,532)
+operator.receive({cmd:'look',a:-Math.PI/2,epoch:view.epoch});session.broadcast()
+assert(view.players.find(p=>p.id===unit)?.peripheral)
+move(unit,660,377);session.broadcast()
+assert.equal(roster.desk.units.find(p=>p.id===unit).y,377)
+assert(!view.players.some(p=>p.id===unit))
+console.log('Rear silhouette visible in the open, concealed by the grocery wall.')

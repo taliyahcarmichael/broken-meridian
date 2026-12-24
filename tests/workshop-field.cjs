@@ -50,12 +50,12 @@ let heard=false
 for(let i=0;i<100&&!heard;i++){
  now+=55;world.broadcast()
  const z=frame.desk.units.find(q=>q.type==='Zombie')
- if(frame.footsteps.length&&!frame.players.some(q=>q.id===z.id)){
+ if(frame.footsteps.length&&!frame.players.some(q=>q.id===z.id&&!q.peripheral)){
   const step=frame.footsteps[0];assert(step.front<0&&step.side>0&&step.level>0)
   assert(!('x' in step));heard=true
  }
 }
-assert(heard,'rear-right step heard before visual contact')
+assert(heard,'rear-right step heard outside direct vision')
 console.log('Rear sound, toilet use, floor mess, Swift fittings and saved state passed')
 
 for(const [x,y] of [[-70,0],[42,0],[0,23],[0,-23]]){
