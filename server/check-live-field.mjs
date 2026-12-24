@@ -15,6 +15,7 @@ const clients=[]
 function self(c){return c.packet?.players.find(p=>p.id===c.packet.id)}
 async function until(check,label){
  for(let i=0;i<200;i++){if(check())return;await delay(50)}
+ console.error('Seat state',clients.map(c=>({id:c.packet?.id,deck:self(c)?.deck,ack:self(c)?.ack,x:self(c)?.x,y:self(c)?.y,report:c.report})))
  throw Error('Timed out waiting for '+label)
 }
 function local(s,p){
@@ -43,6 +44,11 @@ export default {async fetch(request,env){
  const room=env.ROOMS.get(env.ROOMS.idFromName(JSON.stringify(['deployment-test',crew])))
  return room.fetch('https://room/join',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'meridian','X-Seat':encodeURIComponent(JSON.stringify(access))}})
 }}`)
+// Clear the two test entrances left by the previous cleanup command.
+for(const stale of ['meridian-check-6d347b24-47c','meridian-check-a8d6fe5b-eaa']){
+ const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+stale,{method:'DELETE',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}})
+ if(!response.ok&&response.status!==404)throw Error('Old test Worker cleanup HTTP '+response.status)
+}
 try{
  run('deploy')
  for(const ticket of secret){
@@ -50,7 +56,7 @@ try{
   for(let attempt=0;attempt<8&&!connected;attempt++){
    const ws=new WebSocket('wss://'+name+'.'+result.subdomain+'.workers.dev',['meridian',ticket])
    const c={ws,seq:0}
-   ws.onmessage=({data})=>{const packet=JSON.parse(data);if(packet.players)c.packet=packet}
+   ws.onmessage=({data})=>{const packet=JSON.parse(data);if(packet.players)c.packet=packet;else if(packet.report)c.report=packet.report}
    try{await until(()=>c.packet,'first workshop packet');clients.push(c);connected=true}
    catch(e){ws.close();if(attempt===7)throw e;await delay(1000)}
   }
@@ -63,7 +69,7 @@ try{
   await until(()=>Math.hypot(self(c).x-dest.x,self(c).y-dest.y)<1,'seat at Swift')
  }
  async function interact(c,key,test){
-  send(c,{cmd:'tractor',key});await until(test,key)
+  send(c,{cmd:'tractor',key});await until(test,key);console.log('Verified',key)
  }
  await place(driver,31,-48)
  await interact(driver,'swiftSit0',()=>driver.packet.tractor.swift.seats[0]===driver.packet.id)
@@ -106,5 +112,8 @@ try{
  console.log('Live workshop passed:',JSON.stringify({seats:3,cabinWalk:walk,roofTurnDegrees:yaw*180/Math.PI,vehicleTravel:travel,maxRoofDrift:drift}))
 }finally{
  for(const {ws} of clients)ws.close()
- try{run('delete','--force')}finally{rmSync(tmp,{recursive:true,force:true})}
+ try{
+  const deleted=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+name,{method:'DELETE',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}})
+  if(!deleted.ok&&deleted.status!==404)throw Error('Test Worker cleanup HTTP '+deleted.status)
+ }finally{rmSync(tmp,{recursive:true,force:true})}
 }
