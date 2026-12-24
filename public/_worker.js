@@ -635,11 +635,7 @@ async function personnel69(req,db,origin){
    db.prepare('CREATE TABLE IF NOT EXISTS bm_tests(id INTEGER PRIMARY KEY,crew TEXT,report TEXT)')])
   if(body.workshopRoster===true&&gm){
    await restoreWorkshopPersonnel(db,q,user,body.source)
-   if(await q("SELECT 1 FROM sqlite_master WHERE name='workshop_personnel'").first()&&
-      await q('SELECT 1 FROM orsa117_access WHERE crew=?',crew).first()&&
-      !await q('SELECT 1 FROM workshop_personnel WHERE crew=?',crew).first()){
-    await officeRegister(db,q,user,{action:'natasha',auto:true},()=>null,()=>null)
-   }
+
   }
   const rows=await q('SELECT f.id,f.name,f.version,l.seat,coalesce(s.name,\'Crew\') operator,json_extract(f.data,\'$.call\') callsign,json_extract(f.data,\'$.role\') role FROM bm_links l JOIN files f ON f.id=l.file LEFT JOIN seats s ON s.id=l.seat AND s.crew=l.crew WHERE l.crew=? ORDER BY f.name',crew).all()
   const rolls=await q('SELECT report FROM bm_tests WHERE crew=? ORDER BY id DESC LIMIT 6',crew).all()

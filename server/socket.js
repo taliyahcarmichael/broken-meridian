@@ -29,7 +29,7 @@ export class FieldRoom{
    },agents:new Map(),sender:key=>packet=>this.send(key,packet)}
    this.world=fieldRoom194(this.scene,()=>Date.now(),{host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:this.scene==='arrival'?()=>previous:null,status:()=>'Shared field'},this.directory)
   })
-  for(const a of access.directory)if(!this.directory.some(b=>a.id===b.id))this.directory.push(a)
+  if(access.gm)this.directory.splice(0,this.directory.length,...access.directory)
   const key=(access.gm?'gm-':'player-')+access.actor.id
   for(const [k,p] of this.peers)if(k===key||p.user===access.id||p.gm&&access.gm)this.drop(k,p,4002)
   const pair=new WebSocketPair(),ws=pair[1];ws.accept()

@@ -20,12 +20,7 @@ async function officeRegister(db,q,user,b,send,fail){
   await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
   row=await existing();if(row)return send({file:row.id})
   if(await q('SELECT 1 FROM files f WHERE '+match+' AND NOT EXISTS(SELECT 1 FROM personnel_office o WHERE o.file=f.id) AND NOT EXISTS(SELECT 1 FROM bm_links l WHERE l.file=f.id)').first())return fail('An earlier Natasha dossier needs its campaign ownership recovered before it can be linked.',409)
-  const file=crypto.randomUUID(),sheet={history:[],wounds:[],...officeNatasha,id:file}
-  await db.batch([q('INSERT OR IGNORE INTO personnel_natasha VALUES(?,?)',crew,file),
-   q('INSERT INTO files SELECT ?,?,1,?,?,? WHERE EXISTS(SELECT 1 FROM personnel_natasha WHERE crew=? AND file=?)',file,crypto.randomUUID(),sheet.name,JSON.stringify(sheet),Date.now(),crew,file),
-   q('INSERT INTO personnel_office SELECT file,crew,? FROM personnel_natasha WHERE crew=? AND file=?',id,crew,file),
-   q('INSERT INTO bm_links SELECT file,crew,?,NULL FROM personnel_natasha WHERE crew=? AND file=?',id,crew,file)])
-  row=await existing();return row?send({file:row.id}):fail('Dossier unavailable.',409)
+  return fail('No existing Natasha dossier could be verified for this campaign.',404)
  }
  if(b.action==='intake'){
   const row=()=>q('SELECT rev,data FROM personnel_intake WHERE crew=? AND seat=?',crew,id).first()
