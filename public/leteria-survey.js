@@ -233,7 +233,7 @@ function prepareLeteria(workerMode=false){
   if(useIdle||!window.Worker||!window.OffscreenCanvas){fallback();return}
   try{
    if(!generator){
-    generator=new Worker('/leteria-cover-worker.js?v=6');
+    generator=new Worker('/leteria-cover-worker.js?v=7');
     generator.onmessage=({data})=>finish(data.i,data.j,data.level,data.tile)
    }
    generator.onerror=fallback;generator.postMessage({i,j,level})
@@ -256,10 +256,16 @@ function prepareLeteria(workerMode=false){
   const tileKm=rootKm/2**level;
   const [w,n]=world([0,0]),[e,b]=world([W,H]);
   c.save();c.clip(shore,'evenodd');c.globalAlpha=Math.min(1,(s-1.7)/1.3);
+  // Adjacent tiles must share a physical pixel edge even when camera coordinates are fractional.
+  const transform=c.getTransform();
+  const edgeX=i=>Math.round(transform.e+i*tileKm*transform.a);
+  const edgeY=j=>Math.round(transform.f+j*tileKm*transform.d);
+  c.resetTransform();
   for(let j=Math.floor(Math.max(T,n)/tileKm);j<=Math.floor(Math.min(B,b)/tileKm);j++)
    for(let i=Math.floor(Math.max(L,w)/tileKm);i<=Math.floor(Math.min(R,e)/tileKm);i++){
     const key=[i,j,level].join(','),tile=coverTiles.get(key);visible.add(key);
-    if(tile)c.drawImage(tile,1,1,tilePixels,tilePixels,i*tileKm,j*tileKm,tileKm,tileKm);
+    const left=edgeX(i),top=edgeY(j),width=edgeX(i+1)-left,height=edgeY(j+1)-top;
+    if(tile)c.drawImage(tile,1,1,tilePixels,tilePixels,left,top,width,height);
     else{
      // Keep available coarser ink on screen while the worker refines this view.
      for(let depth=1;depth<=level;depth++){
@@ -267,7 +273,7 @@ function prepareLeteria(workerMode=false){
       const parent=coverTiles.get([pi,pj,level-depth].join(','));
       if(!parent)continue;
       const span=tilePixels/factor;
-      c.drawImage(parent,1+(i-pi*factor)*span,1+(j-pj*factor)*span,span,span,i*tileKm,j*tileKm,tileKm,tileKm);
+      c.drawImage(parent,1+(i-pi*factor)*span,1+(j-pj*factor)*span,span,span,left,top,width,height);
       break
      }
      missing.push([i,j,level])
