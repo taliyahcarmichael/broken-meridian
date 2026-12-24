@@ -227,7 +227,7 @@ footer{font-size:11px}
 #groundKey{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #755e42;margin:5px 0;padding:5px 0;font-size:11px}
 #groundKey i{display:inline-block;width:10px;height:10px;border:1px solid #49392180;margin-right:4px}
 @media(max-width:760px),(max-height:650px){#groundNote{font-size:10px;width:146px;top:4px;left:4px;padding:4px}#groundKey{display:none}}
-</style></head>
+</style><style>#travelLegend{position:absolute;bottom:6px;left:8px;max-width:75%;display:flex;flex-wrap:wrap;gap:3px 10px;background:#ece4cee8;color:#332f27;border:1px solid #82775c;padding:4px 7px;pointer-events:none;font:11px Georgia}#travelLegend i{display:inline-block;width:9px;height:9px;margin-right:4px}.leteria #plate{top:8px;bottom:auto}.leteria #railKey{display:none!important}</style></head>
 <body><main>
 <style>header #home213{display:inline-flex!important;align-items:center;justify-content:center;flex:none;white-space:nowrap;text-transform:uppercase;cursor:pointer;text-decoration:none;padding:6px 10px}
  @media(max-width:650px){header #home213{font-size:11px!important;padding:5px!important}header>svg,header .brand,header .wide{display:none!important}}</style><header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a id="home213" href="/?enter=table" target="_top" onclick="if(window.frameElement?.parentElement?.id==='desk'){event.preventDefault();parent.postMessage('campaign-home',location.origin)}">↩ Home</a></header>
@@ -297,7 +297,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-survey.js"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -309,7 +309,9 @@ function noise(x,y){
  return (noiseTable[i]*(1-u)+noiseTable[(i+1)&65535]*u)*(1-v)+(noiseTable[(i+256)&65535]*(1-u)+noiseTable[(i+257)&65535]*u)*v
 }
 // Stable survey coordinates. New sheets can extend the bounds without moving any fix.
-const bounds=[-15200,-9500,16800,10500], [L,T,R,B]=bounds;
+const newSurvey=!location.search.includes("edition=previous")&&!/^#(region-|loc-|circuit)/.test(location.hash);
+const survey=newSurvey?prepareLeteria():null;
+const bounds=newSurvey?[-4320,-2042,5920,3042]:[-15200,-9500,16800,10500], [L,T,R,B]=bounds;
 const sectors=[
  [800,500,'Central Survey'],[-1550,520,'Copper Basin'],[3100,430,'Outer Banks'],[690,-1770,'Northern Reach'],[840,2690,'Sable Flats']
 ];
@@ -466,7 +468,7 @@ function tiles(c){
 
 
 
-let W,H,s,base,zoom=22,X=420,Y=475,hover=-1,selected=-1,cursor=[420,475],ruling=false;
+let W,H,s,base,zoom=newSurvey?1:22,X=newSurvey?800:420,Y=newSurvey?500:475,hover=-1,selected=-1,cursor=[420,475],ruling=false;
 const on=b=>b.getAttribute('aria-pressed')==='true', toggle=b=>b.setAttribute('aria-pressed',!on(b));
 const political=$('#political'),regionMenu=$('#region'),keyBox=$('#keyBox');
 let district=null;
@@ -648,7 +650,7 @@ function lineIndex(lines,pad){
  })||false
 }
 const mainRoads=[0,2,3,4].map(i=>tracks[i]);
-const nearRiver=lineIndex(waterways,1.5),nearRoad=lineIndex(mainRoads,2);
+const nearRiver=lineIndex(newSurvey?survey.riverLines.map(r=>r.points):waterways,1.5),nearRoad=lineIndex(newSurvey?survey.roadLines.filter(r=>r.group==="roads").map(r=>r.points):mainRoads,2);
 const hexPitch=5*Math.sqrt(3),hexCache=new Map();
 function hexCentre([x,y]){
  const j=Math.round(y/hexPitch);let best=Infinity,p;
@@ -688,6 +690,7 @@ function renderHexes(c,west,east,north,south,terrain){
  c.lineWidth=.7/s;c.strokeStyle='#36291c66';c.stroke(edges);c.restore()
 }
 function readCentre([x,y]){
+ if(newSurvey){const t=survey.terrain(x,y);return {type:t>=8?0:t,scar:false,z:t===8?1:t===10?5:4}}
  const a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
  const coast=landAt(x,y,a,b,f,g),dist=Math.abs(x-scar(y)+f*18+g*9);
  const fold=noise(x/1220,y/1350)+.24*a+.085*b;
@@ -986,7 +989,12 @@ function resize(){
  W=map.clientWidth;H=map.clientHeight;let d=Math.min(devicePixelRatio,2);map.width=W*d;map.height=H*d;fit()
 }
 const screen=([x,y])=>[(x-X)*s+W/2,(y-Y)*s+H/2],world=([x,y])=>[(x-W/2)/s+X,(y-H/2)/s+Y];
-const coord=([x,y])=>Math.abs(Math.round(x))+(x<0?' W':' E')+' / '+Math.abs(Math.round(1000-y))+(y>1000?' S':' N');
+function hexRef(at){
+ const [x,y]=hexCentre(at),row=Math.round(y/hexPitch),col=Math.round((x-5*(row&1))/10)-Math.floor(L/10);
+ let label='',n=Math.max(0,col)+1;while(n){n--;label=String.fromCharCode(65+n%26)+label;n=Math.floor(n/26)}
+ return label+'–'+(row-Math.floor(T/hexPitch)+1)
+}
+const coord=([x,y])=>newSurvey?'HEX '+hexRef([x,y]):Math.abs(Math.round(x))+(x<0?' W':' E')+' / '+Math.abs(Math.round(1000-y))+(y>1000?' S':' N');
 let railLabels=[];
 const railLayer=$('#circuitLayer'),railKey=$('#railKey');
 function railLines(c){
@@ -1001,7 +1009,7 @@ function railLines(c){
  c.restore()
 }
 const railShown=i=>on(railLayer)&&on(layers[8])&&(greatCircuit.major.includes(i)||greatCircuit.stops.includes(i)&&(zoom>=2.4||s>.085));
-function railHit(p){
+function railHit(p){if(newSurvey)return -1;
  if(!on(railLayer)||!on(layers[8]))return -1;
  let best=14,id=-1;
  for(const i of greatCircuit.stops)if(railShown(i)){
@@ -1059,6 +1067,11 @@ function drawFieldSites(c){
 }
 function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
+ if(newSurvey){
+  c.clearRect(0,0,W,H);survey.paint(c);renderTools(c);locator();showGround(cursor);
+  const distance=[1000,500,200,100,50,20,10,5,2,1].find(v=>v*s<=95)||1;
+  c.save();c.fillStyle='#ede4cccF';c.fillRect(W-122,8,114,30);c.fillStyle='#342f26';c.textAlign='right';c.font='11px monospace';c.fillText(distance+' km',W-16,22);c.fillRect(W-16-distance*s,28,distance*s,2);c.restore();return
+ }
  const paper='#e1c799',ink='#372e22',red='#8d311d';
  c.clearRect(0,0,W,H);c.save();c.translate(...screen([0,0]));c.scale(s,s);
  c.beginPath();c.rect(L,T,R-L,B-T);c.clip();c.save();if(fieldChart.active)c.imageSmoothingEnabled=false;if(!on(terrainButton)||s<1.55)tiles(c);else tasks=[];c.restore()
@@ -1562,9 +1575,10 @@ function routeUI(){
 function addStop(p){
  if(steps.length>=80){plotting=false;book.hidden=false;routeUI();tip.textContent="80 stops reached. File this route or undo a leg.";return}
  const pin=pinAt(p),i=stampAt(p)?.post??nearest(p);
- const at=pin?pin.at.slice():i>=0?nodes[i].slice(0,2):world(p);
+ const town=newSurvey?surveyTown(p):null;
+ const at=pin?pin.at.slice():town?town.slice(0,2):i>=0?nodes[i].slice(0,2):world(p);
  if(steps.length&&range(steps.at(-1).at,at)<.001)return;
- steps.push({at,name:pin?.name||(i>=0?nodes[i][2]:'Point '+(steps.length+1)),mode:steps.at(-1)?.mode??2});
+ steps.push({at,name:pin?.name||town?.[2]||(i>=0?nodes[i][2]:'Point '+(steps.length+1)),mode:steps.at(-1)?.mode??2});
  if(steps.length>=80){plotting=false;book.hidden=false}
  routeUI()
 }
@@ -1895,7 +1909,7 @@ const pos=e=>{
  const t=(r.bottom-e.clientY)/r.height,depth=t/(1+q*(1-t))
  return [W/2+(e.clientX-r.left-r.width/2)*(1+q*depth)*W/r.width,H*(1-depth)]
 };
-function nearest(p){const stop=railHit(p);if(stop>=0)return stop;if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return (visiblePost(i)||selected===i)&&Math.hypot(x-p[0],y-p[1])<18})}
+function nearest(p){if(newSurvey)return -1;const stop=railHit(p);if(stop>=0)return stop;if(zoom<4||!on(layers[8]))return -1;return nodes.findIndex((node,i)=>{let [x,y]=screen(node);return (visiblePost(i)||selected===i)&&Math.hypot(x-p[0],y-p[1])<18})}
 map.onwheel=e=>{e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.0015),pos(e))};
 let drag,pinch,points=new Map();
 function pinchData(){let [a,b]=[...points.values()];return [Math.hypot(a[0]-b[0],a[1]-b[1]),[(a[0]+b[0])/2,(a[1]+b[1])/2]]}
@@ -1925,7 +1939,7 @@ map.onpointermove=e=>{
  }
  if(held){if(held.id===e.pointerId)moveTool(p);return}if(points.has(e.pointerId))points.set(e.pointerId,p);if(pinch&&points.size>=2){let next=pinchData();scale(zoom*next[0]/Math.max(1,pinch[0]),next[1]);pinch=next;return}if(drag){X=drag[2]-(p[0]-drag[0])/s;Y=drag[3]-(p[1]-drag[1])/s;fit()}
  cursor=world(p);if(pencil&&pinAt(p))cursor=pinAt(p).at;hover=stampAt(p)?.post??nearest(p);map.style.cursor=armed||pencil||plotting?'crosshair':pinAt(p)||toolHit(p)?'grab':ruling?'crosshair':hover>=0||stampAt(p)||overseasAt(p)?'pointer':drag?'grabbing':'grab';
- $('#status').textContent=overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
+ $('#status').textContent=newSurvey?(surveyTown(p)?.[2]||'LETERIA SURVEY'):overseasAt(p)?nodes[overseasAt(p).posts[0]][2].toUpperCase():hover>=0?nodes[hover][2].toUpperCase():Math.abs(cursor[0]-scar(cursor[1]))<40?'SIGNAL LOSS':'SELECT A STATION';draw()
 };
 map.onpointercancel=()=>{
  if(pulling?.origin){pulling.pin.at=pulling.origin;changedChart()}
@@ -1945,7 +1959,7 @@ map.onpointerup=e=>{
  if(!ruling&&railHit(p)>=0)return station(railHit(p));
  if(!ruling&&stampAt(p))return station(stampAt(p).post)
  if(click&&!ruling&&zoom<4){const o=overseasAt(p);if(o)return station(o.posts[0]);const target=hitSector(p);let a=sectors[target]||world(p);jump(a[0],a[1],a.length===3?20:6);return}
- let i=nearest(p);if(!ruling)return station(i);
+ let i=nearest(p);if(!ruling){if(newSurvey){const place=surveyTown(p);if(place)selectTown(place);return}return station(i);}
  cursor=i<0?world(p):nodes[i].slice(0,2);
  if(pencil){
   const pin=pinAt(p);if(pin)cursor=[...pin.at,pin.id];
@@ -1966,8 +1980,9 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)terrainButton.click();if(e.key==='+'||e.key==='=')scale(zoom*1.25);if(e.key==='-')scale(zoom/1.25);
  if(e.key.startsWith('Arrow')){e.preventDefault();X+=((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*50/s;Y+=((e.key==='ArrowDown')-(e.key==='ArrowUp'))*50/s;fit()}
 });
-const overview=$('#locator'),mini=overview.getContext('2d'),atlas=tile(L,T,R-L,340);
+const overview=$('#locator'),mini=overview.getContext('2d'),atlas=newSurvey?survey.paper:tile(L,T,R-L,340);
 function locator(){
+ if(newSurvey){mini.drawImage(atlas,0,0,320,200);mini.strokeStyle='#8e4127';mini.lineWidth=2;mini.strokeRect((X-W/2/s-L)/(R-L)*320,(Y-H/2/s-T)/(B-T)*200,W/s/(R-L)*320,H/s/(B-T)*200);return}
  mini.imageSmoothingEnabled=!fieldChart.active;const src=fieldChart.terrain(atlas),span=src.width-2;mini.drawImage(src,1,1,span,span*.625,0,0,320,200);
  mini.fillStyle='#141a16a3';mini.fillRect(0,0,320,200);
  mini.strokeStyle='#e9ca8f44';mini.lineWidth=1;
@@ -1996,7 +2011,7 @@ overview.onpointerdown=e=>{
 $('#world').onclick=()=>{rule(false);jump(800,500,1)};
 sectors.forEach(a=>$('#sector').add(new Option(a[2],a[2])));
 $('#sector').onchange=e=>{let a=sectors.find(a=>a[2]===e.target.value);if(a)jump(a[0],a[1],20)};
-function overseasAt(p){
+function overseasAt(p){if(newSurvey)return null;
  if(zoom>=4||!on(political))return null;
  let near=null,best=13;
  for(const o of overseas){
@@ -2005,13 +2020,24 @@ function overseasAt(p){
  }
  return near
 }
-function hitSector(p){
+function hitSector(p){if(newSurvey)return -1;
  if(zoom>=4)return -1;
  let best=32,found=-1;
   if(Math.hypot(...screen(sectors[0]).map((v,j)=>v-p[j]))<best)found=0;
  return found
 }
 $('#focusTag').onclick=()=>chooseParty(focusKey);
+function surveyTown(p){if(!on(layers[8]))return null;return leteria.towns.find(([x,y,,pop])=>{if(pop<45/zoom)return false;const [u,v]=screen([x,y]);return Math.hypot(u-p[0],v-p[1])<=10})}
+function selectTown(t){jump(t[0],t[1],Math.max(zoom,12));$('#status').textContent=t[2];$('#index').value=String(leteria.towns.indexOf(t))}
+if(newSurvey){
+ document.documentElement.classList.add('leteria');
+ for(const b of [political,$('#brief'),regionMenu,$('#sector'),ledger,$('#rest'),railKey,$('label[for="region"]'),$('label[for="sector"]'),...layers.filter((_,i)=>![1,6,8,11].includes(i))])b.style.setProperty('display','none','important');
+ layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Places';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect the travel modifiers for a hex';
+ $('#index').replaceChildren(new Option('Find settlement',''));leteria.towns.map((t,i)=>[t[2],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,i])=>$('#index').add(new Option(name,i)));
+ $('#index').onchange=e=>{if(e.target.value!=='')selectTown(leteria.towns[+e.target.value])};
+ $('#reset').onclick=()=>{rule(false);jump(800,500,1)};$('#plate span').textContent='LETERIA';$('#plate small').textContent='10 KM HEXES';$('#edition').textContent='TRAVEL SURVEY';
+ const legend=document.createElement('div');legend.id='travelLegend';legend.innerHTML='<span>● Settlement</span><span style="color:#655847">━ Road</span><span style="color:#456d80">━ River</span>'+[['#859374','Woods'],['#beaa87','Hills'],['#988877','Mountain'],['#a4ac86','Marsh']].map(([col,label])=>'<span><i style="background:'+col+'"></i>'+label+'</span>').join('');$('#window').append(legend)
+}
 dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
 // Stable paint grain and edge wear, generated once per panel size.
 function finish(panel){
