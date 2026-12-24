@@ -1146,7 +1146,7 @@ globalThis.fieldScene172.tractor=(()=>{
   for(const t of crew)if(t.health>0)ctx.check?.(t,true)
   return done(result.join(' · '))
  }
- return {deckBody,units200,body200,halt200,wreck200,rating200,shift200,mishap200,condition,capacity199,disabled,intercept,hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
+ return {deckBody,units200,body200,halt200,wreck200,rating200,shift200,mishap200,condition,capacity199,disabled,intercept,hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,swiftWheels,pump}
 })()
 
 ;if(typeof Image!=='undefined'){

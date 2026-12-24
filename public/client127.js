@@ -1139,12 +1139,26 @@ const yardPools175=[
  [1070,444,39,12],[1218,463,57,16],[1440,297,39,14],[545,828,37,10],
  [148,423,29,10],[400,1186,56,18],[721,1311,44,13],[1448,1104,53,18]
 ]
+const poolShapes175=new Map()
+function poolShapesFor175(rain=0){
+ if(poolShapes175.has(rain))return poolShapes175.get(rain)
+ const size=.68+.2*rain
+ const shapes=yardPools175.map(([x,y,width,height])=>{
+  const w=width*size,h=height*size,path=new Path2D()
+  for(let i=0;i<20;i++){
+   const a=i*Math.PI/10,edge=.92+.09*Math.sin(i*2.3+x)+.07*Math.cos(i*1.8+y)
+   const px=x+Math.round(Math.cos(a)*w*edge),py=y+Math.round(Math.sin(a)*h*edge)
+   if(i===0)path.moveTo(px,py);else path.lineTo(px,py)
+  }
+  path.closePath();return {x,y,w,h,path}
+ })
+ poolShapes175.set(rain,shapes);return shapes
+}
 function yardWater175(ctx,truck,grid){
  if(!truck||!rig173)return
- const beams=rig173.beams(truck),size=.68+.2*(grid.rain||0)
+ const beams=rig173.beams(truck)
  ctx.save()
- for(const [x,y,width,height] of yardPools175){
-  const w=width*size,h=height*size
+ for(const {x,y,w,h,path} of poolShapesFor175(grid.rain)){
   const lights=[]
   for(const beam of beams){
    const dx=x-beam.x,dy=y-beam.y,d=Math.hypot(dx,dy)
@@ -1154,14 +1168,7 @@ function yardWater175(ctx,truck,grid){
    if(along< -w||across>Math.max(0,along)*.38+w)continue
    lights.push({beam,cos,sin})
   }
-  ctx.save();ctx.translate(x,y)
-  ctx.beginPath()
-  for(let i=0;i<20;i++){
-   const a=i*Math.PI/10,edge=.92+.09*Math.sin(i*2.3+x)+.07*Math.cos(i*1.8+y)
-   const px=Math.round(Math.cos(a)*w*edge),py=Math.round(Math.sin(a)*h*edge)
-   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)
-  }
-  ctx.closePath();ctx.clip()
+  ctx.save();ctx.clip(path);ctx.translate(x,y)
   ctx.fillStyle=grid.day?'#40505760':'#24384385';ctx.fillRect(-w,-h,2*w,2*h)
   // Thin horizontal facets sample the beam at the water surface. Test the
   // strongest contributing emitter first and fall back if terrain blocks it.
@@ -3316,15 +3323,67 @@ if(y.dialogue139!==undefined){Ce.clear();Lr=-1;document.body.classList.toggle("t
  else{X.local.x+=(q.x-X.local.x)*dt;X.local.y+=(q.y-X.local.y)*dt}
  const pos=rig173.transform(rig173.deckBody(view179,tt),X.local.x,X.local.y);X.x=pos.x;X.y=pos.y
 }else{(X.x===null||Math.hypot(tt.x-X.x,tt.y-X.y)>70)&&(X.x=tt.x,X.y=tt.y),X.x+=(tt.x-X.x)*dt,X.y+=(tt.y-X.y)*dt;}X.deck=tt.deck;let kt=y+(T.drag?.id===tt.id?T.drag.x:X.x)*I,Ie=C+(T.drag?.id===tt.id?T.drag.y:X.y)*I,fe=Math.hypot(tt.vx,tt.vy)>2,Qe=Math.floor((tt.distance||0)*7/17)%14,Me=["Zombie","Cinderback"].includes(tt.type)?beast140(X,tt):Dc(tt.id,tt.health===0?{...tt,hp:0,prone:!0,distance:0,marked:at===tt}:tt.hp===0?{...tt,prone:!0,distance:0,marked:!T.drag&&Ve()&&It()?.body===tt.id}:tt,fe,W)??(fe?X.run[Qe]:X.idle[Math.floor(B)%12]),qr=X.legs[fe?Qe:0];dress186(Me,tt);dress186(qr,tt,true);Me.tint=P.get(tt.id)>W?16734266:16777215,Me.position.set(kt,Ie),Me.rotation=((tt.job175?tt.workAngle175:tt.a)??(tt.id===5?Math.PI:0))+Math.PI/2,Me.scale.set(I*1.32),Me.alpha=1,tt.hp===0&&(Me.rotation=T.drag?.id===tt.id?T.drag.a:tt.downAngle??1.1,Me.scale.set(I*1.05,I*(tt.ko?1+.014*Math.sin(W/410):1))),tt.health===0&&(Me.rotation=tt.rider>=0?tt.a:1.05,Me.alpha=tt.dead?.45:1),qr.position.set(kt,Ie),qr.rotation=fe?Math.atan2(tt.vy,tt.vx)+Math.PI/2:Me.rotation,qr.scale.set(I*(tt.crouch?1.18:1.42)),tt.crouch&&!tt.prone&&Me.scale.set(I*1.16),X.tag.position.set(kt,Ie-19*I-7),X.bar.position.set(kt-34,Ie-19*I+1),X.bar.scale.set(17*(tt.hp??tt.health??0),2),tt.type==="Cinderback"&&(Me.scale.set(I*62/144),Me.rotation=tt.a+Math.PI/2),tt.type==="Zombie"&&(Me.scale.set(I),Me.rotation=tt.a+Math.PI/2),X.show=["Zombie","Cinderback"].includes(tt.type)?(tt.health?[Me,X.tag,X.bar]:[Me]):tt.hp===0||tt.rider>=0?[Me]:tt.prone||tt.action?.name==="vault"?[Me,X.tag,X.bar]:[qr,Me,X.tag,X.bar];for(let Ii of X.show)Ii.visible=!(truck173&&rig173.seated(truck173,tt.id))||Ii===X.tag}B2(F,ft,y,C,I,W),Ai.draw(W,gt=>{let tt=gt===F.id,X=tt?ft:F.players.find(Ie=>Ie.id===gt);if(!X||!tt&&!Fe(ft,X,Q,F.fields))return;let dt=!tt&&Ri.get(gt),kt=dt?.show?.length;return{x:y+(kt?dt.x:X.x)*I,y:C+(kt?dt.y:X.y)*I,offset:I*20+(tt?8:26)}});let zt=ve?W-ve.time:1e3,Ft=ve&&(ve.id===F.id||Fe(ft,ve,Q,F.fields));if(Ca.visible=!!Ft&&zt<87,Rn.visible=!!Ft&&zt<375,Rn.visible){let gt=Math.cos(ve.a),tt=Math.sin(ve.a),X=zt/375;Ca.position.set(y+(ve.x+gt*36)*I,C+(ve.y+tt*36)*I),Ca.alpha=Math.max(0,1-zt/87),Ca.scale.set(I*1.18),Rn.position.set(y+(ve.x+gt*(10-19*X)-tt*(4+25*X))*I,C+(ve.y+tt*(10-19*X)+gt*(4+25*X)-Math.sin(X*Math.PI)*9)*I),Rn.rotation=X*14,Rn.alpha=1-X*X}if(ks.visible=Gc.visible=!!ve&&(ve.id===F.id||Fe(ft,ve,Q,F.fields))&&W-ve.time<125,ks.visible){let gt=y+ve.x*I,tt=C+ve.y*I;ks.position.set(gt,tt),ks.rotation=ve.a,ks.scale.set(ve.len*I,2),Gc.position.set(gt+Math.cos(ve.a)*ve.len*I,tt+Math.sin(ve.a)*ve.len*I),ks.alpha=Gc.alpha=1-(W-ve.time)/125}}let Hc=performance.now(),Qi=0,Wc=Hc,zc=0,Wf=0,Vc=0;let dirty173,hover174,view174={x:0,y:0,s:1}
-let lastRain175=-1
-function renderRain175(x,y,scale,time){
- drops175.visible=!!sky175.rain||truck173?.airMode==='toxic'
- if(!drops175.visible)return
+drops175.visible=false
+let lastRain175=-1,waterClock175=0,waterEpoch175,waterWasPaused175=false
+const waterTracks175=new Map(),waterHits175=[]
+function trackWater175(ctx,key,pos,spacing,wheel,side,dt,seen){
+ seen.add(key)
+ const old=waterTracks175.get(key)
+ if(!old){waterTracks175.set(key,{x:pos.x,y:pos.y,traveled:0,step:0});return}
+ const dx=pos.x-old.x,dy=pos.y-old.y,d=Math.hypot(dx,dy)
+ if(d>64){Object.assign(old,{x:pos.x,y:pos.y,traveled:0});return}
+ if(d<.01)return
+ for(let at=spacing-old.traveled;at<=d;at+=spacing){
+  const sign=wheel?side:(old.step++%2?1:-1),offset=wheel?0:2.5*sign
+  const x=old.x+dx*at/d-dy/d*offset,y=old.y+dy*at/d+dx/d*offset
+  const pool=poolShapesFor175(sky175.rain).find(p=>Math.abs(x-p.x)<=p.w*1.1&&Math.abs(y-p.y)<=p.h*1.1&&ctx.isPointInPath(p.path,x,y))
+  if(!pool)continue
+  const strength=wheel?Math.min(1.8,.55+d/Math.max(1,dt)*4):.46
+  // A wheel throws droplets outboard even in reverse or on a turning arc.
+  const nx=wheel?-Math.sin(view179.swift.a)*sign:-dy/d*sign
+  const ny=wheel? Math.cos(view179.swift.a)*sign:dx/d*sign
+  waterHits175.push({x,y,pool,at:waterClock175,strength,nx,ny,dx:dx/d,dy:dy/d,wheel})
+ }
+ old.traveled=(old.traveled+d)%spacing;old.x=pos.x;old.y=pos.y
+}
+function renderRain175(x,y,scale,time,players){
  drops175.position.set(x,y);drops175.scale.set(scale)
- if(time-lastRain175<33||F.paused&&lastRain175>=0)return
- lastRain175=time
- const ctx=rain175.getContext('2d');ctx.clearRect(0,0,mapWidth187,mapHeight187)
- weather175(ctx,time,sky175,truck173,[-x/scale,-y/scale,(innerWidth-x)/scale,(innerHeight-y)/scale]);drops175.texture.source.update()
+ if(time-lastRain175<33)return
+ const dt=time-lastRain175;lastRain175=time
+ if(F.epoch!==waterEpoch175||dt>500){waterHits175.length=0;waterTracks175.clear();waterEpoch175=F.epoch}
+ if(F.paused){waterWasPaused175=true;return}
+ if(waterWasPaused175){waterTracks175.clear();waterWasPaused175=false}
+ waterClock175+=Math.min(dt,100)
+ const ctx=rain175.getContext('2d'),seen=new Set(),swift=view179?.swift
+ if(swift)rig173.swiftWheels.forEach(([wx,wy],i)=>{
+  if(swift.tyres?.[i]!==0)trackWater175(ctx,'wheel'+i,rig173.transform(swift,wx,wy),9,true,Math.sign(wy),dt,seen)
+ })
+ for(const p of players){
+  if(!view179||p.deck||rig173.seated(view179,p.id)||p.health===0||p.prone||p.rider>=0)continue
+  if(p.id!==F.id&&!Fe(ft,p,players,F.fields))continue
+  trackWater175(ctx,p.id,p,14,false,0,dt,seen)
+ }
+ for(const key of waterTracks175.keys())if(!seen.has(key))waterTracks175.delete(key)
+ while(waterHits175.length&&(waterClock175-waterHits175[0].at>1000||waterHits175.length>120))waterHits175.shift()
+ drops175.visible=!!sky175.rain||truck173?.airMode==='toxic'||waterHits175.length>0
+ if(!drops175.visible)return
+ ctx.clearRect(0,0,mapWidth187,mapHeight187)
+ weather175(ctx,time,sky175,truck173,[-x/scale,-y/scale,(innerWidth-x)/scale,(innerHeight-y)/scale])
+ for(const hit of waterHits175){
+  const age=(waterClock175-hit.at)/1000,power=hit.strength
+  ctx.save();ctx.clip(hit.pool.path)
+  const radius=1+age*17*power
+  ctx.strokeStyle='rgba(183,207,210,'+(.63*(1-age))+')';ctx.lineWidth=1
+  ctx.beginPath();ctx.ellipse(hit.x,hit.y,radius,Math.max(1,radius*.52),0,0,2*Math.PI);ctx.stroke()
+  ctx.restore()
+  if(age>.36)continue
+  ctx.fillStyle='rgba(200,219,219,'+(.78*(1-age/.36))+')'
+  for(let i=1;i<=(hit.wheel?5:2);i++){
+   const spread=age*(14+7*i)*power,lift=age*(.36-age)*(120+18*i)*power
+   ctx.fillRect(Math.round(hit.x+hit.nx*spread-hit.dx*age*i*6),Math.round(hit.y+hit.ny*spread-hit.dy*age*i*6-lift),i%2+1,1)
+  }
+ }
+ drops175.texture.source.update()
 }
 let motor179,view179,previous179=0,ready179=false,fromDesk179=true
 function ambience179(time,muted){
@@ -3465,7 +3524,7 @@ function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.des
  const vehicle197=F&&view179?.swift?.seats.includes(F.id)?view179.swift:view179
  const driving191=!!F&&!!vehicle197&&vehicle197.seats[0]===F.id
  const lead191=driving191?Math.max(-145,Math.min(55,vehicle197.speed*.85-42)):0
- K+=((driving191?Rt*.76:Rt)-K)*at;let q=K*Math.max(1.15,Math.min(I/620,pt/350)),Xt=bt-I/2,Qt=be-pt/2,$t=Math.min(.34,115*q/(Math.hypot(Xt,Qt)||1));U+=(rt+(driving191?lead191*Math.cos(vehicle197.a):Xt*$t/q)-U)*at,b+=(Z+(driving191?lead191*Math.sin(vehicle197.a):Qt*$t/q)-b)*at;let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields,view179)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q),renderRain175(Te,zt,q,y),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T,false,F.id);dress186(S,T,true,F.id);let zf=0,Vf=0,Xc=0;for(let[le,Se,Ji]of[...Wr,...F.fields.filter(Nr=>Nr.slot===3).map(Nr=>[Nr.x,Nr.y,160])]){let Nr=rt-le,Fi=Z-Se,Gi=Math.hypot(Nr,Fi),Fn=1-Gi/Ji;Gi<1||Fn<=Xc||trace137(le,Se,Math.atan2(Fi,Nr),Gi,235,eye137(T))<Gi||(Xc=Fn,zf=Nr/Gi,Vf=Fi/Gi)}let Xf=(T.prone?5:14)*Xc;Ot.position.set(Ft+zf*Xf*q,gt+(2+Vf*Xf)*q),Ot.rotation=dt+Math.PI/2,Ot.scale.set(q*1.32),Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),G.tint=P.get(F.id)>y?16734266:16777215,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:dt)+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(error=>{
+ K+=((driving191?Rt*.76:Rt)-K)*at;let q=K*Math.max(1.15,Math.min(I/620,pt/350)),Xt=bt-I/2,Qt=be-pt/2,$t=Math.min(.34,115*q/(Math.hypot(Xt,Qt)||1));U+=(rt+(driving191?lead191*Math.cos(vehicle197.a):Xt*$t/q)-U)*at,b+=(Z+(driving191?lead191*Math.sin(vehicle197.a):Qt*$t/q)-b)*at;let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields,view179)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q),renderRain175(Te,zt,q,y,Q),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T,false,F.id);dress186(S,T,true,F.id);let zf=0,Vf=0,Xc=0;for(let[le,Se,Ji]of[...Wr,...F.fields.filter(Nr=>Nr.slot===3).map(Nr=>[Nr.x,Nr.y,160])]){let Nr=rt-le,Fi=Z-Se,Gi=Math.hypot(Nr,Fi),Fn=1-Gi/Ji;Gi<1||Fn<=Xc||trace137(le,Se,Math.atan2(Fi,Nr),Gi,235,eye137(T))<Gi||(Xc=Fn,zf=Nr/Gi,Vf=Fi/Gi)}let Xf=(T.prone?5:14)*Xc;Ot.position.set(Ft+zf*Xf*q,gt+(2+Vf*Xf)*q),Ot.rotation=dt+Math.PI/2,Ot.scale.set(q*1.32),Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),G.tint=P.get(F.id)>y?16734266:16777215,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:dt)+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(error=>{
  const message=error.message||String(error)
  const pause=document.querySelector("#pause")
  if(pause)pause.textContent=message
