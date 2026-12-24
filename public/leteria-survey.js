@@ -60,12 +60,12 @@ function prepareLeteria(){
  // Layout is in survey kilometres. Each patch has a stable centre and outline.
  const block=42,ruinIndex=new Map();
  const key=(i,j)=>i+','+j;
- for(const [x,y,,pop] of leteria.towns){
-  const r=Math.min(3.8,1.1+Math.sqrt(pop)*.22);
-  for(let i=Math.floor((x-r)/block);i<=Math.floor((x+r)/block);i++)
-   for(let j=Math.floor((y-r)/block);j<=Math.floor((y+r)/block);j++){
+ for(const town of leteria.towns){
+  const [x,y,,pop]=town,r=Math.min(3.8,1.1+Math.sqrt(pop)*.22);
+  for(let i=Math.floor((x-2*r)/block);i<=Math.floor((x+2*r)/block);i++)
+   for(let j=Math.floor((y-2*r)/block);j<=Math.floor((y+2*r)/block);j++){
     const k=key(i,j);if(!ruinIndex.has(k))ruinIndex.set(k,[]);
-    ruinIndex.get(k).push({x,y,r})
+    ruinIndex.get(k).push(town)
    }
  }
  // A continuous woodland-density field blends the source survey at ecotones.
@@ -91,7 +91,10 @@ function prepareLeteria(){
  }
  function travelType(x,y){
   const i=Math.floor(x/block),j=Math.floor(y/block),t=terrain(x,y);
-  if(ruinIndex.get(key(i,j))?.some(r=>((x-r.x)/r.r)**2+((y-r.y)/(.72*r.r))**2<=1))return 6;
+  for(const town of ruinIndex.get(key(i,j))||[]){
+   const site=buildings.get(town),dx=x-town[0],dy=y-town[1],co=Math.cos(site.angle),si=Math.sin(site.angle);
+   if(probe.isPointInPath(site.footprint,dx*co+dy*si,dy*co-dx*si))return 6
+  }
   const cover=coverAt(x,y,t);return cover>=8?0:cover
  }
  const sheets=new Map(),rgb=colors.map(col=>[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)));
@@ -100,6 +103,7 @@ function prepareLeteria(){
   const k=key(i,j)+"/"+size;if(sheets.has(k))return sheets.get(k);
   const tile=document.createElement('canvas');tile.width=tile.height=size;
   const g=tile.getContext('2d'),pixels=g.createImageData(size,size);
+  const field=new Float32Array((size+1)*(size+1)),edgeBase=new Path2D(),edgeWoods=new Path2D();
   let seed=(Math.imul(i,73856093)^Math.imul(j,19349663))>>>0;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
   for(let v=0;v<size;v++)for(let u=0;u<size;u++){
@@ -112,6 +116,26 @@ function prepareLeteria(){
    const tone=-contour+Math.max(-20,Math.min(18,relief*3.8))+noise(x/8,y/8)*10+noise(x/2,y/2)*5+(rand()-.5)*9;
    for(let ch=0;ch<3;ch++)pixels.data[idx+ch]=rgb[type][ch]+tone;
    pixels.data[idx+3]=255
+  }
+  // Reconstruct the cover boundary between samples as vector contours. These paths
+  // stay in map coordinates when the user zooms past the texture resolution.
+  for(let v=0;v<=size;v++)for(let u=0;u<=size;u++){
+   const x=i*64+u*step,y=j*64+v*step;
+   field[v*(size+1)+u]=mosaic(x,y)-.64
+  }
+  for(let v=0;v<size;v++)for(let u=0;u<size;u++){
+   const k=v*(size+1)+u,values=[field[k],field[k+1],field[k+size+2],field[k+size+1]];
+   if(values.every(z=>z>=0)||values.every(z=>z<0))continue;
+   const x=i*64+u*step,y=j*64+v*step;
+   if(terrain(x+step/2,y+step/2)>3||localHeight(x,y)>=50)continue;
+   const corners=[[x,y],[x+step,y],[x+step,y+step],[x,y+step]];
+   edgeBase.rect(x,y,step,step);
+   for(const tri of [[0,1,2],[0,2,3]]){
+    const points=[];for(let n=0;n<3;n++){const a=tri[n],b=tri[(n+1)%3];
+     if(values[a]>=0)points.push(corners[a]);
+     if((values[a]>=0)!==(values[b]>=0)){const f=values[a]/(values[a]-values[b]);points.push([corners[a][0]+(corners[b][0]-corners[a][0])*f,corners[a][1]+(corners[b][1]-corners[a][1])*f])}}
+    if(points.length){edgeWoods.moveTo(...points[0]);for(const pt of points.slice(1))edgeWoods.lineTo(...pt);edgeWoods.closePath()}
+   }
   }
   g.putImageData(pixels,0,0);
   // Faded field boundaries survive along former access roads on open, level ground.
@@ -127,21 +151,25 @@ function prepareLeteria(){
     g.fillStyle=n%2?'#a3976455':'#b8ad8388';g.fill();g.lineWidth=.09;g.strokeStyle='#716e4b88';g.stroke()
    }g.restore()
   }
+  const reedInk=new Path2D();
   for(let m=0;size===128&&m<210;m++){
-   const u=rand()*128,v=rand()*128,x=i*64+u/2,y=j*64+v/2,t=terrain(x,y);
+   const x=i*64+rand()*64,y=j*64+rand()*64,t=terrain(x,y);
    if(t===4)continue;const cover=coverAt(x,y,t);
-   g.strokeStyle=cover===1?'#33492c70':'#61543e38';g.lineWidth=.8;g.beginPath();
-   if(cover===1||cover===5){g.moveTo(u-1.4,v-1.7);g.lineTo(u,v+.4);g.lineTo(u+1.4,v-2.4)}
-   else{g.moveTo(u,v);g.lineTo(u+1.2+rand()*1.8,v-.4)}g.stroke()
+   if(cover!==1&&cover!==5)continue;
+   const h=.20+rand()*.25;reedInk.moveTo(x-h*.8,y-h);reedInk.quadraticCurveTo(x,y-h*.5,x,y);
+   reedInk.quadraticCurveTo(x+h*.22,y-h*.86,x+h*.75,y-h*1.28)
   }
-  if(sheets.size>=384)sheets.delete(sheets.keys().next().value);sheets.set(k,tile);return tile
+  if(sheets.size>=384)sheets.delete(sheets.keys().next().value);const result={tile,edgeBase,edgeWoods,reedInk};sheets.set(k,result);return result
  }
  function drawCover(c){
   if(s<.8)return;
   const [west,north]=world([0,0]),[east,south]=world([W,H]);
   c.save();c.clip(shore,'evenodd');c.imageSmoothingEnabled=true;
   for(let j=Math.floor(Math.max(T,north)/64);j<=Math.floor(Math.min(B,south)/64);j++)
-   for(let i=Math.floor(Math.max(L,west)/64);i<=Math.floor(Math.min(R,east)/64);i++)c.drawImage(sheet(i,j),i*64,j*64,64,64);
+   for(let i=Math.floor(Math.max(L,west)/64);i<=Math.floor(Math.min(R,east)/64);i++){
+    const {tile,edgeBase,edgeWoods,reedInk}=sheet(i,j);c.drawImage(tile,i*64,j*64,64,64);
+    c.fillStyle=colors[0];c.fill(edgeBase);c.fillStyle=colors[1];c.fill(edgeWoods);c.strokeStyle="#394b30a3";c.lineWidth=Math.max(.10,.65/s);c.stroke(reedInk)
+   }
   c.restore()
  }
  const palette=['#e4dac0','#96a078','#c8b48c','#a79685','#a7c1c6','#acb394','#c6baa3'];
@@ -170,19 +198,33 @@ function prepareLeteria(){
  for(const town of leteria.towns){
   const [x,y,,pop]=town,{angle}=nearestRoad(x,y);
   const footprint=new Path2D(),radius=Math.min(3.8,1.1+Math.sqrt(pop)*.22);
-  const count=Math.min(36,7+Math.round(Math.sqrt(pop)*3));
-  for(let k=0;k<count;k++){const a=k*2.39996,r=radius*Math.sqrt((k+.5)/count);
-   const u=r*Math.cos(a),v=r*.72*Math.sin(a);if(Math.abs(v)<radius*.09)continue;
-   footprint.rect(u,v,radius*(.13+.09*Math.abs(Math.cos(k*3))),radius*.12)}
+  // The old town follows the approach road. Branches, yards and outlying
+  // blocks give each settlement a distinct silhouette at printed-map scale.
+  let seed=2166136261;for(const ch of town[2])seed=Math.imul(seed^ch.charCodeAt(0),16777619);
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  const arms=2+Math.floor(random()*3),stretch=.85+random()*.65;
+  for(let branch=0;branch<arms;branch++){
+   const bearing=branch===0?0:branch===1?Math.PI:random()*Math.PI*2,len=(.45+random()*.58)*radius;
+   const dx=Math.cos(bearing),dy=Math.sin(bearing),width=radius*(.19+random()*.23);
+   const poly=new Path2D();poly.moveTo(-dy*width,dx*width);
+   for(const [dist,side] of [[len*.42,width],[len*.55,width*.6],[len,width*.7],[len*.94,-width*.4],[len*.59,-width*.78],[len*.34,-width*.52],[0,-width]]){
+    poly.lineTo((dx*dist-dy*side)*stretch,dy*dist+dx*side)}
+   poly.closePath();footprint.addPath(poly);
+   const u=(dx*len*1.12-dy*width)*stretch,v=dy*len*1.12+dx*width;
+   footprint.rect(u,v,width*.57,width*.72)
+  }
   buildings.set(town,{angle,footprint,radius})
  }
+ function ruinInk(c,site){
+  c.rotate(site.angle);c.fillStyle='#403933';c.strokeStyle='#eee3c9';c.lineWidth=1/s;c.lineJoin='round';
+  c.stroke(site.footprint);c.fill(site.footprint)
+ }
  function sites(c){
-  if(s<1||!on(layers[8]))return;
+  if(!on(layers[8]))return;
   const [west,north]=world([0,0]),[east,south]=world([W,H]);c.save();c.clip(shore,'evenodd');
   for(const [town,site] of buildings){
-   const [x,y]=town;if(x<west-5||x>east+5||y<north-5||y>south+5)continue;
-   c.save();c.translate(x,y);c.rotate(site.angle);c.beginPath();c.ellipse(0,0,site.radius*1.13,site.radius*.82,0,0,Math.PI*2);
-   c.fillStyle='#b4a185b5';c.fill();c.fillStyle='#473f34';c.fill(site.footprint);c.restore()
+   const [x,y,,pop]=town;if(x<west-6||x>east+6||y<north-6||y>south+6||pop<45/zoom)continue;
+   c.save();c.translate(x,y);const scale=Math.max(1,4/(s*site.radius));c.scale(scale,scale);ruinInk(c,site);c.restore()
   }c.restore()
  }
  function coordinates(c){
@@ -196,26 +238,44 @@ function prepareLeteria(){
   for(let row=Math.ceil(Math.max(T,north)/hexPitch);row<=Math.min(B,south)/hexPitch;row++)if((row-Math.floor(T/hexPitch))%rows===0)label(String(row-Math.floor(T/hexPitch)+1),18,screen([0,row*hexPitch])[1]);
   c.restore()
  }
+ // Fine fibres and ink variation use screen-scale grain so they stay sharp at every zoom.
+ const stock=document.createElement('canvas');stock.width=stock.height=192;
+ const fibre=stock.getContext('2d'),grain=fibre.createImageData(192,192);let state=731;
+ function paperRandom(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
+ for(let n=0;n<grain.data.length;n+=4){const light=paperRandom()>.5;
+  grain.data[n]=light?255:64;grain.data[n+1]=light?249:48;grain.data[n+2]=light?232:34;
+  grain.data[n+3]=Math.round(6+paperRandom()*34)}
+ fibre.putImageData(grain,0,0);
+ for(let i=0;i<480;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2710':'#fff9e421';fibre.lineWidth=.55;
+  fibre.beginPath();fibre.moveTo(x,y);fibre.lineTo(x+2+paperRandom()*10,y+paperRandom()*1.3);fibre.stroke()}
+ const stockPattern=fibre.createPattern(stock,'repeat');
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();land(c);
   drawCover(c);
   if(on(layers[9]))renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
-  sites(c);
+
   if(on(layers[1])){c.save();c.clip(shore,'evenodd');c.lineJoin='round';c.lineCap='round';
    for(const r of riverLines){const width=Math.max(1.1/s,Math.min(1.7,.12+Math.sqrt(r.flow)*.032));
     c.lineWidth=width+1/s;c.strokeStyle='#d9d4b9';c.stroke(r.path);c.lineWidth=width;c.strokeStyle='#557c90';c.stroke(r.path)}c.restore()}
-  if(on(layers[6])&&zoom>1.5){lines(c,roads,'#645b4a',3.25/s);lines(c,roads,'#d1bf9a',1.8/s);if(zoom>6){c.setLineDash([3/s,3/s]);lines(c,trails,'#635c4b',1.25/s);c.setLineDash([])}}
+  if(on(layers[6])&&zoom>1.5){
+   c.save();c.lineJoin='round';c.lineCap='round';
+   if(zoom>6){lines(c,trails,'#e1d4b8',2.4/s);c.setLineDash([3/s,2.3/s]);lines(c,trails,'#796c55',1.25/s);c.setLineDash([])}
+   lines(c,roads,'#675044',4/s);lines(c,roads,'#dfc8a5',2.7/s);lines(c,roads,'#9c7155',1.05/s);c.restore()
+  }
+  sites(c);
   if(on(layers[1])&&on(layers[6])&&s>=1.2)for(const p of crossings){
    const [u,v]=screen([p.x,p.y]);if(u<0||v<0||u>W||v>H)continue;
    c.save();c.translate(p.x,p.y);c.scale(1/s,1/s);c.rotate(p.angle);c.strokeStyle='#413e33';c.lineWidth=1.1;c.beginPath();
    for(const side of [-1,1]){c.moveTo(-3,side*4);c.lineTo(-2,side*2.5);c.lineTo(2,side*2.5);c.lineTo(3,side*4)}c.stroke();c.restore()
   }
-  c.restore();const boxes=[];
+  c.restore();c.save();c.fillStyle=stockPattern;
+  const ox=Math.round(-X*s)%192,oy=Math.round(-Y*s)%192;c.translate(ox,oy);c.fillRect(-ox,-oy,W,H);c.restore();
+  const boxes=[];
   if(on(layers[8]))for(const [x,y,name,pop] of leteria.towns){
    if(pop<45/zoom)continue;const [u,v]=screen([x,y]);if(u<0||v<0||u>W||v>H)continue;
    c.font=(pop>30?'bold ':'')+'14px sans-serif';const w=c.measureText(name).width+12;
    if(boxes.some(b=>u<b.x+b.w&&u+w>b.x&&Math.abs(v-b.y)<15))continue;
-   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(Math.min(2,.95+s*.12),Math.min(2,.95+s*.12));if(s<3)symbol(c,6);c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+13,v+4);c.fillText(name,u+13,v+4)
+   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(Math.min(2,.95+s*.12),Math.min(2,.95+s*.12));c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+13,v+4);c.fillText(name,u+13,v+4)
   }
   if(on(layers[1])&&s>.42){
    c.save();c.font='italic 12px Georgia';c.textAlign='center';
