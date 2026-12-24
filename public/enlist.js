@@ -32,7 +32,7 @@ const backgrounds={
  ['Salvage crew','Low Cairn','Wreck recovery','You found a working filter in a wreck. Two households had already been promised the first one.']]]
 }
 function enlist({canSetVisibility,register,ask,blank,attrs,die,esc,powers,finishFile,companions,sound}){
-const dlg=document.querySelector('#intake'),key='meridian-intake-1',roll=n=>1+Math.floor(Math.random()*n)
+const dlg=document.querySelector('#intake'),roll=n=>1+Math.floor(Math.random()*n)
 const factions={...powers,local:'Independent'}
 const current=()=>backgrounds[s.origin]?.[2]?.[s.background]
 const homeStory=()=>Object.hasOwn(meridianHomes,s.home)?meridianHomes[s.home]:nodes.find(n=>n[2]===s.home)?.[4]||'Outside the current survey.'
@@ -500,8 +500,6 @@ function applyStep(){
 return async()=>{
  if(!s)try{
   const saved=await register('intake');s=saved.draft;rev=saved.rev;
-  const old=localStorage.getItem(key)
-  if(!s&&old&&await ask('Move your previous enlistment draft into this campaign?','Move draft')){s=JSON.parse(old);await save();if(!draftError)localStorage.removeItem(key)}
  }catch(e){await ask(e.message,'OK');return}
  if(!s)start()
  if(!s.issueRevision){

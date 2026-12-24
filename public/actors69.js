@@ -13,7 +13,7 @@ const content=panel.lastChild,notice=panel.children[1]
 let data,selected='',sheet,tab='Tests',ticket=0,posting=false,manager=false,original=false
 const alertUser=e=>notice.textContent=e.message||e
 async function api(op,opts={}){
- const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op,...opts})})
+ const res=await fetch('/api/actors',{method:'POST',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op,...opts})})
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Unable to update crew')
  return res.json()
 }
@@ -58,18 +58,18 @@ function render(){
  if(tab==='Log')main+=feed()
  return main
 }
+let loadingTicket=0
 async function refresh(force=true,opening=false){
+ if(!force&&loadingTicket)return
  const req=++ticket
+ loadingTicket=req
  if(selected==='example'){
-  sheet={file:practice}
+  loadingTicket=0;sheet={file:practice}
   content.innerHTML=render()
   return
  }
  try{
-  let next=await api('list')
-  if(opening&&next.gm){
-   next=await api('list',{workshopRoster:true})
-  }
+  const next=await api('list',opening?{workshopRoster:true}:{})
   if(req!==ticket)return
   const a=next.actors.find(v=>v.id===selected)
   const changed=force||JSON.stringify(next)!==JSON.stringify(data)
@@ -82,8 +82,10 @@ async function refresh(force=true,opening=false){
   if(req!==ticket)return
   data=next;sheet=detail
   if(!a)selected=''
-  if(!manager)content.innerHTML=render()
- }catch(e){if(req===ticket)alertUser(e)}
+  if(!manager){content.innerHTML=render();notice.textContent=''}
+ }catch(e){
+  if(req===ticket){alertUser(e);if(force)content.innerHTML=action('refresh','Retry register')}
+ }finally{if(loadingTicket===req)loadingTicket=0}
 }
 function show(id=''){
  const root=document.querySelector('dialog[aria-label="Exploration & Combat"]:modal')||document.querySelector("#gmTable:modal")||document.body; if(panel.parentNode!==root)root.append(panel)

@@ -513,25 +513,5 @@ function printable(){
  tab=previous;draw()
 }
 window.onbeforeprint=printable;$('#print').onclick=()=>window.print()
-// Import an old record only after the GM/player chooses the destination crew.
-async function importLegacy(){
- if(!indexedDB.databases||!(await indexedDB.databases()).some(d=>d.name==='bm-office-1'))return
- const db=await new Promise((ok,no)=>{const r=indexedDB.open('bm-office-1');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
- try{
-  const records=await new Promise((ok,no)=>{const r=db.transaction('files').objectStore('files').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
-  const discard=id=>new Promise((ok,no)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=ok;tx.onabort=()=>no(tx.error)})
-  for(const r of records){
-   if(r.name==='Anya Vesk'&&r.call==='Switch'&&r.serial==='VR · 0378'&&r.sample===true){await discard(r.id);continue}
-   if(!await ask('File the existing dossier “'+(r.name||'Unnamed')+'” in the shared Personnel register for this campaign and remove its browser copy?','Move to server'))continue
-   const rows=await refresh()
-   if(!rows.some(a=>a.id===r.id)&&r._version)await register('claim',{file:r.id,key:r._key})
-   if(!r._version||r._pending)await register('save',{file:r.id,version:r._version||0,data:payload(r)})
-   const imported=(await refresh()).find(a=>a.id===r.id)
-   if(!imported)throw Error('Import could not be verified.')
-
-   await discard(r.id)
-  }
- }finally{db.close()}
-}
-(async()=>{await refresh();await importLegacy();await launch()})().catch(e=>{status(e.message);$('#online').textContent=e.message})
+launch().catch(e=>{status(e.message);$('#online').textContent=e.message})
 })()
