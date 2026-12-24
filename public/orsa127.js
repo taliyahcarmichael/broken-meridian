@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=zombie1"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=baydrill"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -79,7 +79,7 @@ button.onclick=async()=>{
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
- let previousGarage=false,garage=false,market=false
+ let drill=false,previousGarage=false,garage=false,market=false
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
  }
@@ -212,7 +212,7 @@ button.onclick=async()=>{
   if(e.data!=='orsa-ready'||!e.ports[0])return
   removeEventListener('message',ready)
   port=e.ports[0]
-  const scene=garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
+  const scene=drill?'bay-drill':garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
   const session=crypto.randomUUID(),queue=[]
   let seq=0,active=0,lastAngle,moving=false
   seat={
@@ -318,7 +318,7 @@ button.onclick=async()=>{
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
     const archive=info.gm&&info.workshop
-    for(const [title,desc,value] of [['Last Service','Chapter 1 · Crew arrival · Bay 01','garage'],...(archive?[['Previous workshop','Separate rehearsal save','previous']]:[]),['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
+    for(const [title,desc,value] of [['Last Service','Chapter 1 · Crew arrival · Bay 01','garage'],...(info.gm?[['Workshop · Zombie test','Live Action · Natasha in Bay 01 · Four zombies in Bay 02','bay-drill']]:[]),...(archive?[['Previous workshop','Separate rehearsal save','previous']]:[]),['Market Row','Abandoned town · Street & stores',true],['Orsa Freight Yard','Practice · Depot & workshop',false]]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.innerHTML='<b>'+title+'</b><br><small>'+desc+'</small>'
@@ -328,7 +328,8 @@ button.onclick=async()=>{
    })
    if(closed)return
    previousGarage=market==='previous'
-   if(market==='garage'||previousGarage){
+   drill=market==='bay-drill'
+   if(drill||market==='garage'||previousGarage){
     garage=true;market=false
    }
   }
@@ -340,9 +341,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=zombie1">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=zombie1">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=baydrill">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=baydrill">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=zombie1">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=zombie1">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=baydrill">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=baydrill">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

@@ -1316,7 +1316,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <div class="head128"><b>${street141?street141.title||"MARKET ROW":"DIRECTOR"}</b><button data-do="fold" title="Collapse toolbar" aria-label="Collapse toolbar" aria-expanded="true">‹</button></div>
  <div class="body128">
  <details open><summary>Combat <span id="phase128"></span></summary>
- <div class="row"><button data-do="tabletop">Tabletop</button><button data-do="arcade">Arcade</button><button data-do="pause">Pause</button></div>
+ <div class="row"><button data-do="tabletop">Tabletop</button><button data-do="arcade">Live Action</button><button data-do="pause">Pause</button></div>
  <div class="row"><button data-do="end">Next turn</button><button data-do="earlier">↑ Initiative</button></div></details>
  <div class="row"><button data-do="conversation" title="Pause the field for the table and open a conversation">Start dialogue</button></div>
  <details><summary>Characters</summary>
@@ -1597,7 +1597,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       ? "Paused"
       : active
         ? "Tabletop · Round " + m.round
-        : "Arcade · Live";
+        : "Live Action";
     for(const mode of ["tabletop","arcade"]){
       const chosen=mode===(active?"tabletop":"arcade");
       const button=s("[data-do="+mode+"]");button.classList.toggle("on",chosen);button.setAttribute("aria-pressed",String(chosen));

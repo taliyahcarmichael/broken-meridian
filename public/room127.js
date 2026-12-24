@@ -944,7 +944,7 @@ function room(storage = null, all = false, directory = []) {
   const arrival=!!(rig173&&storage?.previous)
   let waitingForCrew=arrival,checkpoint=storage?.layout||null
   let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
-  if(arrival)Object.assign(grid,{day:true,temp:21,air:'local',radiation:'local'})
+  if(arrival||storage?.drill)Object.assign(grid,{day:true,temp:21,air:'local',radiation:'local'})
   switchGrid(grid);
   let loot = worldLoot();truck173=rig173?.create();let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
@@ -1850,6 +1850,7 @@ function room(storage = null, all = false, directory = []) {
         }
       }
     }
+    if(storage?.drill&&gm){Object.assign(player,{x:710,y:510,a:Math.PI/2,sprite:"natasha",holstered:true});overview=false}
     if(truck173&&player.berth){
       const {x,y,deck}=player.berth
       Object.assign(player,rig173.transform(truck173.trailer,x,y),{deck})
@@ -2320,6 +2321,13 @@ function room(storage = null, all = false, directory = []) {
   function loadNPCs(){
       const list = savedNPC ?? (street141?[]:targets().map((v, i) => ({ ...v, type: ["Rifle", "Scout", "Breacher"][i], name: ["Rail guard", "Lookout", "Dispatcher"][i] })));
       bots = [];
+      if(storage?.drill&&!savedNPC){
+        for(const [x,y] of [[720,619],[680,620],[644,680],[693,700]]){
+          const id=uid
+          deploy({x,y,type:"Zombie",mode:"Hostile",side:"Enemy"})
+          if(seats.has(id))seats.get(id).p.a=Math.PI/2
+        }
+      }
       for (const m of list) deploy(m, !!savedNPC);
 
   }

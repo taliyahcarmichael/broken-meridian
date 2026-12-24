@@ -2,13 +2,15 @@
 async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
  const {scene,session,seq,commands=[],start,leave}=body
  const {id,crew,gm}=user
- if(!['yard','market','arrival'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
+ const drill=scene==='bay-drill'&&gm
+ if(!drill&&!['yard','market','arrival'].includes(scene)&&!(gm&&scene==='workshop'))return fail('Unknown field',403)
  if(typeof session!=='string'||!/^[-a-f0-9]{36}$/.test(session)||!Number.isSafeInteger(seq)||seq<1||
     !Array.isArray(commands)||commands.length>64||JSON.stringify(commands).length>50000)return fail('Invalid frame',400)
  const key=(gm?'gm-':'player-')+actor.id
  for(let attempt=0;attempt<5;attempt++){
   const row=await q('SELECT version,raw FROM field193 WHERE crew=? AND scene=?',crew,scene).first()
-  const data=row?JSON.parse(row.raw,(_,v)=>Array.isArray(v?._map194)?new Map(v._map194):Array.isArray(v?._set194)?new Set(v._set194):v):null
+  const freshDrill=drill&&start&&seq===1&&row&&!JSON.parse(row.raw).runtime194?.active?.some(a=>a.session===session)
+  const data=row&&!freshDrill?JSON.parse(row.raw,(_,v)=>Array.isArray(v?._map194)?new Map(v._map194):Array.isArray(v?._set194)?new Set(v._set194):v):null
   const rt=data?.runtime194||{active:[],time:0,pending:{}}
   if(data)delete data.runtime194
   const now=Date.now()
@@ -28,7 +30,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
   }}
   if(start&&gm)rt.directory=(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile)
   const previous=!row&&scene==='arrival'?(await q("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'",crew).first())?.raw:null
-  const world=fieldRoom194(scene,time,{host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
+  const world=fieldRoom194(scene,time,{drill,host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
     previous:scene==='arrival'?()=>previous:null},rt.directory)
   for(const a of [...rt.active]){
     const replaced=a.key===key||a.user===id||(gm&&a.gm)
@@ -42,7 +44,12 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
   let records
   if(!leave){
     if(!me){
-      const agent=world.join(host.sender(key),!!gm,actor.id,actor)
+      let fieldActor=actor
+      if(drill){
+        const linked=rt.directory.find(a=>a.sprite==='natasha')
+        fieldActor={...(linked||fieldProfile({id:'drill-natasha',name:workshopTestDossier.name,data:JSON.stringify(workshopTestDossier)})),id:actor.id,damage:0,stress:0}
+      }
+      const agent=world.join(host.sender(key),!!gm,actor.id,fieldActor)
       if(!agent)return fail('Field full',409)
       host.agents.set(key,agent)
       me={key,user:id,gm:!!gm,session,seq:0}
@@ -58,7 +65,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile){
       me.seq=seq
     }
     world.broadcast()
-    if(gm&&commands.some(m=>m?.cmd==='sync127'))records=world.records().map(r=>({...r,version:host.dump().seats.find(s=>s.file===r.file)?.version}))
+    if(gm&&!drill&&commands.some(m=>m?.cmd==='sync127'))records=world.records().map(r=>({...r,version:host.dump().seats.find(s=>s.file===r.file)?.version}))
   }
   world.persist()
   const messages=rt.pending[key]||[]

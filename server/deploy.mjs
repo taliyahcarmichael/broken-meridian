@@ -2,13 +2,16 @@ import {readFileSync,writeFileSync} from 'node:fs'
 const read=file=>readFileSync('public/'+file,'utf8')
 const worker=read('_worker.js').split('// Bundled field runtime')[0]
 const engine=read('room127.js').split('export {')[0]
+const dossier=JSON.parse(read("natasha216.json"))
+const testDossier=Object.fromEntries(["name","sprite","arms","gear","STR","AGL","INT","EMP","CUF","Ranged Combat"].map(k=>[k,dossier[k]]))
 const field=readFileSync('server/field.js','utf8')
 // Each invocation gets fresh map globals, including collision and lighting state.
 writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runtime
 ${read('stores196.js')}
+const workshopTestDossier=${JSON.stringify(testDossier)}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
- if(scene==='arrival'||scene==='workshop'||scene==='road214'){
+ if(scene==='arrival'||scene==='workshop'||scene==='road214'||scene==='bay-drill'){
  ${read('workshop172.js')}
  globalThis.activeMarket141=fieldScene172=globalThis.fieldScene172
  if(scene==='road214')return fieldScene172.tractor
