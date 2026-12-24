@@ -71,6 +71,12 @@ try{
  await interact(natasha,'swiftBoard',()=>self(natasha).deck===3)
  await interact(driver,'swiftStart',()=>driver.packet.tractor.swift.running)
  const positions=()=>local(natasha.packet.tractor.swift,self(natasha))
+ // Leave the narrow service bay before turning in the yard.
+ const parkedX=driver.packet.tractor.swift.x
+ for(let i=0;i<160&&driver.packet.tractor.swift.x<parkedX+375;i++){
+  input(driver,0,-1);await delay(42)
+ }
+ assert(driver.packet.tractor.swift.x>=parkedX+350,'Reached the open yard')
  const cabinStart=positions(),initialAngle=driver.packet.tractor.swift.a
  // Move toward the marked ladder while the driver steers. Release movement before climbing.
  for(let i=0;i<8;i++){input(driver,1,-1);input(natasha,1,-1);await delay(42)}
