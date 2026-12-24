@@ -300,7 +300,7 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=orbital"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=polar2"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
@@ -979,8 +979,12 @@ let cameraFrame=0;
 function redrawCamera(){
  if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;draw()})
 }
+function chartBaseScale(z){
+ const polarMargin=newSurvey?960*Math.max(0,Math.min(1,2-z)):0;
+ return Math.min(W/(R-L),H/(B-T+polarMargin))
+}
 function fit(defer=false){
- base=Math.min(W/(R-L),H/(B-T));s=zoom*base;
+ base=chartBaseScale(zoom);s=zoom*base;
  X=Math.max(L+Math.min(W/s,R-L)/2,Math.min(R-Math.min(W/s,R-L)/2,X));
  Y=Math.max(T+Math.min(H/s,B-T)/2,Math.min(B-Math.min(H/s,B-T)/2,Y));if(defer)redrawCamera();else draw()
 }
@@ -1187,7 +1191,7 @@ function draw(){
  showGround(cursor)
 }
 function scale(z,p=[W/2,H/2]){
- let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=base*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit(true);dial()
+ let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=chartBaseScale(zoom)*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit(true);dial()
 }
 function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
 // All coordinates are chart kilometres. Last instrument touched draws on top.

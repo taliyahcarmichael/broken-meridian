@@ -395,12 +395,12 @@ function prepareLeteria(workerMode=false){
  const stockPattern=fibre.createPattern(stock,'repeat');
  const orbital=new Image();
  orbital.onload=()=>requestAnimationFrame(draw);
- orbital.src='/leteria-orbit.webp';
+ orbital.src='/leteria-orbit.webp?v=polar2';
  function paint(c){
   if(zoom<4.5&&orbital.complete&&orbital.naturalWidth){
    if(zoom>3.5)paintChart(c);
    const t=Math.min(1,4.5-zoom),[x,y]=screen([L,T]);
-   c.save();c.globalAlpha=t*t*(3-2*t);c.drawImage(orbital,x,y,(R-L)*s,(B-T)*s);c.restore();
+   c.save();c.globalAlpha=t*t*(3-2*t);c.drawImage(orbital,x,y-480*s,(R-L)*s,(B-T+960)*s);c.restore();
    return
   }
   paintChart(c)
