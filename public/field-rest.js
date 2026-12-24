@@ -2,7 +2,7 @@
 export function fieldRest(stage,api,info,directory){
  const root=document.createElement('details')
  root.style.cssText='position:absolute;right:10px;bottom:10px;z-index:2147483647;background:#111c20f5;color:#d7ded7;border:1px solid #72817a;padding:6px 9px;font:12px monospace;max-width:260px'
- root.innerHTML='<summary style="cursor:pointer"><span>Rest stamina</span> <meter aria-label="Rest stamina" min="0" max="1440" low="360" high="720" optimum="1440" style="width:76px"></meter> <b></b></summary><section><select aria-label="Character rest record"></select><p></p><small></small><p><button type="button"></button></p></section>'
+ root.innerHTML='<summary style="cursor:pointer"><span>Rest &amp; provisions</span> <meter aria-label="Rest stamina" min="0" max="1440" low="360" high="720" optimum="1440" style="width:76px"></meter> <b></b></summary><section><select aria-label="Character rest record"></select><p></p><small></small><p><button type="button"></button></p></section>'
  const select=root.querySelector('select'),meter=root.querySelector('meter'),summary=root.querySelector('b'),label=root.querySelector('p'),clock=root.querySelector('small'),button=root.querySelector('button')
  const people=(info.gm?directory:[info.actor]).filter(p=>p.id&&p.id!=='gm')
  if(!people.length)return {observe(){},close(){}}
@@ -23,7 +23,7 @@ export function fieldRest(stage,api,info,directory){
   meter.setAttribute('aria-label',state?.sleeping?'Sleep shift completed in minutes':'Rest stamina remaining in campaign minutes')
   meter.value=state?.sleeping?state.slept:state?.remaining??0
   meter.title=label.textContent
-  clock.textContent=state?.time?'Campaign clock · '+state.date+' · '+state.time+' · Stress '+state.stress:''
+  clock.textContent=state?.time?'Campaign clock · '+state.date+' · '+state.time+' · Stress '+state.stress+' · '+(state.foodRemaining?'Food due in '+duration(state.foodRemaining):'Starving')+' · '+(state.waterRemaining?'Water due in '+duration(state.waterRemaining):'Dehydrated'):''
   button.disabled=!!state?.forced||!state?.time||(!state.sleeping&&previous.get(selected)?.active);button.textContent=state?.sleeping?'Wake up':'Start sleep shift'
  }
  function sync(file=selected,mode){

@@ -1709,6 +1709,7 @@ globalThis.fieldScene172.tractor=(()=>{
     add('readWater',port,waterName(v),'Check rear reservoir')
    }
   }
+  if(!item&&p.packedWater>=.5&&(p.canteen||0)<5&&!p.taint)add('packedWater',p,'Packed water','Fill canteen from pack')
   if(p.canteen>=.5&&!item)add('drinkWater',p,'Canteen · '+(p.taint?'Contaminated · ':'')+p.canteen+'/5 L','Drink 0.5 L')
   cargoActions(v,p,add)
   if(!item&&p.deck===1){
@@ -1780,6 +1781,7 @@ globalThis.fieldScene172.tractor=(()=>{
    case 'reelWater':v.line=null;break
    case 'drawWater':{const n=Math.min(Math.floor(v.water),40-item.litres);item.taint=r.mix(item,item.litres,v,n);v.water-=n;item.litres+=n;return 'Drum · '+item.litres+'/40 L'}
    case 'pourWater':{const n=Math.min(Math.floor(capacity(v)-v.water),item.litres);v.taint=r.mix(v,v.water,item,n);v.water+=n;item.litres-=n;break}
+   case 'packedWater':{const n=Math.min(p.packedWater,5-(p.canteen||0));p.packedWater-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
    case 'canteenWater':{const n=Math.min(Math.floor(v.water),5-(p.canteen||0));p.taint=r.mix(p,p.canteen||0,v,n);v.water-=n;p.canteen=(p.canteen||0)+n;return 'Canteen · '+p.canteen+'/5 L'}
    case 'dumpWater':p.canteen=0;p.taint=0;return 'Canteen emptied'
    case 'drinkWater':p.canteen-=.5;return r.drink(p,p)
@@ -2460,7 +2462,7 @@ globalThis.fieldScene172.tractor=(()=>{
    const change=strain&&old*strain>=0?Math.sign(strain)*Math.min(2,Math.abs(strain)/12):-Math.sign(old)*Math.min(1.5,Math.abs(old)/Math.max(dt,.001))
    p.exposure=Math.max(-100,Math.min(100,old+dt*change))
    p.air=Math.round(air);p.outside=outside;p.feels=Math.round(feels)
-   if(strain>0)p.thirst=Math.min(100,p.thirst+dt*strain/160)
+   if(!p.campaignNeeds&&strain>0)p.thirst=Math.min(100,p.thirst+dt*strain/160)
    if(Math.abs(p.exposure)>=50)p.energy=Math.min(p.energy??60,Math.abs(p.exposure)>=85?25:45)
   }
  }
@@ -2632,7 +2634,7 @@ globalThis.fieldScene172.tractor=(()=>{
    fallout(p,dt,inside||p.deck===3||v.seats.includes(p.id))
    if(p.dose>=30){
     p.energy=Math.min(p.energy,p.dose>=90?15:40)
-   p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
+   if(!p.campaignNeeds)p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
    }
    if(p.inhaled>=15){expose(p,'air');p.inhaled=0}
    if(!p.npc)spoil(p,p.bag,inside&&chilled?0:dt*(p.air>=32?2:1))
@@ -2642,14 +2644,14 @@ globalThis.fieldScene172.tractor=(()=>{
  function simulate(v,seconds,grid,players){
   const dt=Math.max(0,seconds)
   for(const p of players)if(!p.npc&&p.health>0){
-   p.food=Math.max(0,(p.food??85)-dt/36)
+   if(!p.campaignNeeds)p.food=Math.max(0,(p.food??85)-dt/36)
    if(p.food<10||p.illness)p.energy=Math.min(p.energy??60,35)
    if(p.swiftRest!=null){
     const bunk=v.kit[p.swiftRest],at=bunk&&r.transform(v.swift,bunk.x,bunk.y)
     if(p.deck!==3||!p.prone||p.vx||p.vy||bunk?.loc!=='swiftInside'||Math.hypot(at.x-p.x,at.y-p.y)>29)p.swiftRest=null
     else p.energy=Math.min(100,(p.energy||0)+dt)
    }
-   p.thirst=Math.min(100,(p.thirst??10)+dt/24)
+   if(!p.campaignNeeds)p.thirst=Math.min(100,(p.thirst??10)+dt/24)
    p.bladder=Math.min(100,(p.bladder??0)+dt/36)
    p.bowel=Math.min(100,(p.bowel??0)+dt/54)
    if(p.thirst>=95||p.bladder>=95||p.bowel>=95)p.energy=Math.min(p.energy??60,40)

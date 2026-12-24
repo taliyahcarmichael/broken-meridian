@@ -21,7 +21,8 @@ export class FieldRoom{
    let previous=null
    if(!this.ephemeral&&!row&&this.scene==='arrival')previous=(await this.db.prepare("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'").bind(this.crew).first())?.raw
    this.stressWrites=Promise.resolve()
-   this.host={stress:this.ephemeral?null:file=>{
+   this.provisions=[]
+   this.host={provision:this.ephemeral?null:(file,kind,amount)=>this.provisions.push(this.db.prepare('INSERT INTO provision_event VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING').bind(crypto.randomUUID(),this.crew,file,kind,amount)),stress:this.ephemeral?null:file=>{
     const id=crypto.randomUUID()
     this.stressWrites=this.stressWrites.then(()=>this.db.prepare('INSERT INTO field_stress_event VALUES(?,?,?) ON CONFLICT DO NOTHING').bind(id,this.crew,file).run()).catch(e=>console.error('Field stress',e.message))
     this.ctx.waitUntil(this.stressWrites)
@@ -44,6 +45,15 @@ export class FieldRoom{
     if(!command||typeof command.cmd!=='string')return
     if(command.cmd==='synced194'){if(peer.gm)this.world.saved(command.file,command.version);return}
     peer.agent.receive(command)
+    if(this.provisions.length){
+     const batch=this.provisions.splice(0)
+     this.stressWrites=this.stressWrites.then(async()=>{
+      for(let attempt=0;;attempt++){
+       try{await this.db.batch(batch);return}catch(e){if(attempt>=2)throw e}
+      }
+     }).catch(()=>this.send(key,{report:'Could not save provisions. Reopen the Workshop and check Personnel.'}))
+     this.ctx.waitUntil(this.stressWrites)
+    }
     if(command.cmd==='sync127'&&peer.gm){
      const seats=this.host.dump().seats
      this.send(key,{records:this.world.records().map(r=>({...r,version:seats.find(s=>s.file===r.file)?.version}))})

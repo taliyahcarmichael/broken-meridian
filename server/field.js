@@ -19,8 +19,8 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
   if(!me&&leave)return send({left:true})
   if(!me&&(!start||seq!==1))return fail('Field session expired. Reopen the field.',409)
   let packet,raw=data?JSON.stringify(data):null
-  const stress=[]
-  const host={stress:drill?null:file=>stress.push(file),runtime:rt.state,agents:new Map(),sender:k=>d=>{
+  const stress=[],provisions=[]
+  const host={provision:drill?null:(file,kind,amount)=>provisions.push([file,kind,amount]),stress:drill?null:file=>stress.push(file),runtime:rt.state,agents:new Map(),sender:k=>d=>{
     const pending=rt.pending[k]??=[]
     if(d.players){
       if(k===key)packet=d
@@ -69,7 +69,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
       }
       me.seq=seq
     }
-    if(stress.length)rt.clockAt=0
+    if(stress.length||provisions.length)rt.clockAt=0
     world.broadcast()
     if(gm&&!drill&&commands.some(m=>m?.cmd==='sync127'))records=world.records().map(r=>({...r,version:host.dump().seats.find(s=>s.file===r.file)?.version}))
   }
@@ -90,9 +90,9 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
   const commit=row?
     q('UPDATE field193 SET version=version+1,raw=?,write_id=?,updated=? WHERE crew=? AND scene=? AND version=? RETURNING version',raw,'host',now,crew,scene,row.version):
     q("INSERT INTO field193(crew,scene,version,raw,write_id,updated) VALUES(?,?,1,?,'host',?) ON CONFLICT(crew,scene) DO NOTHING RETURNING version",crew,scene,raw,now)
-  const changed=stress.length&&db?(await db.batch([...stress.map((file,i)=>q(
+  const changed=(stress.length||provisions.length)&&db?(await db.batch([...stress.map((file,i)=>q(
     'INSERT INTO field_stress_event SELECT ?,?,? WHERE coalesce((SELECT version FROM field193 WHERE crew=? AND scene=?),0)=? ON CONFLICT DO NOTHING',
-    session+':'+seq+':'+i,crew,file,crew,scene,row?.version||0)),commit])).at(-1).results[0]:await commit.first()
+    session+':'+seq+':'+i,crew,file,crew,scene,row?.version||0)),...provisions.map(([file,kind,amount],i)=>q('INSERT INTO provision_event SELECT ?,?,?,?,? WHERE coalesce((SELECT version FROM field193 WHERE crew=? AND scene=?),0)=? ON CONFLICT DO NOTHING',session+':'+seq+':'+i,crew,file,kind,amount,crew,scene,row?.version||0)),commit])).at(-1).results[0]:await commit.first()
   if(changed)return send(leave?{left:true}:{packet,messages,records})
  }
  return fail('Field busy',503)

@@ -690,6 +690,7 @@ function trauma(seats) {
     } else {
       t.tried.push(s.key);
       if (n) {
+        if(t.noDamageHealing){note(p,"Damage recovery requires food and water");return}
         t.health = Math.min(4, n);
         t.ko = false;
       }
@@ -2014,6 +2015,7 @@ function room(storage = null, all = false, directory = []) {
             if(turn>=0)p.slow=false
             note(p,check.text);broadcast();return
           }
+          const previousLitres=p.canteen||0
           const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
           if(choice?.key==='swiftHorn'&&result===choice.label)hearNoise(p,500)
           if(choice&&result?.includes('booked ·'))work175(p,true,choice.obj)
@@ -2021,6 +2023,10 @@ function room(storage = null, all = false, directory = []) {
             work175(p,/^(patch|repair|fit|glass|lamp)/.test(m.key),choice.obj)
           const cues=[[/^Drank /,'drink'],[/^Cooked ·/,'eat'],[/^(Hot|Cold) (shower|wash)/,'wash'],[/^(Used toilet|Bowels emptied|Bladder emptied)$/,'toilet']]
           const cue=cues.find(([pattern])=>pattern.test(result))
+          if(result?.startsWith('Cooked ·'))provision(p,'food')
+          if(result?.startsWith('Drank '))provision(p,m.key==='drinkWater'?'water':'drink',0.25)
+          if(m.key==='canteenWater'&&p.canteen>previousLitres||m.key==='dumpWater'&&previousLitres>p.canteen)provision(p,'waterStock',(p.canteen-previousLitres)/2)
+          if(result?.startsWith('Drank ')&&m.key==='drinkWater'||result?.startsWith('Canteen ·')||result==='Canteen emptied')provision(p,'canteen',p.canteen||0)
           if(cue){p.poseCue=cue[1];p.poseMs=1000}
           note(p,result)
           if(turn>=0)p.fast=false
@@ -2185,7 +2191,7 @@ function room(storage = null, all = false, directory = []) {
             const item=k==='discard'?'spoiled':k
             if(!(p.bag[item]>0))return
             if(!--p.bag[item])delete p.bag[item]
-            if(k!=='discard'){p.poseCue='eat';p.poseMs=1000;
+            if(k!=='discard'){provision(p,'meal');p.poseCue='eat';p.poseMs=1000;
               p.food=Math.min(100,(p.food??85)+(k==='fresh'?50:15))
               if(k==='fresh')p.energy=Math.min(100,p.energy+35)
               else {rig173.expose(p,'food');note(p,'Spoiled meal · Exposure risk')}
@@ -2197,7 +2203,7 @@ function room(storage = null, all = false, directory = []) {
           const cap = 100;
           if (p[stat] >= cap&&!(truck173&&k==='food'&&(p.food??85)<100)) return;
           if(truck173&&k==='food')p.food=Math.min(100,(p.food??85)+40)
-          if(k==='food'){p.poseCue='eat';p.poseMs=1000}
+          if(k==='food'){provision(p,'food');p.poseCue='eat';p.poseMs=1000}
           p[stat] = Math.min(cap, p[stat] + 50);
           if (!--p.bag[k]) delete p.bag[k];
           broadcast();
@@ -2394,6 +2400,7 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   loot.syncCargo()
+  function provision(p,kind,amount=1){if(p.file200)host?.provision?.(p.file200,kind,amount)}
   function gainStress(p){
     p.stress++
     if(p.file200&&host?.stress){
@@ -2411,6 +2418,16 @@ function room(storage = null, all = false, directory = []) {
       const r=rows?.find(r=>r.file&&r.file===s.file)
       if(!r)continue
       const p=s.p
+      if(r.hungryMinutes!=null){
+        p.campaignNeeds=true;p.food=Math.max(0,100-r.hungryMinutes/14.4);p.thirst=Math.min(100,r.thirstyMinutes/14.4)
+        const die=g=>({A:12,B:10,C:8,D:6})[g]||8
+        const cap=Math.ceil((die(s.grades?.STR)+die(s.grades?.AGL))/4)
+        const boxes=d=>d>=cap?0:Math.max(1,4-d)
+        if(p.sheetDamage!==r.damage){const hp=boxes(r.damage||0);p.health=p.sheetDamage==null?Math.min(p.health||((r.damage||0)>=4?hp:0),hp):Math.max(0,Math.min(hp,p.health+hp-boxes(p.sheetDamage)));p.sheetDamage=r.damage}
+        p.noDamageHealing=r.hungryMinutes>=1440||r.thirstyMinutes>=1440
+        if(r.dead){p.dead=true;p.health=0}
+        if(p.sheetCanteen===undefined){p.canteen=r.canteen??(p.canteen||Math.min(5,(r.waterRations||0)*2));p.packedWater=Math.max(0,(r.waterRations||0)*2-p.canteen);p.sheetCanteen=true}
+      }
       p.stress=r.stress||0
       p.sleepDeprived=!!r.deprived;p.forcedSleep=!!r.forced
       if(p.forcedSleep){p.vx=p.vy=0;p.action=p.watch=p.drag=null;p.prone=true;if(turn===p.id)next()}

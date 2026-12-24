@@ -12,7 +12,7 @@ async function travel214(req,db,crew,send,accepted=null){
   Scrounging:['INT','Survival','food'],'First aid':['EMP','Medical Aid','cross']
  }
  const rows=(await q("SELECT f.id,f.version,f.name,json_remove(f.data,'$.photo') data FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? ORDER BY f.name",crew).all()).results
- const match=(r,k)=>Array.isArray(r)&&new RegExp('^'+k+' ration[s]?$','i').test(String(r[0]).trim())&&r[3]!=='Stored'&&Number(r[1])>=1&&Number.isSafeInteger(+r[1])
+ const match=(r,k)=>Array.isArray(r)&&new RegExp('^'+k+' ration[s]?$','i').test(String(r[0]).trim())&&r[3]!=='Stored'&&Number(r[1])>=1&&Number.isSafeInteger(+r[1]*(k==='Water'?4:1))
  const people=rows.map(r=>{
   const f=JSON.parse(r.data),gear=Array.isArray(f.gear)?f.gear:[]
   const stock=k=>gear.reduce((n,row)=>n+(match(row,k)?+row[1]:0),0)
@@ -64,7 +64,7 @@ async function travel214(req,db,crew,send,accepted=null){
   if(!changes.has(p.id))changes.set(p.id,JSON.parse(rows.find(r=>r.id===p.id).data))
   return changes.get(p.id)
  }
- const fed=[]
+ const fed=[],provisioned=[]
  for(const p of party){
   if(!elapsed||p.until&&p.until>minute&&p.until<=minute+1440)continue
   if(!p.food||!p.water)return fail(p.name+' needs one carried Food ration and one Water ration. No supplies spent.')
@@ -73,7 +73,7 @@ async function travel214(req,db,crew,send,accepted=null){
    const i=f.gear.findIndex(r=>match(r,k))
    if(--f.gear[i][1]===0)f.gear.splice(i,1)
   }
-  p.food--;p.water--;f.roadPaid214=minute+1440;fed.push(p.name)
+  p.food--;p.water--;f.roadPaid214=minute+1440;fed.push(p.name);provisioned.push(p.id)
  }
  if(elapsed){
   const date=new Date(at+21600000).toISOString()
@@ -132,6 +132,7 @@ async function travel214(req,db,crew,send,accepted=null){
  const receipt=t.receipt214=crypto.randomUUID()
  if(elapsed)await ensureRestClock(db,crew)
  t.sleepOrders=elapsed?party.map((p,i)=>({file:p.id,sleep:!decision&&t.tasks[i]==='Rest'&&!(moved&&encounter)?1:0})):[]
+ t.provisioned=provisioned
  const snapshot=JSON.stringify(trips)
  if(new TextEncoder().encode(snapshot).length>1500000)return fail('Campaign archive is full.')
  const current="EXISTS(SELECT 1 FROM road_campaign WHERE crew=? AND rev=? AND json_extract(data,'$[#-1].receipt214')=?)"
@@ -169,7 +170,7 @@ async function travel214(req,db,crew,send,accepted=null){
 // Campaign minutes advance only on a committed edit to the shared journey clock.
 async function ensureRestClock(db,crew){
  const q=(sql,...values)=>db.prepare(sql).bind(...values)
- try{if(await q('SELECT crew FROM rest_clock WHERE crew=?',crew).first()){await ensureSleepRules(db);return}}
+ try{if(await q('SELECT crew FROM rest_clock WHERE crew=?',crew).first()){await ensureSleepRules(db);await ensureProvisions(db);return}}
  catch(e){if(!String(e).includes('no such table'))throw e}
  await db.prepare('CREATE TABLE IF NOT EXISTS road_campaign(crew TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL)').run()
  await db.prepare('CREATE TABLE IF NOT EXISTS rest_clock(crew TEXT PRIMARY KEY,high INTEGER,tick INTEGER NOT NULL DEFAULT 0)').run()
@@ -188,6 +189,7 @@ async function ensureRestClock(db,crew){
  await q(`INSERT OR IGNORE INTO rest_clock(crew,high) SELECT ?,(${minute('data')}) FROM road_campaign WHERE crew=?`,crew,crew).run()
  await q('INSERT OR IGNORE INTO rest_clock(crew) VALUES(?)',crew).run()
  await ensureSleepRules(db)
+ await ensureProvisions(db)
 }
 async function actorRestStatus(db,crew,file,mode,send){
  await ensureRestClock(db,crew)
@@ -201,7 +203,8 @@ async function actorRestStatus(db,crew,file,mode,send){
   FROM rest_clock c JOIN rest_actor a USING(crew) LEFT JOIN road_campaign j USING(crew) WHERE c.crew=? AND a.file=?`,crew,file).first()
  const {date,time}=row
  const sleeping=row.bed!=null,slept=sleeping?Math.min(360,row.tick-row.bed):0
- return send({date,time,sleeping,slept,forced:row.forced||0,stress:row.stress||0,remaining:slept===360?1440:Math.max(0,1440-(row.tick-row.rested))})
+ const needs=await q('SELECT max(0,1440-(c.tick-coalesce(a.fed,c.tick))) foodRemaining,max(0,1440-(c.tick-coalesce(a.watered,c.tick))) waterRemaining FROM rest_clock c LEFT JOIN provision_actor a ON a.crew=c.crew AND a.file=? WHERE c.crew=?',file,crew).first()
+ return send({...needs,date,time,sleeping,slept,forced:row.forced||0,stress:row.stress||0,remaining:slept===360?1440:Math.max(0,1440-(row.tick-row.rested))})
 }
 // Database triggers settle clock edits, sheet changes and travel shifts in their
 // original transaction. The work rows exist only during that transaction.
@@ -265,4 +268,48 @@ async function shiftWorldClock(req,db,crew,send){
  const updated=await (row?db.prepare('UPDATE road_campaign SET data=?,rev=rev+1 WHERE crew=? AND rev=? RETURNING rev').bind(JSON.stringify(data),crew,rev):
  db.prepare('INSERT INTO road_campaign VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING rev').bind(crew,JSON.stringify(data))).first()
  return updated?send(updated):send({error:'Clock changed. Review the current time.'},409)
+}
+
+// A provisioning event and its Personnel inventory change commit together.
+async function ensureProvisions(db){
+ try{await db.prepare('SELECT 1 FROM provision_ready LIMIT 1').first();return}catch(e){if(!String(e).includes('no such table'))throw e}
+ const run=s=>db.prepare(s).run()
+ await run('CREATE TABLE IF NOT EXISTS provision_actor(crew TEXT,file TEXT,fed INTEGER,watered INTEGER,sips INTEGER DEFAULT 0,down INTEGER,PRIMARY KEY(crew,file))')
+ await run('CREATE TABLE IF NOT EXISTS provision_event(id TEXT PRIMARY KEY,crew TEXT,file TEXT,kind TEXT,amount REAL)')
+ const die=k=>`CASE json_extract(f.data,'$.${k}') WHEN 'A' THEN 12 WHEN 'B' THEN 10 WHEN 'D' THEN 6 ELSE 8 END`
+ const cap=`((${die('STR')}+${die('AGL')}+3)/4)`
+ await run(`CREATE TRIGGER IF NOT EXISTS provision_road BEFORE UPDATE ON road_campaign WHEN json_extract(NEW.data,'$[#-1].receipt214') IS NOT json_extract(OLD.data,'$[#-1].receipt214') BEGIN
+ INSERT INTO provision_actor(crew,file,fed,watered) SELECT NEW.crew,l.file,c.tick,c.tick FROM json_each(NEW.data,'$[#-1].provisioned') j JOIN bm_links l ON l.file=j.value AND l.crew=NEW.crew JOIN rest_clock c ON c.crew=l.crew WHERE true
+ ON CONFLICT(crew,file) DO UPDATE SET fed=excluded.fed,watered=excluded.watered; END`)
+ await run('CREATE TABLE IF NOT EXISTS provision_step(crew TEXT,file TEXT,damage INTEGER,dead INTEGER,down INTEGER,hunger INTEGER,thirst INTEGER)')
+ await run(`CREATE TRIGGER IF NOT EXISTS provision_clock AFTER UPDATE OF tick ON rest_clock WHEN NEW.tick>OLD.tick BEGIN
+ INSERT INTO provision_actor(crew,file,fed,watered) SELECT NEW.crew,file,OLD.tick,OLD.tick FROM bm_links WHERE crew=NEW.crew ON CONFLICT DO NOTHING;
+ INSERT INTO provision_step
+ WITH RECURSIVE hits(file,fed,watered,cap,d,down,food,water) AS (
+ SELECT a.file,fed,watered,${cap},coalesce(json_extract(f.data,'$.damage'),0),coalesce(a.down,CASE WHEN coalesce(json_extract(f.data,'$.damage'),0)>=${cap} THEN OLD.tick END),
+ fed+((OLD.tick-fed)/10080+1)*10080,watered+((OLD.tick-watered)/1440+1)*1440 FROM provision_actor a JOIN files f ON f.id=a.file WHERE a.crew=NEW.crew
+ UNION ALL SELECT file,fed,watered,cap,min(cap,d+(food<=water)+(water<=food)),CASE WHEN d+(food<=water)+(water<=food)>=cap THEN min(food,water) END,
+ food+10080*(food<=water),water+1440*(water<=food) FROM hits WHERE down IS NULL AND min(food,water)<=NEW.tick)
+ SELECT NEW.crew,file,d,down IS NOT NULL AND (NEW.tick>=max(down,watered)+1440 OR NEW.tick>=max(down,fed)+10080),down,NEW.tick-fed>=1440,NEW.tick-watered>=1440
+ FROM hits WHERE down IS NOT NULL OR min(food,water)>NEW.tick;
+ UPDATE provision_actor SET down=(SELECT down FROM provision_step s WHERE s.file=provision_actor.file AND s.crew=NEW.crew) WHERE crew=NEW.crew;
+ UPDATE files SET data=(SELECT json_set(files.data,'$.damage',s.damage,'$.Starving',json(CASE WHEN hunger THEN 'true' ELSE 'false' END),'$.Dehydrated',json(CASE WHEN thirst THEN 'true' ELSE 'false' END),'$.dead',json(CASE WHEN dead OR json_extract(files.data,'$.dead') THEN 'true' ELSE 'false' END)) FROM provision_step s WHERE s.file=files.id AND s.crew=NEW.crew),version=version+1 WHERE id IN(SELECT s.file FROM provision_step s JOIN files f ON f.id=s.file WHERE s.crew=NEW.crew AND (s.damage<>coalesce(json_extract(f.data,'$.damage'),0) OR s.hunger<>coalesce(json_extract(f.data,'$.Starving'),0) OR s.thirst<>coalesce(json_extract(f.data,'$.Dehydrated'),0) OR s.dead AND NOT coalesce(json_extract(f.data,'$.dead'),0)));
+ DELETE FROM provision_step WHERE crew=NEW.crew; END`)
+ const index=label=>`(SELECT j.key FROM json_each(files.data,'$.gear') j WHERE json_extract(j.value,'$[0]')='${label}' AND coalesce(json_extract(j.value,'$[3]'),'')<>'Stored' AND json_extract(j.value,'$[1]')>0 LIMIT 1)`
+ await run(`CREATE TRIGGER IF NOT EXISTS provision_consume AFTER INSERT ON provision_event WHEN EXISTS(SELECT 1 FROM bm_links WHERE crew=NEW.crew AND file=NEW.file) BEGIN
+ INSERT INTO provision_actor(crew,file,fed,watered) SELECT crew,NEW.file,tick,tick FROM rest_clock WHERE crew=NEW.crew ON CONFLICT DO NOTHING;
+ UPDATE provision_actor SET fed=CASE WHEN NEW.kind IN('food','meal') THEN c.tick ELSE fed END,
+ watered=CASE WHEN NEW.kind IN('water','drink') THEN min(c.tick,max(watered,c.tick-1440)+cast(1440*NEW.amount as integer)) ELSE watered END
+ FROM rest_clock c WHERE c.crew=NEW.crew AND provision_actor.crew=NEW.crew AND file=NEW.file;
+ UPDATE files SET data=json_set(data,'$.fieldBase196',CASE WHEN json_extract(data,'$.lastIssue196')=version THEN coalesce(json_extract(data,'$.fieldBase196'),version) ELSE version END,'$.lastIssue196',version+1,'$.Starving',json(CASE WHEN NEW.kind IN('food','meal') THEN 'false' WHEN json_extract(data,'$.Starving') THEN 'true' ELSE 'false' END),'$.Dehydrated',json(CASE WHEN NEW.kind IN('water','drink') THEN 'false' WHEN json_extract(data,'$.Dehydrated') THEN 'true' ELSE 'false' END)),version=version+1 WHERE id=NEW.file;
+ ${[['food','Food ration'],['water','Water ration']].map(([kind,label])=>`UPDATE files SET data=json_set(data,'$.gear['||${index(label)}||'][1]',max(0,json_extract(data,'$.gear['||${index(label)}||'][1]')-NEW.amount)) WHERE id=NEW.file AND NEW.kind='${kind}' AND ${index(label)} IS NOT NULL;`).join('\n')}
+ UPDATE files SET data=json_set(data,'$.orsa127.bag.food',max(0,coalesce(json_extract(data,'$.orsa127.bag.food'),0)-1)) WHERE id=NEW.file AND NEW.kind='food' AND json_type(data,'$.orsa127.bag')='object';
+ UPDATE files SET data=json_insert(data,'$.gear[#]',json_array('Water ration',0,0.5,'Backpack','One day')) WHERE id=NEW.file AND NEW.kind='waterStock' AND NEW.amount>0 AND NOT EXISTS(SELECT 1 FROM json_each(files.data,'$.gear') j WHERE json_extract(j.value,'$[0]')='Water ration' AND json_extract(j.value,'$[3]')<>'Stored');
+ UPDATE files SET data=json_set(data,'$.gear['||${index('Water ration').replace('>0','>=0')}||'][1]',max(0,json_extract(data,'$.gear['||${index('Water ration').replace('>0','>=0')}||'][1]')+NEW.amount)) WHERE id=NEW.file AND NEW.kind='waterStock' AND ${index('Water ration').replace('>0','>=0')} IS NOT NULL;
+ UPDATE files SET data=json_set(data,'$.canteenLitres',NEW.amount) WHERE id=NEW.file AND NEW.kind='canteen';
+ END`)
+ await run(`CREATE TRIGGER IF NOT EXISTS provision_injury AFTER UPDATE OF data ON files WHEN json_extract(NEW.data,'$.damage') IS NOT json_extract(OLD.data,'$.damage') AND NOT EXISTS(SELECT 1 FROM provision_step WHERE file=NEW.id) BEGIN
+ UPDATE provision_actor SET down=CASE WHEN (SELECT coalesce(json_extract(f.data,'$.damage'),0)>=${cap} FROM files f WHERE f.id=NEW.id) THEN coalesce(down,(SELECT tick FROM rest_clock WHERE crew=provision_actor.crew)) END WHERE file=NEW.id; END`)
+ await run(`CREATE TRIGGER IF NOT EXISTS provision_healing BEFORE UPDATE OF data ON files WHEN json_extract(NEW.data,'$.damage')<json_extract(OLD.data,'$.damage') AND (json_extract(OLD.data,'$.Starving') OR json_extract(OLD.data,'$.Dehydrated')) BEGIN SELECT RAISE(ABORT,'Food and water are required before damage can heal'); END`)
+ await run('CREATE TABLE IF NOT EXISTS provision_ready(version INTEGER)')
 }
