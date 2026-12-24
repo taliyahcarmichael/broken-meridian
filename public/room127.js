@@ -151,7 +151,7 @@ function shot137(p,a,range,units,spread=0){
  const ca=Math.cos(a),sa=Math.sin(a),start=gun137(p)
  let target=null,d=range
  for(const t of units){
-  if(t.id===p.id||t.hp===0||t.ko||t.dead)continue
+  if(t.id===p.id||t.hp===0||t.ko||t.dead||(t.deck===3)!==(p.deck===3))continue
   const x=t.x-p.x,y=t.y-p.y,r=x*ca+y*sa
   if(r>0&&r<d&&Math.abs(x*sa-y*ca)<11+r*spread&&visible137(p,t)){
    d=r;target=t
@@ -177,7 +177,7 @@ function clear(x, y, t, standing = false) {
 }
 function sees(p, t, players, fields = []) {
   if (p === t) return true;
-  if((p.deck===1)!==(t.deck===1))return false;
+  if((p.deck===1)!==(t.deck===1)||(p.deck===3)!==(t.deck===3))return false;
   const x = t.x - p.x, y = t.y - p.y, d = Math.hypot(x, y);
   if (d > (p.nv ? vision.nv : vision.far) || !visible137(p,t)) return false;
   if (obscured(p, t, fields)) return false;
@@ -1468,7 +1468,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(truck173.trailer,s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1587,7 +1587,7 @@ function room(storage = null, all = false, directory = []) {
   function escape199(t){
     const v=truck173
     if(!v||!t.health||!t.deck&&!rig173.seated(v,t.id)){t.bail199=false;return}
-    const body=t.deck?v.trailer:v.swift?.seats.includes(t.id)?v.swift:v
+    const body=t.deck?rig173.deckBody(v,t):v.swift?.seats.includes(t.id)?v.swift:v
     const x=rig173.local(body,t).x
     t.slow=false
     for(const gap of [64,88,110])for(const offset of [0,-25,25,-50,50])for(const sign of [-1,1]){
@@ -1879,7 +1879,7 @@ function room(storage = null, all = false, directory = []) {
     if(storage?.drill&&gm){Object.assign(player,{x:710,y:510,a:Math.PI/2,sprite:"natasha",holstered:true});overview=false}
     if(truck173&&player.berth){
       const {x,y,deck}=player.berth
-      Object.assign(player,rig173.transform(truck173.trailer,x,y),{deck})
+      Object.assign(player,rig173.transform(rig173.deckBody(truck173,{deck}),x,y),{deck})
     }
     player.deck=player.deck||0
     if(!player.deck){

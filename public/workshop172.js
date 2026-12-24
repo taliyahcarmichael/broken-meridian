@@ -296,7 +296,13 @@ globalThis.fieldScene172.tractor=(()=>{
   const q=local(t,p)
   return Math.abs(q.y)>23||q.x>138||q.x<(p.deck===1?-98:-139)
  }
- const inside=(v,p,r=9)=>p.deck&&v.trailer?outsideLevel(v.trailer,p):swiftInside(v.swift,p,r)||cabInside(v,p,r)||!!(v.trailer&&onDeck(v.trailer,p,r))
+ const swiftDeck=p=>p.deck===3||p.deck===4
+ const deckBody=(v,p)=>swiftDeck(p)?v.swift:v.trailer
+ const outsideSwift=(v,p)=>{
+  const q=local(v.swift,p)
+  return Math.abs(q.y)>24||q.x< -72||q.x>(p.deck===3?32:44)
+ }
+ const inside=(v,p,r=9)=>swiftDeck(p)?outsideSwift(v,p):p.deck&&v.trailer?outsideLevel(v.trailer,p):swiftInside(v.swift,p,r)||cabInside(v,p,r)||!!(v.trailer&&onDeck(v.trailer,p,r))
  function overlaps(t,w,h,b,W,H){
   for(const a of [t.a,b.a]){
    const q=local({...t,a},b)
@@ -339,7 +345,15 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function swiftChoices(v,p,add){
   const s=v.swift
-  if(!s||p.deck||v.seats.includes(p.id))return false
+  if(!s||v.seats.includes(p.id))return false
+  const rear=transform(s,-82,0),ladder=transform(s,-59,-15)
+  if(swiftDeck(p)){
+   if(dist(p,ladder)<23)add(p.deck===3?'swiftRoof':'swiftCabin',ladder,'Swift roof hatch',p.deck===3?'Climb onto roof':'Descend into cabin')
+   if(p.deck===3&&!s.running&&dist(p,rear)<30)add('swiftGround',rear,'Swift rear hatch','Step outside')
+   return false
+  }
+  if(p.deck)return false
+  if(!seated(v,p.id)&&!s.running&&dist(p,rear)<33)add('swiftBoard',rear,'Swift rear hatch','Enter cabin')
   const seat=s.seats.indexOf(p.id),cap=transform(s,-40,22)
   const tank='Swift · '+s.fuel.toFixed(1)+'/'+capacity199(v,'swift')+' L'
   if(seat>=0){
@@ -368,6 +382,14 @@ globalThis.fieldScene172.tractor=(()=>{
  function swiftUse(v,p,key,ps,clear,row){
   const s=v.swift
   switch(key){
+   case 'swiftBoard':case 'swiftCabin':case 'swiftRoof':case 'swiftGround':{
+    const deck=key==='swiftGround'?0:key==='swiftRoof'?4:3
+    const dest=transform(s,key==='swiftGround'?-101:key==='swiftBoard'?-69:-59,key==='swiftBoard'||key==='swiftGround'?0:-15)
+    if(!deck&&!clear(dest.x,dest.y))return 'Rear exit blocked'
+    if(ps.some(t=>t!==p&&(t.deck||0)===deck&&dist(t,dest)<18))return 'Hatch occupied'
+    Object.assign(p,dest,{deck,vx:0,vy:0,prone:false,watch:null,push:null,aimed:false,swiftRest:null})
+    break
+   }
    case 'swiftSit0':case 'swiftSit1':
     s.seats[+key.at(-1)]=p.id;p.crouch=p.prone=false;p.search=-1;break
    case 'swiftStart':s.running=true;break
@@ -403,6 +425,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!s.contacts?.includes(t.id)&&t.health>0)impact?.(t,Math.min(5,Math.ceil(Math.abs(s.speed)/25)))
    touched.push(t.id)
   }
+  carry(s,next,ps,true)
   Object.assign(s,next,{contacts:touched})
   sync(v,ps)
   s.fuel=Math.max(0,s.fuel-Math.abs(d)*.014/20*kit().fuelFactor(v,"swift"))
@@ -458,6 +481,7 @@ globalThis.fieldScene172.tractor=(()=>{
    else add(key,obj,name,label)
   }
   if(kit().options178(v,p,gearAction))return out.concat(secondary)
+  if(swiftDeck(p))return out.concat(secondary)
   const tankBody=v.trailer
   if(tankBody&&seat<0&&!hand&&v.hose!==p.id){
    const rear=transform(tankBody,-160,0),hatch=transform(tankBody,-68,-18)
@@ -590,6 +614,11 @@ globalThis.fieldScene172.tractor=(()=>{
    return book200(v,p,k,key.startsWith('maintain')?'Maintenance':serviceType(v,k))
   }
   if(/^(swiftRepair|patch|repair|glass|lamp)/.test(key))return book200(v,p,key==='swiftRepair'?'swift':'tractor',key)
+  if(key.startsWith('swiftAidPack:')||key.startsWith('swiftInspect:')){
+   const item=v.kit[Number(key.split(':')[1])]
+   if(key.startsWith('swiftInspect:'))return item.k==='crate'?kit().vehicleInfo(v,'swift'):kit().info(v,item)
+   item.dressings=(item.dressings??2)-1;p.bag.med=(p.bag.med||0)+1;return 'Packed one dressing'
+  }
   if(key.startsWith('swift'))return swiftUse(v,p,key,ps,clear,row)
   const result=kit().action(v,p,key)||kit().use178(v,p,key)
   if(result)return result
@@ -652,10 +681,10 @@ globalThis.fieldScene172.tractor=(()=>{
   sync(v,ps)
   return row.label
  }
- function carry(t,next,ps){
-  for(const p of ps)if(p.deck){
+ function carry(t,next,ps,swift=false){
+  for(const p of ps)if(p.deck&&swiftDeck(p)===swift){
    const q=local(t,p)
-   Object.assign(p,transform(next,q.x,q.y))
+   Object.assign(p,transform(next,q.x,q.y));p.a+=(next.a-t.a)
   }
  }
  const leavingBay=v=>v.trailer?.attached&&v.x<1270&&v.x>780&&v.y>377&&v.y<725&&Math.cos(v.a)>.9&&Math.cos(v.trailer.a)>.96
@@ -1082,7 +1111,7 @@ globalThis.fieldScene172.tractor=(()=>{
   for(const t of crew)if(t.health>0)ctx.check?.(t,true)
   return done(result.join(' · '))
  }
- return {units200,body200,halt200,wreck200,rating200,shift200,mishap200,condition,capacity199,disabled,intercept,hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
+ return {deckBody,units200,body200,halt200,wreck200,rating200,shift200,mishap200,condition,capacity199,disabled,intercept,hitch,eye,tanker,reach,docking,local,transform,scale,create,save,point,inside,seated,held,options,sync,release,use,drive,hit,beams,wheels,pump}
 })()
 
 ;if(typeof Image!=='undefined'){
@@ -1112,7 +1141,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(!s)return
   c.save();c.translate(s.x,s.y);c.rotate(s.a);c.imageSmoothingEnabled=false
   c.scale(1.36,1.33)
-  c.fillStyle='#07080899';c.fillRect(-57,-21,119,49)
+
   if(swiftArt)c.drawImage(swiftArt,-60,-28)
   else{c.fillStyle='#465354';c.fillRect(-59,-24,118,48);c.fillStyle='#172527';c.fillRect(22,-19,11,38)}
   c.fillStyle=interior?'#403d34':'#736441';c.fillRect(-52,-21,78,42)
@@ -1147,6 +1176,9 @@ globalThis.fieldScene172.tractor=(()=>{
   if(!s)return
   paintSwift(c,s,loc==='swiftInside')
   c.save();c.translate(s.x,s.y);c.rotate(s.a)
+  if(!v.preview)for(const spot of v.waste||[])if(spot.deck===(loc==='swiftInside'?3:4)){
+   c.fillStyle=spot.kind==='bladder'?'#a6944380':'#4a3225';c.fillRect(spot.x-3,spot.y-2,7,4)
+  }
   for(const a of v.kit)if(a.loc===loc){
    c.save();c.translate(a.x,a.y);c.rotate(a.rot*Math.PI/2);rig.icon(c,a.k);c.restore()
   }
@@ -1174,7 +1206,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(shadow){c.globalCompositeOperation='source-in';c.fillStyle='#05081599';c.fillRect(0,0,64,64)}
  }
- rig.paint=function(c,v,time,players,hover,deck=0){
+ rig.paint=function(c,v,time,players,hover,deck=0,activeLights=fieldScene172.lights){
   if(!v)return
   c.save();c.imageSmoothingEnabled=false
   const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -1400,7 +1432,20 @@ globalThis.fieldScene172.tractor=(()=>{
    c.restore()
   }
   if(!v.preview){
-   rig.swiftPlan(c,v,'swiftRoof')
+   // Blend nearby lamps in world coordinates so turning the hull does not turn the light.
+   const s=v.swift
+   if(s){
+    let dx=1.5,dy=2,weight=.35
+    for(const [x,y,reach] of activeLights){
+     const d=Math.hypot(s.x-x,s.y-y)
+     if(d>=reach||d<1)continue
+     const intensity=(1-d/reach)**2
+     dx+=(s.x-x)/d*12*intensity;dy+=(s.y-y)/d*12*intensity;weight+=intensity
+    }
+    c.save();c.translate(s.x+dx/weight,s.y+dy/weight);c.rotate(s.a);c.fillStyle='#11131842'
+    c.shadowColor='#14171a55';c.shadowBlur=4;c.beginPath();c.roundRect(-78,-29,156,58,9);c.fill();c.restore()
+   }
+   rig.swiftPlan(c,v,deck===3?'swiftInside':'swiftRoof')
    for(const bay of Object.keys(rig.bays)){
     if(bay==='swift'&&!v.swift)continue
     const h=rig.hatch(v,bay),body=bay==='swift'?v.swift:bay==='tanker'?v.trailer:v
@@ -1446,10 +1491,10 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  function access(v,p){
   const q=r.local(v.trailer,p),b=r.local(v,p)
-  const trailer=(!v.running||!v.trailer.attached)&&(!!p.deck||Math.abs(q.x)<207&&Math.abs(q.y)<85)
-  const swift=!p.deck&&v.swift&&!v.swift.running&&Math.abs(r.local(v.swift,p).x)<112&&Math.abs(r.local(v.swift,p).y)<61
+  const trailer=(!v.running||!v.trailer.attached)&&p.deck!==3&&p.deck!==4&&(!!p.deck||Math.abs(q.x)<207&&Math.abs(q.y)<85)
+  const swift=(!p.deck||p.deck>=3)&&v.swift&&!v.swift.running&&Math.abs(r.local(v.swift,p).x)<112&&Math.abs(r.local(v.swift,p).y)<61
   const truck=!p.deck&&!v.running&&Math.abs(b.x)<114&&Math.abs(b.y)<83
-  return {swiftInside:swift,swiftRoof:swift,rack:!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
+  return {swiftInside:swift&&p.deck!==4,swiftRoof:swift&&p.deck!==3,rack:!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
  }
  const bounds={swiftInside:[-65,30,23],swiftRoof:[-66,30,24],inside:[-106,135,25],roof:[-142,140,27],chassis:[-68,-8,24],cab:[-70,70,42],side:[-145,145,40]}
  const masses={shower:34,tank:26,drum:8,filter:8,boiler:16,clean:19,radio:4,camera:2,gen:65,cell:28,heat:10,solar:17,aid:2,single:23,double:38,gas:15,kitchen:41,water:12,ac:37,fridge:44,tools:11,crate:12,plate:90,light:1,toilet:9}
@@ -1494,6 +1539,7 @@ globalThis.fieldScene172.tractor=(()=>{
   return !v.running||key==='tanker'&&!v.trailer.attached
  }
  function accessible(v,key,p){
+  if(key==='swift'&&p.deck>=3)return parked(v,key)&&v.kit.some(a=>a.k==='crate'&&a.loc===(p.deck===3?'swiftInside':'swiftRoof')&&near(p,r.transform(v.swift,a.x,a.y),24))
   return !p.deck&&!p.drag&&!(p.rider>=0)&&!(p.carrying>=0)&&!r.seated(v,p.id)&&
    parked(v,key)&&near(p,hatch(v,key),38)
  }
@@ -1512,7 +1558,7 @@ globalThis.fieldScene172.tractor=(()=>{
   const item=hand(v,p)
   for(const key of Object.keys(bays)){
    if(!accessible(v,key,p))continue
-   const pos=hatch(v,key),name=bays[key].name+' cargo'
+   const pos=key==='swift'&&p.deck>=3?p:hatch(v,key),name=bays[key].name+' cargo'
    if(item)add('stow:'+key,pos,name,'Stow '+catalog[item.k][0]+' · '+mass(item)+' kg')
    else for(const a of v.kit)if(a.loc==='cargo'&&a.bay===key)add('unload:'+a.id,pos,name,'Lift '+catalog[a.k][0]+' · '+mass(a)+' kg')
   }
@@ -1794,7 +1840,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(!v.preview){
    for(const spot of v.waste||[]){
-    if((spot.deck===1)!==(deck===1))continue
+    if(spot.deck>=3||(spot.deck===1)!==(deck===1))continue
     const pt=spot.deck?r.transform(v.trailer,spot.x,spot.y):spot
     c.fillStyle=spot.kind==='bladder'?'#a694437e':'#4a3225'
     c.fillRect(pt.x-4,pt.y-2,spot.kind==='bladder'?11:6,4);c.fillRect(pt.x-2,pt.y-4,4,2)
@@ -2333,7 +2379,7 @@ globalThis.fieldScene172.tractor=(()=>{
   v.cabin+=(target-v.cabin)*(1-Math.exp(-dt/(target===passive?65:22)))
   for(const p of players){
    if(p.npc||!(p.health>0))continue
-   const inside=p.deck===1,covered=inside||r.seated(v,p.id)
+   const inside=p.deck===1,covered=inside||p.deck===3||r.seated(v,p.id)
    const air=inside?v.cabin:outside
    const {low,high,rain}=comfort(p.outfit)
    const feels=air-(covered?0:(grid.rain||0)*3*(1-rain/100))
@@ -2512,10 +2558,10 @@ globalThis.fieldScene172.tractor=(()=>{
    p.inhaled=Math.max(0,(p.inhaled||0)-1.5*(toxic?filtered/toxic:dt))+unfiltered
    p.radRate=radiationAt(v.radMode,p)
    p.dose=Math.min(150,(p.dose||0)+p.radRate*dt*(p.outfit?.outer===3?.2:1))
-   fallout(p,dt,inside||v.seats.includes(p.id))
+   fallout(p,dt,inside||p.deck===3||v.seats.includes(p.id))
    if(p.dose>=30){
     p.energy=Math.min(p.energy,p.dose>=90?15:40)
-    p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
+   p.thirst=Math.min(100,(p.thirst??10)+dt*(p.dose>=90?.25:.08))
    }
    if(p.inhaled>=15){expose(p,'air');p.inhaled=0}
    if(!p.npc)spoil(p,p.bag,inside&&chilled?0:dt*(p.air>=32?2:1))
@@ -2527,6 +2573,11 @@ globalThis.fieldScene172.tractor=(()=>{
   for(const p of players)if(!p.npc&&p.health>0){
    p.food=Math.max(0,(p.food??85)-dt/36)
    if(p.food<10||p.illness)p.energy=Math.min(p.energy??60,35)
+   if(p.swiftRest!=null){
+    const bunk=v.kit[p.swiftRest],at=bunk&&r.transform(v.swift,bunk.x,bunk.y)
+    if(p.deck!==3||!p.prone||p.vx||p.vy||bunk?.loc!=='swiftInside'||Math.hypot(at.x-p.x,at.y-p.y)>29)p.swiftRest=null
+    else p.energy=Math.min(100,(p.energy||0)+dt)
+   }
    p.thirst=Math.min(100,(p.thirst??10)+dt/24)
    p.bladder=Math.min(100,(p.bladder??0)+dt/36)
    p.bowel=Math.min(100,(p.bowel??0)+dt/54)
@@ -2617,19 +2668,18 @@ globalThis.fieldScene172.tractor=(()=>{
   const near=(pt,d)=>Math.hypot(pt.x-p.x,pt.y-p.y)<d
   const port=r.tap(v)
   if(!p.deck&&near(port,36))add('sipMain',port,'Tank tap · '+quality(v)+' · '+v.water.toFixed(1)+' L','Drink · 0.5 L')
-  if(r.accessible(v,'swift',p)&&v.kit.some(a=>a.k==='toilet'&&a.loc==='swiftInside'&&!a.broken199)){
-   const door=r.hatch(v,'swift')
-   add('relieve:bladder',door,'Swift toilet','Urinate')
-   add('relieve:bowel',door,'Swift toilet','Empty bowels')
-  }
   for(const a of v.kit){
-   const position=a.loc==='hand'&&a.by===p.id?p:a.loc==='floor'&&!p.deck?a:
+   const swiftFit=(a.loc==='swiftInside'&&p.deck===3)||(a.loc==='swiftRoof'&&p.deck===4)
+   const position=swiftFit?r.transform(v.swift,a.x,a.y):a.loc==='hand'&&a.by===p.id?p:a.loc==='floor'&&!p.deck?a:
     a.loc==='inside'&&p.deck===1||a.loc==='roof'&&p.deck===2?r.transform(v.trailer,a.x,a.y):a.loc==='chassis'&&!p.deck?r.transform(v,a.x,a.y):null
    if(!position||!near(position,a.loc==='chassis'?65:29))continue
-   if(a.k==='toilet'&&!a.broken199&&['inside','floor'].includes(a.loc)&&near(position,24)){
+   if(a.k==='toilet'&&!a.broken199&&['inside','floor','swiftInside'].includes(a.loc)&&near(position,24)){
     add('relieve:bladder',position,'Portable toilet','Urinate')
     add('relieve:bowel',position,'Portable toilet','Empty bowels')
    }
+   if(swiftFit&&!a.broken199&&a.k==='aid'&&(a.dressings??2)>0)add('swiftAidPack:'+a.id,position,'First aid kit','Take a dressing')
+   if(swiftFit&&!a.broken199&&['gas','tools','crate'].includes(a.k))add('swiftInspect:'+a.id,position,r.catalog[a.k][0],a.k==='crate'?'Check cargo':'Inspect')
+   if(swiftFit&&!a.broken199&&['single','double'].includes(a.k))add('restSwift:'+a.id,position,'Swift bunk',p.swiftRest===a.id?'Get up':'Rest on bunk')
    if(a.k==='drum'&&a.litres>=.5)add('sipDrum:'+a.id,position,'Drum · '+quality(a)+' · '+a.litres+' L','Drink · 0.5 L')
    if(a.k==='tank'&&installed(a))add('sipMain',position,'Auxiliary tank · '+quality(v),'Drink · 0.5 L')
    if(a.k==='kitchen'&&a.loc==='inside'){
@@ -2690,12 +2740,12 @@ globalThis.fieldScene172.tractor=(()=>{
    if(!(p[id]>0))return 'No need yet'
    const toilet=v.kit.some(a=>{
     if(a.k!=='toilet'||a.broken199)return false
-    if(a.loc==='swiftInside'&&!p.deck&&r.accessible(v,'swift',p))return true
+    if(a.loc==='swiftInside'&&p.deck===3)return Math.hypot(p.x-r.transform(v.swift,a.x,a.y).x,p.y-r.transform(v.swift,a.x,a.y).y)<=24
     const pt=a.loc==='inside'&&p.deck===1?r.transform(v.trailer,a.x,a.y):a.loc==='floor'&&!p.deck?a:null
     return pt&&Math.hypot(pt.x-p.x,pt.y-p.y)<=24
    })
    if(!toilet){
-    const point=p.deck?r.local(v.trailer,p):p
+    const point=p.deck?r.local(r.deckBody(v,p),p):p
     const waste=v.waste??=[]
     waste.push({x:Math.round(point.x),y:Math.round(point.y),deck:p.deck||0,kind:id})
     if(waste.length>96)waste.shift()
@@ -2730,6 +2780,7 @@ globalThis.fieldScene172.tractor=(()=>{
    const error=water(v,cmd==='sipMain'?{source:-1}:sink,cmd==='wash'?1:.5)
    return error||(cmd==='wash'?(hot(v,sink)?'Hot':'Cold')+' wash · 1 L':drink(p,cmd==='sipMain'?v:supply(v,sink)))
   }
+  if(cmd==='restSwift'){p.swiftRest=p.swiftRest===a.id?null:a.id;p.prone=p.swiftRest!=null;return p.prone?'Resting on bunk':'Got up'}
   if(cmd==='sipDrum'){a.litres-=.5;return drink(p,a)}
  }
  function toggle(a){
