@@ -1,4 +1,4 @@
-importScripts('/leteria-source.js','/leteria-terrain.js','/leteria-survey.js?v=zoom-worker');
+importScripts('/leteria-source.js','/leteria-terrain.js','/leteria-survey.js?v=cover-edges');
 const renderTile=prepareLeteria(true);
 self.onmessage=({data:{i,j}})=>{
  const tile=renderTile(i,j).transferToImageBitmap();

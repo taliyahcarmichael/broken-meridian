@@ -189,15 +189,22 @@ function prepareLeteria(workerMode=false){
  function coverTile(col,row){
   const tile=canvas();tile.width=tile.height=tilePixels+2;
   const g=tile.getContext('2d'),pixels=g.createImageData(tile.width,tile.height);
+  // Rasterize the same vector boundaries as the base map at this tile's scale.
+  // A one-pixel gutter keeps the sampling origin continuous across tile edges.
+  const scale=tilePixels/tileKm;
+  g.setTransform(scale,0,0,scale,1-col*tilePixels,1-row*tilePixels);
+  land(g);
+  const colors=g.getImageData(0,0,tile.width,tile.height).data;
   const mask=landscapeMask(col,row);
   for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
    const x=col*tileKm+(i-.5)*tileKm/tilePixels,y=row*tileKm+(j-.5)*tileKm/tilePixels;
-   const id=inkBiome(x,y),pair=localInks[id];if(!pair)continue;
+   const n=4*(i+j*tile.width);
+   const id=lookup.get(colors[n]*65536+colors[n+1]*256+colors[n+2]);
+   const pair=localInks[id];if(!pair)continue;
    const u=x+17*noise(x/19,y/19),v=y+16*noise(y/23,x/23);
    const field=noise(u/13,v/11)+.52*noise(u/5,v/5)+.17*noise(x/2.1,y/2.1)
      +.22*noise(x/47,y/47)+.08*Math.sin(height(x,y)*.37);
    const distance=Math.abs(field)-.105;
-   const n=4*(i+j*tile.width);
    let rgb=pair[field>0?1:0],opacity=Math.max(0,Math.min(1,distance*14))*220;
    const influence=mask[n+3]/255,temperate=id>=3&&id<=9;
    if(influence&&temperate){
@@ -223,7 +230,7 @@ function prepareLeteria(workerMode=false){
   if(useIdle||!window.Worker||!window.OffscreenCanvas){fallback();return}
   try{
    if(!generator){
-    generator=new Worker('/leteria-cover-worker.js?v=1');
+    generator=new Worker('/leteria-cover-worker.js?v=2');
     generator.onmessage=({data})=>finish(data.i,data.j,data.tile)
    }
    generator.onerror=fallback;generator.postMessage({i,j})
