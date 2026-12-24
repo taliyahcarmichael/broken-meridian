@@ -137,22 +137,59 @@ function prepareLeteria(){
   ['#78936d','#365f44'],['#97aa89','#486951'],['#99a67a','#435b39'],
   ['#c7b190','#927657'],['#f1f0e4','#bacbd0'],['#b1c299','#658861']
  ].map(pair=>pair?.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))));
+ // Sample proximity in survey kilometres. The same feature crosses neighbouring tiles.
+ function landscapeMask(col,row){
+  const mask=document.createElement('canvas');mask.width=mask.height=tilePixels+2;
+  const g=mask.getContext('2d'),scale=tilePixels/tileKm;
+  g.setTransform(scale,0,0,scale,1-col*tilePixels,1-row*tilePixels);
+  for(const width of [14,10,6]){g.strokeStyle='#ff00004d';g.lineWidth=width;g.stroke(shore)}
+  g.strokeStyle='#00ff00';g.lineCap='round';
+  for(let a=col-1;a<=col+1;a++)for(let b=row-1;b<=row+1;b++){
+   for(const [p,q] of riverBins.get(a+','+b)||[]){
+    const x=(p[0]+q[0])/2,y=(p[1]+q[1])/2;
+    const slope=Math.hypot(height(x+4,y)-height(x-4,y),height(x,y+4)-height(x,y-4));
+    const breadth=2+8/(1+slope)+2*noise(x/9,y/9);
+    g.beginPath();g.moveTo(...p);g.lineTo(...q);
+    for(const fraction of [1,.68,.38]){g.lineWidth=breadth*fraction;g.strokeStyle='#00ff0052';g.stroke()}
+   }
+  }
+  // Old field strips follow the local road approach and thin out beyond each ruin.
+  for(const [town,site] of buildings){
+   const [x,y]=town,reach=4+site.radius*1.8;
+   if(x+reach<col*tileKm-1||x-reach>(col+1)*tileKm+1||y+reach<row*tileKm-1||y-reach>(row+1)*tileKm+1)continue;
+   g.save();g.translate(x,y);g.rotate(site.angle);g.fillStyle='#0000ff';
+   for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){
+    const u=i*1.35,v=j*.94,variation=noise(x+i*7,y+j*5);
+    if(Math.hypot(u,v*1.4)>reach*(.72+.55*variation)||variation<-.22)continue;
+    g.fillRect(u+.2*variation,v+.12*variation,1.12+.32*variation,.67+.16*variation)
+   }
+   g.restore()
+  }
+  return g.getImageData(0,0,mask.width,mask.height).data
+ }
  function coverTile(col,row){
   const key=col+','+row;
   if(coverTiles.has(key))return coverTiles.get(key);
   const tile=document.createElement('canvas');tile.width=tile.height=tilePixels+2;
   const g=tile.getContext('2d'),pixels=g.createImageData(tile.width,tile.height);
+  const mask=landscapeMask(col,row);
   for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
    const x=col*tileKm+(i-.5)*tileKm/tilePixels,y=row*tileKm+(j-.5)*tileKm/tilePixels;
-   const pair=localInks[biome(x,y)];if(!pair)continue;
+   const id=biome(x,y),pair=localInks[id];if(!pair)continue;
    const u=x+17*noise(x/19,y/19),v=y+16*noise(y/23,x/23);
    const field=noise(u/13,v/11)+.52*noise(u/5,v/5)+.17*noise(x/2.1,y/2.1)
      +.22*noise(x/47,y/47)+.08*Math.sin(height(x,y)*.37);
    const distance=Math.abs(field)-.105;
-   if(distance<=0)continue;
-   const rgb=pair[field>0?1:0],n=4*(i+j*tile.width);
+   const n=4*(i+j*tile.width);
+   let rgb=pair[field>0?1:0],opacity=Math.max(0,Math.min(1,distance*14))*220;
+   const influence=mask[n+3]/255,temperate=id>=3&&id<=9;
+   if(influence&&temperate){
+    if(mask[n+2]>128){rgb=field>0?[174,167,118]:[202,191,148];opacity=210*influence}
+    else if(mask[n+1]>128){rgb=field>.05?[112,139,96]:[155,173,123];opacity=(185+55*field)*influence}
+    else if(mask[n]>128){rgb=field>.12?[151,151,115]:[214,202,159];opacity=(160+70*field)*influence}
+   }
    pixels.data[n]=rgb[0];pixels.data[n+1]=rgb[1];pixels.data[n+2]=rgb[2];
-   pixels.data[n+3]=Math.min(1,distance*14)*220
+   pixels.data[n+3]=opacity
   }
   g.putImageData(pixels,0,0);if(coverTiles.size>=128)coverTiles.delete(coverTiles.keys().next().value);
   coverTiles.set(key,tile);return tile
