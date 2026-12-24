@@ -1252,7 +1252,35 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(shadow){c.globalCompositeOperation='source-in';c.fillStyle='#05081599';c.fillRect(0,0,64,64)}
  }
- rig.paint=function(c,v,time,players,hover,deck=0,activeLights=fieldScene172.lights){
+ // Project the two exposed edges of a rectangular footprint onto the ground.
+ rig.projectShadow=function(path,x,y,w,h,angle,dx,dy){
+  const cos=Math.cos(angle),sin=Math.sin(angle)
+  const localX=dx*cos+dy*sin,localY=dy*cos-dx*sin
+  function edge(ax,ay,bx,by){
+   const a=x+ax*cos-ay*sin,b=y+ax*sin+ay*cos
+   const u=x+bx*cos-by*sin,v=y+bx*sin+by*cos
+   path.moveTo(a,b);path.lineTo(u,v);path.lineTo(u+dx,v+dy);path.lineTo(a+dx,b+dy);path.closePath()
+  }
+  const right=localX>=0?w/2:-w/2,bottom=localY>=0?h/2:-h/2
+  if(localX)edge(right,-h/2,right,h/2)
+  if(localY)edge(-w/2,bottom,w/2,bottom)
+ }
+ function vehicleShadow(ctx,body,w,h,height,lights,day,rain){
+  if(!body)return
+  const sun=day?1/(1+rain):0
+  let dx=.42*sun,dy=.62*sun,weight=sun
+  for(const [x,y,reach] of lights){
+   const distance=Math.hypot(body.x-x,body.y-y)
+   if(distance<1||distance>=reach)continue
+   const strength=(1-distance/reach)**2
+   dx+=(body.x-x)/distance*strength;dy+=(body.y-y)/distance*strength;weight+=strength
+  }
+  if(!weight)return
+  ctx.beginPath()
+  rig.projectShadow(ctx,body.x,body.y,w,h,body.a,height*dx/Math.max(.35,weight),height*dy/Math.max(.35,weight))
+  ctx.fillStyle='rgba(15,17,24,'+Math.min(.38,.4*weight)+')';ctx.fill()
+ }
+ rig.paint=function(c,v,time,players,hover,deck=0,activeLights=fieldScene172.lights,sky={}){
   if(!v)return
   c.save();c.imageSmoothingEnabled=false
   const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -1260,6 +1288,11 @@ globalThis.fieldScene172.tractor=(()=>{
   const disc=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill()}
   const steel='#596168',edge='#898984',black='#13151a',rust='#835440',brass='#d0a469'
   const tex=(i,x,y,w,h)=>{const a=art173[i];if(a.naturalWidth)c.drawImage(a,x,y,w,h)}
+  if(!v.preview){
+   vehicleShadow(c,v,124*rig.scale,50*rig.scale,22,activeLights,sky.day,sky.rain||0)
+   vehicleShadow(c,v.trailer,318,68,25,activeLights,sky.day,sky.rain||0)
+   vehicleShadow(c,v.swift,156,58,20,activeLights,sky.day,sky.rain||0)
+  }
   // South drum manifold, reel and flexible line.
   r(546,742,56,6,black);r(547,742,54,2,edge);r(553,740,14,12,black)
   for(let i=0;i<3;i++)r(555+i*4,741,2,9,brass)
@@ -1295,7 +1328,6 @@ globalThis.fieldScene172.tractor=(()=>{
    const t=v.trailer
    c.save();c.translate(t.x,t.y);c.rotate(t.a)
    const dark='#252b30',rim='#aba58c',red='#953e30'
-   r(-158,-30,323,71,'#09091088')
    r(-159,-28,322,56,black)
    for(const side of [-1,1]){
     line([[144,side*24],[196,0]],9,black)
@@ -1365,7 +1397,6 @@ globalThis.fieldScene172.tractor=(()=>{
    c.restore()
   }
   c.translate(v.x,v.y);c.rotate(v.a);c.scale(rig.scale,rig.scale)
-  r(-64,-25,130,56,'#06080c99')
   r(-62,-18,70,36,black);r(-60,-15,60,30,'#272932')
   for(let x=-59;x<0;x+=4)r(x,-12,1,24,'#34373a')
   r(2,-26,59,52,black);r(-14,-26,17,52,black)
@@ -1478,19 +1509,6 @@ globalThis.fieldScene172.tractor=(()=>{
    c.restore()
   }
   if(!v.preview){
-   // Blend nearby lamps in world coordinates so turning the hull does not turn the light.
-   const s=v.swift
-   if(s){
-    let dx=1.5,dy=2,weight=.35
-    for(const [x,y,reach] of activeLights){
-     const d=Math.hypot(s.x-x,s.y-y)
-     if(d>=reach||d<1)continue
-     const intensity=(1-d/reach)**2
-     dx+=(s.x-x)/d*12*intensity;dy+=(s.y-y)/d*12*intensity;weight+=intensity
-    }
-    c.save();c.translate(s.x+dx/weight,s.y+dy/weight);c.rotate(s.a);c.fillStyle='#11131842'
-    c.shadowColor='#14171a55';c.shadowBlur=4;c.beginPath();c.roundRect(-78,-29,156,58,9);c.fill();c.restore()
-   }
    rig.swiftPlan(c,v,deck===3?'swiftInside':'swiftRoof')
    for(const bay of Object.keys(rig.bays)){
     if(bay==='swift'&&!v.swift)continue
