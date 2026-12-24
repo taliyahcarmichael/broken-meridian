@@ -15,12 +15,13 @@ export class FieldRoom{
   if(!this.world)await this.ctx.blockConcurrencyWhile(async()=>{
    if(this.world)return
    this.crew=access.crew;this.scene=access.scene
-   const row=await this.db.prepare('SELECT version,raw FROM field193 WHERE crew=? AND scene=?').bind(this.crew,this.scene).first()
+   this.ephemeral=access.ephemeral===true
+   const row=this.ephemeral?null:await this.db.prepare('SELECT version,raw FROM field193 WHERE crew=? AND scene=?').bind(this.crew,this.scene).first()
    this.version=row?.version||0;this.raw=row?.raw||null
    let previous=null
-   if(!row&&this.scene==='arrival')previous=(await this.db.prepare("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'").bind(this.crew).first())?.raw
+   if(!this.ephemeral&&!row&&this.scene==='arrival')previous=(await this.db.prepare("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'").bind(this.crew).first())?.raw
    this.host={agents:new Map(),sender:key=>packet=>this.send(key,packet)}
-   this.world=fieldRoom194(this.scene,()=>Date.now(),{host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:previous?()=>previous:null,status:()=>'Shared field'},this.directory)
+   this.world=fieldRoom194(this.scene,()=>Date.now(),{host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:this.scene==='arrival'?()=>previous:null,status:()=>'Shared field'},this.directory)
   })
   for(const a of access.directory)if(!this.directory.some(b=>a.id===b.id))this.directory.push(a)
   const key=(access.gm?'gm-':'player-')+access.actor.id
@@ -64,6 +65,7 @@ export class FieldRoom{
   this.checkpoint()
  }
  checkpoint(){
+  if(this.ephemeral)return
   this.world.persist()
   const raw=this.raw
   this.pending=this.pending.then(async()=>{

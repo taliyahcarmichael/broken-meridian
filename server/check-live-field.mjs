@@ -1,51 +1,104 @@
-// Exercise production sockets in a disposable crew, without opening a campaign save.
+// Connect three independent sockets to the deployed FieldRoom. The temporary entrance has
+// no database binding and can address only its own disposable workshop instance.
 import assert from 'node:assert/strict'
+import {writeFileSync,mkdtempSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {createHash,randomUUID} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
-const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID
-const headers={Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'}
-async function api(path,body){
- const response=await fetch(base+path,{headers,method:body?'POST':'GET',body:body&&JSON.stringify(body)})
- const data=await response.json()
- if(!data.success)throw Error(JSON.stringify(data.errors))
- return data.result
-}
-const project=await api('/pages/projects/broken-meridian')
-const db=project.deployment_configs.production.d1_databases.DB.id
-const sql=(sql,params=[])=>api('/d1/database/'+db+'/query',{sql,params})
-const {subdomain}=await api('/workers/subdomain')
-const crew='check-'+crypto.randomUUID()
+const tmp=mkdtempSync(join(process.env.RUNNER_TEMP,'workshop-check-'))
+const name='meridian-check-'+randomUUID().slice(0,12)
+const secret=Array.from({length:3},()=>randomUUID())
+const config=join(tmp,'wrangler.json'),wrangler=join(process.env.RUNNER_TEMP,'node_modules/.bin/wrangler')
+const run=(...args)=>execFileSync(wrangler,[...args,'--config',config],{cwd:tmp,stdio:'inherit'})
 const clients=[]
+function self(c){return c.packet?.players.find(p=>p.id===c.packet.id)}
 async function until(check,label){
- for(let i=0;i<200;i++){if(check())return;await delay(100)}
+ for(let i=0;i<200;i++){if(check())return;await delay(50)}
  throw Error('Timed out waiting for '+label)
 }
+function local(s,p){
+ const dx=p.x-s.x,dy=p.y-s.y
+ return {x:dx*Math.cos(s.a)+dy*Math.sin(s.a),y:-dx*Math.sin(s.a)+dy*Math.cos(s.a)}
+}
+function world(s,x,y){return {x:s.x+x*Math.cos(s.a)-y*Math.sin(s.a),y:s.y+x*Math.sin(s.a)+y*Math.cos(s.a)}}
+function send(c,m){c.ws.send(JSON.stringify({epoch:c.packet.epoch,...m}))}
+function input(c,x,y,n=4){
+ const steps=Array.from({length:n},()=>[x,y,88,++c.seq])
+ send(c,{cmd:'input',steps})
+}
+const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/subdomain',{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}})
+const {result}=await response.json()
+assert(result?.subdomain,'Cannot resolve the account Workers subdomain')
+writeFileSync(config,JSON.stringify({name,main:'entry.mjs',compatibility_date:'2025-06-01',workers_dev:true,durable_objects:{bindings:[{name:'ROOMS',class_name:'FieldRoom',script_name:'meridian-field'}]}}))
+writeFileSync(join(tmp,'entry.mjs'),`const hashes=${JSON.stringify(secret.map(s=>createHash('sha256').update(s).digest('hex')))}
+export default {async fetch(request,env){
+ const [protocol,ticket]=String(request.headers.get('Sec-WebSocket-Protocol')).split(/,\\s*/)
+ if(request.headers.get('Upgrade')!=='websocket'||protocol!=='meridian'||!ticket||Date.now()>${Date.now()+600000})return new Response('Closed',{status:403})
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ticket))
+ const i=hashes.indexOf(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join(''))
+ if(i<0)return new Response('Unauthorized',{status:403})
+ const crew='${name}',id='seat-'+i
+ const access={crew,scene:'arrival',id,gm:i===0,actor:{id,name:['Referee','Driver','Natasha'][i],sprite:i===2?'natasha':''},directory:[],ephemeral:true}
+ const room=env.ROOMS.get(env.ROOMS.idFromName(JSON.stringify(['deployment-test',crew])))
+ return room.fetch('https://room/join',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'meridian','X-Seat':encodeURIComponent(JSON.stringify(access))}})
+}}`)
 try{
- await sql('CREATE TABLE IF NOT EXISTS field_tickets(ticket TEXT PRIMARY KEY,expires INTEGER,data TEXT)')
- for(let i=0;i<3;i++){
-  const ticket=crypto.randomUUID(),id='check-'+i
-  const access={crew,scene:'arrival',id,gm:i===0,actor:{id,name:'Field check '+i},directory:[]}
-  await sql('INSERT INTO field_tickets VALUES(?,?,?)',[ticket,Date.now()+60000,JSON.stringify(access)])
-  const ws=new WebSocket('wss://meridian-field.'+subdomain+'.workers.dev',['meridian',ticket])
-  const client={ws};clients.push(client)
-  ws.onmessage=({data})=>{const packet=JSON.parse(data);if(packet.players)client.packet=packet}
-  await until(()=>client.packet,'first workshop update for seat '+i)
+ run('deploy')
+ for(const ticket of secret){
+  let connected=false
+  for(let attempt=0;attempt<8&&!connected;attempt++){
+   const ws=new WebSocket('wss://'+name+'.'+result.subdomain+'.workers.dev',['meridian',ticket])
+   const c={ws,seq:0}
+   ws.onmessage=({data})=>{const packet=JSON.parse(data);if(packet.players)c.packet=packet}
+   try{await until(()=>c.packet,'first workshop packet');clients.push(c);connected=true}
+   catch(e){ws.close();if(attempt===7)throw e;await delay(1000)}
+  }
  }
+ const [gm,driver,natasha]=clients
  await until(()=>clients.every(c=>c.packet.online===3),'three shared seats')
- const players=clients.slice(1)
- for(let seq=1;seq<=40;seq++){
-  for(const {ws,packet} of players)ws.send(JSON.stringify({cmd:'input',epoch:packet.epoch,steps:[[1,0,88,seq]]}))
-  await delay(16)
+ async function place(c,x,y){
+  const dest=world(c.packet.tractor.swift,x,y)
+  send(gm,{cmd:'desk',op:'move',n:c.packet.id,...dest})
+  await until(()=>Math.hypot(self(c).x-dest.x,self(c).y-dest.y)<1,'seat at Swift')
  }
- await until(()=>players.every(c=>c.packet.players.some(p=>p.ack===40)),'both player movement acknowledgements')
- const gm=clients[0]
+ async function interact(c,key,test){
+  send(c,{cmd:'tractor',key});await until(test,key)
+ }
+ await place(driver,31,-48)
+ await interact(driver,'swiftSit0',()=>driver.packet.tractor.swift.seats[0]===driver.packet.id)
+ await place(natasha,-102,0)
+ await interact(natasha,'swiftBoard',()=>self(natasha).deck===3)
+ await interact(driver,'swiftStart',()=>driver.packet.tractor.swift.running)
+ const positions=()=>local(natasha.packet.tractor.swift,self(natasha))
+ const cabinStart=positions(),initialAngle=driver.packet.tractor.swift.a
+ // Move toward the marked ladder while the driver steers. Release movement before climbing.
+ for(let i=0;i<8;i++){input(driver,1,-1);input(natasha,1,-1);await delay(42)}
+ for(let i=0;i<8;i++){input(driver,1,-1);input(natasha,0,0);await delay(42)}
+ await until(()=>self(natasha).ack===natasha.seq,'passenger inputs')
+ const cabinEnd=positions(),walk=Math.hypot(cabinEnd.x-cabinStart.x,cabinEnd.y-cabinStart.y)
+ assert(walk>5&&self(natasha).deck===3,'Natasha must walk in vehicle coordinates')
+ assert(Math.abs(driver.packet.tractor.swift.a-initialAngle)>.04,'Swift must be turning during the walk')
+ await interact(natasha,'swiftRoof',()=>self(natasha).deck===4)
+ const roof=positions(),start=natasha.packet.tractor.swift
+ let drift=0,yaw=0,travel=0
+ for(let i=0;i<40;i++){
+  input(driver,1,-1);await delay(42)
+  const s=natasha.packet.tractor.swift,q=positions()
+  assert.equal(self(natasha).deck,4)
+  drift=Math.max(drift,Math.hypot(q.x-roof.x,q.y-roof.y))
+  yaw=Math.max(yaw,Math.abs(s.a-start.a));travel=Math.max(travel,Math.hypot(s.x-start.x,s.y-start.y))
+  if(yaw>.45&&travel>20)break
+ }
+ assert(yaw>.25&&travel>15,'Driver must turn and translate with Natasha on roof')
+ assert(drift<.25,'Roof drift '+drift)
+ await interact(natasha,'swiftCabin',()=>self(natasha).deck===3)
  for(const paused of [true,false]){
-  gm.ws.send(JSON.stringify({cmd:'desk',op:'pause',paused}))
-  await until(()=>clients.every(c=>c.packet.paused===paused),'shared pause state '+paused)
+  send(gm,{cmd:'desk',op:'pause',paused})
+  await until(()=>clients.every(c=>c.packet.paused===paused),'shared pause '+paused)
  }
- console.log('Live Last Service workshop verified with a GM and two players, both movement acknowledgements, pause and resume.')
+ console.log('Live workshop passed:',JSON.stringify({seats:3,cabinWalk:walk,roofTurnDegrees:yaw*180/Math.PI,vehicleTravel:travel,maxRoofDrift:drift}))
 }finally{
  for(const {ws} of clients)ws.close()
- await delay(2500)
- await sql('DELETE FROM field_tickets WHERE json_extract(data,\'$.crew\')=?',[crew])
- await sql("DELETE FROM field193 WHERE crew=? AND scene='arrival'",[crew])
+ try{run('delete','--force')}finally{rmSync(tmp,{recursive:true,force:true})}
 }
