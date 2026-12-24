@@ -25,6 +25,8 @@ globalThis.fieldScene172=(()=>{
  put(520,179,53,47,'pallet_9')
  put(523,227,48,39,'pallet_3')
  put(627,167,52,41,'pallet_5')
+ const vendors=[{x:833,y:111},{x:654,y:758}]
+ for(const {x,y} of vendors)wall(x-18,y-10,36,20)
  // Dispatch, with a clear swing arc inside the south doorway.
  store(762,102,98,26,'locker_series','Crew lockers',{helmet:1,med:1})
  put(878,102,86,41,'table_office_1');put(901,150,25,24,'office_chair_1')
@@ -262,7 +264,7 @@ globalThis.fieldScene172=(()=>{
   c.fillText('01',862,460);c.fillText('02',862,671)
   c.restore()
  }
- return {width,height,title:'LAST SERVICE',layoutKey:'service-layout-172',notice:'SERVICE LOG<br>Collect the spares. Meet the merchant at the north weighbridge before noon.',doors,lights,panels,loot,props,walls,
+ return {vendors,width,height,title:'LAST SERVICE',layoutKey:'service-layout-172',notice:'SERVICE LOG<br>Collect the spares. Meet the merchant at the north weighbridge before noon.',doors,lights,panels,loot,props,walls,
  build(w,p){walls.forEach(a=>w(...a));props.forEach(a=>p(...a))},paint,signs}
 })()
 
@@ -501,6 +503,13 @@ globalThis.fieldScene172.tractor=(()=>{
  function options(v,p){
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
+  if(!p.deck&&seat<0&&!seated(v,p.id)&&!held(v,p.id)&&!p.prone&&!p.job175){
+   for(const [i,machine] of (fieldScene172.vendors||[]).entries()){
+    const tray={x:machine.x,y:machine.y+16},can={x:machine.x+5,y:machine.y+25}
+    if(v.soda?.[i]?.ready&&dist(can,p)<=26)add('soda:'+i,can,'Soda can','Drink')
+    if(!v.soda?.[i]?.ready&&dist(tray,p)<=26)add('vend:'+i,tray,'Vending machine','Dispense soda')
+   }
+  }
   for(const t of v.fires200||[])if(dist(t,p)<=40)add('extinguish:'+t.id,t,'Fire','Extinguish · Mobility')
   if(!held(v,p.id)&&!seated(v,p.id))for(const k of Object.keys(kit().bays)){
    const state=v.damage199?.[k]||{rel:5,front:1,side:1,rear:1},pos=kit().hatch(v,k)
@@ -647,6 +656,16 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
+  if(/^(vend|soda):/.test(key)){
+   const i=Number(key.split(':')[1]),ready=key.startsWith('vend:')
+   v.soda??={}
+   v.soda[i]={ready,serial:(v.soda[i]?.serial||0)+1}
+   p.poseCue=ready?'reach':'drinkSoda';p.poseMs=p.job175=ready?720:1600
+   p.a=Math.atan2(row.obj.y-p.y,row.obj.x-p.x)
+   if(ready)return 'Can dispensed'
+   kit().drink(p,{})
+   return 'Drank soda'
+  }
   if(/^(service199|maintain):/.test(key)){
    const k=key.split(':')[1]
    return book200(v,p,k,key.startsWith('maintain')?'Maintenance':serviceType(v,k))
@@ -1299,6 +1318,12 @@ globalThis.fieldScene172.tractor=(()=>{
    vehicleShadow(c,v,124*rig.scale,50*rig.scale,22,activeLights,sky.day,sky.rain||0)
    vehicleShadow(c,v.trailer,318,68,25,activeLights,sky.day,sky.rain||0)
    vehicleShadow(c,v.swift,156,58,20,activeLights,sky.day,sky.rain||0)
+  }
+  for(const [i,{x,y}] of (fieldScene172.vendors||[]).entries()){
+   r(x-18,y-10,36,20,black);r(x-17,y-9,34,17,'#744e40');r(x-15,y-8,29,10,'#966855')
+   for(let j=0;j<6;j++)r(x-12+j*3,y-6,1,6,'#523e36')
+   r(x-15,y+3,21,4,'#252929');r(x+9,y+3,4,2,'#ccbc88')
+   if(v.soda?.[i]?.ready){r(x+2,y+21,6,8,black);r(x+3,y+22,4,6,'#aa6853');r(x+3,y+22,4,2,'#b8b8a4')}
   }
   // South drum manifold, reel and flexible line.
   r(546,742,56,6,black);r(547,742,54,2,edge);r(553,740,14,12,black)

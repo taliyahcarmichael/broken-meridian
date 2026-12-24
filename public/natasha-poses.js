@@ -44,6 +44,7 @@ globalThis.natashaPoses=(()=>{
  add('reach','Reach and operate',720,[stand,reach,reach,stand])
  add('pickup','Pick up or put down',720,[stand,crouch,aid,crouch,stand])
  add('eat','Eat ration',1050,[[-6,-2,8,1,-5,7,5,7,0,0],[-4,-9,6,-3,-5,7,5,7,0,1]],'ration')
+ add('drinkSoda','Open and drink soda',1600,[reach,[-4,-8,5,-8,-5,7,5,7,1,-1],[-8,2,3,-11,-5,7,5,7,0,1],[-8,3,2,-12,-5,7,5,7,0,2],stand],'can')
  add('drink','Drink',1150,[reach,[-6,2,4,-11,-5,7,5,7,0,1]],'cup')
  add('wash','Wash and decontaminate',920,[[-6,-10,8,-2,-6,6,6,8,0,-1],[-7,-1,5,-10,-6,6,6,8,0,0]])
  add('toilet','Use toilet',1050,[chair,[-7,-3,7,-3,-6,-10,6,-10,3,2]])
@@ -79,6 +80,7 @@ globalThis.natashaPoses=(()=>{
   }
   if(def.item==='baton')bar(rx,ry,rx+5,ry-12,2,'#383632','#716d5e','#a09884')
   if(def.item==='rifle')bar(rx,ry+4,rx-4,ry-17,3,'#282b2c','#474a46','#726958')
+  if(def.item==='can')bar(rx,ry,rx,ry-3,3,'#493e37','#b56e52','#c6c2a8')
   if(def.item==='cup'||def.item==='ration')bar(def.item==='cup'?rx:lx,def.item==='cup'?ry:ly,def.item==='cup'?rx:lx,(def.item==='cup'?ry:ly)-2,4,'#535349','#858473','#b0ab93')
   // Hair and goggles are composited by the same wardrobe pass as her weapon frames.
   bar(0,-2,0,2,8,'#49382f','#77634b','#9a805f')

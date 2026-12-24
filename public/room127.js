@@ -2096,7 +2096,7 @@ function room(storage = null, all = false, directory = []) {
           if(result?.startsWith('Drank '))provision(p,m.key==='drinkWater'?'water':'drink',0.25)
           if(m.key==='canteenWater'&&p.canteen>previousLitres||m.key==='dumpWater'&&previousLitres>p.canteen)provision(p,'waterStock',(p.canteen-previousLitres)/2)
           if(result?.startsWith('Drank ')&&m.key==='drinkWater'||result?.startsWith('Canteen ·')||result==='Canteen emptied')provision(p,'canteen',p.canteen||0)
-          if(cue){p.poseCue=cue[1];p.poseMs=1000}
+          if(cue&&result!=='Drank soda'){p.poseCue=cue[1];p.poseMs=1000}
           note(p,result)
           if(turn>=0)p.fast=false
           broadcast();return
