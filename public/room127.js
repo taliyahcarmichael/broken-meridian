@@ -467,6 +467,9 @@ function check(p, label, modifier = 0) {
   note(p, label + "  " + rolls.join(" / ") + "  \xB7  " + (hits ? hits + " success" : "failed"));
   return hits;
 }
+function rescueAlly(medic,patient){
+  return !!patient&&!patient.dead&&!['Zombie','Cinderback'].includes(patient.type)&&(medic.side||'Crew')===(patient.side||'Crew');
+}
 function trauma(seats,onDamage) {
   const get = (id) => seats.get(id)?.p;
   function release(p) {
@@ -650,6 +653,7 @@ function trauma(seats,onDamage) {
       p.action={name:cmd,target:t.id,start:now,duration:cmd==='exam'?1800:2600,progress:0}
       return
     }
+    if(!rescueAlly(p,t))return;
     const stabilize = cmd === "stabilize";
     if (stabilize) {
       if (!t.bleed) return;
@@ -674,6 +678,7 @@ function trauma(seats,onDamage) {
     if(truck173&&['exam','splint','dress','treat','purge'].includes(a.name)){
       note(p,medical(p,t,a.name,visible,true));return
     }
+    if(!rescueAlly(p,t))return;
     const stabilize = a.name === "stabilize";
     if (stabilize ? !t.bleed || t.locked || t.bleed !== a.stage : t.health || t.tried.includes(s.key)) return;
     const kit2 = p.bag.med > 0;
@@ -1762,7 +1767,7 @@ function room(storage = null, all = false, directory = []) {
         const d = Math.hypot(f.x - s.p.x, f.y - s.p.y);
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
-      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { forcedSleep:t.forcedSleep,sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(visible).map((t) => t === s.p ? { ...t, tried: void 0 } : { rescueAlly:rescueAlly(s.p,t),forcedSleep:t.forcedSleep,sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
