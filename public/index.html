@@ -68,10 +68,10 @@ body #device.full.behindChat{display:none!important}
 <section hidden id="device" class="full" aria-label="Field terminal">
 <button id="hide" title="Stow terminal (Esc)" aria-label="Stow terminal">×</button></section>
 <dialog id="watchFiles"><form method="dialog"><h3>Choose your file</h3><div></div><button>Cancel</button></form></dialog><dialog id="login"><form id="access"><div class="top"><h3>Table access</h3><button type="button" class="close">×</button></div>
-<label>Access<select id="action"><option value="join">Join a crew · Player</option><option value="create">Create a table · GM</option><option value="resume">Use personal return key</option></select></label>
+<label>Access<select id="action"><option value="valoria">Valoria player code</option><option value="join">Join a crew · Player</option><option value="create">Create a table · GM</option><option value="resume">Use personal return key</option></select></label>
 <label id="nameRow">Callsign<input id="name" maxlength="28" autocomplete="nickname" required></label>
 <label id="codeRow">Crew invitation code<input id="code" required autocomplete="off"></label>
-<small id="help"></small><p id="error" role="alert"></p><button id="submit">Sign in</button></form></dialog>
+<label id="chooseValoriaCrew" hidden>Meridian crew invitation code<input id="valoriaCrew" autocomplete="off"></label><details id="linkExisting" hidden><summary>Link an existing Meridian player seat</summary><label>Original Meridian return key<input id="oldSeatKey" type="password" autocomplete="off"></label></details><small id="help"></small><p id="error" role="alert"></p><button id="submit">Sign in</button></form></dialog>
 <dialog id="seat"><div class="top"><h3 id="callsign"></h3><button class="close">×</button></div>
 <p>Share this crew code with your players.</p><input readonly id="invite" aria-label="Crew invitation code">
 <details><summary>Personal return key</summary><p>Keep this private. Anyone with it can use your seat. Save it before signing out or changing devices.</p><input readonly id="personal" aria-label="Personal return key"></details>
@@ -82,4 +82,4 @@ body #device.full.behindChat{display:none!important}
 <p>Publish a new front page for your crew. The issue number advances with each publication.</p>
 <div id="stories"></div><p id="pressError" role="alert"></p>
 <button id="publish">Publish to crew</button></form></dialog>
-<script src="/table.js?v=220"></script><script src="/press146.js?v=204"></script></body></html>
+<script src="/table.js?v=valoria1"></script><script src="/press146.js?v=204"></script></body></html>

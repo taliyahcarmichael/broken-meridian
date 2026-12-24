@@ -118,19 +118,24 @@ function studio(){
 }
 const action=$('action')
 action.onchange=()=>{
+ const valoria=action.value==='valoria'
+ $('chooseValoriaCrew').hidden=true;$('valoriaCrew').value=''
+ $('linkExisting').hidden=!valoria;$('oldSeatKey').value=''
+ $('nameRow').firstChild.nodeValue=valoria?'Valoria player name':'Callsign'
+ $('name').maxLength=valoria?80:28
  const join=action.value==='join',resume=action.value==='resume'
  $('nameRow').hidden=resume;$('name').required=!resume
  $('codeRow').hidden=action.value==='create';$('code').required=!$('codeRow').hidden
- $('codeRow').firstChild.nodeValue=resume?'Personal return key':'Crew invitation code'
- $('code').type=resume?'password':'text';$('code').value=''
- $('help').textContent=resume?'Use your own key on a new browser.':join?'Ask the table creator for the invitation code.':'You’ll receive a crew code to share and a personal key to keep.'
+ $('codeRow').firstChild.nodeValue=valoria?'Valoria player code':resume?'Personal return key':'Crew invitation code'
+ $('code').type=resume||valoria?'password':'text';$('code').value=''
+ $('help').textContent=valoria?'Use the name and code you use at the Valoria table.':resume?'Use your own key on a new browser.':join?'Ask the table creator for the invitation code.':'You’ll receive a crew code to share and a personal key to keep.'
 }
 let requestedRole
 function login(role){
  requestedRole=role
  $('login').querySelector('h3').textContent=role?role+' login':'Table access'
- for(const option of action.options)option.hidden=!!role&&option.value===(role==='GM'?'join':'create')
- action.value=role==='GM'?'create':'join'
+ for(const option of action.options)option.hidden=role==='GM'?['join','valoria'].includes(option.value):role==='Player'&&option.value==='create'
+ action.value=role==='GM'?'create':'valoria'
  action.onchange()
  $('error').textContent=''
  $('login').showModal()
@@ -158,18 +163,18 @@ async function api(body,auth=key){
  if(auth)headers.Authorization='Bearer '+auth
  const r=await fetch('/api/table',{headers,method:body?'POST':'GET',body:body&&JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(12000)})
  const row=await r.json()
- if(!r.ok)throw Object.assign(Error(row.error||'Connection failed'),{status:r.status})
+ if(!r.ok)throw Object.assign(Error(row.error||'Connection failed'),{status:r.status,needsCrew:row.needsCrew===true})
  return row
 }
 $('access').onsubmit=async e=>{
  e.preventDefault();$('submit').disabled=true
  try{
   const crew=$('code').value.trim()
-  const token=action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
+  const token=action.value==='valoria'?(await api({action:'valoria',name:$('name').value,code:crew,returnKey:$('oldSeatKey').value,crewCode:$('valoriaCrew').value},'')).key:action.value==='resume'?crew:(await api({action:action.value,crew,name:$('name').value},'')).key
   const row=await api(null,token)
   if(requestedRole&&row.role!==requestedRole)throw Error('That key belongs to a '+row.role+' seat. Use '+row.role+' login.')
-  key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';render(row);newSeat=action.value!=='resume';openView('table')
- }catch(e){$('error').textContent=e.message}finally{$('submit').disabled=false}
+  key=token;localStorage.setItem(seatKey,key);$('login').close();$('code').value='';$('oldSeatKey').value='';render(row);newSeat=['join','create'].includes(action.value);openView('table')
+ }catch(e){$('error').textContent=e.message;if(e.needsCrew){$('chooseValoriaCrew').hidden=false;$('valoriaCrew').focus()}}finally{$('submit').disabled=false}
 }
 
 function render(row){
@@ -188,8 +193,8 @@ async function restore(enter=false){
  catch(e){
   if(token!==key)return
   if(e.status===401||e.status===403)key=''
-  login();action.value='resume';action.onchange()
-  $('error').textContent=key?'Could not verify your seat. Reload to retry. Your saved key is unchanged.':'Sign in with your personal return key to continue.'
+  login();action.value=token.startsWith('b3f3d3')?'valoria':'resume';action.onchange()
+  $('error').textContent=key?'Could not verify your seat. Reload to retry. Your saved key is unchanged.':action.value==='valoria'?'Sign in again with your Valoria code.':'Sign in with your personal return key to continue.'
  }
 }
 window.addEventListener('message',e=>{
