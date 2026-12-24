@@ -1215,12 +1215,12 @@ function rise137(p){return p.action?.name==='vault'?(p.action.rise||0)*Math.sin(
 function eye137(p){return rise137(p)+(p.prone||p.dead||p.ko||p.health===0?40:p.crouch?112:190)}
 function gun137(p){return rise137(p)+(p.prone?40:p.crouch?96:160)}
 function vaultable137(b){return !b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
-function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0){
+function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0,obstacles=he){
  if(typeof z==='boolean'){z=z?160:0;to=z}
  const dx=Math.cos(a)||1e-10,dy=Math.sin(a)||1e-10,slope=(to-z)/Math.max(.001,max)
  let end=Math.min(max,((dx>0?mapWidth187-14:14)-x)/dx,((dy>0?mapHeight187-14:14)-y)/dy),face=0
- for(let i=0;i<he.length;i++){
-  const b=he[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
+ for(let i=0;i<obstacles.length;i++){
+  const b=obstacles[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
   let lo=Math.max(Math.min(x1,x2),Math.min(y1,y2)),hi=Math.min(Math.max(x1,x2),Math.max(y1,y2))
   if(hi<lo||hi<=0||lo>end)continue
   const top=top137(b),base=b[6]||0
@@ -2092,7 +2092,9 @@ function sh(i){let t="#cf8950",e="#89babe",r="#3e5969",s="#e5d5ae",n=(a,l,h,c,u)
 [X] Strike    [Shift + X] Knockout`),s.notice&&!f&&!s.drag&&(v+=(v?`
 `:"")+s.notice),v!==r&&(r=v,t.textContent=v)}}var Wn=Math.PI*2,Hi=2048;function $e(i,t,e){let r=Math.max(0,Math.min(1,(e-i)/(t-i)));return r*r*(3-2*r)}function pp(i,t){let e=document.createElement("canvas");return e.width=i,e.height=t,e.getContext("2d")}var j2=Array.from({length:Hi},(i,t)=>(t+.5)*Wn/Hi);function nh(i,t,e){return!t||e<i||e>=t?0:.95-.53*(e-i)/Math.max(.01,t-i)}function Oa(x,y,range,count=Hi,height=false){
  const fan=Object.assign(new Float32Array(count),{ends:new Float32Array(count),shadows:new Array(count)})
- for(let a=0;a<count;a++)fan[a]=trace137(x,y,j2[a*Hi/count],range,height,height,fan,a)
+ // The same nearby obstacles serve every ray in this light or vision fan.
+ const nearby=he.filter(([bx,by,w,h])=>bx<=x+range&&bx+w>=x-range&&by<=y+range&&by+h>=y-range)
+ for(let a=0;a<count;a++)fan[a]=trace137(x,y,j2[a*Hi/count],range,height,height,fan,a,nearby)
  return fan
 }
 function shade137(fan,index,d){
@@ -2274,7 +2276,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
         ...w.flatMap((st) => [st.x, st.y, gun137(st), Math.round(st.a * 750)]),
         ct ? nt : 0,
       ].join("/");
-    if (Ut === _ || nt - M < 10) return !1;
+    if (Ut === _ || nt - M < (rig173 ? 33 : 10)) return !1;
     ((M = nt),
       (_ = Ut),
       (xt !== P || Y !== z || eye137(V) !== k) &&
@@ -2345,8 +2347,8 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function gp(i) {
     }
     for (let [st, ft, Q, wt, _t] of he)
       if (_t >= 0)
-        for (let vt = ft >> 1; vt < (ft + wt) >> 1; vt++)
-          for (let Tt = st >> 1; Tt < (st + Q) >> 1; Tt++) {
+        for (let vt = Math.max(ft >> 1,Math.floor((Y-It)/2)); vt < Math.min((ft+wt)>>1,Math.ceil((Y+It)/2)); vt++)
+          for (let Tt = Math.max(st >> 1,Math.floor((xt-It)/2)); Tt < Math.min((st+Q)>>1,Math.ceil((xt+It)/2)); Tt++) {
             let Ot = Tt * 2 + 1 - xt,
               se = vt * 2 + 1 - Y,
               ee = Math.hypot(Ot, se);

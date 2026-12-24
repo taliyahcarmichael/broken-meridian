@@ -71,7 +71,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=baydrill"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=drill-local"></script>'
 }
 button.onclick=async()=>{
  if(resume)return resume()
@@ -212,7 +212,23 @@ button.onclick=async()=>{
   if(e.data!=='orsa-ready'||!e.ports[0])return
   removeEventListener('message',ready)
   port=e.ports[0]
-  const scene=drill?'bay-drill':garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
+  if(drill){
+   try{
+    const profile=await api('drillProfile')
+    if(closed)return
+    const worker=new Worker('/workshop-drill.js',{type:'module'})
+    seat={leave:()=>worker.terminate(),receive:command=>worker.postMessage(command)}
+    worker.onerror=()=>finish('Could not run the workshop rehearsal.')
+    worker.onmessage=({data})=>data.startupError?finish(data.startupError):display(data)
+    port.onmessage=({data})=>{
+     if(data.returnToTable)return park()
+     if(!resume)seat.receive(data)
+    }
+    worker.postMessage({start:true,...profile})
+   }catch(error){finish(error.message)}
+   return
+  }
+  const scene=garage?(previousGarage?'workshop':'arrival'):market?'market':'yard'
   const session=crypto.randomUUID(),queue=[]
   let seq=0,active=0,lastAngle,moving=false
   seat={
@@ -341,9 +357,9 @@ button.onclick=async()=>{
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=baydrill">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=baydrill">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=drill-local">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=drill-local">')
   }
-  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=baydrill">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=baydrill">')
+  if(market||garage)html=html.replace('<script src="'+location.origin+'/client127.js?v=drill-local">','<script src="'+location.origin+(garage?'/workshop172.js?v=219':'/market141.js')+'"></script><script src="'+location.origin+'/client127.js?v=drill-local">')
   status.textContent=garage?'Opening Last Service…':market?'Loading Market Row…':'Loading Orsa Freight Yard…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

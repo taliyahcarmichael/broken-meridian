@@ -1304,7 +1304,7 @@ return {act,view,allowed}
 async function orsa116(db,q,user,body,send,fail){
  const {crew,id,gm}=user
  const live=await q('SELECT status,round FROM bm_'+crew+'_vtt_live WHERE id=1').first().catch(()=>null)
- const hosted=['fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame'].includes(body.action)
+ const hosted=['fieldFleet','fieldEnter','fieldPack','fieldArt','fieldFrame','drillProfile'].includes(body.action)
  if(live?.status!=='Live'&&!gm&&!hosted)return fail('Ask the GM to open the table.',403)
  if(!gm&&!hosted){
   const member=await q("SELECT 1 FROM bm_"+crew+"_vtt_seats s JOIN bm_links l ON (s.hero=l.file OR s.hero=l.seat) WHERE l.crew=? AND l.seat=? AND s.round=?",crew,id,live.round).first()
@@ -1351,6 +1351,13 @@ async function orsa116(db,q,user,body,send,fail){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
   if(!a)return fail('Link a Personnel sheet to your seat first.',403)
+  if(action==='drillProfile'){
+   if(!gm)return fail('GM required',403)
+   const rows=(await q('SELECT f.id,f.name,f.data,f.version FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results
+   const directory=rows.map(fieldProfile)
+   const natalia=directory.find(person=>person.sprite==='natasha')||fieldProfile({id:'drill-natasha',name:workshopTestDossier.name,data:JSON.stringify(workshopTestDossier)})
+   return send({actor:{...natalia,damage:0,stress:0},directory})
+  }
   if(action==='fieldFleet'){
    const field=await q("SELECT raw FROM field193 WHERE crew=? AND scene='arrival'",crew).first().catch(()=>null)
    if(!field)return fail('Open Last Service once to initialise the fleet.',404)

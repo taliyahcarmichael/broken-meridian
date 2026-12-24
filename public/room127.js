@@ -1447,7 +1447,7 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   function persist(force = true) {
-    if(restoring||host&&!force)return
+    if(restoring||host&&!force||storage?.drill&&!host)return
     if (!force && performance.now() - lastPersist < 900) return;
     lastPersist = performance.now();
     for (const s of seats.values()) {
