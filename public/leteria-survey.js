@@ -179,15 +179,15 @@ function prepareLeteria(workerMode=false){
  }
  // Printed land-cover detail is illustrative within each surveyed biome.
  // Cache world-aligned tiles so detail keeps its position as the chart moves.
- const coverTiles=new Map(),tileKm=64,tilePixels=160;
+ const coverTiles=new Map(),rootKm=64,tilePixels=160;
  // Sample proximity in survey kilometres. The same feature crosses neighbouring tiles.
- function landscapeMask(col,row){
+ function landscapeMask(col,row,tileKm){
   const mask=canvas();mask.width=mask.height=tilePixels+2;
   const g=mask.getContext('2d'),scale=tilePixels/tileKm;
   g.setTransform(scale,0,0,scale,1-col*tilePixels,1-row*tilePixels);
   for(const width of [14,10,6]){g.strokeStyle='#ff00004d';g.lineWidth=width;g.stroke(shore)}
   g.strokeStyle='#00ff00';g.lineCap='round';
-  for(let a=col-1;a<=col+1;a++)for(let b=row-1;b<=row+1;b++){
+  for(let a=Math.floor((col*tileKm-8)/64);a<=Math.floor(((col+1)*tileKm+8)/64);a++)for(let b=Math.floor((row*tileKm-8)/64);b<=Math.floor(((row+1)*tileKm+8)/64);b++){
    for(const [p,q] of riverBins.get(a+','+b)||[]){
     const x=(p[0]+q[0])/2,y=(p[1]+q[1])/2;
     const slope=Math.hypot(height(x+4,y)-height(x-4,y),height(x,y+4)-height(x,y-4));
@@ -210,10 +210,11 @@ function prepareLeteria(workerMode=false){
   }
   return g.getImageData(0,0,mask.width,mask.height).data
  }
- function coverTile(col,row){
+ function coverTile(col,row,level=0){
+  const tileKm=rootKm/2**level;
   const tile=canvas();tile.width=tile.height=tilePixels+2;
   const g=tile.getContext('2d'),pixels=g.createImageData(tile.width,tile.height);
-  const mask=landscapeMask(col,row);
+  const mask=landscapeMask(col,row,tileKm);
   for(let j=0;j<tile.height;j++)for(let i=0;i<tile.width;i++){
    const x=col*tileKm+(i-.5)*tileKm/tilePixels,y=row*tileKm+(j-.5)*tileKm/tilePixels;
    const n=4*(i+j*tile.width);
@@ -234,24 +235,24 @@ function prepareLeteria(workerMode=false){
  let missing=[],visible=new Set();
  function nextTile(){
   if(busy||!missing.length)return;
-  const [i,j]=missing.shift();busy=true;
+  const [i,j,level]=missing.shift();busy=true;
   function fallback(){
    useIdle=true;generator?.terminate();generator=null;
-   const run=()=>{const key=i+','+j;finish(i,j,visible.has(key)?coverTile(i,j):null)};
+   const run=()=>{const key=[i,j,level].join(',');finish(i,j,level,visible.has(key)?coverTile(i,j,level):null)};
    if(window.requestIdleCallback)requestIdleCallback(run);else setTimeout(run,16)
   }
   if(useIdle||!window.Worker||!window.OffscreenCanvas){fallback();return}
   try{
    if(!generator){
-    generator=new Worker('/leteria-cover-worker.js?v=3');
-    generator.onmessage=({data})=>finish(data.i,data.j,data.tile)
+    generator=new Worker('/leteria-cover-worker.js?v=4');
+    generator.onmessage=({data})=>finish(data.i,data.j,data.level,data.tile)
    }
-   generator.onerror=fallback;generator.postMessage({i,j})
+   generator.onerror=fallback;generator.postMessage({i,j,level})
   }catch{fallback()}
  }
- function finish(i,j,tile){
+ function finish(i,j,level,tile){
   busy=false;
-  const key=i+','+j;
+  const key=[i,j,level].join(',');
   if(tile&&visible.has(key)){
    coverTiles.set(key,tile);
    if(!redrawTimer)redrawTimer=setTimeout(()=>{redrawTimer=0;requestAnimationFrame(draw)},160)
@@ -262,13 +263,26 @@ function prepareLeteria(workerMode=false){
  function localCover(c){
   missing=[];visible=new Set();
   if(s<1.7)return;
+  const level=Math.max(0,Math.ceil(Math.log2(s*(map.width/W)*rootKm/tilePixels)));
+  const tileKm=rootKm/2**level;
   const [w,n]=world([0,0]),[e,b]=world([W,H]);
   c.save();c.clip(shore,'evenodd');c.globalAlpha=Math.min(1,(s-1.7)/1.3);
   for(let j=Math.floor(Math.max(T,n)/tileKm);j<=Math.floor(Math.min(B,b)/tileKm);j++)
    for(let i=Math.floor(Math.max(L,w)/tileKm);i<=Math.floor(Math.min(R,e)/tileKm);i++){
-    const key=i+','+j,tile=coverTiles.get(key);visible.add(key);
+    const key=[i,j,level].join(','),tile=coverTiles.get(key);visible.add(key);
     if(tile)c.drawImage(tile,1,1,tilePixels,tilePixels,i*tileKm,j*tileKm,tileKm,tileKm);
-    else missing.push([i,j])
+    else{
+     // Keep available coarser ink on screen while the worker refines this view.
+     for(let depth=1;depth<=level;depth++){
+      const factor=2**depth,pi=Math.floor(i/factor),pj=Math.floor(j/factor);
+      const parent=coverTiles.get([pi,pj,level-depth].join(','));
+      if(!parent)continue;
+      const span=tilePixels/factor;
+      c.drawImage(parent,1+(i-pi*factor)*span,1+(j-pj*factor)*span,span,span,i*tileKm,j*tileKm,tileKm,tileKm);
+      break
+     }
+     missing.push([i,j,level])
+    }
    }
   c.restore();
   const limit=Math.max(128,visible.size+16);
@@ -371,15 +385,18 @@ function prepareLeteria(workerMode=false){
  function paperRandom(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
  for(let n=0;n<grain.data.length;n+=4){const light=paperRandom()>.5;
   grain.data[n]=light?255:64;grain.data[n+1]=light?249:48;grain.data[n+2]=light?232:34;
-  grain.data[n+3]=Math.round(4+paperRandom()*23)}
+  grain.data[n+3]=Math.round(5+paperRandom()*31)}
  fibre.putImageData(grain,0,0);
- for(let i=0;i<480;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2710':'#fff9e421';fibre.lineWidth=.55;
+ for(let i=0;i<480;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2719':'#fff9e42a';fibre.lineWidth=.55;
   fibre.beginPath();fibre.moveTo(x,y);fibre.lineTo(x+2+paperRandom()*10,y+paperRandom()*1.3);fibre.stroke()}
  const stockPattern=fibre.createPattern(stock,'repeat');
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();playerLand(c);
   c.save();c.clip(shore,'evenodd');c.lineWidth=1.4/s;c.strokeStyle='#eee5c3b0';c.stroke(shore);c.restore();
-  localCover(c);drawCover(c);habitatInk(c);
+  localCover(c);
+  c.save();c.scale(1/s,1/s);c.fillStyle=stockPattern;
+  const [west,north]=world([0,0]);c.fillRect(west*s,north*s,W,H);c.restore();
+  drawCover(c);habitatInk(c);
   if(on(layers[9]))renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
 
   if(on(layers[1])){c.save();c.clip(shore,'evenodd');c.lineJoin='round';c.lineCap='round';
@@ -396,8 +413,7 @@ function prepareLeteria(workerMode=false){
    c.save();c.translate(p.x,p.y);c.scale(1/s,1/s);c.rotate(p.angle);c.strokeStyle='#413e33';c.lineWidth=1.1;c.beginPath();
    for(const side of [-1,1]){c.moveTo(-3,side*4);c.lineTo(-2,side*2.5);c.lineTo(2,side*2.5);c.lineTo(3,side*4)}c.stroke();c.restore()
   }
-  c.restore();c.save();c.fillStyle=stockPattern;
-  const ox=Math.round(-X*s)%192,oy=Math.round(-Y*s)%192;c.translate(ox,oy);c.fillRect(-ox,-oy,W,H);c.restore();
+  c.restore();
   const boxes=[];
   if(on(layers[8]))for(const [x,y,name,pop] of leteria.towns){
    if(pop<45/zoom)continue;const [u,v]=screen([x,y]);if(u<0||v<0||u>W||v>H)continue;
