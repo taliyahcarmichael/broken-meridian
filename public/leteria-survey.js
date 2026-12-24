@@ -393,7 +393,19 @@ function prepareLeteria(workerMode=false){
  for(let i=0;i<800;i++){const x=paperRandom()*192,y=paperRandom()*192;fibre.strokeStyle=i%3?'#493c2719':'#fff9e42a';fibre.lineWidth=.55;
   fibre.beginPath();fibre.moveTo(x,y);fibre.lineTo(x+1+paperRandom()*7,y+(paperRandom()-.5)*1.4);fibre.stroke()}
  const stockPattern=fibre.createPattern(stock,'repeat');
+ const orbital=new Image();
+ orbital.onload=()=>requestAnimationFrame(draw);
+ orbital.src='/leteria-orbit.webp';
  function paint(c){
+  if(zoom<4.5&&orbital.complete&&orbital.naturalWidth){
+   if(zoom>3.5)paintChart(c);
+   const t=Math.min(1,4.5-zoom),[x,y]=screen([L,T]);
+   c.save();c.globalAlpha=t*t*(3-2*t);c.drawImage(orbital,x,y,(R-L)*s,(B-T)*s);c.restore();
+   return
+  }
+  paintChart(c)
+ }
+ function paintChart(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();playerLand(c);
   c.save();c.clip(shore,'evenodd');c.lineWidth=1.4/s;c.strokeStyle='#eee5c3b0';c.stroke(shore);c.restore();
   localCover(c);
