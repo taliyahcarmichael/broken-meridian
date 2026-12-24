@@ -17,6 +17,10 @@ const items=[
  ['lamp','Lamp',284,112,'252,53 271,21 298,22 313,65 334,183 326,237 248,242 230,172 237,85']
 ]
 function send(action){
+ const controls=$('#deskActions')
+ if(action==='combat'){if(!controls.open)controls.showModal();return}
+ if(action==='open-field')action='combat'
+ if(controls.open)controls.close()
  if(action==='honours')return honours()
  if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()
