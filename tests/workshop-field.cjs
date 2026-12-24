@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+require('../public/workshop172.js')
+const rig=fieldScene172.tractor, v=rig.create()
+const p={id:12,bag:{},bladder:60,bowel:40,x:100,y:100}
+const use=key=>rig.use(v,p,key,[p],()=>true)
+use('relieve:bladder')
+assert.equal(v.waste[0].kind,'bladder')
+const toilet=v.kit.find(a=>a.k==='toilet')
+Object.assign(toilet,{loc:'floor',x:100,y:112})
+assert.equal(use('relieve:bowel'),'Used toilet')
+assert.equal(v.waste.length,1)
+Object.assign(p,rig.hatch(v,'swift'))
+Object.assign(toilet,{loc:'hand',by:p.id})
+assert.match(use('place:'+toilet.id+':swiftInside:-20:0:0'),/installed/)
+const crate=v.kit.find(a=>a.k==='crate')
+Object.assign(crate,{loc:'hand',by:p.id})
+assert.match(use('place:'+crate.id+':swiftRoof:-20:0:0'),/installed/)
+p.bladder=30
+assert.equal(use('relieve:bladder'),'Used toilet')
+const restored=rig.create(rig.save(v))
+assert.equal(restored.kit[toilet.id].loc,'swiftInside')
+assert.equal(restored.kit[crate.id].loc,'swiftRoof')
+assert.deepEqual(restored.waste,v.waste)
+const src=fs.readFileSync('public/room127.js','utf8').split('export {')[0]
+let now=1000,frame
+const world=Function('performance',src+';return room')({now:()=>now})()
+const gm=world.join(f=>frame=f,true)
+gm.receive({cmd:'desk',op:'place',type:'Zombie',x:552,y:448,side:'Enemy',mode:'Hostile'})
+gm.receive({cmd:'desk',op:'select',n:0,top:false})
+gm.receive({cmd:'look',epoch:frame.epoch,a:.4})
+let heard=false
+for(let i=0;i<100&&!heard;i++){
+ now+=55;world.broadcast()
+ const z=frame.desk.units.find(q=>q.type==='Zombie')
+ if(frame.footsteps.length&&!frame.players.some(q=>q.id===z.id)){
+  const step=frame.footsteps[0];assert(step.front<0&&step.side>0&&step.level>0)
+  assert(!('x' in step));heard=true
+ }
+}
+assert(heard,'rear-right step heard before visual contact')
+console.log('Rear sound, toilet use, floor mess, Swift fittings and saved state passed')

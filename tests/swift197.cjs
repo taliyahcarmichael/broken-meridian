@@ -11,7 +11,7 @@ function use(key,p=driver){
 }
 use('swiftSit0');use('swiftSit1',other)
 use('swiftStart');use('swiftLights')
-assert.equal(r.beams(v).length,2)
+assert.equal(r.beams(v).length,6)
 v.seats[0]=3;v.running=true
 r.sync(v,crew)
 for(let i=0;i<360;i++){

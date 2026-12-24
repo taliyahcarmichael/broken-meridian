@@ -1360,6 +1360,7 @@ function room(storage = null, all = false, directory = []) {
         z.heard={x:source.x,y:source.y,until:now+4000}
     }
   }
+  const zombieSteps=[]
   function think(now) {
     if (now - clockAI < 48) return;
     const elapsed = Math.min(120, now - clockAI);
@@ -1409,7 +1410,13 @@ function room(storage = null, all = false, directory = []) {
           continue;
         }
         t.a = Math.atan2(goal.y - t.y, goal.x - t.x);
+        const startDistance=t.distance||0
         for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), speed], turn);
+        if(t.type==='Zombie'&&t.distance>startDistance){
+          t.stride=(t.stride||0)+t.distance-startDistance
+          const running=speed>65, length=running?25:15
+          if(t.stride>=length){t.stride%=length;zombieSteps.push({x:t.x,y:t.y,deck:t.deck||0,running})}
+        }
       }
     }
   }
@@ -1701,6 +1708,7 @@ function room(storage = null, all = false, directory = []) {
       if(turn<0)for(const t of ps)if(t.bail199)escape199(t)
       rig173.sync(v,ps)
     }
+    zombieSteps.length=0;
     if (!paused) think(now);
     if (!paused) for (const s of seats.values()) {if(waitingForCrew)s.p.clock=now;else advance(s.p, now)}
     if (!paused && turn < 0 && now >= nextFire && hostile) sentry(now);
@@ -1760,7 +1768,17 @@ function room(storage = null, all = false, directory = []) {
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
-      client.send({ tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
+      const footsteps=[]
+      for(const z of zombieSteps){
+        const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.running?225:145
+        if(d>=reach||!s.p.health)continue
+        const muffled=(s.p.deck||0)!==z.deck||!visible137(s.p,z)
+        const level=(1-d/reach)*(z.running?.65:.42)*(muffled?.28:1)
+        if(level<.025)continue
+        const bearing=Math.atan2(dy,dx)-s.p.a
+        footsteps.push({side:Math.sin(bearing),front:Math.cos(bearing),level,running:z.running,muffled})
+      }
+      client.send({ footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
         fires200:players.filter(t=>t.fireDie200&&t.health&&Math.hypot(t.x-s.p.x,t.y-s.p.y)<=40).map(t=>({id:t.id,x:t.x,y:t.y}))}, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
