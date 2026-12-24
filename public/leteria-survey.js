@@ -14,18 +14,67 @@ function prepareLeteria(){
  const roadLines=leteria.roads.map(([group,points])=>({group,points:lineData(points),path:path(points)}));
  const riverLines=leteria.rivers.map(points=>({points:lineData(points),path:path(points)}));
  function lines(c,arr,color,width){c.strokeStyle=color;c.lineWidth=width;for(const line of arr)c.stroke(line.path)}
+ const shore=new Path2D();for(const area of areas)shore.addPath(area.shape);
+ // Build the index lazily, once the chart's staggered hex geometry is ready.
+ let ruins;
+ function travelType(x,y){
+  if(!ruins)ruins=new Set(leteria.towns.map(t=>hexCentre(t).join(',')));
+  if(ruins.has(x+','+y))return 6;
+  const t=terrain(x,y);if(t===4)return 4;
+  // Broad biome polygons describe the region. Clearings and wooded pockets
+  // follow a continuous field so adjacent hexes form navigable features.
+  const patch=noise(x/43,y/43)*.72+noise(x/16,y/16)*.28;
+  if(t===1&&patch>.19)return 0;
+  if(t===0&&patch<-.23)return 1;
+  if(t===2&&patch>.20)return 0;
+  return t>=8?0:t
+ }
+ const palette=['#e4dac0','#96a078','#c8b48c','#a79685','#a7c1c6','#acb394','#c6baa3'];
+ function symbol(c,t){
+  c.fillStyle='#47493c';c.strokeStyle='#58594a';c.lineWidth=1.3;
+  if(t===6){for(const [x,y,w,h] of [[-6,-3,3,5],[0,-5,4,3],[2,1,3,4],[-3,3,2,2]])c.fillRect(x,y,w,h);return}
+  c.beginPath();
+  if(t===1){for(const [x,y] of [[-4,2],[2,-1],[5,4]]){c.moveTo(x-2,y);c.lineTo(x,y-4);c.lineTo(x+2,y);c.closePath()}c.fill()}
+  if(t===2||t===3){c.moveTo(-6,3);c.lineTo(-2,t===3?-4:0);c.lineTo(1,2);c.lineTo(3,-1);c.lineTo(6,3);c.stroke()}
+  if(t===5){c.moveTo(-6,3);c.lineTo(5,3);c.moveTo(-1,2);c.lineTo(-3,-2);c.moveTo(0,2);c.lineTo(1,-4);c.stroke()}
+ }
+ const stamps=palette.map((color,type)=>{const tile=document.createElement('canvas');tile.width=64;tile.height=74;const g=tile.getContext('2d');g.translate(32,37);g.scale(2.6,2.6);g.beginPath();for(let i=0;i<6;i++){const a=(i+.5)*Math.PI/3;g.lineTo(13.9*Math.cos(a),13.9*Math.sin(a))}g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#675f4b66';g.lineWidth=.55;g.stroke();symbol(g,type);return tile});
+ function hexSheet(c){
+  const west=Math.max(L,X-W/2/s),east=Math.min(R,X+W/2/s),north=Math.max(T,Y-H/2/s),south=Math.min(B,Y+H/2/s);
+  if(10*s<8)return;
+  const h=10/Math.sqrt(3);
+  for(let row=Math.floor(north/hexPitch)-1;row<=Math.ceil(south/hexPitch)+1;row++){
+   const y=row*hexPitch;
+   for(let x=Math.floor(west/10)*10-10+5*(row&1);x<=east+10;x+=10){
+    const t=hexGround([x,y]).type;
+    if(t!==4)c.drawImage(stamps[t],x-5,y-h,10,2*h)
+   }
+  }
+ }
+ function coordinates(c){
+  if(10*s<8)return;
+  const [west,north]=world([0,0]),[east,south]=world([W,H]);
+  const every=10*s>=40?1:Math.ceil(40/(10*s)),rows=Math.max(1,Math.ceil(21/(hexPitch*s)));
+  c.save();c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';
+  function label(text,x,y){const w=c.measureText(text).width+5;c.fillStyle='#eee5cedf';c.fillRect(x-w/2,y-7,w,14);c.fillStyle='#403b30';c.fillText(text,x,y)}
+  const first=Math.ceil(Math.max(L,west)/10);
+  for(let col=first;col<=Math.min(R,east)/10;col++){if((col-Math.floor(L/10))%every===0){const x=col*10;label(hexRef([x,0]).split('–')[0],screen([x,0])[0],H-11)}}
+  for(let row=Math.ceil(Math.max(T,north)/hexPitch);row<=Math.min(B,south)/hexPitch;row++)if((row-Math.floor(T/hexPitch))%rows===0)label(String(row-Math.floor(T/hexPitch)+1),18,screen([0,row*hexPitch])[1]);
+  c.restore()
+ }
  function paint(c){
   c.save();c.translate(...screen([0,0]));c.scale(s,s);c.beginPath();c.rect(L,T,R-L,B-T);c.clip();land(c);
   renderHexes(c,Math.max(L,X-W/2/s),Math.min(R,X+W/2/s),Math.max(T,Y-H/2/s),Math.min(B,Y+H/2/s),false);
-  if(on(layers[1]))lines(c,riverLines,'#557e90',Math.max(1.35/s,1.2));
+  c.save();c.clip(shore,'evenodd');hexSheet(c);c.restore();
+  if(on(layers[1])){c.save();c.clip(shore,'evenodd');lines(c,riverLines,'#50798a',Math.max(1.35/s,1.2));c.restore()}
   if(on(layers[6])&&zoom>1.5){lines(c,roadLines.filter(r=>r.group==='roads'),'#645d50',1.1/s);if(zoom>6){c.setLineDash([3/s,3/s]);lines(c,roadLines.filter(r=>r.group!=='roads'),'#827963',.85/s);c.setLineDash([])}}
   c.restore();const boxes=[];
   if(on(layers[8]))for(const [x,y,name,pop] of leteria.towns){
    if(pop<45/zoom)continue;const [u,v]=screen([x,y]);if(u<0||v<0||u>W||v>H)continue;
    c.font=(pop>30?'bold ':'')+'12px Georgia';const w=c.measureText(name).width+12;
    if(boxes.some(b=>u<b.x+b.w&&u+w>b.x&&Math.abs(v-b.y)<15))continue;
-   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.fillRect(u-2,v-2,4,4);c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+5,v+4);c.fillText(name,u+5,v+4)
+   boxes.push({x:u,y:v,w});c.fillStyle='#3a352c';c.save();c.translate(u,v);c.scale(.75,.75);symbol(c,6);c.restore();c.textAlign='left';c.lineWidth=3;c.strokeStyle='#e7dec5';c.strokeText(name,u+5,v+4);c.fillText(name,u+5,v+4)
   }
  }
- return {paper,terrain,paint,roadLines,riverLines}
+ return {paper,terrain,travelType,paint,roadLines,riverLines,coordinates,stamps}
 }

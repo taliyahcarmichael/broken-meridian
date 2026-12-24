@@ -227,7 +227,7 @@ footer{font-size:11px}
 #groundKey{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid #755e42;margin:5px 0;padding:5px 0;font-size:11px}
 #groundKey i{display:inline-block;width:10px;height:10px;border:1px solid #49392180;margin-right:4px}
 @media(max-width:760px),(max-height:650px){#groundNote{font-size:10px;width:146px;top:4px;left:4px;padding:4px}#groundKey{display:none}}
-</style><style>#travelLegend{position:absolute;bottom:6px;left:8px;max-width:75%;display:flex;flex-wrap:wrap;gap:3px 10px;background:#ece4cee8;color:#332f27;border:1px solid #82775c;padding:4px 7px;pointer-events:none;font:11px Georgia}#travelLegend i{display:inline-block;width:9px;height:9px;margin-right:4px}.leteria #plate{top:8px;bottom:auto}.leteria #railKey{display:none!important}</style></head>
+</style><style>#travelLegend{position:absolute;bottom:6px;left:8px;max-width:75%;display:flex;flex-wrap:wrap;gap:3px 10px;background:#ece4cee8;color:#332f27;border:1px solid #82775c;padding:4px 7px;pointer-events:none;font:11px Georgia}#travelLegend i{display:inline-block;width:9px;height:9px;margin-right:4px}.leteria #plate{top:8px;bottom:auto}.leteria #railKey{display:none!important}</style><style>#travelLegend{display:block;pointer-events:auto;bottom:26px;left:36px}#travelLegend summary{cursor:pointer;font-weight:bold}#travelLegend span{display:inline-flex;align-items:center;margin:2px 6px 0 0}#travelLegend canvas{width:15px;height:17px;margin-right:3px}</style></head>
 <body><main>
 <style>header #home213{display:inline-flex!important;align-items:center;justify-content:center;flex:none;white-space:nowrap;text-transform:uppercase;cursor:pointer;text-decoration:none;padding:6px 10px}
  @media(max-width:650px){header #home213{font-size:11px!important;padding:5px!important}header>svg,header .brand,header .wide{display:none!important}}</style><header><svg viewBox="0 0 84 36" fill="currentColor" aria-hidden="true"><path d="M0 4H30L34 10H7ZM10 13H32L35 19H17ZM20 22H34L37 28H27ZM84 4H54L50 10H77ZM74 13H52L49 19H67ZM64 22H50L47 28H57ZM43 0L35 18H42L39 36L50 14H43Z"/></svg><h1>Chart Room</h1><span class="wide">/ &nbsp; THE BROKEN MERIDIAN</span><span class="gap"></span><span class="wide">200 A.S.</span><button id="lampHome" style="padding:7px" title="Return work lamp to its mount">Reset lamp</button><button id="view">Flat view</button><a id="home213" href="/?enter=table" target="_top" onclick="if(window.frameElement?.parentElement?.id==='desk'){event.preventDefault();parent.postMessage('campaign-home',location.origin)}">↩ Home</a></header>
@@ -668,7 +668,7 @@ function hexGround(at){
  }
  return hexCache.get(key)
 }
-function groundAt(at){return {...hexGround(at),road:nearRoad(...at),river:nearRiver(...at)}}
+function groundAt(at){return {...hexGround(at),road:nearRoad(...at),river:(!newSurvey||survey.terrain(...at)!==4)&&nearRiver(...at)}}
 function renderHexes(c,west,east,north,south,terrain){
  // At world scale a 10 km cell is smaller than a readable printed line.
  if(10*s<9)return;
@@ -690,7 +690,7 @@ function renderHexes(c,west,east,north,south,terrain){
  c.lineWidth=.7/s;c.strokeStyle='#36291c66';c.stroke(edges);c.restore()
 }
 function readCentre([x,y]){
- if(newSurvey){const t=survey.terrain(x,y);return {type:t>=8?0:t,scar:false,z:t===8?1:t===10?5:4}}
+ if(newSurvey){const t=survey.terrain(x,y);return {type:survey.travelType(x,y),scar:false,z:t===8?1:t===10?5:4}}
  const a=noise(x/180,y/180),b=noise(x/68,y/68),f=noise(x/21,y/21),g=noise(x/6,y/6);
  const coast=landAt(x,y,a,b,f,g),dist=Math.abs(x-scar(y)+f*18+g*9);
  const fold=noise(x/1220,y/1350)+.24*a+.085*b;
@@ -1068,7 +1068,7 @@ function drawFieldSites(c){
 function draw(){
  const c=ctx;c.setTransform(map.width/W,0,0,map.height/H,0,0);
  if(newSurvey){
-  c.clearRect(0,0,W,H);survey.paint(c);renderTools(c);locator();showGround(cursor);
+  c.clearRect(0,0,W,H);survey.paint(c);renderTools(c);survey.coordinates(c);locator();showGround(cursor);
   const distance=[1000,500,200,100,50,20,10,5,2,1].find(v=>v*s<=95)||1;
   c.save();c.fillStyle='#ede4cccF';c.fillRect(W-122,8,114,30);c.fillStyle='#342f26';c.textAlign='right';c.font='11px monospace';c.fillText(distance+' km',W-16,22);c.fillRect(W-16-distance*s,28,distance*s,2);c.restore();return
  }
@@ -2032,11 +2032,14 @@ function selectTown(t){jump(t[0],t[1],Math.max(zoom,12));$('#status').textConten
 if(newSurvey){
  document.documentElement.classList.add('leteria');
  for(const b of [political,$('#brief'),regionMenu,$('#sector'),ledger,$('#rest'),railKey,$('label[for="region"]'),$('label[for="sector"]'),...layers.filter((_,i)=>![1,6,8,11].includes(i))])b.style.setProperty('display','none','important');
- layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Places';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect the travel modifiers for a hex';
- $('#index').replaceChildren(new Option('Find settlement',''));leteria.towns.map((t,i)=>[t[2],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,i])=>$('#index').add(new Option(name,i)));
+ layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Ruins';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect the travel modifiers for a hex';
+ $('#index').replaceChildren(new Option('Find ruins',''));leteria.towns.map((t,i)=>[t[2],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,i])=>$('#index').add(new Option(name,i)));
  $('#index').onchange=e=>{if(e.target.value!=='')selectTown(leteria.towns[+e.target.value])};
  $('#reset').onclick=()=>{rule(false);jump(800,500,1)};$('#plate span').textContent='LETERIA';$('#plate small').textContent='10 KM HEXES';$('#edition').textContent='TRAVEL SURVEY';
- const legend=document.createElement('div');legend.id='travelLegend';legend.innerHTML='<span>● Settlement</span><span style="color:#655847">━ Road</span><span style="color:#456d80">━ River</span>'+[['#859374','Woods'],['#beaa87','Hills'],['#988877','Mountain'],['#a4ac86','Marsh']].map(([col,label])=>'<span><i style="background:'+col+'"></i>'+label+'</span>').join('');$('#window').append(legend)
+ const legend=document.createElement('details');legend.id='travelLegend';legend.innerHTML='<summary>Map legend</summary>';legend.open=innerWidth>760;
+ for(const [i,label] of ['Open','Woods','Hills','Mountain','Lake / sea','Marsh','Ruins'].entries()){const item=document.createElement('span');item.append(survey.stamps[i].cloneNode(),label);const canvas=item.firstChild;canvas.getContext('2d').drawImage(survey.stamps[i],0,0);legend.append(item)}
+ for(const [mark,label] of [['━','Road'],['┄','Trail'],['∿','River']]){const item=document.createElement('span');item.textContent=mark+' '+label;legend.append(item)}
+ $('#window').append(legend)
 }
 dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
 // Stable paint grain and edge wear, generated once per panel size.
