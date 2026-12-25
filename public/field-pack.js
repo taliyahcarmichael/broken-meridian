@@ -9,7 +9,7 @@
   flare:[844,200,56,67],intel:[1473,283,77,62],smoke:[1051,850,42,61],aid:[1399,851,76,62],
   scope:[1559,207,84,56],filter:[54,405,90,88],bag:[563,504,208,202]
  }
- const alias={scoutPack:"bag",expeditionPack:"bag",fieldPack:"bag",flak:'vest',pistol:'ammo',shell:'ammo',medbag:'med',face1:'face',spoiled:'fresh',splint:'aid',outer:'torso',gun3:'flare',gun4:'smoke'}
+ const alias={damagedVest:"vest",scoutPack:"bag",expeditionPack:"bag",fieldPack:"bag",flak:'vest',pistol:'ammo',shell:'ammo',medbag:'med',face1:'face',spoiled:'fresh',splint:'aid',outer:'torso',gun3:'flare',gun4:'smoke'}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
  // Side profiles in pixel units. Shared materials keep small hardware legible at slot scale.
  const profiles={}
@@ -87,7 +87,7 @@
   weaponArt=ctx.weaponArt
   if(!root){
     root=host.attachShadow({mode:'open'})
-    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=2"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
+    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=4"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
     view=root.querySelector('.sheet')
     new MutationObserver(()=>{if(host.hidden){selected='';dragging=null;parent.document.querySelector('#fieldTools')?.style.removeProperty('visibility')}}).observe(host,{attributes:true,attributeFilter:['hidden']})
   }
@@ -120,6 +120,10 @@
   for(const k of ['face','torso','outer','legs','feet']){
     const n=p.outfit?.[k]||0,c=clothes?.[k]?.[n]
     if(c)worn.push(item(k,c[0],n||'','worn',k==='face'&&n?'Filter '+Math.ceil(p.filterLife/1.2)+'%':'Warmth '+c[1]+' · Cooling '+c[2]+' · Rain '+c[3]+'%'))
+  }
+  for(const t of worn){
+    if(!t.n)continue
+    t.removable=t.key==='vest'&&p.vest===1?'damagedVest':clothes?.[t.key]?t.key+t.n:t.key
   }
   const names={scoutPack:'Scout pack',fieldPack:'Field pack',expeditionPack:'Expedition pack'}
   const pack=f.packing,layout=f.loot.layout
@@ -155,7 +159,7 @@
   const all=[...list,...worn,...near]
   const focus=all.find(t=>t.id===selected)||near[0]||active||list[0]||worn[0]
   selected=focus.id
-  const tile=(t,cls='')=>'<button class="tile '+cls+(focus.id===t.id?' active':'')+'" data-id="'+t.id+'" aria-label="'+esc(t.label+' '+t.n)+'" draggable="'+(t.place!=='worn')+'">'+((cls==='slot'&&!t.n&&['helmet','flak','vest','outer','face'].includes(t.key))?'<small>'+esc(t.key==='face'?'No mask':t.key==='outer'?'No jacket':t.key==='helmet'?'Head':'Armour')+'</small>':icon(t.key,t.label))+(t.n!==''&&cls!=='slot'?'<b>'+esc(t.n)+'</b>':'')+'</button>'
+  const tile=(t,cls='')=>'<button class="tile '+cls+(focus.id===t.id?' active':'')+'" data-id="'+t.id+'" aria-label="'+esc(t.label+' '+t.n)+'" draggable="'+(t.place!=='worn'||!!t.removable)+'">'+((cls==='slot'&&!t.n&&['helmet','flak','vest','outer','face'].includes(t.key))?'<small>'+esc(t.key==='face'?'No mask':t.key==='outer'?'No jacket':t.key==='helmet'?'Head':'Armour')+'</small>':icon(t.key,t.label))+(t.n!==''&&cls!=='slot'?'<b>'+esc(t.n)+'</b>':'')+'</button>'
   const grid=(arr,g,min,layout=pack)=>{
     const rows=layout?.rows[g]||Math.ceil(Math.max(arr.length,min)/6)
     const cells=Array.from({length:rows*6},(_,i)=>'<div class="cell" data-cell="'+i+'" style="grid-column:'+((i%6)+1)+';grid-row:'+(Math.floor(i/6)+1)+'"></div>').join('')
@@ -193,7 +197,7 @@
     if(stock)commands+=action('store','Store')
   }
   else if(focus.place==='worn'){
-    if(clothes?.[k]&&p.outfit?.[k])commands+=action('garment','Remove',k+':0')
+    if(focus.removable)commands+=action('unwear','Remove',focus.removable)
     if(k==='face'&&p.outfit?.face)commands+=action('garment','Replace filter','filter:1',!p.bag.cartridge)
     if(k==='vest'&&p.plate&&p.vest===1)commands+=action('repair','Patch plate',k,!p.bag.parts)
   }else{
@@ -203,7 +207,7 @@
     if(['smoke','flare'].includes(k))commands+=action('equip','Equip','gun'+items[k][2])
     if(['food','fresh','spoiled','cell'].includes(k))commands+=action('use',k==='cell'?'Replace battery':k==='spoiled'?'Eat · illness risk':'Eat')
     if(k==='spoiled')commands+=action('use','Discard one','discard')
-    if(['helmet','vest','flak'].includes(k))commands+=action('wear','Fit')
+    if(['helmet','vest','flak','damagedVest'].includes(k))commands+=action('wear','Fit')
     const garment=k.match(/^(face|legs|torso|outer|feet)(\d)$/)
     if(garment)commands+=action('garment','Wear',garment[1]+':'+garment[2])
     if(k==='med')detail='Used automatically during Medical Aid'
@@ -221,11 +225,11 @@
   view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><button data-op="close">ESC ×</button></div>
   <main><section><h2>Equipped</h2><div class="gear">${operator?icon('natalia','Natalia'):icon('bag','Field pack')}${worn.map(t=>tile(t,'slot')).join('')}</div>
   <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</div></section>
-  <section><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>
+  <section class="carried"><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>
   <aside><section><h2>Nearby</h2><div class="scroll" data-loot>
   ${f.loot.options.map(o=>'<button class="source '+(source?.id===o.id?'active':'')+'" data-source="'+o.id+'">'+esc(o.name)+'</button>').join('')}
   ${source?(source.bay?gear:'')+nearHTML+(near.length?action('take','Take all [A]','all'):stock?'<p>Empty</p>':'<p>Searching…</p>'):f.loot.options.length?'':'<p>Move closer to a container, body or loose supplies.</p>'}
-  </div></section><section><h2>Actions</h2><div class="scroll"><div class="inspect">${icon(k,focus.label)}<div><strong>${esc(focus.label)}</strong><p>${esc(detail||describe(focus)||('Quantity '+focus.n))}</p></div></div>${commands}${k==='intel'?footer:''}</div></section></aside></main>
+  </div></section><section><h2>Actions</h2><div class="scroll">${p.notice?'<small role="status">'+esc(p.notice)+'</small>':''}<div class="inspect">${icon(k,focus.label)}<div><strong>${esc(focus.label)}</strong><p>${esc(detail||describe(focus)||('Quantity '+focus.n))}</p></div></div>${commands}${k==='intel'?footer:''}</div></section></aside></main>
   <footer><div><strong>${weight?weight.kg+' / '+weight.limit+' kg':used+' / '+limit+' slots'}</strong><progress max="${weight?.limit||limit}" value="${weight?.kg??used}"></progress></div><span>Quick slots<small>1–6 select</small></span>
   ${prefs.quick.map((key,i)=>{const t=list.find(a=>a.key===key);return '<div data-pin="'+i+'"><small>'+(i+1)+'</small>'+(t?tile(t):'')+'</div>'}).join('')}</footer>`
   view.querySelectorAll('.scroll').forEach((el,i)=>el.scrollTop=prev[i]||0)
@@ -254,23 +258,45 @@
     if(d.id){selected=d.id;redraw();return}
     run(d.op||d.action,d.key,e.shiftKey)
   }
+  const zone=k=>['flak','vest','damagedVest'].includes(k)?'vest':k.replace(/\d$/,'')
+  const highlight=()=>view.querySelectorAll('.target').forEach(el=>el.classList.remove('target'))
   view.ondragstart=e=>{
     const id=e.target.closest('[data-id]')?.dataset.id
     tip.hidden=true
     dragging=all.find(t=>t.id===id)
-    if(dragging)e.dataTransfer.setData('text/plain',id)
+    if(!dragging||dragging.place==='worn'&&!dragging.removable){dragging=null;e.preventDefault();return}
+    e.dataTransfer.setData('text/plain',id)
+    const target=dragging.place==='worn'?'.carried':null
+    if(target)view.querySelector(target).classList.add('target')
+    else for(const el of view.querySelectorAll('.slot')){
+      const slot=worn.find(t=>t.id===el.dataset.id)
+      if(slot&&zone(slot.key)===zone(dragging.key))el.classList.add('target')
+    }
   }
   view.ondragover=e=>{if(dragging)e.preventDefault()}
   view.ondrop=e=>{
     e.preventDefault()
     const t=dragging
     if(!t)return
+    highlight()
     const pin=e.target.closest('[data-pin]'),cell=e.target.closest('[data-cell]')
-    if(t.place==='loot'&&cell&&!e.target.closest('[data-loot]'))run('take',t.key)
-    else if(t.place==='carry'){
-      if(pin)prefs.quick[+pin.dataset.pin]=t.key
-      else if(e.target.closest('[data-loot]')&&(!t.key.startsWith('gun')||+t.key.slice(3)>=5))run('store',t.key,e.shiftKey)
-      else if(cell&&t.uid)send({cmd:'moveStack',item:t.uid,group:+cell.parentElement.dataset.group,cell:+cell.dataset.cell,rotate:!!t.r})
+    const slot=e.target.closest('.slot'),nearby=e.target.closest('[data-loot]')
+    const container=stock&&source?{source:source.id,version:source.version}:null
+    if(enabled){
+      if(t.place==='worn'){
+        if(nearby&&container)send({cmd:'unwear',item:t.removable,...container})
+        else if(e.target.closest('.carried'))send({cmd:'unwear',item:t.removable,...(cell?{group:+cell.parentElement.dataset.group,cell:+cell.dataset.cell}:{})})
+      }else if(slot||e.target.closest('.gear')){
+        const dest=worn.find(a=>a.id===slot?.dataset.id)
+        if(!slot&&names[t.key]&&t.place==='carry')run('swapPack',t.key)
+        else if((!slot||dest&&zone(dest.key)===zone(t.key))&&worn.some(a=>zone(a.key)===zone(t.key))&&(t.place==='carry'||container))
+          send({cmd:'wear',item:t.key,...(t.place==='loot'?container:{})})
+      }else if(t.place==='loot'&&cell&&!nearby)run('take',t.key)
+      else if(t.place==='carry'){
+        if(pin)prefs.quick[+pin.dataset.pin]=t.key
+        else if(nearby&&(!t.key.startsWith('gun')||+t.key.slice(3)>=5))run('store',t.key,e.shiftKey)
+        else if(cell&&t.uid)send({cmd:'moveStack',item:t.uid,group:+cell.parentElement.dataset.group,cell:+cell.dataset.cell,rotate:!!t.r})
+      }
     }
     dragging=null;save();const update=refresh;refresh=null;update?.()
   }

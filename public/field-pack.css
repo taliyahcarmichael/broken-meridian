@@ -75,3 +75,4 @@ button.active,button:not(.tile):enabled:hover{background:#eabe7c;color:#161510}
 .sling .gun:first-child{flex:2}
 .tip{position:fixed;z-index:10;pointer-events:none;background:#191914;color:#eee8d4;padding:10px 13px;border:1px solid #aa8c58;box-shadow:0 5px 18px #000a;max-width:min(320px,90vw);font:14px/1.5 Desk,monospace;text-align:left}
 .tip strong{color:#f1c98a}
+.target{outline:2px solid #f1c98a;outline-offset:-3px}.slot[draggable=true]{cursor:grab}.slot.target{background:#493a23}

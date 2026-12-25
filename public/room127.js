@@ -404,7 +404,7 @@ function surfaceAt(x, y) {
 }
 
 // armour.ts
-var gear = { flak: { name: "Flak jacket", level: 1 }, helmet: { name: "Helmet", level: 1 }, vest: { name: "Plate vest", level: 2 } };
+var gear = { damagedVest:{name:"Damaged plate vest",level:1}, flak: { name: "Flak jacket", level: 1 }, helmet: { name: "Helmet", level: 1 }, vest: { name: "Plate vest", level: 2 } };
 function impact(person, slot, base, hits, die = () => 1 + Math.floor(Math.random() * 6), cover = 0) {
   const location = ["Leg", "Torso", "Torso", "Torso", "Arm", "Head"][die() - 1];
   const key = location === "Head" ? "helmet" : location === "Torso" ? "vest" : null;
@@ -757,7 +757,7 @@ function transferCans(p,o,amount){
   }
 }
 var goods = {
-  fieldPack:["Field pack","PACK"],scoutPack:["Scout pack","SCT"],expeditionPack:["Expedition pack","EXP"],
+  damagedVest:["Damaged plate vest","AL1"],fieldPack:["Field pack","PACK"],scoutPack:["Scout pack","SCT"],expeditionPack:["Expedition pack","EXP"],
   suppressor:["Suppressor","SUP"],
   ...rig173?.garments,...rig173?.medicalGoods,
   ak: ["AK rounds", "7.62", 0],
@@ -788,7 +788,7 @@ function ensureMags(p){
     for(let n=p.reserve[i];n>0;n-=kit[i].cap)a.push(Math.min(n,kit[i].cap))
   }
 }
-function looseRounds(p,i){return Math.max(0,p.reserve[i]-magSum(p.mags?.[i]||[]))}
+function looseRounds(p,i){return Math.max(0,(p.reserve?.[i]||0)-magSum(p.mags?.[i]||[]))}
 function magIndex(p,i,index){
   const mags=p.mags?.[i]||[]
   if(index!==undefined)return Number.isInteger(index)&&mags[index]>0?index:-1
@@ -810,7 +810,7 @@ function finishReload(p,a){
 }
 const dimensions={
   scoutPack:[2,2],fieldPack:[3,2],expeditionPack:[3,3],
-  helmet:[2,2],vest:[3,3],flak:[3,2],face1:[2,2],medbag:[2,2],parts:[2,1],
+  helmet:[2,2],damagedVest:[3,3],vest:[3,3],flak:[3,2],face1:[2,2],medbag:[2,2],parts:[2,1],
   outer1:[2,2],outer2:[2,2],outer3:[2,3],torso1:[2,1],torso2:[2,1],legs1:[1,2],legs2:[1,2],
   feet1:[2,2],feet2:[2,2],suppressor:[2,1],geiger:[1,2],splint:[1,2],scope:[2,1]
 }
@@ -835,11 +835,11 @@ function packing(owner,request,auto=false){
     for(const [k,v] of Object.entries(goods)){
       const i=v[2]
       if(i==null)continue
-      add(k,gadgetSlot(i)?owner.loaded[i]:looseRounds(owner,i),1,1,i===0?30:i===1?24:i===2?12:1)
+      add(k,gadgetSlot(i)?owner.loaded?.[i]:looseRounds(owner,i),1,1,i===0?30:i===1?24:i===2?12:1)
     }
   }
   for(let i=0;i<kit.length;i++){
-    if(gadgetSlot(i)||!(personal?owner.owned[i]:owner.arms[i]))continue
+    if(gadgetSlot(i)||!(personal?owner.owned?.[i]:owner.arms?.[i]))continue
     // The issued rifle and sidearm have dedicated sling and holster positions.
     if(personal&&i<2)continue
     add('gun'+i,1,[1,5,6].includes(i)?2:[7,8,10].includes(i)?3:5,[1,5,6].includes(i)?1:2)
@@ -890,6 +890,52 @@ function swapPack(p,k){
   const next=packing({...p,bag,packType:k},null,true)
   if(next.value.overflow.length)return false
   Object.assign(p,{bag,packType:k,positions:next.pos})
+  return true
+}
+
+function fitPack(p,m){
+  if(m&&Number.isInteger(m.cell)){
+    const id=m.item+(p.bag[m.item]>1?'~'+(p.bag[m.item]-1):'')
+    const n=packing(p,{item:id,cell:m.cell,group:m.group})
+    if(n&&!n.value.overflow.length){p.positions=n.pos;return true}
+  }
+  if(!packing(p).overflow.length)return true
+  const n=packing(p,null,true)
+  if(n.value.overflow.length)return false
+  p.positions=n.pos;return true
+}
+function changeEquipment(p,m,loot,fields,visible){
+  const k=m.item,armor=typeof k==='string'&&Object.hasOwn(gear,k)
+  const garment=typeof k==='string'&&rig173?.garments&&Object.hasOwn(rig173.garments,k)&&/^(face|torso|outer|legs|feet)([1-9])$/.exec(k)
+  if(!armor&&!garment)return false
+  const slot=armor?(k==='helmet'?'helmet':'vest'):garment[1]
+  const current=armor?(p[slot]?slot==='helmet'?'helmet':p.plate?(p.vest===1?'damagedVest':'vest'):'flak':null):p.outfit?.[slot]?slot+p.outfit[slot]:null
+  const remove=m.cmd==='unwear'
+  if(remove?current!==k:current===k)return false
+  const q={...p}
+  const keys=['bag','positions','helmet','vest','plate','outfit','filterLife','packedDust','wornDust','baseDust']
+  for(const key of keys)if(q[key]&&typeof q[key]==='object')q[key]=structuredClone(q[key])
+  function apply(t){
+    if(!remove&&!(t.bag[k]>0))return false
+    if(armor){
+      if(current)t.bag[current]=(t.bag[current]||0)+1
+      if(!remove&&!--t.bag[k])delete t.bag[k]
+      t[slot]=remove?0:gear[k].level
+      if(slot==='vest')t.plate=!remove&&k!=='flak'
+    }else{
+      rig173.use(truck173,t,'wear:'+slot+':'+(remove?0:garment[2]),[],null,[])
+      if((t.outfit?.[slot]||0)!==(remove?0:+garment[2]))return false
+    }
+    return true
+  }
+  if(m.source!=null){
+    if(remove&&!apply(q))return false
+    if(!loot.transfer(q,{cmd:remove?'store':'take',source:m.source,version:m.version,item:k},fields,visible,remove?null:apply,remove)){
+      note(p,'Check container space and access');return false
+    }
+  }else if(!apply(q)||!fitPack(q,remove?m:null)){note(p,'Check free pack space');return false}
+  for(const key of keys)p[key]=q[key]
+  note(p,goods[k][0]+(remove?' removed':' fitted'))
   return true
 }
 
@@ -1024,15 +1070,18 @@ function worldLoot(saved = null) {
     const box=current&&list[current.id]
     return { ground, options, layout:box?packing(box):null, mags:box?.mags, arms: current ? list[current.id].arms : null, stock: current ? list[current.id].stock : null };
   }
-  function transfer(p,m,fields,visible){
+  function transfer(p,m,fields,visible,fit,removing){
     const o=list.find(x=>x.id===m.source)
     if(!o||m.cmd==='search')return moveItems(p,m,fields,visible)
     const fieldsToCopy=['bag','positions','mags','reserve','owned','loaded','cans','canLife','packedDust']
+    if(fit)fieldsToCopy.push('helmet','vest','plate','outfit','filterLife','wornDust','baseDust')
     const copy={...p}
     for(const key of fieldsToCopy)if(p[key])copy[key]=structuredClone(p[key])
     const dest=structuredClone(o)
-    const moved=moveItems(copy,m,fields,visible,dest)
+    if(fit&&!dest.stock[m.item])return false
+    const moved=moveItems(copy,m,fields,visible,dest,fit?1:Infinity)
     if(!moved){if(copy.notice)note(p,copy.notice);return moved}
+    if(fit&&!fit(copy))return false
     const receiving=m.cmd==='store'?dest:copy
     let layout=packing(receiving)
     if(layout.overflow.length){
@@ -1040,6 +1089,7 @@ function worldLoot(saved = null) {
       if(sorted.value.overflow.length){note(p,m.cmd==='store'?'Container full':'No room · rearrange or change packs');return false}
       receiving.positions=sorted.pos
     }
+    if(m.cmd==='store'&&removing&&!fitPack(copy)){note(p,'No space after removing gear');return false}
     if(dest.bay&&rig173.cargoMass(dest)>rig173.cargoMass(o)+o.limit-o.kg+1e-6&&m.cmd==='store'){
       note(p,'Cargo weight limit reached');return false
     }
@@ -1047,7 +1097,7 @@ function worldLoot(saved = null) {
     Object.assign(o,dest);o.version++;positionBay(o)
     return moved
   }
-  function moveItems(p, m, fields, visible, candidate) {
+  function moveItems(p, m, fields, visible, candidate, fitLimit=Infinity) {
     const o = candidate||list.find((o2) => o2.id === m.source);
     if (!o || o.concealed || !near(p, o, fields) || ["body", "ground"].includes(o.kind) && !visible({ x: o.x + o.w / 2, y: o.y + o.h / 2 })) return;
     if (m.cmd === "search") {
@@ -1119,7 +1169,7 @@ function worldLoot(saved = null) {
         const unit=rig173.cargoMass({stock:{[key]:1},arms:{}})
         count=unit?Math.floor((o.limit-o.kg+1e-6)/unit):have
       }
-      const amount = taking ? Math.min(o.stock[key] || 0, Math.max(0,free)) : -Math.min(boxSlots.includes(slot)?looseRounds(p,slot):have,count);
+      const amount = taking ? Math.min(o.stock[key] || 0, Math.max(0,free),fitLimit) : -Math.min(boxSlots.includes(slot)?looseRounds(p,slot):have,count);
       if (!amount) continue;
       if(rig173?.garments[key])rig173.moveResidue(taking?o:p,taking?p:o,key,Math.abs(amount),taking?have:(o.stock[key]||0))
       if(key==='fresh'){
@@ -2716,6 +2766,16 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         if (turn !== -1 && turn !== id) return;
+        if(m.cmd==='tractor'&&typeof m.key==='string'&&/^wear:(face|torso|outer|legs|feet):[0-9]$/.test(m.key)){
+          const [,slot,n]=m.key.split(':')
+          m={cmd:+n?'wear':'unwear',item:slot+(+n||p.outfit?.[slot]||0)}
+        }
+        if(m.cmd==='wear'||m.cmd==='unwear'){
+          const cost=typeof m.item==='string'&&Object.hasOwn(gear,m.item)?'slow':'fast'
+          if(p.action||p.drag||p.rider>=0||p.carrying>=0||(p.npc&&!p.sourceFile)||turn>=0&&!p[cost])return
+          if(changeEquipment(p,m,loot,fields,t=>sees(p,t,roster(),fields))&&turn>=0)p[cost]=false
+          broadcast();return
+        }
         if(truck173&&m.cmd==='tractor'){
           if(p.action||p.drag||p.rider>=0||p.carrying>=0||(p.npc&&!p.sourceFile)||turn>=0&&!p.fast&& !String(m.key).startsWith('extinguish:'))return
           const choice=rig173.options(truck173,p).find(o=>o.key===m.key)
@@ -2957,18 +3017,6 @@ function room(storage = null, all = false, directory = []) {
           if (!--p.bag.parts) delete p.bag.parts;
           p.vest = 2;
           work175(p,true);note(p, "Plate patched");
-          broadcast();
-          return;
-        }
-        if (m.cmd === "wear" && (m.item === "helmet" || m.item === "vest" || m.item === "flak")) {
-          const key2 = m.item;
-          const slot = key2 === "flak" ? "vest" : key2;
-          if (p[slot] >= gear[key2].level || !p.bag[key2] || turn >= 0 && !p.slow) return;
-          p[slot] = gear[key2].level;
-          if (slot === "vest") p.plate = key2 === "vest";
-          if (!--p.bag[key2]) delete p.bag[key2];
-          if (turn >= 0) p.slow = false;
-          note(p, gear[key2].name + " fitted");
           broadcast();
           return;
         }

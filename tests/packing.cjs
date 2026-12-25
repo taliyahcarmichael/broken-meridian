@@ -53,3 +53,37 @@ p.bag.scoutPack=1
 send('swapPack',{item:'scoutPack'})
 assert.equal(p.packType,'expeditionPack')
 console.log('Pack and magazine checks passed')
+const b=field(),q=b.p
+q.packType="expeditionPack"
+q.bag={face1:1,helmet:1,flak:1}
+Object.assign(q,{vest:1,plate:true,helmet:0,outfit:{face:0},filterLife:55})
+b.send('wear',{item:'face1'})
+assert.equal(q.outfit.face,1)
+b.send('unwear',{item:'face1',group:2,cell:0})
+assert.equal(q.bag.face1,1)
+assert.equal(q.outfit.face,0)
+b.send('tractor',{key:'wear:face:1'})
+assert.equal(q.outfit.face,1)
+assert.equal(q.filterLife,55)
+b.send('wear',{item:'flak'})
+assert.equal(q.bag.damagedVest,1)
+b.send('wear',{item:'damagedVest'})
+assert.equal(q.plate,true)
+assert.equal(q.vest,1)
+assert.equal(q.bag.flak,1)
+b.send('wear',{item:'helmet'})
+assert.equal(q.helmet,1)
+const bay=open(b,'swift')
+const box={source:bay.id,version:bay.version,item:'helmet'}
+const cargo=b.send('unwear',box).loot
+assert.equal(cargo.stock.helmet,1)
+assert.equal(q.helmet,0)
+b.send('wear',box)
+assert.equal(q.helmet,0)
+b.send('wear',{...box,version:cargo.options.find(x=>x.id===bay.id).version})
+assert.equal(q.helmet,1)
+q.bag.parts=100
+b.send('unwear',{item:'helmet'})
+assert.equal(q.helmet,1)
+assert.ok(!q.bag.helmet)
+console.log('Gear swap, condition, cargo and rollback passed')
