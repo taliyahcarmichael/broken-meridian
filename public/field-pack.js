@@ -11,9 +11,70 @@
  }
  const alias={scoutPack:"bag",expeditionPack:"bag",fieldPack:"bag",flak:'vest',pistol:'ammo',shell:'ammo',medbag:'med',face1:'face',spoiled:'fresh',splint:'aid',outer:'torso',gun3:'flare',gun4:'smoke'}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+ // Side profiles in pixel units. Shared materials keep small hardware legible at slot scale.
+ const profiles={}
+ function profile(id,w,h,paint){
+  let paths=''
+  const steel=['#9da7a8','#555f66','#293039'],wood=['#e39a57','#a9552c','#542915'],black=['#6d7273','#34383e','#191b21'],silver=['#f9efd6','#b7b3a9','#6b6860']
+  function block(x,y,a,b,c=steel,skew=0){
+   paths+='<g transform="translate('+x+' '+y+') skewX('+skew+')">'
+   const rect=(x,y,w,h,f)=>paths+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"/>'
+   rect(-1,-1,a+2,b+2,'#0b0d10')
+   rect(0,0,a,b,c[2]);rect(0,0,a,b-1,c[1]);rect(1,0,a-1,1,c[0])
+   if(b>4)rect(1,1,1,b-3,c[0])
+   paths+='</g>'
+  }
+  function rib(x,y,n,h){for(let j=0;j<n;j++)block(x+j*3,y,1,h,black)}
+  paint(block,rib,steel,wood,black,silver)
+  profiles[id]='<svg aria-hidden="true" viewBox="-2 -2 '+(w+4)+' '+(h+4)+'" shape-rendering="crispEdges">'+paths+'</svg>'
+ }
+ for(const [id,len,height] of [[1,39,25],[5,33,23],[6,28,21]]){
+  profile('gun'+id,len+4,height,(b,r,s,w,k,l)=>{
+   b(10,7,12,7,k);b(12,8,8,4);b(13,7,2,4,k,22)
+   b(6,8,10,height-10,k,-16);b(2,height-2,11,2)
+   b(3,6,len-6,4,id===5?s:k);b(len,3,3,3)
+   b(3,0,3,2,k);b(len-5,0,2,2,k)
+   b(1,2,len-1,5,id===1?s:id===5?l:k);r(4,3,3,3)
+   b(16,3,7,2,s)
+   if(id===1)b(24,9,10,2,k)
+  })
+ }
+ for(const [id,len] of [[2,92],[10,45],[11,96],[12,89]]){
+  profile('gun'+id,len,19,(b,r,s,w,k)=>{
+   const short=id===10,auto=id===11,tac=id===12,x=short?13:28,c=tac?k:w
+   b(3,short?9:8,x-2,short?6:9,c,-9);b(1,short?10:8,2,short?6:9,k)
+   b(x-9,6,13,6,c);b(x,9,8,5,k);b(x+2,10,4,2,s)
+   b(x+10,5,len-x-10,3,s);b(len-4,3,2,2,tac?s:w)
+   b(x+10,9,short?19:tac?42:29,3,k)
+   b(x,auto?3:5,16,auto?8:6,tac?s:k);b(x+6,6,8,2,s)
+   b(x+17,8,short?11:auto?26:19,5,c)
+   if(!auto)r(x+19,9,short?3:5,3)
+   if(tac){b(29,10,5,9,k,-22);b(30,2,4,3);b(66,4,3,8)}
+  })
+ }
+ for(const id of [7,8,9]){
+  const u=id===8,m=id===9
+  profile('gun'+id,u?49:m?91:69,28,(b,r,s,w,k)=>{
+   b(1,8,24,u?3:7,k);b(1,8,3,11,k)
+   b(22,13,6,12,k,-14);b(28,12,8,6,k);b(30,13,4,3)
+   b(u?23:37,13,7,14,s,u?0:12)
+   b(32,8,u?17:m?59:37,3);b(21,6,u?20:25,9,s)
+   b(25,8,11,2,k);b(21,3,3,3)
+   b(u?35:46,7,u?9:m?25:16,7,k);r(u?36:48,8,u?3:m?7:4,4)
+   b(u?39:m?70:61,3,3,5)
+   if(m){b(27,1,15,2);b(40,2,2,4);b(28,2,2,4);b(85,7,6,5,k)}
+   if(u)b(29,3,4,3)
+  })
+ }
+ profile('shortMag',12,23,(b,r,s,w,k)=>{b(4,1,6,21,s,-10);b(0,21,8,2,k);r(5,4,1,10)})
+ for(const id of ['remedy','radmed'])profile(id,16,22,(b,r,s,w,k,l)=>{
+  b(4,1,9,4,l);b(2,6,13,16,w);b(2,10,13,8,id==='remedy'?l:['#ffe695','#e0aa35','#87651d']);b(7,11,3,6,k);b(5,13,7,2,k)
+ })
+ profile('thermometer',32,10,(b,r,s,w,k,l)=>{b(1,4,18,3);b(13,2,18,7,l);b(16,3,8,4,k);b(27,4,2,2,w)})
  const icon=(key,label)=>{
-  if(key.startsWith('mag'))key=/^mag(1|5|6)_/.test(key)?'ammo':'ak'
+  if(key.startsWith('mag'))key=/^mag(1|5|6)_/.test(key)?'shortMag':'ak'
   else if(key==='ak')key='ammo'
+  if(profiles[key])return profiles[key]
   const k=alias[key]||key,a=art[k]||art[alias[k.replace(/\d$/,'')]||k.replace(/\d$/,'')]
   if(!a&&key.startsWith('gun')&&weaponArt)return weaponArt(+key.slice(3))
   if(!a)return '<strong>'+esc(label.slice(0,9))+'</strong>'

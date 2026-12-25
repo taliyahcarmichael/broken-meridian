@@ -526,7 +526,7 @@ async function openField(restartDrill,requested){
    if(!html.includes(tag))throw Error('Field loader missing')
    html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s23','field23'))
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack23">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=2"></script><script src="'+location.origin+'/client127.js?v=pack23">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack23">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=3"></script><script src="'+location.origin+'/client127.js?v=pack23">')
   html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
