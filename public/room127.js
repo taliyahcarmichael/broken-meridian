@@ -191,7 +191,7 @@ function sees(p, t, players, fields = []) {
   if (!p.npc && p.health > 0 && t.health > 0 && d <= vision.awareness) return true;
   if (d <= vision.near || (p.type==="Cinderback" && d<165)) return true;
   if (x * Math.cos(p.a) + y * Math.sin(p.a) < d * Math.cos(vision.angle)) return false;
-  if (d <= vision.dark || p.nv || t.light) return true;
+  if (d <= vision.dark || p.nv || t.light || (p.npc && t.flashUntil > performance.now())) return true;
   for (const f of fields) if (f.slot === 3 && Math.hypot(t.x - f.x, t.y - f.y) < 108 && visible137(f,t,12)) return true;
   if (truck173&&rig173.beams(truck173).some(q=>Math.hypot(t.x-q.x,t.y-q.y)<vision.reach&&Math.cos(Math.atan2(t.y-q.y,t.x-q.x)-q.a)>Math.cos(vision.beam)&&visible137(q,t,gun137(q))))return true;
   if (ambientAt(t) > 0.14 + 0.28 * d / vision.far) return true;
@@ -1486,7 +1486,7 @@ function room(storage = null, all = false, directory = []) {
     const dice = roll(w, d, t), hits = count(dice);
     const bodyHit=vehicleShot(w,d,d,t,dice)
     const label=bodyHit?bodyHit.label:hits?strike(t,w.slot,hits,w):"MISS";
-    hearNoise(w,510);
+    gunReport(w);
     events.push({ serial: ++serial, id: w.id, x: w.x, y: w.y, slot: w.slot, a, len:bodyHit?.len??d, dice, label });
     return true;
   }
@@ -1508,6 +1508,18 @@ function room(storage = null, all = false, directory = []) {
     return (w.sides || [10, 8]).map((n) => die(Math.max(6, n - penalty + (w.aimed ? 2 : 0) > 12 ? 12 : n - penalty + (w.aimed ? 2 : 0))));
   }
   // A sound stores a location, so an unseen operator can slip away after making noise.
+  function gunReport(source){
+    source.flashUntil=performance.now()+500
+    hearNoise(source,510)
+    const now=performance.now()
+    for(const t of roster()){
+      if(!t.npc||!t.health||side(t)===side(source)||side(source)==="Neutral"||
+         !["Hostile","Guard","Patrol"].includes(t.mode)||["Zombie","Spitter","Cinderback"].includes(t.type)||
+         (t.deck||0)!==(source.deck||0)||(!overview&&!preview&&control===t.id))continue
+      if(Math.hypot(t.x-source.x,t.y-source.y)<=510)
+        t.reportSound={x:source.x,y:source.y,until:now+2200}
+    }
+  }
   function hearNoise(source,radius){
     const now=performance.now()
     for(const z of roster()){
@@ -1526,6 +1538,12 @@ function room(storage = null, all = false, directory = []) {
       if (!t.npc || !t.health || t.suppressed || t.action || t.rider >= 0 || !overview && !preview && control === t.id || ["Manual", "Passive"].includes(t.mode)) continue;
       if (turn >= 0 && turn !== t.id) continue;
       const d = (q) => Math.hypot(t.x - q.x, t.y - q.y);
+      if(t.reportSound){
+        const sound=t.reportSound
+        delete t.reportSound
+        if(sound.until>=now && !roster().some(q=>q.health&&side(q)!==side(t)&&side(q)!=="Neutral"&&sees(t,q,roster(),fields)))
+          t.a=Math.atan2(sound.y-t.y,sound.x-t.x)
+      }
       const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields)).sort((a, b) => d(a) - d(b))[0];
       let goal = t.mode === "Patrol" ? t.route[t.way || 0] : null;
       let speed=t.type==="Cinderback"?86:42
@@ -1558,8 +1576,12 @@ function room(storage = null, all = false, directory = []) {
             continue;
           }
         } else if (d(enemy) <= kit[t.slot].range) {
+          if(t.holstered && t.owned[t.slot] && !gadgetSlot(t.slot)){
+            t.holstered=false
+            t.fireAt=Math.max(t.fireAt||0,now+350)
+          }
           t.vx = t.vy = 0;
-          if (now >= (t.fireAt || 0) && t.slow && guardFire(t, enemy)) {
+          if (now >= (t.fireAt || 0) && (turn < 0 || t.slow) && guardFire(t, enemy)) {
             t.fireAt = now + 2600;
             if (turn >= 0) t.slow = false;
           }
@@ -2533,7 +2555,7 @@ function room(storage = null, all = false, directory = []) {
           return;
         }
         s.shot = now;
-        hearNoise(p,510);
+        gunReport(p);
         p.loaded[p.slot] = --p.ammo;
         if (turn >= 0) p.slow = false;
         let {len,target}=shot137(p,p.a,gun.range,[...bots,...Array.from(seats.values(),s=>s.p)],shotgunSlot(p.slot)?(p.slot===10?.125:.067):0);
