@@ -829,7 +829,7 @@ const dimensions={
   scoutPack:[2,2],fieldPack:[3,2],expeditionPack:[3,3],
   helmet:[2,2],damagedVest:[3,3],vest:[3,3],flak:[3,2],face1:[2,2],medbag:[2,2],parts:[2,1],
   outer1:[2,2],outer2:[2,2],outer3:[2,3],torso1:[2,1],torso2:[2,1],legs1:[1,2],legs2:[1,2],
-  feet1:[2,2],feet2:[2,2],suppressor:[2,1],geiger:[1,2],splint:[1,2],scope:[2,1]
+  feet3:[2,2],legs3:[1,2],torso3:[2,1],feet1:[2,2],feet2:[2,2],suppressor:[2,1],geiger:[1,2],splint:[1,2],scope:[2,1]
 }
 const packCache=new WeakMap()
 function packing(owner,request,auto=false){
@@ -2175,7 +2175,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { mags:s.p.mags,positions:s.p.positions,packType:s.p.packType,cans:s.p.cans,canLife:s.p.canLife,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { mags:s.p.mags,positions:s.p.positions,packType:s.p.packType,cans:s.p.cans,canLife:s.p.canLife,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,clothing27:s.p.clothing27,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, removedTokens, stagedTokens, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -2591,7 +2591,7 @@ function room(storage = null, all = false, directory = []) {
       player.sides = [actor.agility, actor.ranged].map((v, i) => ({ A: 12, B: 10, C: 8, D: 6 })[v] || [10, 8][i]);
       if (actor.gear && !profiles.has(key)) {
         const g = actor.gear;
-        for (const k of ["bag","mags","packType","positions", "cans", "canLife", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
+        for (const k of ["bag","mags","packType","positions","outfit","clothing27", "cans", "canLife", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
       }
       if (!profiles.has(key) && actor.arms?.length && !actor.gear) {
         const ix = actor.arms.findIndex((w) => w >= 0);
@@ -2680,6 +2680,12 @@ function room(storage = null, all = false, directory = []) {
         if(m.life>0)player.bag.suppressor=(player.bag.suppressor||0)+1
         if(!m.on||!m.life){if(m.life)player.canLife.push(m.life);delete player.cans[i]}
       }
+    }
+    // Legacy index zero supplied starter clothes. Only migrate that convention once.
+    if(rig173?.garments&&!player.clothing27&&!['Zombie','Spitter','Cinderback'].includes(player.type)){
+      player.outfit={...player.outfit}
+      for(const slot of ['torso','legs','feet'])if(!player.outfit[slot])player.outfit[slot]=3
+      player.clothing27=true
     }
     ensureMags(player)
     player.ammo = player.loaded[player.slot];
@@ -3310,7 +3316,7 @@ function room(storage = null, all = false, directory = []) {
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {
     const { bag, helmet, vest, plate, owned, reserve, loaded, slot } = p;
-    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { mags:p.mags,packType:p.packType,positions:p.positions,cans:p.cans,canLife:p.canLife,bag, helmet, vest, plate, owned, reserve, loaded, slot } };
+    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { outfit:p.outfit,clothing27:p.clothing27,mags:p.mags,packType:p.packType,positions:p.positions,cans:p.cans,canLife:p.canLife,bag, helmet, vest, plate, owned, reserve, loaded, slot } };
   }) };
 }
 export {

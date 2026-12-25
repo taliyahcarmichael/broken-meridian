@@ -86,19 +86,21 @@
   const o=p.outfit||{},src=location.origin+'/field-pack.webp'
   const art=(x,y,w,h,sx,sy,sw,sh,clip='',filter='') =>'<foreignObject x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:url('+src+') '+100*sx/(1672-sw)+'% '+100*sy/(941-sh)+'% / '+167200/sw+'% '+94100/sh+'% no-repeat;clip-path:'+clip+';filter:'+filter+'"></div></foreignObject>'
   const body=(clip='',filter='')=>art(0,0,200,469,175,151,200,469,clip,filter)
-  const tint=['','sepia(.7) brightness(1.25)','saturate(.45) brightness(.72)']
-  let layers=body()
+  const tint=['grayscale(1) brightness(.62)','sepia(.7) brightness(1.25)','saturate(.45) brightness(.72)','']
+  let layers='<rect y="-19" width="200" height="488" fill="#09151b"/> '+body()
+  if(natalia&&!p.helmet)layers+=art(0,-12,200,14,175,139,200,14,'polygon(38% 100%,43% 63%,48% 44%,56% 42%,62% 62%,67% 100%)')
   if(!natalia)layers+='<path fill="#0b1519" d="M54 0H150V57H100L91 135H73L70 66H54Z"/><path fill="#736c57" stroke="#312e26" stroke-width="5" d="M81 12L105 3L125 12L131 33L124 54L106 62L87 51Z"/>'
   const outer=['','hue-rotate(60deg) saturate(.65)','grayscale(.75) brightness(1.35)','sepia(1) saturate(3) brightness(1.35)'][o.outer]||tint[o.torso]||''
   if(outer)layers+=body('polygon(12% 36%,23% 18%,36% 14%,51% 22%,69% 15%,81% 23%,85% 36%,76% 37%,73% 27%,34% 29%,28% 36%)',outer)
   if(!p.vest)layers+=art(61,73,106,103,435,299,41,73,'polygon(12% 0,27% 0,42% 10%,76% 4%,91% 14%,99% 100%,1% 100%,5% 50%)',outer)
   else if(!p.plate||p.vest===1)layers+=body('polygon(36% 20%,74% 19%,82% 36%,33% 36%)','grayscale(.7) brightness(.78)')
   if(o.outer===2)layers+='<path d="M65 74L73 58L88 54L103 68L129 69L136 57L147 79L116 92L89 82Z" fill="#90816b" stroke="#352d23" stroke-width="5"/><path d="M70 75L78 61L90 63L113 79L139 70" stroke="#cab896" stroke-width="6" fill="none"/>'
-  if(o.outer===3||o.legs)layers+=body('polygon(32% 40%,73% 40%,81% 58%,76% 69%,79% 84%,54% 84%,53% 52%,33% 85%,10% 85%,18% 72%)',o.outer===3?outer:tint[o.legs])
-  if(o.feet)layers+=body('polygon(0 85%,100% 85%,100% 100%,0 100%)',o.feet===1?'sepia(.9) brightness(1.8)':'grayscale(1) brightness(1.45)')
+  if(o.outer===3||o.legs!==3)layers+=body('polygon(32% 40%,73% 40%,81% 58%,76% 69%,79% 84%,54% 84%,53% 52%,33% 85%,10% 85%,18% 72%)',o.outer===3?outer:tint[o.legs])
+  if(o.feet===1||o.feet===2)layers+=body('polygon(0 85%,100% 85%,100% 100%,0 100%)',o.feet===1?'sepia(.9) brightness(1.8)':'grayscale(1) brightness(1.45)')
+  if(o.feet===0)layers+='<path fill="#0a151a" d="M9 394H58V469H9ZM103 392H190V469H103Z"/><path fill="#57554b" stroke="#24241e" stroke-width="4" d="M35 395H52L49 430L55 447L51 455H23L24 445L32 428ZM122 393H143L144 426L164 439L173 441L175 449H147L118 441L119 426Z"/><path stroke="#8a8470" stroke-width="4" d="M34 404H50M123 402H141M28 442H50M147 439L151 446"/>'
   if(o.face)layers+=art(91,17,59,58,46,283,104,101,'polygon(5% 24%,24% 6%,75% 5%,91% 18%,92% 42%,100% 54%,98% 78%,77% 99%,31% 94%,10% 68%,0 44%)')
   if(p.helmet)layers+=art(59,-8,86,53,44,170,106,94,'polygon(3% 96%,9% 48%,25% 15%,48% 4%,73% 6%,90% 23%,100% 50%,74% 50%,49% 66%,33% 88%)')
-  return '<svg class="model" aria-label="Current equipment" viewBox="0 -8 200 477">'+layers+'</svg>'
+  return '<svg class="model" aria-label="Current equipment" viewBox="0 -19 200 488">'+layers+'</svg>'
  }
  function preferences(p,name,id){
   const key='meridian.pack.1.'+(p.file200||name||id)
@@ -234,7 +236,7 @@
   const all=[...list,...worn,...near]
   const focus=all.find(t=>t.id===selected)||near[0]||active||list[0]||worn[0]
   selected=focus.id
-  const tile=(t,cls='')=>'<button class="tile '+cls+(focus.id===t.id?' active':'')+'" data-id="'+t.id+'" aria-label="'+esc(t.label+' '+t.n)+'" draggable="'+(t.place!=='worn'||!!t.removable)+'">'+((cls==='slot'&&!t.n&&['helmet','flak','vest','outer','face'].includes(t.key))?'<small>'+esc(t.key==='face'?'No mask':t.key==='outer'?'No jacket':t.key==='helmet'?'Head':'Armour')+'</small>':icon(t.key,t.label))+(t.n!==''&&cls!=='slot'?'<b>'+esc(t.n)+'</b>':'')+'</button>'
+  const tile=(t,cls='')=>'<button class="tile '+cls+(focus.id===t.id?' active':'')+'" data-id="'+t.id+'" aria-label="'+esc(t.label+' '+t.n)+'" draggable="'+(t.place!=='worn'||!!t.removable)+'">'+((cls==='slot'&&!t.n)?'<small>'+esc(['feet','torso','legs'].includes(t.key)?t.label:t.key==='face'?'No mask':t.key==='outer'?'No jacket':t.key==='helmet'?'Head':'Armour')+'</small>':icon(t.key,t.label))+(t.n!==''&&cls!=='slot'?'<b>'+esc(t.n)+'</b>':'')+'</button>'
   const grid=(arr,g,min,layout=pack)=>{
     const rows=layout?.rows[g]||Math.ceil(Math.max(arr.length,min)/6)
     const cells=Array.from({length:rows*6},(_,i)=>'<div class="cell" data-cell="'+i+'" style="grid-column:'+((i%6)+1)+';grid-row:'+(Math.floor(i/6)+1)+'"></div>').join('')

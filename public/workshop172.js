@@ -2484,26 +2484,27 @@ globalThis.fieldScene172.tractor=(()=>{
  // Temperature ranges are game balance values. Each layer widens one end of the comfort band.
  const clothing={
   face:[['Unmasked',0,0,0],['Gas mask',0,0,0]],
-  torso:[['Field shirt',3,1,0],['Desert tunic',1,5,0],['Wool pullover',8,-3,0]],
+  torso:[['Base layer',0,0,0],['Desert tunic',1,5,0],['Wool pullover',8,-3,0],['Field shirt',3,1,0]],
   outer:[['No jacket',0,0,0],['Rain shell',3,-2,75],['Winter parka',15,-8,55],['Hazmat suit',6,-6,95]],
-  legs:[['Cargo trousers',3,0,5],['Linen trousers',1,3,0],['Thermal trousers',8,-4,15]],
-  feet:[['Field boots',2,0,10],['Vented shoes',0,2,0],['Snow boots',5,-2,20]]
+  legs:[['Base layer',0,0,0],['Linen trousers',1,3,0],['Thermal trousers',8,-4,15],['Cargo trousers',3,0,5]],
+  feet:[['No footwear',0,0,0],['Vented shoes',0,2,0],['Snow boots',5,-2,20],['Field boots',2,0,10]]
  }
  function comfort(outfit){
   let warmth=0,cooling=0,rain=0
   for(const [slot,items] of Object.entries(clothing)){
-   const [,w,c,d]=items[outfit?.[slot]]||items[0]
+   const [,w,c,d]=items[outfit?.[slot]??(['torso','legs','feet'].includes(slot)?3:0)]||items[0]
    warmth+=w;cooling+=c;rain+=d
   }
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
  const medicalGoods={cartridge:['Mask filter','FILT'],geiger:['Geiger counter','RAD'],radmed:['Rad purge','RX'],fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
- const packKg={damagedVest:9,scoutPack:.5,fieldPack:1,expeditionPack:2,suppressor:.5,face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
+ const packKg={feet3:1.2,torso3:.4,legs3:.8,damagedVest:9,scoutPack:.5,fieldPack:1,expeditionPack:2,suppressor:.5,face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
  function loadout(v,p){
   const limit=(p.strDie||8)*6
   let kg=(p.outfit?.outer===3?4:0)+(p.outfit?.face?.8:0)+(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
+  for(const slot of ['feet','torso','legs'])if(p.outfit?.[slot])kg+=packKg[slot+p.outfit[slot]]??.8
   kg+=packKg[p.packType]||1
   for(const [k,n] of Object.entries(p.bag||{}))kg+=n*(packKg[k]??.8)
   for(const [i,owned] of (p.owned||[]).entries())if(owned){
@@ -2664,7 +2665,7 @@ globalThis.fieldScene172.tractor=(()=>{
    p.skinDust=Math.min(100,(p.skinDust||0)+dust*(suit?.1:.65))
    const worn=p.wornDust??={}
    for(const slot of Object.keys(clothing)){
-    if((slot==='face'||slot==='outer')&&!p.outfit?.[slot])continue
+    if(p.outfit?.[slot]===0||((slot==='face'||slot==='outer')&&!p.outfit?.[slot]))continue
     if(suit&&slot!=='outer'&&slot!=='face')continue
     worn[slot]=Math.min(100,(worn[slot]||0)+dust)
    }

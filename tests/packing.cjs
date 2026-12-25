@@ -103,3 +103,21 @@ patient.send('use',{item:'med'})
 assert.ok(!actor.action)
 assert.equal(actor.bag.med,1)
 console.log('Timed dressing, repeated presses and full health passed')
+const starter=field()
+assert.deepEqual(r.comfort(starter.p.outfit),{low:11,high:29,rain:15})
+starter.p.packType='expeditionPack'
+const original=r.loadout(starter.v,starter.p).kg
+for(const slot of ['feet','torso','legs']){
+  starter.send('unwear',{item:slot+'3'})
+  assert.equal(starter.p.outfit[slot],0)
+  assert.equal(starter.p.bag[slot+'3'],1)
+}
+assert.equal(r.loadout(starter.v,starter.p).kg,original)
+const restored=field(starter.save())
+assert.deepEqual(r.comfort(restored.p.outfit),{low:19,high:28,rain:0})
+for(const slot of ['feet','torso','legs']){
+  restored.send('wear',{item:slot+'3'})
+  assert.equal(restored.p.outfit[slot],3)
+  assert.ok(!restored.p.bag[slot+'3'])
+}
+console.log('Starter clothing removal, weight, climate, reload and re-equip passed')
