@@ -9,12 +9,13 @@ function makeGenerated(plan){
  const fresh=plan.furnishing===2
  const circuit=i=>i<4?i:i<6?i+1:i+2 // 16 is the shared main breaker.
  const panels=fresh?plan.rooms.map((room,i)=>{
-  const [x,y]=plan.openings[i]
+  const [x,y,w,h]=plan.openings[i]
+  if(w>h)return {x:x+(room.kind==='Washroom'||room.flip?60:-12),y:y-5,label:room.name,bit:1<<circuit(i)}
   return {x:x+(x===room.x?10:-2),y:y-13,label:room.name,bit:1<<circuit(i)}
  }):[]
  const lights=fresh?plan.rooms.map((r,i)=>{
-  const cold=['Washroom','Workshop','Stockroom','Freight','Dispatch'].includes(r.name)
-  if(r.name==='Washroom')return [r.x+r.w/2,r.y+r.h/2,112,1,circuit(i)]
+  const cold=['Washroom','Workshop','Stockroom','Freight','Dispatch'].includes(r.kind||r.name)
+  if((r.kind||r.name)==='Washroom')return [r.x+r.w/2,r.y+r.h/2,112,1,circuit(i)]
   const focus=r.props.find(p=>['desk','counter','table','bed','tools'].includes(p.role))
   const fx=focus?focus.x+focus.w/2:r.x+r.w*.65
   const fy=focus?focus.y+focus.h/2:r.y+r.h*.3
@@ -28,7 +29,11 @@ function makeGenerated(plan){
    lights.push([x+w/2,y+h+12,92,1,7])
   }
  }
- if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:plan.type==='Petrol station'?'Hall & pumps':'Hall',bit:128})
+ if(plan.walks){
+  for(const [x,y,w,h] of plan.walks)for(const fraction of [.25,.75])lights.push([x+w*fraction,y+h/2,100,0,7])
+  lights.push([plan.drive[0]+80,plan.drive[1]+112,174,1,7])
+ }
+ if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:plan.walks?'Courtyard':plan.type==='Petrol station'?'Hall & pumps':'Hall',bit:128})
  if(plan.windows){
   const [gx,gy,gw,gh]=utilities.generator
   panels.push({x:gx+gw/2,y:gy+gh+2,label:'Main breaker',bit:16})
@@ -181,7 +186,7 @@ function makeGenerated(plan){
   }
   for(const rect of plan.corridors)fill(rect,farm?'wood_1':'tile_8')
   for(const r of rooms){
-   const key=r.floor[0].startsWith('wood')?'wood_1':r.floor[0].startsWith('tile')?(r.name==='Washroom'?'tile_8':'tile_2'):'concrete'
+   const key=r.floor[0].startsWith('wood')?'wood_1':r.floor[0].startsWith('tile')?((r.kind||r.name)==='Washroom'?'tile_8':'tile_2'):'concrete'
    fill([r.x,r.y,r.w,r.h],key)
   }
   const [dx,dy,dw,dh]=plan.drive
@@ -216,6 +221,22 @@ function makeGenerated(plan){
     stamp(c,art.dirt_dump_1,x+w/2,y+h/2,w+12,h+10,(x+y)*.25,.34)
    }
    fill([cx-232,dy,152,40],'wood_1')
+  }else if(plan.walks){
+   for(const [x,y,w,h] of plan.walks){
+    t(x,y+h-4,w,4,'#211d1b88')
+    for(let i=4;i<w;i+=28)t(x+i,y+h-5,19,2,'#d9bb77a0')
+   }
+   for(const [x,y,w,h] of plan.bays){
+    for(const u of [x,x+w-2])t(u,y,2,h,'#d9c58488')
+    t(x,y,w,2,'#d9c58488');t(x+14,y+6,w-28,6,'#383839')
+    if(plan.dressing.wear>35)stamp(c,art.stain_misc_1,x+w/2,y+90,48,30,.2,.42)
+   }
+   for(const r of rooms.filter(r=>r.kind==='Bedroom'||r.kind==='Office')){
+    t(r.x+r.w/2-21,r.y+r.h,42,15,'#422c21ce')
+    t(r.x+r.w/2-18,r.y+r.h+2,36,1,'#af875d99')
+   }
+   stamp(c,art.drainage_center_48x8_1,cx,dy+148,48,8)
+   if(plan.dressing.wear>25)stamp(c,art.decals_puddle_4,cx+24,dy+161,74,38,.24,.52)
   }else{
    for(const side of [-1,1]){
     for(let k=plan.type==='Petrol station'?2:0;k<4;k++)t(cx+side*(101+k*74),dy+127,2,108,'#d3c99d60')
@@ -254,23 +275,23 @@ function makeGenerated(plan){
   for(let x=rx+8;x<rx+rw;x+=52)t(x,ry+70,25,2,'#d8b96888')
   for(const r of rooms){
    const {x,y,w,h}=r
-   if(r.name==='Washroom'){
+   if((r.kind||r.name)==='Washroom'){
     stamp(c,art.drainage_center_48x8_1,x+w/2,y+h/2+18,34,6)
     if(plan.dressing.wear>=40)stamp(c,art.decals_puddle_1,x+w/2,y+h/2+15,47,25,.12,.46)
    }
-   const warm=['Lounge','Bedroom','Office','Kitchen','Breakroom'].includes(r.name)
+   const warm=['Lounge','Bedroom','Office','Kitchen','Breakroom'].includes(r.kind||r.name)
    t(x+8,y+8,w-16,h-16,warm?'#572e161e':'#16232a29')
    // Wall occlusion fades inside each room, leaving doorways clear.
    for(let j=0;j<16;j++){
     c.strokeStyle='rgba(10,7,10,'+(.42*(1-j/16)**2)+')'
     c.strokeRect(x+8.5+j,y+8.5+j,w-17-j*2,h-17-j*2)
    }
-   if(['Lounge','Bedroom','Office'].includes(r.name)){
+   if(['Lounge','Bedroom','Office'].includes(r.kind||r.name)){
     const a=r.props.find(o=>['bed','desk','table'].includes(o.role))
     if(a){
      const cx=Math.max(x+66,Math.min(x+w-66,a.x+a.w/2)),cy=Math.max(y+56,Math.min(y+h-56,a.y+a.h/2))
      c.save();c.translate(cx,cy);c.rotate(a.angle*.025)
-     c.fillStyle=r.name==='Bedroom'?'#713d2ecc':'#473630ca';c.fillRect(-55,-39,110,78)
+     c.fillStyle=(r.kind||r.name)==='Bedroom'?'#713d2ecc':'#473630ca';c.fillRect(-55,-39,110,78)
      for(let i=0;i<3;i++){c.strokeStyle=['#241e19','#bc8c526e','#c68f4866'][i];c.strokeRect(-54.5+i*4,-38.5+i*4,109-i*8,77-i*8)}
      c.globalAlpha=.16;for(let j=-38;j<=38;j+=3){c.fillStyle='#1d1211';c.fillRect(-54,j,108,1)}
      c.restore()

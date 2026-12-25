@@ -14,7 +14,7 @@ const Utilities=(()=>{
    const rect=[x+20+i,y-54-j*12,65,32]
    if([...p.props,...p.exits.map(e=>e.rect)]
     .every(([u,v,a,b])=>u+a+8<=rect[0]||u>=rect[0]+73||v+b+8<=rect[1]||v>=rect[1]+40)&&
-    Math.abs(rect[0]+32-p.exits.find(e=>e.side==='north').point[0])>95){generator=rect;break}
+    !p.exits.some(e=>e.side==='north'&&Math.abs(rect[0]+32-e.point[0])<=95)){generator=rect;break}
   }
   if(!generator)throw Error('No clear generator pad')
   p.details=p.details.filter(({rect:[u,v,a,b]})=>u+a<=generator[0]||u>=generator[0]+65||v+b<=generator[1]||v>=generator[1]+32)

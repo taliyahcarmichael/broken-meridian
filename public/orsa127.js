@@ -449,7 +449,7 @@ async function openField(restartDrill,requested){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
-   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=detail18"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','field16'))
+   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','field16'))
   }
   html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'

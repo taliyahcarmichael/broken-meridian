@@ -5,7 +5,7 @@ const q=(sql,...params)=>{const s=sqlite.prepare(sql);return{run:()=>({meta:s.ru
 const db={prepare:sql=>({...q(sql),bind:(...args)=>q(sql,...args)})}
 const call=(body,gm=true,crew='a')=>manageSites(db,q,body,crew,gm,a=>a,(msg,status)=>status)
 ;(async()=>{
-for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store']){
+for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store','Motel']){
 for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
  for(const clutter of [0,100]){
   const options={type,history,clutter,wear:clutter,seed:824+clutter,supplies:'Scarce'}
@@ -13,21 +13,38 @@ for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
   assert(MeridianRooms.validate(sample),type+' '+history+' inaccessible')
   assert.equal(sample.details.length>0,clutter>0)
   assert.deepEqual(sample.props,createSite(options).props,'Unstable site seed')
-  const bathroom=sample.rooms.find(r=>r.name==='Washroom')
+  const baths=sample.rooms.filter(r=>(r.kind||r.name)==='Washroom')
+  if(type==='Motel'){
+   assert.equal(baths.length,4)
+   assert.equal(sample.buildings.length,3)
+   assert.equal(sample.utilities.doors.length,10)
+   assert.equal(sample.bays.length,4)
+   assert(sample.rooms.filter(r=>r.kind==='Bedroom').every(r=>r.props.some(a=>a.role==='bed')))
+  }
   const commercial=type==='Petrol station'||type==='Roadside store'
-  assert.equal(bathroom.props.filter(p=>p.role==='wc').length,commercial?2:1)
-  assert(bathroom.props.some(p=>p.role==='sink'&&p.key==='site_basin'))
   if(type==='Petrol station')assert(sample.rooms.some(r=>r.name==='Stockroom'))
   const view=makeGenerated(sample)
-  for(const f of bathroom.props.filter(p=>['sink','wc','shower'].includes(p.role))){
-   const actor={x:f.x+f.w/2,y:f.y<bathroom.y+bathroom.h/2?f.y+f.h+13:f.y-13}
-   assert.equal(view.fixtureNear(actor)?.role,f.role)
-   assert(!view.fixtureNear({...actor,deck:1}))
-   assert(!view.fixtureNear({...actor,x:bathroom.x-2}))
+  if(type==='Motel'){
+   for(const [i,a] of view.props.entries()){
+    assert(![...view.props.slice(i+1),...view.walls].some(b=>MeridianRooms.hits(a,b)),'Overlapping motel fixtures')
+   }
+   for(const d of view.doors){
+    assert(!view.props.some(a=>MeridianRooms.hits(a,[d.x,d.y-24,d.w,d.h+48])),'Blocked motel threshold')
+   }
+  }
+  for(const bathroom of baths){
+   assert.equal(bathroom.props.filter(p=>p.role==='wc').length,commercial?2:1)
+   assert(bathroom.props.some(p=>p.role==='sink'&&p.key==='site_basin'))
+   for(const f of bathroom.props.filter(p=>['sink','wc','shower'].includes(p.role))){
+    const actor={x:f.x+f.w/2,y:f.y<bathroom.y+bathroom.h/2?f.y+f.h+13:f.y-13}
+    assert.equal(view.fixtureNear(actor)?.role,f.role)
+    assert(!view.fixtureNear({...actor,deck:1}))
+    assert(!view.fixtureNear({...actor,x:bathroom.x-2}))
+   }
   }
   for(const room of sample.rooms){
    assert(room.props.length>=6)
-   if(room.name==='Washroom')assert(!room.props.some(a=>a.role==='food'))
+   if((room.kind||room.name)==='Washroom')assert(!room.props.some(a=>a.role==='food'))
   }
  }
 }

@@ -167,7 +167,7 @@ function populateSite(p,choice){
  p.encounter=[]
  if(choice==='Empty')return
  const infected=choice==='Infected',friendly=choice==='Survivors'
- const rooms=p.rooms.filter(r=>r.name!=='Washroom')
+ const rooms=p.rooms.filter(r=>(r.kind||r.name)!=='Washroom')
  const obstacles=[...p.walls,...p.props,...p.utilities.doors.map(d=>d.rect)]
  for(let i=0;i<rooms.length&&p.encounter.length<(infected?5:friendly?2:3);i++){
   const r=rooms[(i+p.requestedSeed)%rooms.length]

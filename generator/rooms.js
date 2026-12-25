@@ -339,12 +339,12 @@ const MeridianRooms=(()=>{
       const rand=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s*n/4294967296)}
       const pick=a=>a[rand(a.length)]
       const tilt=degrees=>(rand(201)-100)*degrees*p.motion*Math.PI/18000
-      const pool=({Washroom:bath,Kitchen:kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.name]||office
+      const pool=({Washroom:bath,Kitchen:kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.kind||r.name]||office
       const blocked=r.props.map(a=>[a.x,a.y,a.w,a.h])
       if(r.name==='Washroom'&&reg.furnish)blocked.push(...p.walls)
       const opening=p.openings[index]
       blocked.push([opening[0]-48,opening[1]-6,104,60],[r.x+r.w/2-48,r.y+r.h/2-2,96,20])
-      if(pool===home||r.name==='Office'||pool===bath){
+      if(!r.kind&&(pool===home||r.name==='Office'||pool===bath)){
         const rug=pool===bath?'carpet_bathroom1':pick(['carpet_31','carpet_32'])
         record(rug,r.x+52+rand(48),r.y+35+rand(22),'under',r.name,'clutter',12,null,tilt(14))
       }
