@@ -1402,7 +1402,7 @@ async function orsa116(db,q,user,body,send,fail){
   if(!row)return null
   const f=JSON.parse(row.data),arms=(Array.isArray(f.arms)?f.arms:[]).filter(Array.isArray)
   const grades=Object.fromEntries(['STR','AGL','INT','EMP','CUF','Recon','Survival','Tech','Driving','Mobility','Stamina','Persuasion','Command','Medical Aid'].filter(k=>['A','B','C','D'].includes(f[k])).map(k=>[k,f[k]]))
-  return {id:row.id,version:row.version,sprite:f.sprite==='natasha'?'natasha':'',fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),suppressors:(f.gear||[]).reduce((n,r)=>n+(r?.[0]==='Suppressor'&&r[3]!=='Stored'?Number(r[1])||0:0),0),gear:natasha216(f,arms)}
+  return {id:row.id,version:row.version,sprite:f.sprite==='natasha'?'natasha':'',fieldBase196:f.lastIssue196===row.version?f.fieldBase196:null,name:row.name,grades,damage:f.damage,stress:f.stress,agility:f.AGL,ranged:f['Ranged Combat'],arms:arms.map(slotOf),ammo:arms.map(w=>Math.max(0,Math.floor(Number(w[3])||0))),packs:Object.fromEntries(['Scout pack','Field pack','Expedition pack'].map((name,i)=>[['scoutPack','fieldPack','expeditionPack'][i],(f.gear||[]).reduce((n,r)=>n+(r?.[0]===name&&r[3]!=='Stored'?Number(r[1])||0:0),0)])),suppressors:(f.gear||[]).reduce((n,r)=>n+(r?.[0]==='Suppressor'&&r[3]!=='Stored'?Number(r[1])||0:0),0),gear:natasha216(f,arms)}
  }
  const actor=async seat=>{
   const canonical=gm&&await q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='workshop_personnel'").first()
@@ -1465,8 +1465,8 @@ async function orsa116(db,q,user,body,send,fail){
   if(!gm||live?.status!=='Live'||scope!==body.scope||!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Live GM required',403)
   const {file,version,damage,stress,gear:g}=body
   const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
-  const caps=[30,12,6,3,2,15,6,30,20,30,2,5,7]
-  if(!valid(damage,6)||!valid(stress,6)||!g||!valid(g.slot,12)||!valid(g.helmet,1)||!valid(g.vest,2)||typeof g.plate!=='boolean'||!g.bag||typeof g.bag!=='object'||!Object.entries(g.bag).every(([k,v])=>['ak','pistol','shell','smoke','flare','food','med','cell','flak','helmet','vest','intel','parts','scope','thermometer','splint','medbag','face1','cartridge','geiger','radmed','remedy','fresh','spoiled','torso1','torso2','outer1','outer2','outer3','legs1','legs2','feet1','feet2','suppressor'].includes(k)&&valid(v,2000))||!['owned','loaded','reserve'].every(k=>Array.isArray(g[k])&&g[k].length===13)||!g.owned.every(b=>typeof b==='boolean')||!g.loaded.every((n,i)=>valid(n,caps[i]))||!g.reserve.every(n=>valid(n,2000)))return fail('Invalid field record')
+  const caps=[30,12,6,3,2,15,7,30,20,30,2,5,7]
+  if(!valid(damage,6)||!valid(stress,6)||!g||!valid(g.slot,12)||!valid(g.helmet,1)||!valid(g.vest,2)||typeof g.plate!=='boolean'||!g.bag||typeof g.bag!=='object'||!Object.entries(g.bag).every(([k,v])=>['ak','pistol','shell','smoke','flare','food','med','cell','flak','helmet','vest','intel','parts','scope','thermometer','splint','medbag','face1','cartridge','geiger','radmed','remedy','fresh','spoiled','torso1','torso2','outer1','outer2','outer3','legs1','legs2','feet1','feet2','scoutPack','fieldPack','expeditionPack','suppressor'].includes(k)&&valid(v,2000))||!['owned','loaded','reserve'].every(k=>Array.isArray(g[k])&&g[k].length===13)||!g.owned.every(b=>typeof b==='boolean')||!g.loaded.every((n,i)=>valid(n,caps[i]))||!g.reserve.every(n=>valid(n,2000)))return fail('Invalid field record')
   const row=await q("SELECT f.data FROM files f JOIN bm_links l ON f.id=l.file WHERE f.id=? AND f.version=? AND l.crew=? AND (l.seat=? OR EXISTS(SELECT 1 FROM bm_"+crew+"_vtt_seats s WHERE s.round=? AND (s.hero=l.file OR s.hero=l.seat)))",file,version,crew,id,live.round).first()
   if(!row)return fail('Sheet changed or seat left. Reopen before syncing.',409)
   const f=JSON.parse(row.data)
@@ -1477,7 +1477,13 @@ async function orsa116(db,q,user,body,send,fail){
     lives.length+Object.keys(mods).length>(g.bag.suppressor||0))return fail('Invalid suppressor record')
   f.gear=(f.gear||[]).filter(r=>r[0]!=='Suppressor'||r[3]==='Stored')
   if(g.bag.suppressor)f.gear.push(['Suppressor',g.bag.suppressor,.5,'Combat','80 shots · fit in Stealth'])
-  f.orsa127={cans:mods,canLife:lives,owned:g.owned,loaded:g.loaded,reserve:g.reserve,slot:g.slot,helmet:g.helmet,vest:g.vest,plate:g.plate,bag:g.bag}
+  const packs={scoutPack:'Scout pack',fieldPack:'Field pack',expeditionPack:'Expedition pack'}
+  if(g.packType&&!Object.hasOwn(packs,g.packType))return fail('Invalid pack')
+  if(g.mags&&(!Object.entries(g.mags).every(([i,arr])=>['0','1','5','6','7','8','9'].includes(i)&&Array.isArray(arr)&&arr.length<=300&&arr.every(n=>valid(n,caps[i]))&&arr.reduce((s,n)=>s+n,0)<=g.reserve[i])))return fail('Invalid magazines')
+  if(g.positions&&(!Object.entries(g.positions).every(([id,a])=>/^[A-Za-z0-9_~]{1,48}$/.test(id)&&Array.isArray(a)&&a.length===3&&valid(a[0],2)&&valid(a[1],35)&&typeof a[2]==='boolean')))return fail('Invalid layout')
+  f.gear=f.gear.filter(r=>!Object.values(packs).includes(r[0])||r[3]==='Stored')
+  for(const [key,label] of Object.entries(packs))if(g.bag[key])f.gear.push([label,g.bag[key],key==='fieldPack'?1:key==='scoutPack'?.5:2,'Backpack','Spare pack'])
+  f.orsa127={packType:g.packType,mags:g.mags,positions:g.positions,cans:mods,canLife:lives,owned:g.owned,loaded:g.loaded,reserve:g.reserve,slot:g.slot,helmet:g.helmet,vest:g.vest,plate:g.plate,bag:g.bag}
   const used=new Set()
   for(const w of Array.isArray(f.arms)?f.arms:[]){
    if(!Array.isArray(w))continue

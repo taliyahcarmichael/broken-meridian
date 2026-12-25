@@ -2498,17 +2498,19 @@ globalThis.fieldScene172.tractor=(()=>{
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
  const medicalGoods={cartridge:['Mask filter','FILT'],geiger:['Geiger counter','RAD'],radmed:['Rad purge','RX'],fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
- const packKg={suppressor:.5,face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
+ const packKg={scoutPack:.5,fieldPack:1,expeditionPack:2,suppressor:.5,face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
  function loadout(v,p){
   const limit=(p.strDie||8)*6
   let kg=(p.outfit?.outer===3?4:0)+(p.outfit?.face?.8:0)+(p.canteen||0)+(p.helmet?1.5:0)+(p.vest?(p.plate?9:5):0)
+  kg+=packKg[p.packType]||1
   for(const [k,n] of Object.entries(p.bag||{}))kg+=n*(packKg[k]??.8)
   for(const [i,owned] of (p.owned||[]).entries())if(owned){
    kg+=weaponKg[i]||0
-   kg+=i===3||i===4?(p.loaded?.[i]||0)*.4:Math.ceil((p.reserve?.[i]||0)/magazine[i])*.75
+   kg+=i===3||i===4?(p.loaded?.[i]||0)*.4:p.mags?.[i]?0:Math.ceil((p.reserve?.[i]||0)/magazine[i])*.75
   }
+  for(const [i,arr] of Object.entries(p.mags||{}))kg+=arr.length*.2+(p.reserve[i]||0)*.55/magazine[i]
   const carried=r.hand(v,p)
   if(carried)kg+=r.mass(carried)
   if(p.carrying>=0)kg+=70
@@ -2522,6 +2524,7 @@ globalThis.fieldScene172.tractor=(()=>{
   let kg=0
   const rounds={ak:.025,pistol:.02,shell:.045,smoke:.4,flare:.4}
   for(const [k,n] of Object.entries(o.stock))kg+=n*(rounds[k]??packKg[k]??.8)
+  for(const [i,arr] of Object.entries(o.mags||{}))kg+=arr.length*.2+arr.reduce((n,v)=>n+v,0)*.55/magazine[i]
   for(const [i,w] of Object.entries(o.arms))kg+=weaponKg[i]+Math.ceil(w.reserve/magazine[i])*.75
   return Math.round(kg*1000)/1000
  }

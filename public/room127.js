@@ -757,6 +757,7 @@ function transferCans(p,o,amount){
   }
 }
 var goods = {
+  fieldPack:["Field pack","PACK"],scoutPack:["Scout pack","SCT"],expeditionPack:["Expedition pack","EXP"],
   suppressor:["Suppressor","SUP"],
   ...rig173?.garments,...rig173?.medicalGoods,
   ak: ["AK rounds", "7.62", 0],
@@ -773,6 +774,125 @@ var goods = {
   intel: ["Patrol orders", "DOC"],
   parts: ["Spare parts", "KIT"]
 };
+// Field inventory. Reserve is the compatibility total (loose plus stowed magazines).
+const packTypes={scoutPack:['Scout pack',2],fieldPack:['Field pack',4],expeditionPack:['Expedition pack',6]}
+const boxSlots=[0,1,5,6,7,8,9]
+const magSum=m=>m.reduce((a,b)=>a+b,0)
+function ensureMags(p){
+  p.mags??={}
+  p.packType??='fieldPack'
+  for(const i of boxSlots){
+    if(p.mags[i])continue
+    const a=p.mags[i]=[]
+    if(!p.owned[i])continue
+    for(let n=p.reserve[i];n>0;n-=kit[i].cap)a.push(Math.min(n,kit[i].cap))
+  }
+}
+function looseRounds(p,i){return Math.max(0,p.reserve[i]-magSum(p.mags?.[i]||[]))}
+function magIndex(p,i,index){
+  const mags=p.mags?.[i]||[]
+  if(index!==undefined)return Number.isInteger(index)&&mags[index]>0?index:-1
+  return mags.reduce((best,n,j)=>n>(mags[best]||0)?j:best,-1)
+}
+function finishReload(p,a){
+  const i=p.slot
+  if(!boxSlots.includes(i)||a.mag==null){
+    const amount=Math.min(a.amount,kit[i].cap-p.ammo,looseRounds(p,i))
+    p.ammo+=amount;p.reserve[i]-=amount
+  }else{
+    const n=p.mags[i][a.mag]
+    if(!n)return
+    p.mags[i][a.mag]=p.ammo
+    p.reserve[i]+=p.ammo-n
+    p.ammo=n
+  }
+  p.loaded[i]=p.ammo
+}
+const dimensions={
+  scoutPack:[2,2],fieldPack:[3,2],expeditionPack:[3,3],
+  helmet:[2,2],vest:[3,3],flak:[3,2],face1:[2,2],medbag:[2,2],parts:[2,1],
+  outer1:[2,2],outer2:[2,2],outer3:[2,3],torso1:[2,1],torso2:[2,1],legs1:[1,2],legs2:[1,2],
+  feet1:[2,2],feet2:[2,2],suppressor:[2,1],geiger:[1,2],splint:[1,2],scope:[2,1]
+}
+const packCache=new WeakMap()
+function packing(owner,request,auto=false){
+  const personal=!!owner.bag,bag=personal?owner.bag:owner.stock
+  const rows=personal?[1,owner.vest?2:1,packTypes[owner.packType]?.[1]||4]:[({swift:8,tractor:12,tanker:20})[owner.bay]||24]
+  const sig=JSON.stringify([rows,bag,owner.mags,owner.loaded?.slice(3,5),owner.reserve,owner.owned,Object.keys(owner.arms||{}),owner.positions])
+  const cached=packCache.get(owner)
+  if(!request&&!auto&&cached?.sig===sig)return cached.value
+  const entries=[]
+  const add=(key,n,w=1,h=1,max=1)=>{
+    for(let j=0;n>0&&j<256;j++,n-=max)entries.push({id:key+(j?'~'+j:''),key,n:Math.min(n,max),w,h})
+  }
+  for(const [k,n] of Object.entries(bag)){
+    if(!n||!Object.hasOwn(goods,k))continue
+    const [w,h]=dimensions[k]||[1,1]
+    add(k,n,w,h,({ak:30,pistol:24,shell:12,food:4,fresh:4,spoiled:4,med:4,cell:4,cartridge:3,radmed:4,remedy:4,intel:8})[k]||1)
+  }
+  for(const [i,arr] of Object.entries(owner.mags||{}))arr.forEach((v,j)=>add('mag'+i+'_'+j,1,1,[1,5,6].includes(+i)?1:2))
+  if(personal){
+    for(const [k,v] of Object.entries(goods)){
+      const i=v[2]
+      if(i==null)continue
+      add(k,gadgetSlot(i)?owner.loaded[i]:looseRounds(owner,i),1,1,i===0?30:i===1?24:i===2?12:1)
+    }
+  }
+  for(let i=0;i<kit.length;i++){
+    if(gadgetSlot(i)||!(personal?owner.owned[i]:owner.arms[i]))continue
+    // The issued rifle and sidearm have dedicated sling and holster positions.
+    if(personal&&i<2)continue
+    add('gun'+i,1,[1,5,6].includes(i)?2:[7,8,10].includes(i)?3:5,[1,5,6].includes(i)?1:2)
+  }
+  const used=rows.map(()=>new Set()),pos={},overflow=[]
+  function place(t,g,i,r){
+    if(!Number.isInteger(g)||!used[g]||!Number.isInteger(i)||i<0)return false
+    const w=r?t.h:t.w,h=r?t.w:t.h
+    if(i%6+w>6||Math.floor(i/6)+h>rows[g])return false
+    const slots=[]
+    for(let x=0;x<w;x++)for(let y=0;y<h;y++){
+      const cell=i+x+y*6
+      if(used[g].has(cell))return false
+      slots.push(cell)
+    }
+    slots.forEach(c=>used[g].add(c))
+    pos[t.id]=[g,i,!!r]
+    return true
+  }
+  const old=owner.positions||{}
+  if(request&&!entries.some(t=>t.id===request.item))return null
+  for(const t of entries){
+    const loc=old[t.id]
+    if(!auto&&Array.isArray(loc)&&t.id!==request?.item)place(t,...loc)
+  }
+  if(request&&!place(entries.find(t=>t.id===request.item),request.group,request.cell,request.rotate===true))return null
+  for(const t of entries.slice().sort((a,b)=>b.w*b.h-a.w*a.h)){
+    if(pos[t.id])continue
+    const order=!personal?[0]:t.key.startsWith('mag')?[1,2,0]:/^(food|cell|med|intel)$/.test(t.key)?[0,1,2]:[2,1,0]
+    if(!order.some(g=>{
+      for(let r=0;r<=Number(t.w!==t.h);r++)for(let i=0;i<rows[g]*6;i++)if(place(t,g,i,r))return true
+    }))overflow.push(t.id)
+  }
+  const value={rows,used:used.map(s=>s.size),entries:entries.map(t=>[t.id,t.n,t.w,t.h,...(pos[t.id]||[-1,0,false])]),overflow}
+  if(request||auto)return {pos,value}
+  packCache.set(owner,{sig,value})
+  return value
+}
+function rearrange(p,m){
+  const prev=packing(p)
+  const next=packing({...p,positions:Object.fromEntries(prev.entries.filter(x=>x[4]>=0).map(x=>[x[0],x.slice(4)]))},m.cmd==='arrange'?null:m,m.cmd==='arrange')
+  if(!next||next.value.overflow.length>prev.overflow.length)return false
+  p.positions=next.pos;return true
+}
+function swapPack(p,k){
+  if(!Object.hasOwn(packTypes,k)||p.packType===k||!p.bag[k])return false
+  const bag={...p.bag,[k]:p.bag[k]-1,[p.packType]:(p.bag[p.packType]||0)+1}
+  const next=packing({...p,bag,packType:k},null,true)
+  if(next.value.overflow.length)return false
+  Object.assign(p,{bag,packType:k,positions:next.pos})
+  return true
+}
+
 var capacity = 24;
 function load(bag) {
   return Object.entries(bag).reduce((n, [k, v]) => n + Number(v) * (k === "parts" ? 2 : 1), 0);
@@ -812,7 +932,12 @@ function worldLoot(saved = null) {
 
   if(!saved&&street141){
     const stash=list.find(o=>o.kind==="locker"&&/locker|armory|weapons/i.test(o.name))||list.find(o=>o.kind==="crate")
-    if(stash)stash.stock.suppressor=1
+    if(stash){
+      stash.stock.suppressor=1
+      stash.stock.expeditionPack=1
+      const extra=list.find(o=>o!==stash&&o.kind==="crate")
+      if(extra)extra.stock.scoutPack=1
+    }
   }
   if (saved) list.splice(0, list.length, ...saved);
   rig173?.seedGarments(list);
@@ -851,6 +976,9 @@ function worldLoot(saved = null) {
         for(const i of Object.keys(t.cans||{}))removeCan(t,i)
         o.canLife=looseCans(t).splice(0)
         o.stock = { ...t.bag };
+        o.mags=t.mags||{};t.mags={}
+        for(const i of boxSlots)t.reserve[i]-=magSum(o.mags[i]||[])
+        if(t.packType)o.stock[t.packType]=(o.stock[t.packType]||0)+1
         t.bag = {};
         for (let k = 0; k < kit.length; k++) if (t.owned[k]) {
           o.arms[k] = { loaded: t.loaded[k], reserve: t.reserve[k] };
@@ -875,8 +1003,8 @@ function worldLoot(saved = null) {
     for (const o of list) {
       if(o.bay)positionBay(o)
       if(o.concealed)continue
-      const { stock, arms, packedDust,canLife, ...data } = o;
-      const empty = !Object.keys(stock).length && !Object.keys(arms).length;
+      const { stock, arms, packedDust,canLife,mags,positions, ...data } = o;
+      const empty = !Object.keys(stock).length && !Object.keys(arms).length && !Object.values(mags||{}).some(a=>a.length);
       const center = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
       const seen = o.kind === "ground" && visible(center);
       if (o.kind === "ground" && !empty && seen) ground.push({...data,icons:groundKeys(o)});
@@ -893,10 +1021,34 @@ function worldLoot(saved = null) {
     options.sort((a, b) => Number(a.empty) - Number(b.empty) || distance(a) - distance(b));
     const current = options.find((o) => o.id === p.search);
     if (!current) p.search = -1;
-    return { ground, options, arms: current ? list[current.id].arms : null, stock: current ? list[current.id].stock : null };
+    const box=current&&list[current.id]
+    return { ground, options, layout:box?packing(box):null, mags:box?.mags, arms: current ? list[current.id].arms : null, stock: current ? list[current.id].stock : null };
   }
-  function transfer(p, m, fields, visible) {
-    const o = list.find((o2) => o2.id === m.source);
+  function transfer(p,m,fields,visible){
+    const o=list.find(x=>x.id===m.source)
+    if(!o||m.cmd==='search')return moveItems(p,m,fields,visible)
+    const fieldsToCopy=['bag','positions','mags','reserve','owned','loaded','cans','canLife','packedDust']
+    const copy={...p}
+    for(const key of fieldsToCopy)if(p[key])copy[key]=structuredClone(p[key])
+    const dest=structuredClone(o)
+    const moved=moveItems(copy,m,fields,visible,dest)
+    if(!moved){if(copy.notice)note(p,copy.notice);return moved}
+    const receiving=m.cmd==='store'?dest:copy
+    let layout=packing(receiving)
+    if(layout.overflow.length){
+      const sorted=packing(receiving,null,true)
+      if(sorted.value.overflow.length){note(p,m.cmd==='store'?'Container full':'No room · rearrange or change packs');return false}
+      receiving.positions=sorted.pos
+    }
+    if(dest.bay&&rig173.cargoMass(dest)>rig173.cargoMass(o)+o.limit-o.kg+1e-6&&m.cmd==='store'){
+      note(p,'Cargo weight limit reached');return false
+    }
+    for(const k of [...fieldsToCopy,'ammo','slot','freshLife'])p[k]=copy[k]
+    Object.assign(o,dest);o.version++;positionBay(o)
+    return moved
+  }
+  function moveItems(p, m, fields, visible, candidate) {
+    const o = candidate||list.find((o2) => o2.id === m.source);
     if (!o || o.concealed || !near(p, o, fields) || ["body", "ground"].includes(o.kind) && !visible({ x: o.x + o.w / 2, y: o.y + o.h / 2 })) return;
     if (m.cmd === "search") {
       p.search = o.id;
@@ -904,10 +1056,20 @@ function worldLoot(saved = null) {
     }
     const quick=m.cmd==="quick";
     if(m.version!==o.version){if(o.bay)note(p,'Cargo changed · try again');return}
+    const match=/^mag(0|1|5|6|7|8|9)_(\d+)$/.exec(m.item)
+    if(match&&p.search===o.id&&!quick){
+      const i=+match[1],j=+match[2],take=m.cmd==='take'
+      o.mags??={};o.mags[i]??=[];p.mags[i]??=[]
+      const [from,to]=take?[o.mags[i],p.mags[i]]:[p.mags[i],o.mags[i]]
+      if(j>=from.length||to.length>=64||take&&p.reserve[i]+from[j]>2000)return false
+      const [n]=from.splice(j,1)
+      to.push(n);p.reserve[i]+=take?n:-n
+      return true
+    }
     if(o.bay&&m.cmd==='store'){
       const weapon=/^gun(\d+)$/.exec(m.item)
       const extra=weapon&&+weapon[1]>=5&&p.owned[+weapon[1]]?
-        rig173.cargoMass({stock:{},arms:{[+weapon[1]]:{reserve:p.reserve[+weapon[1]]}}}):
+        rig173.cargoMass({stock:{},arms:{[+weapon[1]]:{reserve:looseRounds(p,+weapon[1])}}}):
         Object.hasOwn(goods,m.item)?rig173.cargoMass({stock:{[m.item]:1},arms:{}}):Infinity
       if(o.kg+extra>o.limit+1e-6){note(p,'Cargo weight limit reached');return}
     }
@@ -917,20 +1079,30 @@ function worldLoot(saved = null) {
     }else if(p.search!==o.id)return;
     let moved = 0;
     const taking = quick || m.cmd === "take";
+    if(taking&&m.item==="all"&&o.mags)for(const i of boxSlots){
+      const mags=o.mags[i]
+      if(!mags?.length||p.reserve[i]+magSum(mags)>2000)continue
+      p.mags[i]??=[]
+      p.mags[i].push(...mags);p.reserve[i]+=magSum(mags);o.mags[i]=[];moved++
+    }
     for (let i = 5; i < kit.length; i++) {
       if (m.item !== "gun" + i && !(taking && m.item === "all")) continue;
       if (taking && o.arms[i] && !p.owned[i]) {
         p.owned[i] = true;
         p.loaded[i] = o.arms[i].loaded;
-        p.reserve[i] = o.arms[i].reserve;
+        p.reserve[i] += o.arms[i].reserve;
+        if(boxSlots.includes(i)&&!o.arms[i].loose){
+          p.mags[i]??=[]
+          for(let n=o.arms[i].reserve;n>0;n-=kit[i].cap)p.mags[i].push(Math.min(n,kit[i].cap))
+        }
         delete o.arms[i];
         moved++;
         if (m.item !== "all") p.slot = i;
       } else if (!taking && p.owned[i] && !o.arms[i]) {
-        o.arms[i] = { loaded: p.loaded[i], reserve: p.reserve[i] };
+        o.arms[i] = { loaded:p.loaded[i], reserve:looseRounds(p,i),loose:true };
         removeCan(p,i)
         p.owned[i] = false;
-        p.loaded[i] = p.reserve[i] = 0;
+        p.loaded[i]=0;p.reserve[i]=magSum(p.mags[i]||[]);
         if (p.slot === i) p.slot = 0;
         moved++;
       }
@@ -941,13 +1113,13 @@ function worldLoot(saved = null) {
       const dest = slot === void 0 ? p.bag : gadgetSlot(slot) ? p.loaded : p.reserve;
       const index = slot ?? key;
       const have = dest[index] || 0;
-      const free = slot === void 0 ? Math.floor((capacity - load(p.bag)) / (key === "parts" ? 2 : 1)) : gadgetSlot(slot) ? kit[slot].cap - have : kit[slot].reserve * 2 - have;
+      const free = slot === void 0 ? Math.max(0,2000-have) : gadgetSlot(slot) ? kit[slot].cap - have : kit[slot].reserve * 2 - have;
       let count=1
       if(o.bay&&m.stack===true){
         const unit=rig173.cargoMass({stock:{[key]:1},arms:{}})
         count=unit?Math.floor((o.limit-o.kg+1e-6)/unit):have
       }
-      const amount = taking ? Math.min(o.stock[key] || 0, Math.max(0,free)) : -Math.min(have, count);
+      const amount = taking ? Math.min(o.stock[key] || 0, Math.max(0,free)) : -Math.min(boxSlots.includes(slot)?looseRounds(p,slot):have,count);
       if (!amount) continue;
       if(rig173?.garments[key])rig173.moveResidue(taking?o:p,taking?p:o,key,Math.abs(amount),taking?have:(o.stock[key]||0))
       if(key==='fresh'){
@@ -963,7 +1135,7 @@ function worldLoot(saved = null) {
       moved++;
     }
     p.ammo = p.loaded[p.slot];
-    if (moved) {o.version++;positionBay(o)}
+
     return moved;
   }
   return { snapshot, fallen, transfer, list, syncCargo, near };
@@ -1390,7 +1562,7 @@ function room(storage = null, all = false, directory = []) {
       return
     }
     if(op==='issueCan'&&t&&canFit(t.slot)&&t.owned[t.slot]){
-      if(load(t.bag)>=capacity)return feedback("Pack full")
+      if(packing({...t,bag:{...t.bag,suppressor:(t.bag.suppressor||0)+1}}).overflow.length)return feedback("Pack full")
       looseCans(t)
       t.bag.suppressor=(t.bag.suppressor||0)+1
       if(t.cans?.[t.slot]?.life){looseCans(t);note(t,"Spare suppressor issued");return}
@@ -1760,7 +1932,8 @@ function room(storage = null, all = false, directory = []) {
   function tacticsAI(t,e,now,elapsed){
     if(e)t.contact={x:e.x,y:e.y,id:e.id,until:now+5400}
     if(!t.ammo&&t.reserve[t.slot]>0){
-      t.action={name:"reload",progress:0,start:now,duration:1930,amount:Math.min(kit[t.slot].cap,t.reserve[t.slot]),empty:true}
+      const index=magIndex(t,t.slot)
+      t.action={name:"reload",mag:index<0?null:index,progress:0,start:now,duration:1930,amount:Math.min(kit[t.slot].cap,t.reserve[t.slot]),empty:true}
       t.vx=t.vy=0
       return true
     }
@@ -1935,7 +2108,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { cans:s.p.cans,canLife:s.p.canLife,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { mags:s.p.mags,positions:s.p.positions,packType:s.p.packType,cans:s.p.cans,canLife:s.p.canLife,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, removedTokens, stagedTokens, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -2052,9 +2225,7 @@ function room(storage = null, all = false, directory = []) {
       }
       if (["exam","dress","splint","treat","purge","aid","stabilize"].includes(a.name)) care.finish(p, a, (t) => sees(p, t, [], fields));
       if (a.name === "reload") {
-        p.reserve[p.slot] -= a.amount;
-        p.ammo += a.amount;
-        p.loaded[p.slot] = p.ammo;
+        finishReload(p,a)
       }
       if (a.name === "throw") fields.push({ born: now, id: ++serial, slot: p.slot, x: a.tx, y: a.ty, expires: now + (p.slot === 3 ? 22e3 : 14e3), until: round + 2 });
       p.action = null;
@@ -2286,7 +2457,8 @@ function room(storage = null, all = false, directory = []) {
         const bearing=Math.atan2(dy,dx)-s.p.a
         footsteps.push({side:Math.sin(bearing),front:Math.cos(bearing),level,running:z.running,muffled})
       }
-      client.send({ stealth:stealthState(s.p,now),footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
+      ensureMags(s.p)
+      client.send({ packing:packing(s.p),stealth:stealthState(s.p,now),footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
         fires200:players.filter(t=>t.fireDie200&&t.health&&Math.hypot(t.x-s.p.x,t.y-s.p.y)<=40).map(t=>({id:t.id,x:t.x,y:t.y}))}, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
@@ -2352,7 +2524,7 @@ function room(storage = null, all = false, directory = []) {
       player.sides = [actor.agility, actor.ranged].map((v, i) => ({ A: 12, B: 10, C: 8, D: 6 })[v] || [10, 8][i]);
       if (actor.gear && !profiles.has(key)) {
         const g = actor.gear;
-        for (const k of ["bag", "cans", "canLife", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
+        for (const k of ["bag","mags","packType","positions", "cans", "canLife", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
       }
       if (!profiles.has(key) && actor.arms?.length && !actor.gear) {
         const ix = actor.arms.findIndex((w) => w >= 0);
@@ -2429,6 +2601,9 @@ function room(storage = null, all = false, directory = []) {
     }
     player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||npc?.strDie||8
     if (!player.health) player.prone = true;
+    if(actor&&!profiles.has(key)&&actor.packs)for(const k of Object.keys(packTypes)){
+      if(actor.packs[k])player.bag[k]=Math.max(player.bag[k]||0,actor.packs[k])
+    }
     if(actor&&!profiles.has(key)&&Number.isInteger(actor.suppressors)&&actor.suppressors>0)
       player.bag.suppressor=Math.max(player.bag.suppressor||0,Math.min(actor.suppressors,99))
     if(player.cans&&!player.canLife){
@@ -2439,6 +2614,7 @@ function room(storage = null, all = false, directory = []) {
         if(!m.on||!m.life){if(m.life)player.canLife.push(m.life);delete player.cans[i]}
       }
     }
+    ensureMags(player)
     player.ammo = player.loaded[player.slot];
     player.file200=npc?player.sourceFile:actor?.id
     s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: player.file200, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
@@ -2613,6 +2789,29 @@ function room(storage = null, all = false, directory = []) {
           }
         }
         if (p.action || m.cmd === "input") return;
+        if(["moveStack","arrange","swapPack","loadMag","emptyMag"].includes(m.cmd)){
+          if(p.drag||p.carrying>=0||p.rider>=0||turn>=0&&!p.fast)return
+          let ok=false
+          if(m.cmd==="moveStack"||m.cmd==="arrange"){
+            ok=rearrange(p,m)
+          }else if(m.cmd==="swapPack"){
+            ok=swapPack(p,m.item)
+          }else{
+            const i=m.weapon,j=m.mag
+            if(!boxSlots.includes(i)||!Number.isInteger(j)||j<0||j>=p.mags[i].length)return
+            const before=p.mags[i][j]
+            const amount=Math.min(looseRounds(p,i),kit[i].cap-before)
+            if(m.cmd==="loadMag"&&amount>0){p.mags[i][j]+=amount;ok=true}
+            if(m.cmd==="emptyMag"&&before&&[0,1].includes(i)){
+              p.mags[i][j]=0
+              if(packing(p).overflow.length)p.mags[i][j]=before
+              else ok=true
+            }
+          }
+          if(ok&&turn>=0&&!["moveStack","arrange"].includes(m.cmd))p.fast=false
+          if(!ok)note(p,"Check free space and compatible ammunition")
+          broadcast();return
+        }
         if(p.deck&&['vault','quick','search','door','panel','switch','take','lift','drag','lock','force'].includes(m.cmd))return
         if(['hideBody','recoverBody','cutSecurity'].includes(m.cmd)){
           if(p.deck||p.carrying>=0||p.rider>=0||turn>=0&&!p.slow)return
@@ -2873,10 +3072,13 @@ function room(storage = null, all = false, directory = []) {
         }
         if (turn >= 0 && !p.slow && !(m.cmd === "reload" && p.fast)) return;
         const gun = kit[p.slot];
-        if (m.cmd === "reload" && p.ammo < gun.cap && p.reserve[p.slot] > 0) {
+        if (m.cmd === "reload" && (p.ammo < gun.cap||m.mag!=null) && p.reserve[p.slot] > 0) {
+          if(m.mag!=null&&m.weapon!==p.slot)return
+          const mag=boxSlots.includes(p.slot)?magIndex(p,p.slot,m.mag):null
+          if(mag===-1){note(p,"Fill an empty magazine in inventory");broadcast();return}
           const amount = Math.min(gun.cap - p.ammo, p.reserve[p.slot]);
           const duration = p.slot === 10 ? 1550 : shotgunSlot(p.slot) ? 780 + amount * 390 : [1, 5, 6].includes(p.slot) ? p.ammo ? 1080 : 1350 : p.ammo ? 1470 : 1930;
-          p.action = { name: "reload", progress: 0, start: now, duration, amount, empty: !p.ammo };
+          p.action = { name: "reload", mag,progress: 0, start: now, duration, amount, empty: !p.ammo };
           if (turn >= 0) {
             if (p.fast) p.fast = false;
             else p.slow = false;
@@ -3039,7 +3241,7 @@ function room(storage = null, all = false, directory = []) {
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {
     const { bag, helmet, vest, plate, owned, reserve, loaded, slot } = p;
-    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { cans:p.cans,canLife:p.canLife,bag, helmet, vest, plate, owned, reserve, loaded, slot } };
+    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { mags:p.mags,packType:p.packType,positions:p.positions,cans:p.cans,canLife:p.canLife,bag, helmet, vest, plate, owned, reserve, loaded, slot } };
   }) };
 }
 export {
