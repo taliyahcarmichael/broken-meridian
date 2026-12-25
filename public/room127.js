@@ -747,6 +747,14 @@ var capacity = 24;
 function load(bag) {
   return Object.entries(bag).reduce((n, [k, v]) => n + Number(v) * (k === "parts" ? 2 : 1), 0);
 }
+function groundKeys(t){
+ return [...Object.keys(t.arms).map(i=>'gun'+i),...Object.keys(t.stock).filter(k=>t.stock[k]>0)].slice(0,3)
+}
+function directorItem(t){
+ if(t.kind!=='ground')return [t.x,t.y,t.w,t.h,t.name]
+ const text=[...Object.keys(t.arms).map(i=>kit[i]?.name||'Weapon'),...Object.entries(t.stock).map(([k,v])=>v+' × '+(goods[k]?.[0]||k))]
+ return [t.x,t.y,t.w,t.h,text.join(' · '),groundKeys(t)]
+}
 function worldLoot(saved = null) {
   const list = [];
   function add2(kind, x, y, w, h, name, stock) {
@@ -834,7 +842,7 @@ function worldLoot(saved = null) {
       const empty = !Object.keys(stock).length && !Object.keys(arms).length;
       const center = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
       const seen = o.kind === "ground" && visible(center);
-      if (o.kind === "ground" && !empty && seen) ground.push(data);
+      if (o.kind === "ground" && !empty && seen) ground.push({...data,icons:groundKeys(o)});
       if (o.kind === "ground" && !seen && o.id !== p.search) continue;
       if (o.kind === "body" && !visible(center) || !near(p, o, fields)) continue;
       if (o.kind === "ground" && empty && p.search !== o.id) continue;
@@ -1926,7 +1934,7 @@ function room(storage = null, all = false, directory = []) {
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
       const desk = client.gm ? { overview, preview, control,removedCount:removedTokens.length,staged:stagedTokens.map(q=>({id:q.id,name:q.name})),hasCheckpoint:!!checkpoint,
-        playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(t=>[t.x,t.y,t.w,t.h,t.name]):undefined,
+        playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(directorItem):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
         circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
