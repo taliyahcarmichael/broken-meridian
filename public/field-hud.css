@@ -25,3 +25,21 @@ html body #kit button{padding:6px 9px}
  html body #command127 #stance137,html body #command127 #strip127{top:142px}
  html body #fieldNav #gmCamera>div{max-width:70vw}
 }
+/* Field chrome shares the personnel desk palette. Keep alerts and map lighting independent. */
+:root{--paper:#eee8d4;--brass:#efc684;--edge:#585341;--panel:#191914f7;--key:#292921}
+html body :is(#medhud,#fieldNav,#fieldNav section,#info,#help,#gmCamera,#gmCamera>div,#near138,#fieldCameraZoom,#command127 .glass,#command127 #actions127,#command127 .notice,#command127 #stance137){
+ background:var(--panel)!important;color:var(--paper);border-color:var(--edge)!important;border-top-color:#b08b55!important;box-shadow:0 0 0 1px #100f0d,2px 3px 0 #0006}
+html body :is(#fieldNav,#kit,#command127,#gmCamera) :is(button,select,input,summary){
+ background:var(--key);border-color:var(--edge);color:var(--paper);box-shadow:inset 0 -2px #12120f;text-shadow:none;accent-color:var(--brass)}
+html body :is(#kit,#fieldNav,#command127,#gmCamera) :is(button:hover:enabled,button.chosen,button.on,button[aria-expanded=true],summary:hover){
+ color:#ffe4ad;border-color:var(--brass);background:#48391f;box-shadow:inset 0 -2px #b08b55}
+html body :is(#fieldNav,#command127,#kit,#near138) kbd{background:#13130f;color:var(--brass);border-color:var(--edge)}
+html body :is(#fieldNav,#command127) :is(strong,.head128),html body #medhud .idline strong{color:var(--brass)}
+html body #medhud :is(.idline,.protection,.mag,.bodymap,.meter>div,[data-stance],.needs){border-color:var(--edge)}
+html body #medhud .bodymap{background:#23231c}
+html body #medhud .meter>div{background-color:#39372e}
+html body #medhud :is(.meter,.weapon small,.protection,.rounds){color:#e4dcc6}
+html body #medhud .idline span.stable{color:#becb94}
+html body #medhud .needs>div{font-size:11px!important;grid-template-columns:73px minmax(12px,1fr) 80px!important}
+html body #medhud [data-stance]{letter-spacing:.04em}
+html body #medhud :is([data-stance],.needs){grid-column:1/-1}

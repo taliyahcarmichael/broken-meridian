@@ -87,7 +87,7 @@
   weaponArt=ctx.weaponArt
   if(!root){
     root=host.attachShadow({mode:'open'})
-    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=4"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
+    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=5"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
     view=root.querySelector('.sheet')
     new MutationObserver(()=>{if(host.hidden){selected='';dragging=null;parent.document.querySelector('#fieldTools')?.style.removeProperty('visibility')}}).observe(host,{attributes:true,attributeFilter:['hidden']})
   }
@@ -170,7 +170,25 @@
     return '<div class="grid" data-group="'+g+'">'+cells+tiles+'</div>'
   }
   const tip=root.querySelector('.tip')
-  const describe=t=>[t.info,t.w?t.w+' × '+t.h+' cells':'',names[t.key]?({scoutPack:12,fieldPack:24,expeditionPack:36})[t.key]+' cells when worn':'',
+  const signed=n=>n>0?'+'+n:String(n)
+  const climate=ctx.comfort?.(p.outfit)
+  const stat=(label,value)=>'<div>'+label+'<b>'+esc(value)+'</b></div>'
+  const totals=(climate?stat('Warmth',signed(19-climate.low))+stat('Cooling',signed(climate.high-28))+stat('Rain',climate.rain+'%'):'')+
+    stat('Head AL',p.helmet||0)+stat('Torso AL',p.vest||0)+stat('Load',weight?Math.round(100*weight.kg/weight.limit)+'%':'—')
+  const compare=t=>{
+    if(t.place==='worn')return ''
+    const match=/^(face|torso|outer|legs|feet)([1-9])$/.exec(t.key)
+    if(match&&climate&&clothes[match[1]]?.[+match[2]]){
+      const next=ctx.comfort({...p.outfit,[match[1]]:+match[2]})
+      return 'If worn · Warmth '+signed(climate.low-next.low)+' · Cooling '+signed(next.high-climate.high)+' · Rain '+signed(next.rain-climate.rain)+' percentage points · Comfort '+next.low+' to '+next.high+'°C'
+    }
+    if(['helmet','vest','flak','damagedVest'].includes(t.key)){
+      const head=t.key==='helmet'
+      return (head?'Head':'Torso')+' armour '+((head?p.helmet:p.vest)||0)+' → '+(t.key==='vest'?2:1)
+    }
+    return ''
+  }
+  const describe=t=>[t.info,compare(t),t.w?t.w+' × '+t.h+' cells':'',names[t.key]?({scoutPack:12,fieldPack:24,expeditionPack:36})[t.key]+' cells when worn':'',
     t.key==='suppressor'&&t.place==='carry'?(f.stealth?.mod?.life||f.stealth?.nextLife||0)+'/80 uses':'',
     ({food:'Eat to restore energy and reduce hunger',cell:'Restores flashlight battery',med:'Used during medical aid',parts:'Equipment and vehicle repairs',ak:'Loose rifle ammunition',pistol:'Loose pistol ammunition'})[t.key]].filter(Boolean).join(' · ')
   function hover(e){
@@ -222,15 +240,16 @@
   if(focus.place==='carry'&&focus.w!==focus.h&&focus.g>=0)commands+=action('rotate','Rotate')
   const operator=p.sprite==='natasha'||/natasha|natalia/i.test(ctx.name)
   const prev=[...view.querySelectorAll('.scroll')].map(el=>el.scrollTop)
-  view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><button data-op="close">ESC ×</button></div>
+  view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><small class="vitals">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</small><button data-op="close">ESC ×</button></div>
   <main><section><h2>Equipped</h2><div class="gear">${operator?icon('natalia','Natalia'):icon('bag','Field pack')}${worn.map(t=>tile(t,'slot')).join('')}</div>
-  <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</div></section>
+  <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats" aria-label="Equipment totals">${totals}</div>
+  <div class="climate">${climate?'Comfort '+climate.low+' to '+climate.high+'°C':'Protection'} · ${weight?.over?'Overloaded':weight?(weight.limit-weight.kg).toFixed(1)+' kg free':'HP '+p.health+'/4'}</div></section>
   <section class="carried"><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>
   <aside><section><h2>Nearby</h2><div class="scroll" data-loot>
   ${f.loot.options.map(o=>'<button class="source '+(source?.id===o.id?'active':'')+'" data-source="'+o.id+'">'+esc(o.name)+'</button>').join('')}
   ${source?(source.bay?gear:'')+nearHTML+(near.length?action('take','Take all [A]','all'):stock?'<p>Empty</p>':'<p>Searching…</p>'):f.loot.options.length?'':'<p>Move closer to a container, body or loose supplies.</p>'}
   </div></section><section><h2>Actions</h2><div class="scroll">${p.notice?'<small role="status">'+esc(p.notice)+'</small>':''}<div class="inspect">${icon(k,focus.label)}<div><strong>${esc(focus.label)}</strong><p>${esc(detail||describe(focus)||('Quantity '+focus.n))}</p></div></div>${commands}${k==='intel'?footer:''}</div></section></aside></main>
-  <footer><div><strong>${weight?weight.kg+' / '+weight.limit+' kg':used+' / '+limit+' slots'}</strong><progress max="${weight?.limit||limit}" value="${weight?.kg??used}"></progress></div><span>Quick slots<small>1–6 select</small></span>
+  <footer><div><strong>${weight?weight.kg+' / '+weight.limit+' kg':used+' / '+limit+' slots'}</strong><progress class="${weight?.over?'over':''}" max="${weight?.limit||limit}" value="${weight?.kg??used}"></progress></div><span>Quick slots<small>1–6 select</small></span>
   ${prefs.quick.map((key,i)=>{const t=list.find(a=>a.key===key);return '<div data-pin="'+i+'"><small>'+(i+1)+'</small>'+(t?tile(t):'')+'</div>'}).join('')}</footer>`
   view.querySelectorAll('.scroll').forEach((el,i)=>el.scrollTop=prev[i]||0)
   const run=(op,key,shift=false)=>{

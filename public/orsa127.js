@@ -76,7 +76,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=pack24"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=pack25"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
@@ -517,17 +517,17 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=pack24">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=pack24">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=pack25">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack24">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-s23"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=pack24">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-s23"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=pack25">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-s23"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
    html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s23','field23'))
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack24">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=4"></script><script src="'+location.origin+'/client127.js?v=pack24">')
-  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=5"></script><script src="'+location.origin+'/client127.js?v=pack25">')
+  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=5">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -548,15 +548,15 @@ async function openField(restartDrill,requested){
   dock.innerHTML=`<style>
   #fieldTools{position:absolute;z-index:2147483647;right:12px;top:clamp(122px,16vh,190px);display:grid;justify-items:end;gap:6px;max-height:calc(100% - 300px);overflow:auto;pointer-events:none}
   #fieldTools>*{pointer-events:auto}
-  #fieldTools>button,#fieldTools>details,#fieldTools>#vehicleDesk200{position:static;box-sizing:border-box;max-width:min(360px,86vw);max-height:none;border-radius:0;border:1px solid #55727b;border-top:2px solid #83aaa9;background:#0b171ff7;color:#e6eee9;font:600 clamp(14px,.8vw,17px)/1.4 monospace;letter-spacing:0;text-align:left;text-transform:none;padding:0}
+  #fieldTools>button,#fieldTools>details,#fieldTools>#vehicleDesk200{position:static;box-sizing:border-box;max-width:min(360px,86vw);max-height:none;border-radius:0;border:1px solid #514d3d;border-top:2px solid #b58f58;background:#191914f7;color:#eee8d4;font:600 clamp(14px,.8vw,17px)/1.4 monospace;letter-spacing:0;text-align:left;text-transform:none;padding:0}
   #fieldTools>button,#fieldTools>details>summary,#fieldTools>#vehicleDesk200>summary{padding:8px 11px;cursor:pointer;color:#efce91;letter-spacing:0}
-  #fieldTools>button:hover,#fieldTools summary:hover{background:#253e46}
-  #fieldTools details[open]>summary{border-bottom:1px solid #55727b}
+  #fieldTools>button:hover,#fieldTools summary:hover{background:#413724}
+  #fieldTools details[open]>summary{border-bottom:1px solid #514d3d}
   #fieldTools details>section{padding:10px}
-  #fieldTools details :is(select,button,input),#fieldTools #vehicleDesk200 :is(select,button,input){max-width:100%;background:#172932;color:#e2efee;border:1px solid #55727b;font:600 14px monospace;padding:6px}
-  #fieldTools details small,#fieldTools #vehicleDesk200 small{font:13px/1.45 monospace;color:#b6d5d3}
+  #fieldTools details :is(select,button,input),#fieldTools #vehicleDesk200 :is(select,button,input){max-width:100%;background:#292921;color:#eee8d4;border:1px solid #514d3d;font:600 14px monospace;padding:6px}
+  #fieldTools details small,#fieldTools #vehicleDesk200 small{font:13px/1.45 monospace;color:#d7ceb6}
   #fieldTools details:not([open]) meter{display:none}
-  #fieldTools summary b{color:#a9e1d6}
+  #fieldTools summary b{color:#f0ddaf}
   @media(max-height:560px){#fieldTools{top:96px;max-height:calc(100% - 160px)}}
   </style>`
   dock.addEventListener('toggle',e=>{
