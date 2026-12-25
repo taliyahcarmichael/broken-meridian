@@ -67,11 +67,12 @@ aside button img{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){#caption.narration:before{animation:none}}
 
 /* Keep the dense edge by the speaker and spray into open space. */
-#caption.bubble{width:min(29%,490px)}
+#caption.bubble{width:min(29%,490px);padding-inline:min(3.2cqw,54px) min(1cqw,17px)}
 #caption.bubble:before{inset:-75% -47% -75% -29%;mask-image:linear-gradient(90deg,transparent 4%,black 13%)}
+#caption.bubble.from-right{padding-inline:min(1cqw,17px) min(3.2cqw,54px)}
 #caption.bubble.from-right:before{inset-inline:-47% -29%;transform:scaleX(-1)}
 @container(max-width:700px){
- #caption.bubble{width:68%}
+ #caption.bubble,#caption.bubble.from-right{width:68%;padding-inline:7cqw}
 }
 #caption .revealing{cursor:pointer}
 #cast::after{content:"";position:absolute;inset:auto 0 0;height:min(10%,72px);background:linear-gradient(transparent,#141611);pointer-events:none}

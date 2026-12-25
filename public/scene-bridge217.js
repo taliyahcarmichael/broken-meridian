@@ -40,7 +40,7 @@ window.mountMeridianScene=function(root,gm,request,chat){
   if(workspace.hidden||classes.contains('nightWatch')||classes.contains('fieldActive')){
    view=null
    if(frame.hasAttribute('src'))frame.removeAttribute('src')
-  }else if(room&&!frame.hasAttribute('src'))frame.src='/scene-live?v=ink4'
+  }else if(room&&!frame.hasAttribute('src'))frame.src='/scene-live?v=ink5'
  }
  new MutationObserver(syncWorkspace).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
  let me,round,room,scene,performer='',version=-1,roster=[],gallery=[],actors=[],view,observer=false
