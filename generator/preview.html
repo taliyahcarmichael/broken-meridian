@@ -3,9 +3,10 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1490px;background:#141816;color:#dfd8ba;font:14px monospace;padding:2vw}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{border-bottom:2px solid #857955;padding:12px 0;letter-spacing:2px}b,h2{color:#efbd68}main{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:18px}aside{background:#202624;padding:16px}button,input,select{font:inherit;color:inherit;background:#2d3430;border:1px solid #706c54;padding:9px}button{cursor:pointer}button:hover,.on{background:#e3b56f;color:#161915}nav{margin:16px 0}canvas{display:block;margin:auto;width:100%;max-width:100%;image-rendering:pixelated;background:#101412}p{line-height:1.5}small{color:#b1baa8}#list button{display:block;width:100%;text-align:left;margin:5px 0}#list{overflow:auto;max-height:240px}#info{overflow-wrap:anywhere}#find{width:100%}@media(max-width:800px){main{display:block}}
 #viewport{overflow:auto;max-height:81vh}#viewport:not(.zoom) canvas{max-width:calc(80vh * var(--ratio,1))}#viewport.zoom canvas{width:160%;max-width:none} canvas{image-rendering:pixelated} nav{justify-content:flex-start} #type{color:#f1c780;font-weight:bold} #dressing{border-block:1px solid #5c604c;margin:0 0 15px;padding:8px 0;gap:18px}#dressing label{display:flex;align-items:center;gap:6px}input[type=range]{padding:0;accent-color:#e7b467;width:clamp(95px,13vw,220px)}output{color:#e7b467;min-width:4ch}#schedule button{margin:3px 0;width:100%;text-align:left}#schedule .selected{border-color:#fac377;color:#fac377}
 </style>
-<header><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 04 &nbsp; · &nbsp; OFFLINE</small></header>
+<header><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 05 &nbsp; · &nbsp; OFFLINE</small></header>
 <nav><select aria-label="Location" id=type><option>Petrol station</option><option>Farmhouse</option><option>Warehouse</option><option>Roadside store</option></select><select id=growth aria-label="Vegetation"><option value="1">Wooded</option><option value=".35">Sparse trees</option><option value="2">Overgrown</option><option value="0">Cleared</option></select><label>Seed <input type=number min=0 max=4294967295 id=seed value=47 style="width:130px"></label><select id=shape aria-label="Corridor geometry"><option value="auto">Mixed layouts</option><option value="linear">Straight hall</option><option value="cross">Cross hall</option><option value="offset">Offset hall</option></select><select id=density><option value="1">Fully furnished</option><option value=".75">Standard</option><option value=".5">Sparse</option></select><button id=build>Rebuild</button><button id=next class=on>New layout</button><label><input type=checkbox id=overlay> Bounds</label><button id=zoom>Zoom in</button><button id=save>Export JSON</button></nav>
 <nav id=dressing>
+<label>Rotation <select id=motion><option value="0">Aligned</option><option value=".45">Subtle</option><option value="1" selected>Natural</option><option value="1.5">Scattered</option></select></label>
 <label>Clutter <input id=clutter type=range min=0 max=100 value=70><output id=clut>70%</output></label>
 <label>Deterioration <input id=wear type=range min=0 max=100 value=40><output id=decay>40%</output></label>
 <label>History <select id=story><option>Abandoned</option><option>Occupied</option><option>Ransacked</option><option>Siege</option></select></label>
@@ -18,6 +19,19 @@ const $=s=>document.querySelector(s),reg=MeridianRooms.registry(DB),c=$('canvas'
 let plan,focus,view
 function inspect(a){$('#info').textContent=a.key+' · '+a.id+' · '+a.rect.slice(2).join('×')+' px · '+a.category+' · '+a.role+' · '+a.samples+' observations · '+(a.normal?'normal available':'colour only')}
 function stamp(id,x,y){const a=reg.ids.get(id);ctx.drawImage(art[a.sheet],...a.rect,x,y,...a.rect.slice(2))}
+function sprite(id,rect,angle,shadow=0){
+ const [x,y,w,h]=rect,[sw,sh]=reg.ids.get(id).rect.slice(2)
+ ctx.save()
+ ctx.translate(x+w/2,y+h/2)
+ ctx.rotate(angle)
+ if(shadow){
+  ctx.shadowColor='rgba(7,5,3,.65)'
+  ctx.shadowOffsetX=shadow*(focus?4:2)
+  ctx.shadowOffsetY=shadow*(focus?4:2)
+ }
+ stamp(id,-sw/2,-sh/2)
+ ctx.restore()
+}
 function box(b,color){ctx.fillStyle=color;ctx.fillRect(...b.slice(0,4))}
 function draw(){
  const p=plan
@@ -28,8 +42,7 @@ function draw(){
  function layerAt(name,room){
   for(const a of p.details)if(a.layer===name&&a.room===room){
    const [x,y,w,h]=a.rect
-   if(name==='surface')box([x+1,y+1,w,h],'#120e0944')
-   stamp(a.id,x,y)
+   sprite(a.id,a.rect,a.angle,name==='surface'?1:0)
   }
  }ctx.imageSmoothingEnabled=false
  ctx.textAlign='center';ctx.font='bold 9px monospace'
@@ -52,7 +65,7 @@ function draw(){
    if(o.role==='Wreck'&&y>p.shell[1]+p.shell[3]&&p.type!=='Farmhouse'){
     for(const u of [x-5,x+w+3])box([u,y-6,2,h+12],'#e4d6b477')
    }
-   box([x+3,y+4,w,h],'#14131640');stamp(o.id,x,y)
+   sprite(o.id,o.rect,o.angle,3)
  }
  if($('#overlay').checked){box(p.road,'#599bad40');box(p.drive,'#599bad40')}
  for(const [x,y,w,h] of p.corridors){
@@ -65,7 +78,7 @@ function draw(){
   for(let i=0;i<r.w/16;i++)for(let j=0;j<r.h/16;j++)stamp(r.floor[(i*7+j*11+p.seed)%r.floor.length],r.x+i*16,r.y+j*16)
   layerAt('under',r.name)
   layerAt('floor',r.name)
-  for(const a of r.props){box([a.x+2,a.y+3,a.w,a.h],'#100d0b77');stamp(p.damage[a.slot]||a.id,a.x,a.y)}
+  for(const a of r.props){sprite(p.damage[a.slot]||a.id,[a.x,a.y,a.w,a.h],a.angle,2)}
   layerAt('surface',r.name)
   const g=ctx.createRadialGradient(r.x+r.w/2,r.y+r.h/2,12,r.x+r.w/2,r.y+r.h/2,155);g.addColorStop(0,'#edb45918');g.addColorStop(1,'#0a111693');box([r.x,r.y,r.w,r.h],g)
   if(focus===r){ctx.strokeStyle='#ffc675';ctx.strokeRect(r.x+9,r.y+9,r.w-18,r.h-18)}
@@ -88,7 +101,7 @@ function refresh(){
  draw()
 }
 function run(){
- const p=plan=MeridianRooms.site(reg,Number($('#seed').value),Number($('#density').value),$('#shape').value,$('#type').value,Number($('#growth').value));focus=null
+ const p=plan=MeridianRooms.site(reg,Number($('#seed').value),Number($('#density').value),$('#shape').value,$('#type').value,Number($('#growth').value),Number($('#motion').value));focus=null
  $('#status').textContent=p.type.toUpperCase()+' · '+p.shape+'  /  '+p.width+' × '+p.height+' px · '+p.exits.length+' exits and '+(p.props.length-p.outside.length)+' interior props reachable · 16 × 16 actor · Layout '+p.requestedSeed
  $('#schedule').replaceChildren();$('#info').textContent='Select a room for a close-up. Click an item to inspect it.'
  for(const r of p.rooms){const t=document.createElement('button');t.dataset.room=r.name;t.textContent=r.name+' '+r.w+'×'+r.h;t.onclick=()=>{focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')};$('#schedule').append(t)}refresh()
@@ -97,10 +110,11 @@ c.onclick=e=>{
  const x=view.x+e.offsetX*view.w/c.clientWidth,y=view.y+e.offsetY*view.h/c.clientHeight
  const hit=([u,v,w,h])=>x>=u&&x<u+w&&y>=v&&y<v+h
  const r=plan.rooms.find(a=>hit([a.x,a.y,a.w,a.h]))
- const detail=plan.details.find(d=>d.layer!=='under'&&hit(d.rect))
+ const onSprite=a=>MeridianRooms.contains(a.rect||[a.x,a.y,a.w,a.h],a.angle,x,y,...reg.ids.get(a.id).rect.slice(2))
+ const detail=plan.details.find(d=>d.layer!=='under'&&onSprite(d))
  if(detail){inspect(reg.ids.get(detail.id));return}
- if(!r){const o=plan.outside.find(a=>hit(a.rect));if(o)inspect(reg.ids.get(o.id));return}
- const a=r.props.find(a=>hit([a.x,a.y,a.w,a.h]))
+ if(!r){const o=plan.outside.find(onSprite);if(o)inspect(reg.ids.get(o.id));return}
+ const a=r.props.find(onSprite)
  if(a)inspect(reg.ids.get(plan.damage[a.slot]||a.id))
  else {focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')}
 }
@@ -110,7 +124,7 @@ Promise.all(Object.entries(ATLAS).map(async ([k,url])=>{const img=art[k]=new Ima
  $('#wide').onclick=()=>{focus=null;draw()}
  $('#clutter').oninput=$('#wear').oninput=$('#story').onchange=refresh
  $('#zoom').onclick=()=>{const v=$('#viewport');const active=v.classList.toggle('zoom');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;v.scrollTop=0;$('#zoom').textContent=active?'Fit site':'Zoom in'}
- $('#type').onchange=$('#growth').onchange=$('#build').onclick=$('#shape').onchange=$('#density').onchange=$('#seed').onchange=run;$('#next').onclick=()=>{$('#seed').value=crypto.getRandomValues(new Uint32Array(1))[0];run()};$('#overlay').onchange=draw
+ $('#motion').onchange=$('#type').onchange=$('#growth').onchange=$('#build').onclick=$('#shape').onchange=$('#density').onchange=$('#seed').onchange=run;$('#next').onclick=()=>{$('#seed').value=crypto.getRandomValues(new Uint32Array(1))[0];run()};$('#overlay').onchange=draw
  $('#save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));a.download='Meridian-'+plan.type.replaceAll(' ','-')+'-'+plan.requestedSeed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};run()
 }).catch(e=>$('#status').textContent=e.message)
 </script>
