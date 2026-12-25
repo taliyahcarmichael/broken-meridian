@@ -1,0 +1,27 @@
+/* Shared field HUD. Keep the map canvas at native resolution. */
+:root{--field-size:clamp(14px,.81vw,17px);--field-face:ui-monospace,Consolas,monospace}
+html body #fieldNav{top:12px;align-items:stretch;gap:3px;padding:3px;width:max-content;max-width:calc(100vw - 510px);justify-content:center}
+html body #fieldNav :is(button,summary),html body #kit button,html body #command127 :is(button,select,input,summary),html body #command127 #actions127 button{
+ font:600 var(--field-size)/1.36 var(--field-face);letter-spacing:0;border-radius:0}
+html body #fieldNav button,html body #fieldNav #gmCamera summary{padding:7px 10px}
+html body #fieldNav #gmCamera{position:relative;inset:auto;align-self:stretch;font:var(--field-size)/1.4 var(--field-face)}
+html body #fieldNav #gmCamera>div{top:calc(100% + 6px);min-width:205px}
+html body #fieldNav section{top:calc(100% + 6px)}
+html body #command127 .glass,html body #fieldNav p,html body #info,html body #help{font:var(--field-size)/1.4 var(--field-face);letter-spacing:0}
+html body #command127 #stance137{top:94px;left:16px;color:#ffdc99;background:#0b171ff5;font-weight:700;pointer-events:none}
+html body #command127 #strip127{top:72px}
+html body #info{max-width:min(44vw,640px);white-space:normal;overflow-wrap:anywhere}
+html body #kit button{padding:6px 9px}
+@media(min-width:1100px) and (min-height:740px){
+ html body #medhud{zoom:1.17}
+ html body #near138{font-size:14px}
+}
+@media(min-width:1800px) and (min-height:980px){
+ html body #medhud{zoom:1.28}
+}
+@media(max-width:990px){
+ html body #fieldNav{top:78px;max-width:calc(100vw - 28px)}
+ html body #fieldNav button,html body #fieldNav #gmCamera summary{padding:5px 6px}
+ html body #command127 #stance137,html body #command127 #strip127{top:142px}
+ html body #fieldNav #gmCamera>div{max-width:70vw}
+}

@@ -1,5 +1,5 @@
 // Sleep follows the campaign clock. Render only in the shared Workshop.
-export function fieldRest(stage,api,info,directory){
+export function fieldRest(stage,api,info,directory,dock=stage){
  const root=document.createElement('details')
  root.style.cssText='position:absolute;right:10px;bottom:10px;z-index:2147483647;background:#111c20f5;color:#d7ded7;border:1px solid #72817a;padding:6px 9px;font:12px monospace;max-width:260px'
  root.innerHTML='<summary style="cursor:pointer"><span>Rest &amp; provisions</span> <meter aria-label="Rest stamina" min="0" max="1440" low="360" high="720" optimum="1440" style="width:76px"></meter> <b></b></summary><section><select aria-label="Character rest record"></select><p></p><small></small><p><button type="button"></button></p></section>'
@@ -9,7 +9,8 @@ export function fieldRest(stage,api,info,directory){
  for(const p of people)select.add(new Option(p.name,p.id))
  select.hidden=people.length===1
  if(people.some(p=>p.id===info.actor.id))select.value=info.actor.id
- stage.append(root)
+ if(dock!==stage)root.removeAttribute('style')
+ dock.append(root)
  let selected=select.value,state=null,closed=false,queue=Promise.resolve(),nextRead=0,generation=0
  const previous=new Map()
  const duration=n=>Math.floor(n/60)+'h'+(n%60?' '+n%60+'m':'')

@@ -614,7 +614,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(hand)add('drop',p,'Tyre '+hand.hp+'/2','Put down')
   else{
-   if(v.hose==null&&dist(p,pump)<45)add('hose',pump,'Diesel · '+Math.ceil(v.stock)+' L','Take hose')
+   if(!globalThis.generatedField&&v.hose==null&&dist(p,pump)<45)add('hose',pump,'Diesel · '+Math.ceil(v.stock)+' L','Take hose')
    for(const t of v.loose)if(t.by==null&&dist(p,t)<24)add('take'+t.id,t,'Tyre '+t.hp+'/2','Pick up')
   }
   return out.concat(secondary)
@@ -1344,6 +1344,7 @@ globalThis.fieldScene172.tractor=(()=>{
    if(v.soda?.[i]?.ready){r(x+2,y+21,6,8,black);r(x+3,y+22,4,6,'#aa6853');r(x+3,y+22,4,2,'#b8b8a4')}
   }
   // South drum manifold, reel and flexible line.
+  if(!globalThis.generatedField){
   r(546,742,56,6,black);r(547,742,54,2,edge);r(553,740,14,12,black)
   for(let i=0;i<3;i++)r(555+i*4,741,2,9,brass)
   disc(585,757,8,black);disc(585,757,6,rust);disc(585,757,3,brass)
@@ -1367,6 +1368,7 @@ globalThis.fieldScene172.tractor=(()=>{
    for(let i=3;i<32;i+=4)r(path[i][0]-1,path[i][1]-1,3,3,'#553321')
    if(!carrier){r(nozzle.x-4,nozzle.y-3,9,6,black);r(nozzle.x-3,nozzle.y-2,6,4,brass)}
   }else{tail=null;r(554,734,6,10,black);r(556,734,3,8,brass)}
+  }
   for(const t of v.loose){
    if(t.by!=null)continue
    const x=Math.round(t.x),y=Math.round(t.y)
@@ -1615,7 +1617,7 @@ globalThis.fieldScene172.tractor=(()=>{
   const trailer=(!v.running||!v.trailer.attached)&&p.deck!==3&&p.deck!==4&&(!!p.deck||Math.abs(q.x)<207&&Math.abs(q.y)<85)
   const swift=(!p.deck||p.deck>=3)&&v.swift&&!v.swift.running&&Math.abs(r.local(v.swift,p).x)<112&&Math.abs(r.local(v.swift,p).y)<61
   const truck=!p.deck&&!v.running&&Math.abs(b.x)<114&&Math.abs(b.y)<83
-  return {swiftInside:swift&&p.deck!==4,swiftRoof:swift&&p.deck!==3,rack:!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
+  return {swiftInside:swift&&p.deck!==4,swiftRoof:swift&&p.deck!==3,rack:!globalThis.generatedField&&!p.deck&&near(p,rack,54),inside:trailer,roof:trailer,side:trailer,chassis:truck,cab:truck}
  }
  const bounds={swiftInside:[-65,30,23],swiftRoof:[-66,30,24],inside:[-106,135,25],roof:[-142,140,27],chassis:[-68,-8,24],cab:[-70,70,42],side:[-145,145,40]}
  const masses={shower:34,tank:26,drum:8,filter:8,boiler:16,clean:19,radio:4,camera:2,gen:65,cell:28,heat:10,solar:17,aid:2,single:23,double:38,gas:15,kitchen:41,water:12,ac:37,fridge:44,tools:11,crate:12,plate:90,light:1,toilet:9}
@@ -1743,7 +1745,7 @@ globalThis.fieldScene172.tractor=(()=>{
    add('reelWater',p,'Water hose','Reel in')
    return true
   }
-  if(!p.deck&&near(p,source,58)&&!item){
+  if(!globalThis.generatedField&&!p.deck&&near(p,source,58)&&!item){
    if(v.line==null&&v.supply>0)add('hoseWater',source,'Cistern · '+(v.cleanCistern?'Clean':'Contaminated')+' · '+Math.floor(v.supply)+' L','Take water hose')
    if(v.line==='tap')add('reelWater',source,waterName(v),'Stop filling')
   }
@@ -1969,8 +1971,8 @@ globalThis.fieldScene172.tractor=(()=>{
     c.fillRect(pt.x-4,pt.y-2,spot.kind==='bladder'?11:6,4);c.fillRect(pt.x-2,pt.y-4,4,2)
     c.fillStyle=spot.kind==='bladder'?'#c5b26a71':'#705239';c.fillRect(pt.x+1,pt.y,3,2)
    }
-   label(r.rack,'FITTINGS',gold);label(r.source,'WATER',blue)
-   if(valve){
+   if(!globalThis.generatedField){label(r.rack,'FITTINGS',gold);label(r.source,'WATER',blue)}
+   if(valve&&!globalThis.generatedField){
     const s=r.source;c.beginPath();c.moveTo(s.x,s.y)
     c.bezierCurveTo(s.x,s.y-80,valve.x+60,valve.y+25,valve.x,valve.y)
     for(const [w,col] of [[6,ink],[3,'#28698b'],[1,blue]]){c.lineWidth=w;c.strokeStyle=col;c.stroke()}

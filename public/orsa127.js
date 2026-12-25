@@ -1,4 +1,4 @@
-import {fieldRest} from './field-rest.js'
+import {fieldRest} from './field-rest.js?v=hud3'
 import {mountDialogue} from './dialogue139.js'
 const button=document.createElement('button')
 button.textContent='Exploration & Combat'
@@ -97,7 +97,7 @@ async function openField(restartDrill,requested){
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
- let restPanel
+ let restPanel,dock
  let drill=false,scene='arrival'
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
@@ -175,7 +175,7 @@ async function openField(restartDrill,requested){
    <button data-task="scrap">Allow stripping</button>
    <br><small>Uses the selected blast rating. None clears the declaration. Wrecks are permanent.</small></details>
    <hr><output id="report200"></output></section>`
-   stage.append(tray)
+   dock.append(tray)
    const q=s=>tray.querySelector(s),unit=q('[name=unit]')
    let snapshot
    const update=data=>{
@@ -226,7 +226,7 @@ async function openField(restartDrill,requested){
    })
    dialogue.update(d.dialogue139)
   }
-  if(!drill&&d.players){restPanel??=fieldRest(stage,api,info,directory);restPanel.observe(d)}
+  if(!drill&&d.players){restPanel??=fieldRest(stage,api,info,directory,dock);restPanel.observe(d)}
   if(d.tractor&&info.gm)updateFleet(d.tractor)
   if(info.gm&&d.desk)d.desk.campaignActors=directory.map(({id,name,callsign})=>({id,name,callsign}))
   port.postMessage(d)
@@ -435,8 +435,9 @@ async function openField(restartDrill,requested){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
-   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=1"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','sites1'))
+   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=1"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','hud3'))
   }
+  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -452,16 +453,37 @@ async function openField(restartDrill,requested){
   // Give the renderer a real viewport during boot, before the modal is raised.
   stage.style.display='block';stage.style.visibility='hidden'
   frame.src=url+'#table';stage.append(frame)
+  dock=document.createElement('aside')
+  dock.id='fieldTools'
+  dock.innerHTML=`<style>
+  #fieldTools{position:absolute;z-index:2147483647;right:12px;top:clamp(122px,16vh,190px);display:grid;justify-items:end;gap:6px;max-height:calc(100% - 300px);overflow:auto;pointer-events:none}
+  #fieldTools>*{pointer-events:auto}
+  #fieldTools>button,#fieldTools>details,#fieldTools>#vehicleDesk200{position:static;box-sizing:border-box;max-width:min(360px,86vw);max-height:none;border-radius:0;border:1px solid #55727b;border-top:2px solid #83aaa9;background:#0b171ff7;color:#e6eee9;font:600 clamp(14px,.8vw,17px)/1.4 monospace;letter-spacing:0;text-align:left;text-transform:none;padding:0}
+  #fieldTools>button,#fieldTools>details>summary,#fieldTools>#vehicleDesk200>summary{padding:8px 11px;cursor:pointer;color:#efce91;letter-spacing:0}
+  #fieldTools>button:hover,#fieldTools summary:hover{background:#253e46}
+  #fieldTools details[open]>summary{border-bottom:1px solid #55727b}
+  #fieldTools details>section{padding:10px}
+  #fieldTools details :is(select,button,input),#fieldTools #vehicleDesk200 :is(select,button,input){max-width:100%;background:#172932;color:#e2efee;border:1px solid #55727b;font:600 14px monospace;padding:6px}
+  #fieldTools details small,#fieldTools #vehicleDesk200 small{font:13px/1.45 monospace;color:#b6d5d3}
+  #fieldTools details:not([open]) meter{display:none}
+  #fieldTools summary b{color:#a9e1d6}
+  @media(max-height:560px){#fieldTools{top:96px;max-height:calc(100% - 160px)}}
+  </style>`
+  dock.addEventListener('toggle',e=>{
+   if(e.target.parentNode===dock&&e.target.open)
+    for(const item of dock.querySelectorAll(':scope > details'))if(item!==e.target)item.open=false
+  },true)
+  stage.append(dock)
   if(!drill){
    const back=document.createElement('button')
    back.textContent='Return to Theatre of Mind'
-   back.style.cssText=button.style.cssText+';position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:2147483647'
+   back.title='Leave the field and return to Theatre of Mind'
    back.onclick=async()=>{
     back.disabled=true
     try{if(info.gm)await api('campaignScene',{scene:'theatre'});leave();enterTheatre()}
     catch(error){back.disabled=false;back.textContent=error.message+' · Retry'}
    }
-   stage.append(back)
+   dock.append(back)
   }
   if(drill){
    const reset=document.createElement('button')
