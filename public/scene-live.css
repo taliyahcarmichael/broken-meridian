@@ -32,9 +32,9 @@ aside button img{flex-shrink:0}
 #info{background:linear-gradient(#0e1013af,transparent);margin:-7px -7px 0}
 #info h1{font-size:clamp(16px,2.2cqw,31px);text-shadow:1px 2px 4px #000}
 #info h1 button{text-shadow:inherit}
-#speech{margin-top:auto;padding-block:8px;background:#141611ed}
+#speech{margin-top:auto;padding-block:8px;background:#141611}
 #say{margin-top:6px}
-#cast{position:relative;inset:auto;margin:0 -8px;padding:0;display:flex;align-items:end;mask-image:linear-gradient(black 76%,transparent)}
+#cast{position:relative;inset:auto;margin:0 -8px;padding:0;display:flex;align-items:end}
 #cast .actor{background:none;border:0;box-shadow:none;min-height:0;padding:0;display:block;transform:none;filter:brightness(.64) saturate(.65)}
 #cast .actor:is(.focus,:hover,:focus-visible),#cast .actor:only-child{filter:none}
 #cast.duet .actor{position:absolute;width:35%;height:100%;bottom:0}
@@ -74,3 +74,6 @@ aside button img{flex-shrink:0}
  #caption.bubble{width:68%}
 }
 #caption .revealing{cursor:pointer}
+#cast::after{content:"";position:absolute;inset:auto 0 0;height:min(10%,72px);background:linear-gradient(transparent,#141611);pointer-events:none}
+#speech .row>div{display:flex;align-items:stretch;gap:3px;flex-wrap:wrap}
+#speech .row button{min-height:32px;line-height:1;align-items:center}
