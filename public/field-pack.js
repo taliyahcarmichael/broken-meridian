@@ -28,6 +28,11 @@
   paint(block,rib,steel,wood,black,silver)
   profiles[id]='<svg aria-hidden="true" viewBox="-2 -2 '+(w+4)+' '+(h+4)+'" shape-rendering="crispEdges">'+paths+'</svg>'
  }
+ profile('slungAK',104,32,(b,r,s,w,k)=>{
+  b(1,11,25,7,w,-9);b(0,11,3,12,k);b(24,9,37,9,k)
+  b(32,17,6,12,w,15);b(44,17,8,9,w,-10);b(44,23,9,6,w,-28)
+  b(59,10,18,6,w);b(62,6,11,4,w);b(76,10,27,3,k);b(94,4,3,6,k);b(40,6,16,3)
+ })
  for(const [id,len,height] of [[1,39,25],[5,33,23],[6,28,21]]){
   profile('gun'+id,len+4,height,(b,r,s,w,k,l)=>{
    b(10,7,12,7,k);b(12,8,8,4);b(13,7,2,4,k,22)
@@ -82,6 +87,39 @@
   return '<i class="pic-'+k+'"><u style="width:min(100cqw,'+(100*w/h)+'cqh);aspect-ratio:'+w+'/'+h+';background-size:'+167200/w+'% '+94100/h+'%;background-position:'+100*x/(1672-w)+'% '+100*y/(941-h)+'%"></u></i>'
  }
  let weaponArt,root,view,selected='',prefs,identity,dragging,refresh
+ // Shared by the field shadow root and Personnel. Coordinates match the two 793x1983 plates.
+ function equipmentModel(p,name){
+  if(p.sprite!=='tereza'&&!/^tereza\s+vladimirovna\b/i.test(String(name).trim()))return model(p,p.sprite==='natasha'||/natasha|natalia/i.test(name))
+  const o=p.outfit||{},layers=[]
+  const layer=(id,svg)=>layers.push('<g data-layer="'+id+'">'+svg+'</g>')
+  const plate=(name,style='')=>'<image width="793" height="1983" href="'+location.origin+'/tereza-'+name+'.webp" style="'+style+'"/>'
+  const cut=(id,points,filter='',source='kit')=>layer(id,plate(source,'clip-path:polygon('+points.split(' ').map(pair=>pair.split(',').map(x=>x+'px').join(' ')).join(',')+');filter:'+filter))
+  const equipment=(id,x,y,w,h,clip='')=>{
+   const [a,b,c,d]=art[id]
+   return '<foreignObject x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:url('+location.origin+'/field-pack.webp) '+100*a/(1672-c)+'% '+100*b/(941-d)+'% / '+167200/c+'% '+94100/d+'% no-repeat;clip-path:'+clip+'"></div></foreignObject>'
+  }
+  layer('base',plate('base'))
+  const tint=['','sepia(.8) brightness(1.5)','grayscale(.75) brightness(.78)','']
+  if(o.torso)cut('shirt','278,377 315,358 336,404 384,437 423,437 451,414 445,368 473,380 534,509 537,556 520,592 518,700 551,815 458,840 273,820 319,687 269,553 312,492 319,428',['','sepia(1) brightness(3.2)','brightness(1.5)','sepia(1) hue-rotate(20deg) brightness(2) saturate(1.8)'][o.torso],'shirt')
+  if(o.legs||o.outer===3)cut('trousers','222,824 269,823 283,762 528,762 620,1020 620,1628 380,1628 382,1300 392,1140 318,1350 292,1630 85,1630 85,1118 220,1118 213,970 218,950',o.outer===3?'sepia(1) brightness(1.7)':tint[o.legs])
+  if(o.feet)cut('boots','40,1616 640,1616 640,1983 40,1983',tint[o.feet])
+  if(o.outer)cut('outer','95,370 241,376 318,329 423,314 575,377 650,754 571,790 514,769 291,759 240,742 121,768',['','','grayscale(.65) brightness(1.4)','sepia(1) brightness(2)'][o.outer])
+  if(p.packType){
+   const size=p.packType==='expeditionPack'?1.15:p.packType==='scoutPack'?0.74:1
+   layer('pack','<g transform="translate(196 406) scale('+size+')">'+equipment('bag',-264,0,276,460,'polygon(23% 2%,85% 2%,99% 22%,99% 95%,12% 97%,2% 78%,2% 26%)')+'</g><path d="M158 493Q221 340 287 385L316 495M464 376L506 466" fill="none" stroke="#553727" stroke-width="33"/>')
+  }
+  if(p.vest)layer('armour','<g style="filter:'+(p.plate?'':'grayscale(.8)')+'">'+equipment('vest',270,353,292,406,'polygon(10% 1%,28% 1%,33% 18%,66% 18%,72% 1%,88% 1%,94% 40%,100% 49%,99% 96%,1% 96%,1% 48%,9% 40%)')+'</g>')
+  if(o.face)layer('mask',equipment('face',320,151,164,198,'polygon(12% 6%,88% 6%,98% 68%,81% 98%,23% 98%,3% 52%)'))
+  if(p.helmet)layer('helmet',equipment('helmet',189,-34,342,251,'polygon(3% 96%,9% 48%,25% 15%,48% 4%,73% 6%,90% 23%,100% 50%,74% 50%,49% 66%,33% 88%)'))
+  const k=Number(p.slot)
+  if(p.owned?.[k]&&Number.isInteger(k)&&k>=0&&k<=12&&k!==3&&k!==4){
+   const short=[1,5,6].includes(k),gun=k===0?profiles.slungAK:profiles['gun'+k]
+   if(!short)layer('sling','<path d="M690 919L480 383Q532 369 573 425L750 498" fill="none" stroke="#4b382b" stroke-width="21"/>')
+   layer('weapon','<g transform="translate(548 '+(short?871:1100)+') rotate(-80)">'+(gun?gun.replace('<svg ','<svg width="'+(short?236:860)+'" height="248" '):equipment('gun0',0,0,880,244))+'</g>')
+  }
+  return '<svg class="model" aria-label="Tereza · current equipment" viewBox="-260 -64 1320 2070"><rect x="-260" y="-64" width="1320" height="2070" fill="#08161c"/>'+layers.join('')+'</svg>'
+ }
+ window.meridianEquipment={model:equipmentModel,icon:(key,label)=>Object.hasOwn(profiles,key)||Object.hasOwn(art,key)||Object.hasOwn(alias,key)?icon(key,label):''}
  function model(p,natalia){
   const o=p.outfit||{},src=location.origin+'/field-pack.webp'
   const art=(x,y,w,h,sx,sy,sw,sh,clip='',filter='') =>'<foreignObject x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:url('+src+') '+100*sx/(1672-sw)+'% '+100*sy/(941-sh)+'% / '+167200/sw+'% '+94100/sh+'% no-repeat;clip-path:'+clip+';filter:'+filter+'"></div></foreignObject>'
@@ -176,7 +214,7 @@
   weaponArt=ctx.weaponArt
   if(!root){
     root=host.attachShadow({mode:'open'})
-    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=6"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
+    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=7"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
     view=root.querySelector('.sheet')
     new MutationObserver(()=>{if(host.hidden){selected='';dragging=null;parent.document.querySelector('#fieldTools')?.style.removeProperty('visibility')}}).observe(host,{attributes:true,attributeFilter:['hidden']})
   }
@@ -324,10 +362,9 @@
     if(stock&&(!gun||idx>=5))commands+=action('store',source?.bay?'Store · Shift stack':'Store',k,gun&&!!f.loot.arms?.[idx])
   }
   if(focus.place==='carry'&&focus.w!==focus.h&&focus.g>=0)commands+=action('rotate','Rotate')
-  const operator=p.sprite==='natasha'||/natasha|natalia/i.test(ctx.name)
   const prev=[...view.querySelectorAll('.scroll')].map(el=>el.scrollTop)
   view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><small class="vitals">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</small><button data-op="close">ESC ×</button></div>
-  <main><section><h2>Equipped</h2><div class="gear">${model(p,operator)}${worn.map(t=>tile(t,'slot')).join('')}</div>
+  <main><section><h2>Equipped</h2><div class="gear">${equipmentModel(p,ctx.name)}${worn.map(t=>tile(t,'slot')).join('')}</div>
   <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats" aria-label="Equipment totals">${totals}</div>
   <div class="climate">${climate?'Comfort '+climate.low+' to '+climate.high+'°C':'Protection'} · ${weight?.over?'Overloaded':weight?(weight.limit-weight.kg).toFixed(1)+' kg free':'HP '+p.health+'/4'}</div></section>
   <section class="carried"><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>

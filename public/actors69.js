@@ -33,6 +33,29 @@ function feed(){
  if(selected==='example')return '<h4>Practice rolls</h4>'+(history.map(r=>'<p class="test69">'+esc(r)+'</p>').join('')||'<p>Try a skill under Tests. Only you see these rolls.</p>')
  return '<h4>Crew tests</h4>'+(data.rolls.map(r=>'<p class="test69">'+esc(r)+'</p>').join('')||'<p>Rolls made here appear for your crew.</p>')
 }
+function fieldInventory(f){
+ const ui=window.meridianEquipment,g=f.orsa127
+ if(!ui)return ''
+ const p=g||{outfit:{torso:3,legs:3,feet:3},packType:f.pack?'fieldPack':'',vest:f.gear.some(r=>r[0]==='Flak jacket'&&r[3]!=='Stored'&&+r[1]>0),helmet:f.gear.some(r=>r[0]==='Steel helmet'&&r[3]!=='Stored'&&+r[1]>0)}
+ const names=['AK','Mk 23','870','Flare','Smoke','P89','457','MP5','Uzi','M4','Sawed-off','Auto-5','M4S90']
+ const labels={med:'Medkit',food:'Ration',fresh:'Water',parts:'Spares',cartridge:'Filter',cell:'Battery',scoutPack:'Scout pack',fieldPack:'Field pack',expeditionPack:'Expedition pack',face1:'Gas mask',flak:'Flak jacket',vest:'Plate vest'}
+ const clothes={torso:['Base','Desert tunic','Wool pullover','Field shirt'],legs:['Base','Linen trousers','Thermal trousers','Cargo trousers'],outer:['None','Rain shell','Parka','Hazmat'],feet:['Bare','Vented shoes','Snow boots','Field boots'],face:['None','Gas mask']}
+ function tile(key,label,n=''){
+  return '<div class="item69">'+ui.icon(key,label)+'<span>'+esc(label)+'</span><b>'+esc(n)+'</b></div>'
+ }
+ const worn=[]
+ if(p.helmet)worn.push(tile('helmet','Helmet'))
+ if(p.vest)worn.push(tile('vest',p.plate?'Plate vest':'Flak jacket'))
+ for(const [key,list] of Object.entries(clothes))if(p.outfit?.[key])worn.push(tile(key,list[p.outfit[key]]||key))
+ if(p.packType)worn.push(tile('bag',labels[p.packType]||p.packType))
+ const guns=names.map((name,i)=>p.owned?.[i]?tile(i===0?'slungAK':'gun'+i,(p.slot===i?'◆ ':'')+name,(p.loaded?.[i]??0)+' + '+(p.reserve?.[i]??0)):'').join('')
+ const bag=Object.entries(p.bag||{}).filter(([,n])=>+n>0).map(([key,n])=>{
+  const m=/^(torso|outer|feet|legs|face)([1-3])$/.exec(key)
+  return tile(m?m[1]:key,m?clothes[m[1]][m[2]]:labels[key]||key.replace(/([A-Z])/g,' $1'),'×'+n)
+ }).join('')
+ const grid=(title,html)=>'<h4>'+title+'</h4><div class="grid69">'+(html||'<small>Empty</small>')+'</div>'
+ return '<div class="load69"><div>'+ui.model({...p,sprite:f.sprite},f.name)+'</div><div><small>'+(g?'Last combat sync · v'+esc(sheet.version):'Dossier preview · awaiting combat sync')+'</small>'+grid('Equipped',worn.join(''))+(g?grid('Weapons · loaded + reserve',guns)+grid('Carried',bag):'')+'</div></div><h4>Personnel records</h4>'
+}
 function render(){
  const a=actor()
  if(!a||!sheet)return directory()+feed()
@@ -47,11 +70,12 @@ function render(){
  '<div class="id69">'+portrait+'<div><strong>'+esc(f.name||'Unnamed')+'</strong><small>'+esc([f.call,f.role,a.operator].filter(Boolean).join(' · '))+'</small></div></div>'+
  (a.canEdit?'':'<p>Read only · Controlled by '+esc(a.operator)+'</p>')+
  track('damage','STR','AGL')+track('stress','INT','EMP')+
- '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log',...(data.gm&&selected!=='example'?['Permissions']:[])].map(k=>action('tab',k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
+ '<div class="row69 tabs69">'+['Tests','Kit','Medical','Log',...(data.gm&&selected!=='example'?['Permissions']:[])].map(k=>action('tab',k==='Kit'?'Inventory':k,k,'aria-pressed="'+(tab===k)+'"')).join('')+'</div>'
  if(tab==='Permissions')main+=permissionRows.map(p=>'<label>'+esc(p.name)+' <select data-permission="'+esc(p.id)+'">'+['none','viewer','owner'].map(level=>'<option '+(level===p.level?'selected':'')+'>'+level+'</option>').join('')+'</select></label>').join('')||'<p>No players in this campaign.</p>'
  if(tab==='Tests')main+='<div class="tests69">'+Object.entries(attrs).map(([attr,[name,...skills]])=>'<div>'+test(attr,name)+skills.map(k=>test(k,k,attr)).join('')+'</div>').join('')+'</div><div class="row69">'+test('CUF','Coolness under fire')+test('morale','Morale')+'</div><p>'+esc(f.special)+'</p>'
  if(tab==='Medical')main+='<h4>Conditions</h4><div class="conditions69">'+['Starving','Dehydrated','Sleep deprived','Hypothermic'].map(k=>action('toggle',k,k,lock+' aria-pressed="'+!!f[k]+'"')).join('')+'</div><h4>Injuries</h4>'+((f.wounds||[]).map(w=>'<p>'+esc(w.filter(Boolean).join(' · '))+'</p>').join('')||'<p>No injuries recorded</p>')+'<p>Rads · '+esc(f.temp||0)+' temporary / '+esc(f.perm||0)+' permanent</p>'
  if(tab==='Kit'){
+  main+=fieldInventory(f)
   const total=loc=>f.gear.reduce((n,g)=>n+(g[3]===loc?Number(g[1])*Number(g[2]):0),0)+f.arms.reduce((n,w)=>n+(w[13]===loc?Number(w[12]):0),0)
   main+='<div class="row69">'+action('items196','＋ Items')+'<small>Combat '+total('Combat')+' U · Pack '+total('Backpack')+' U</small></div>'
  }
