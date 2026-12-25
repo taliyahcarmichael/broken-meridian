@@ -76,7 +76,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=pack25"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=pack26"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
@@ -517,17 +517,17 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=pack25">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=pack26">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=pack26">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-s23"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=pack25">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack26">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-s23"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=pack26">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-s23"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
    html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s23','field23'))
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack25">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=5"></script><script src="'+location.origin+'/client127.js?v=pack25">')
-  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=5">'
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack26">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=6"></script><script src="'+location.origin+'/client127.js?v=pack26">')
+  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=6">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.

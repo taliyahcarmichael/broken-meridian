@@ -664,6 +664,15 @@ function trauma(seats,onDamage) {
       note(p, "Slow action spent");
       return;
     }
+    if(cmd==='bandage'){
+      if(t!==p||!p.bag.med)return
+      if(p.bleed)return act(s,p,'stabilize',turn,now,visible)
+      if(p.health>=4||p.noDamageHealing){note(p,p.health>=4?'Already at full health':'Food and water required');return}
+      if(turn>=0)p.slow=false
+      p.vx=p.vy=0
+      p.action={name:'bandage',target:p.id,start:now,duration:3000,progress:0}
+      return
+    }
     if(truck173&&['exam','splint','dress','treat','purge'].includes(cmd)){
       const error=medical(p,t,cmd,visible)
       if(error){note(p,error);return}
@@ -694,6 +703,14 @@ function trauma(seats,onDamage) {
   function finish(p, a, visible) {
     const t = get(a.target), s = seats.get(p.id);
     if (!close(p, t) || !visible(t) || !p.health){note(p,'Patient out of reach');return}
+    if(a.name==='bandage'){
+      if(t!==p||!p.bag.med||p.health>=4||p.noDamageHealing||p.bleed){note(p,'Treatment interrupted');return}
+      if(!--p.bag.med)delete p.bag.med
+      p.health++
+      onDamage?.(p,-1)
+      note(p,'Dressing applied · +1 HP')
+      return
+    }
     if(truck173&&['exam','splint','dress','treat','purge'].includes(a.name)){
       note(p,medical(p,t,a.name,visible,true));return
     }
@@ -1201,7 +1218,7 @@ function targets() {
   return [[843, 448], [345, 429], [608, 281]].map(([x, y], i) => ({ x, y, hp: 4, helmet: i ? 1 : 0, vest: i === 2 ? 2 : 0, id: 5 + i }));
 }
 function move(p, input, turn) {
-  if (p.suppressed || p.health === 0 || p.action && ["pick", "force", "strike", "takedown", "lift", "lower", "vault", "aid", "stabilize","exam","dress","splint","treat","purge"].includes(p.action.name)) return 0;
+  if (p.suppressed || p.health === 0 || p.action && ["pick", "force", "strike", "takedown", "lift", "lower", "vault", "bandage", "aid", "stabilize","exam","dress","splint","treat","purge"].includes(p.action.name)) return 0;
   if (turn !== -1 && (p.id !== turn || p.left <= 0)) {
     p.vx = p.vy = 0;
     return 0;
@@ -2273,7 +2290,7 @@ function room(storage = null, all = false, directory = []) {
           care.release(p);
         }
       }
-      if (["exam","dress","splint","treat","purge","aid","stabilize"].includes(a.name)) care.finish(p, a, (t) => sees(p, t, [], fields));
+      if (["exam","dress","splint","treat","purge","bandage","aid","stabilize"].includes(a.name)) care.finish(p, a, (t) => sees(p, t, [], fields));
       if (a.name === "reload") {
         finishReload(p,a)
       }
@@ -3019,6 +3036,10 @@ function room(storage = null, all = false, directory = []) {
           work175(p,true);note(p, "Plate patched");
           broadcast();
           return;
+        }
+        if(m.cmd==='use'&&m.item==='med'){
+          care.act(s,p,'bandage',turn,now,()=>true)
+          broadcast();return
         }
         if (m.cmd === "use") {
           const k = m.item;

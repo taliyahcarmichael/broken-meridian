@@ -87,3 +87,19 @@ b.send('unwear',{item:'helmet'})
 assert.equal(q.helmet,1)
 assert.ok(!q.bag.helmet)
 console.log('Gear swap, condition, cargo and rollback passed')
+const patient=field(),actor=patient.p
+actor.health=2
+actor.bag.med=2
+patient.send('use',{item:'med'})
+assert.equal(actor.action.name,'bandage')
+patient.send('use',{item:'med'})
+assert.equal(actor.bag.med,2)
+clock+=3200
+patient.get()
+assert.equal(actor.health,3)
+assert.equal(actor.bag.med,1)
+actor.health=4
+patient.send('use',{item:'med'})
+assert.ok(!actor.action)
+assert.equal(actor.bag.med,1)
+console.log('Timed dressing, repeated presses and full health passed')

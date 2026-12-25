@@ -82,25 +82,100 @@
   return '<i class="pic-'+k+'"><u style="width:min(100cqw,'+(100*w/h)+'cqh);aspect-ratio:'+w+'/'+h+';background-size:'+167200/w+'% '+94100/h+'%;background-position:'+100*x/(1672-w)+'% '+100*y/(941-h)+'%"></u></i>'
  }
  let weaponArt,root,view,selected='',prefs,identity,dragging,refresh
+ function model(p,natalia){
+  const o=p.outfit||{},src=location.origin+'/field-pack.webp'
+  const art=(x,y,w,h,sx,sy,sw,sh,clip='',filter='') =>'<foreignObject x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:url('+src+') '+100*sx/(1672-sw)+'% '+100*sy/(941-sh)+'% / '+167200/sw+'% '+94100/sh+'% no-repeat;clip-path:'+clip+';filter:'+filter+'"></div></foreignObject>'
+  const body=(clip='',filter='')=>art(0,0,200,469,175,151,200,469,clip,filter)
+  const tint=['','sepia(.7) brightness(1.25)','saturate(.45) brightness(.72)']
+  let layers=body()
+  if(!natalia)layers+='<path fill="#0b1519" d="M54 0H150V57H100L91 135H73L70 66H54Z"/><path fill="#736c57" stroke="#312e26" stroke-width="5" d="M81 12L105 3L125 12L131 33L124 54L106 62L87 51Z"/>'
+  const outer=['','hue-rotate(60deg) saturate(.65)','grayscale(.75) brightness(1.35)','sepia(1) saturate(3) brightness(1.35)'][o.outer]||tint[o.torso]||''
+  if(outer)layers+=body('polygon(12% 36%,23% 18%,36% 14%,51% 22%,69% 15%,81% 23%,85% 36%,76% 37%,73% 27%,34% 29%,28% 36%)',outer)
+  if(!p.vest)layers+=art(61,73,106,103,435,299,41,73,'polygon(12% 0,27% 0,42% 10%,76% 4%,91% 14%,99% 100%,1% 100%,5% 50%)',outer)
+  else if(!p.plate||p.vest===1)layers+=body('polygon(36% 20%,74% 19%,82% 36%,33% 36%)','grayscale(.7) brightness(.78)')
+  if(o.outer===2)layers+='<path d="M65 74L73 58L88 54L103 68L129 69L136 57L147 79L116 92L89 82Z" fill="#90816b" stroke="#352d23" stroke-width="5"/><path d="M70 75L78 61L90 63L113 79L139 70" stroke="#cab896" stroke-width="6" fill="none"/>'
+  if(o.outer===3||o.legs)layers+=body('polygon(32% 40%,73% 40%,81% 58%,76% 69%,79% 84%,54% 84%,53% 52%,33% 85%,10% 85%,18% 72%)',o.outer===3?outer:tint[o.legs])
+  if(o.feet)layers+=body('polygon(0 85%,100% 85%,100% 100%,0 100%)',o.feet===1?'sepia(.9) brightness(1.8)':'grayscale(1) brightness(1.45)')
+  if(o.face)layers+=art(91,17,59,58,46,283,104,101,'polygon(5% 24%,24% 6%,75% 5%,91% 18%,92% 42%,100% 54%,98% 78%,77% 99%,31% 94%,10% 68%,0 44%)')
+  if(p.helmet)layers+=art(59,-8,86,53,44,170,106,94,'polygon(3% 96%,9% 48%,25% 15%,48% 4%,73% 6%,90% 23%,100% 50%,74% 50%,49% 66%,33% 88%)')
+  return '<svg class="model" aria-label="Current equipment" viewBox="0 -8 200 477">'+layers+'</svg>'
+ }
+ function preferences(p,name,id){
+  const key='meridian.pack.1.'+(p.file200||name||id)
+  if(identity!==key){
+    identity=key;selected='';prefs=null
+    try{prefs=JSON.parse(localStorage.getItem(key))}catch{}
+    if(!Array.isArray(prefs?.quick)||prefs.quick.length!==6)prefs={quick:['gun0','med','food','cell','gun1','suppressor']}
+  }
+  return key
+ }
+ function count(p,k){
+   if(!k)return ''
+   if(/^gun\d+$/.test(k))return p.owned[+k.slice(3)]?p.loaded[+k.slice(3)]:''
+   const m=/^mag(\d+)_(\d+)$/.exec(k)
+   if(m)return p.mags?.[m[1]]?.[m[2]]??''
+   if(k==='flare'||k==='smoke')return p.loaded[k==='flare'?3:4]||''
+   if(['ak','pistol','shell'].includes(k)){
+    const i=['ak','pistol','shell'].indexOf(k)
+    return p.reserve[i]-(p.mags?.[i]||[]).reduce((a,n)=>a+n,0)||''
+   }
+   return p.bag[k]||''
+ }
+ function usePin(k,{p,send,equip,close,inspect,hint}){
+   if(!k||count(p,k)==='')return hint('Empty quick slot')
+   if(p.action||p.drag||p.carrying>=0)return hint('Hands busy')
+   if(/^gun\d+$/.test(k)||['flare','smoke'].includes(k)){
+     close();return equip(k==='flare'?3:k==='smoke'?4:+k.slice(3))
+   }
+   let cmd
+   const m=/^mag(\d+)_(\d+)$/.exec(k)
+   if(m&&+m[1]===p.slot&&count(p,k)&&!p.holstered)cmd={cmd:'reload',weapon:p.slot,mag:+m[2]}
+   else if(['food','fresh','cell','med'].includes(k))cmd={cmd:'use',item:k}
+   else if(k==='suppressor')cmd={cmd:'toggleCan',item:k}
+   else if(k==='cartridge')cmd={cmd:'tractor',key:'wear:filter:1'}
+   else if(/^(helmet|flak|vest|damagedVest|(face|outer|torso|legs|feet)\d)$/.test(k))cmd={cmd:'wear',item:k}
+   else if(k.endsWith('Pack'))cmd={cmd:'swapPack',item:k}
+   else return inspect(k)
+   close();send(cmd)
+ }
+ let hud,signature,live
+ window.fieldQuickUse=i=>{
+   if(!live||!live.ready())return
+   usePin(prefs.quick[i],live)
+ }
+ window.fieldQuickHUD=ctx=>{
+   live=ctx;weaponArt=ctx.weaponArt
+   const {p,name,id,host,items,guns}=ctx
+   preferences(p,name,id)
+   if(!hud){
+     hud=document.createElement('div');hud.id='quick26';host.append(hud)
+     host.classList.add('pinned')
+     hud.onclick=e=>{
+       const b=e.target.closest('[data-quick]')
+       if(b)window.fieldQuickUse(+b.dataset.quick)
+     }
+   }
+   const sig=identity+'|'+p.slot+'|'+p.holstered+'|'+prefs.quick.map(k=>k+':'+count(p,k)).join('|')
+   if(signature===sig)return
+   signature=sig
+   hud.innerHTML=prefs.quick.map((k,i)=>{
+     const n=count(p,k),label=k?(items[k]?.[0]||guns[+k.slice(3)]?.name||(/^mag/.test(k)?'Magazine':k)):'Unassigned'
+     return '<button data-quick="'+i+'" title="'+esc(label)+'" aria-label="'+(i+1)+' '+esc(label)+'" class="'+(k==='gun'+p.slot&&!p.holstered?'chosen':'')+'" '+(n===''?'disabled':'')+'><kbd>'+(i+1)+'</kbd>'+(k?icon(k,label):'')+'<b>'+n+'</b></button>'
+   }).join('')
+ }
  window.fieldPack=ctx=>{
   const {host,p,f,items,guns,clothes,weight,source,stock,send,close,open,used,limit,enabled,gear,footer}=ctx
   weaponArt=ctx.weaponArt
   if(!root){
     root=host.attachShadow({mode:'open'})
-    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=5"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
+    root.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-pack.css?v=6"><div class="sheet"></div><div class="tip" role="tooltip" hidden></div>'
     view=root.querySelector('.sheet')
     new MutationObserver(()=>{if(host.hidden){selected='';dragging=null;parent.document.querySelector('#fieldTools')?.style.removeProperty('visibility')}}).observe(host,{attributes:true,attributeFilter:['hidden']})
   }
   if(dragging){refresh=()=>window.fieldPack(ctx);return}
   parent.document.querySelector('#fieldTools')?.style.setProperty('visibility','hidden')
   host.onclick=null
-  const key='meridian.pack.1.'+(p.file200||ctx.name||f.id)
-  if(identity!==key){
-    identity=key;selected=''
-    prefs=null
-   try{prefs=JSON.parse(localStorage.getItem(key))}catch{}
-    prefs??={positions:{},quick:['gun0','med','food','cell','gun1','suppressor']}
-  }
+  const key=preferences(p,ctx.name,f.id)
   const redraw=()=>window.fieldPack(ctx)
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}redraw()}
   const list=[],worn=[],near=[],groups=[[],[],[]]
@@ -190,7 +265,7 @@
   }
   const describe=t=>[t.info,compare(t),t.w?t.w+' × '+t.h+' cells':'',names[t.key]?({scoutPack:12,fieldPack:24,expeditionPack:36})[t.key]+' cells when worn':'',
     t.key==='suppressor'&&t.place==='carry'?(f.stealth?.mod?.life||f.stealth?.nextLife||0)+'/80 uses':'',
-    ({food:'Eat to restore energy and reduce hunger',cell:'Restores flashlight battery',med:'Used during medical aid',parts:'Equipment and vehicle repairs',ak:'Loose rifle ammunition',pistol:'Loose pistol ammunition'})[t.key]].filter(Boolean).join(' · ')
+    ({food:'Eat to restore energy and reduce hunger',cell:'Restores flashlight battery',med:'Self-treatment · 3 seconds · +1 HP',parts:'Equipment and vehicle repairs',ak:'Loose rifle ammunition',pistol:'Loose pistol ammunition'})[t.key]].filter(Boolean).join(' · ')
   function hover(e){
     const el=e.target.closest('[data-id]'),t=all.find(a=>a.id===el?.dataset.id)
     if(!t||dragging){tip.hidden=true;return}
@@ -228,7 +303,10 @@
     if(['helmet','vest','flak','damagedVest'].includes(k))commands+=action('wear','Fit')
     const garment=k.match(/^(face|legs|torso|outer|feet)(\d)$/)
     if(garment)commands+=action('garment','Wear',garment[1]+':'+garment[2])
-    if(k==='med')detail='Used automatically during Medical Aid'
+    if(k==='med'){
+      detail='Self-treatment · 3 seconds · +1 HP. Bleeding requires stabilization.'
+      commands+=action('use',p.bleed?'Stabilize':'Apply dressing',k,!p.bleed&&p.health>=4)
+    }
     if(k==='cartridge')commands+=action('garment','Replace filter','filter:1',!p.outfit?.face)
     if((k==='suppressor'||focus===active)&&mod&&(mod.mod||mod.spares)){
       const life=mod.mod?.life||mod.nextLife
@@ -241,7 +319,7 @@
   const operator=p.sprite==='natasha'||/natasha|natalia/i.test(ctx.name)
   const prev=[...view.querySelectorAll('.scroll')].map(el=>el.scrollTop)
   view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><small class="vitals">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</small><button data-op="close">ESC ×</button></div>
-  <main><section><h2>Equipped</h2><div class="gear">${operator?icon('natalia','Natalia'):icon('bag','Field pack')}${worn.map(t=>tile(t,'slot')).join('')}</div>
+  <main><section><h2>Equipped</h2><div class="gear">${model(p,operator)}${worn.map(t=>tile(t,'slot')).join('')}</div>
   <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats" aria-label="Equipment totals">${totals}</div>
   <div class="climate">${climate?'Comfort '+climate.low+' to '+climate.high+'°C':'Protection'} · ${weight?.over?'Overloaded':weight?(weight.limit-weight.kg).toFixed(1)+' kg free':'HP '+p.health+'/4'}</div></section>
   <section class="carried"><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>
@@ -249,7 +327,7 @@
   ${f.loot.options.map(o=>'<button class="source '+(source?.id===o.id?'active':'')+'" data-source="'+o.id+'">'+esc(o.name)+'</button>').join('')}
   ${source?(source.bay?gear:'')+nearHTML+(near.length?action('take','Take all [A]','all'):stock?'<p>Empty</p>':'<p>Searching…</p>'):f.loot.options.length?'':'<p>Move closer to a container, body or loose supplies.</p>'}
   </div></section><section><h2>Actions</h2><div class="scroll">${p.notice?'<small role="status">'+esc(p.notice)+'</small>':''}<div class="inspect">${icon(k,focus.label)}<div><strong>${esc(focus.label)}</strong><p>${esc(detail||describe(focus)||('Quantity '+focus.n))}</p></div></div>${commands}${k==='intel'?footer:''}</div></section></aside></main>
-  <footer><div><strong>${weight?weight.kg+' / '+weight.limit+' kg':used+' / '+limit+' slots'}</strong><progress class="${weight?.over?'over':''}" max="${weight?.limit||limit}" value="${weight?.kg??used}"></progress></div><span>Quick slots<small>1–6 select</small></span>
+  <footer><div><strong>${weight?weight.kg+' / '+weight.limit+' kg':used+' / '+limit+' slots'}</strong><progress class="${weight?.over?'over':''}" max="${weight?.limit||limit}" value="${weight?.kg??used}"></progress></div><span>Quick slots<small>1–6 use</small></span>
   ${prefs.quick.map((key,i)=>{const t=list.find(a=>a.key===key);return '<div data-pin="'+i+'"><small>'+(i+1)+'</small>'+(t?tile(t):'')+'</div>'}).join('')}</footer>`
   view.querySelectorAll('.scroll').forEach((el,i)=>el.scrollTop=prev[i]||0)
   const run=(op,key,shift=false)=>{
@@ -274,6 +352,9 @@
     if(!el||el.disabled)return
     const d=el.dataset
     if(d.source!=null)return open(f.loot.options.find(o=>o.id===+d.source))
+    if(d.id&&el.closest('[data-pin]')&&enabled){
+      return usePin(prefs.quick[+el.closest('[data-pin]').dataset.pin],{...ctx,hint:()=>{},inspect:k=>{selected=list.find(t=>t.key===k)?.id;redraw()}})
+    }
     if(d.id){selected=d.id;redraw();return}
     run(d.op||d.action,d.key,e.shiftKey)
   }
