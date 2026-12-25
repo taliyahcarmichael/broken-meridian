@@ -69,12 +69,39 @@ const visibility=document.createElement('button')
 visibility.type='button'
 $('#share').after(visibility)
 visibility.onclick=()=>{if(!officeGM||!pc||remote)return;pc.gmOnly=!pc.gmOnly;save();controls()}
-async function refresh(){
- const {rows,gm}=await register('roster');officeGM=gm
+let registerRows=[],generation=0,opening=0
+const unsaved=r=>r&&!!(r._pending||pending.has(r)||busy.has(r))
+function reconcile(rows){
+ registerRows=rows
+ const byId=new Map(rows.map(r=>[r.id,r]))
+ roster=roster.filter(r=>{
+  const entry=byId.get(r.id)
+  return unsaved(r)||(entry?.edit&&entry.version===r._version)
+ })
  visitors=rows.filter(r=>!roster.some(a=>a.id===r.id))
  $('#online').textContent='Campaign register · '+rows.length
  if(pc)rosterView()
+}
+async function refresh(){
+ const seq=++generation
+ const {rows,gm}=await register('roster')
+ if(seq!==generation)return registerRows
+ officeGM=gm
+ reconcile(rows)
  return rows
+}
+async function reloadCabinet(){
+ const selectedRecord=pc,originalTab=tab
+ const rows=await refresh()
+ if(!selectedRecord||pc!==selectedRecord||unsaved(selectedRecord))return
+ const entry=rows.find(r=>r.id===selectedRecord.id)
+ if(!entry){
+  if(rows.length)await read(rows[0].id)
+  else select(blank())
+ }else if(entry.version!==selectedRecord._version||remote===!!entry.edit){
+  await read(entry.id)
+  if(pc.id===entry.id){tab=originalTab;current=0;draw()}
+ }
 }
 function queue(r){
  r._pending=true;clearTimeout(pending.get(r))
@@ -85,10 +112,13 @@ async function sync(r){
  clearTimeout(pending.get(r));pending.delete(r);busy.add(r)
  try{
   const result=await register('save',{file:r.id,version:r._version||0,data:payload(r)})
-  r._version=result.version;r._pending=pending.has(r);dirty=r._pending
+  r._version=result.version;r._pending=pending.has(r);if(pc===r)dirty=r._pending
+  ++generation
+  const entry={id:r.id,version:r._version,name:r.name,edit:true}
+  reconcile(registerRows.some(a=>a.id===r.id)?registerRows.map(a=>a.id===r.id?entry:a):[...registerRows,entry])
   if(pc===r){status(r._pending?'Saving…':'Saved on server');rosterView()}
   return true
- }catch(e){r._pending=true;dirty=true;if(pc===r)status(e.message);return false}
+ }catch(e){r._pending=true;if(pc===r){dirty=true;status(e.message);rosterView()};return false}
  finally{busy.delete(r);if(pending.has(r))sync(r);else if(pc===r)controls()}
 }
 function controls(){
@@ -97,16 +127,23 @@ function controls(){
  $('#share').hidden=remote||!pc._pending;$('#share').textContent='Retry server save';$('#share').disabled=busy.has(pc)
 }
 $('#share').onclick=()=>sync(pc)
-$('#refresh').onclick=()=>refresh().catch(e=>status(e.message))
+$('#refresh').onclick=()=>reloadCabinet().catch(e=>status(e.message))
 async function read(id){
- const rows=await refresh(),entry=rows.find(a=>a.id===id)
+ const seq=++opening
+ const rows=await refresh()
+ if(seq!==opening)return
+ const entry=rows.find(a=>a.id===id)
+ const draft=roster.find(a=>a.id===id&&unsaved(a))
+ if(draft)return select(draft)
  if(!entry)throw Error('Dossier unavailable to this crew.')
  const {file,version}=await register('read',{file:id})
+ if(seq!==opening||!registerRows.some(a=>a.id===id&&a.edit===entry.edit))return
  const existing=roster.find(a=>a.id===id)
- if(existing?._pending)return select(existing)
- const record=Object.assign(existing||{},blank(),file,{_version:version})
- if(entry.edit&&!existing)roster.push(record)
- visitors=rows.filter(a=>!roster.some(r=>r.id===a.id))
+ if(unsaved(existing))return select(existing)
+ const record={...blank(),...file,_version:version}
+ roster=roster.filter(r=>r.id!==id)
+ if(entry.edit)roster.push(record)
+ visitors=registerRows.filter(a=>!roster.some(r=>r.id===a.id))
  select(record,!entry.edit);return record
 }
 const items=[
@@ -174,7 +211,7 @@ function save(){
  if(!pc.id){pc.id=crypto.randomUUID();roster.push(pc)}
  dirty=true;queue(pc);controls();status('Saving to server…')
 }
-function select(r,guest=false){remote=guest;pc=r;controls();status(r._pending?'Changes awaiting server':r._version?'Saved on server':'Choose or create a dossier');tab=0;current=0;draw();closedFile()}
+function select(r,guest=false){opening++;dirty=!!r._pending;remote=guest;pc=r;controls();status(r._pending?'Changes awaiting server':r._version?'Saved on server':'Choose or create a dossier');tab=0;current=0;draw();closedFile()}
 function create(r){r=payload(r);r.id=crypto.randomUUID();roster.push(r);select(r);save()}
 async function natalia216(){
  const result=await register('natasha')
@@ -187,8 +224,9 @@ async function launch(){
  else select({...blank(),name:''})
 async function refreshDossier(target){
  const id=target||pc?.id
- if(!id||!pc)return
- if(pc._pending||busy.has(pc))return
+ if(!pc)return
+ if(unsaved(pc))return refresh().catch(e=>status(e.message))
+ if(!target)return reloadCabinet().catch(e=>status(e.message))
  try{await read(id);if(target)openFile()}catch(e){status(e.message)}
 }
 window.refreshDossier=refreshDossier
@@ -198,9 +236,7 @@ window.openWatchFile=async(id,page)=>{
   if(!await safeLeave())return
  }
  if(id&&pc?.id!==id){
-  const own=roster.find(r=>r.id===id)
-  if(own)select(own)
-  else await refreshDossier(id)
+  await refreshDossier(id)
   if(pc?.id!==id){status('Linked dossier unavailable');return}
  }
  if(!id&&remote&&roster.length)select(roster[0])
@@ -214,20 +250,19 @@ window.dispatchEvent(new Event('watchready'))
 let drawerObservers=[]
 function rosterView(){
  const list=$('#list'),pos=[list.scrollLeft,list.scrollTop]
- const rows=[...roster,...visitors]
+ const rows=registerRows.map(entry=>roster.find(r=>r.id===entry.id)||entry)
+ for(const draft of roster)if(!rows.some(r=>r.id===draft.id))rows.push(draft)
  if(list.children.length!==rows.length){
   drawerObservers.forEach(o=>o.disconnect())
   list.innerHTML=rows.map(()=>'<button class="drawer"><span></span><small></small></button>').join('')
   drawerObservers=[...list.children].map(finish)
  }
  rows.forEach((r,i)=>{
-  const el=list.children[i],guest=i>=roster.length
-  delete el.dataset.open;delete el.dataset.read
-  if(guest)el.dataset.read=r.id
-  else el.dataset.open=i
+  const el=list.children[i],entry=registerRows.find(a=>a.id===r.id)
+  el.dataset.read=r.id
   el.setAttribute('aria-pressed',r.id===pc.id)
   el.querySelector('span').textContent=r.name||'Unnamed record'
-  el.querySelector('small').textContent=guest?'Public · view':r.sample?'Example':'Campaign dossier'
+  el.querySelector('small').textContent=r._pending||!entry?'Unsaved · local':!entry.edit?'Public · view':r.sample?'Example':'Campaign dossier'
  })
  list.scrollTo(...pos)
 }
@@ -416,10 +451,10 @@ async function safeLeave(){return !dirty||await ask('Your last changes may not b
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||!pc)return
  if(b.dataset.test)return sheetTest(b.dataset.test,b.textContent)
- const {open,tab:t,track,add,del}=b.dataset
- if(open!=null&&await safeLeave()){sound('drawer');select(roster[open])}
+ const {tab:t,track,add,del}=b.dataset
  if(t!=null){current=0;tab=Number(t);draw();sound();if(matchMedia('(max-width:740px)').matches)b.scrollIntoView({inline:'nearest',block:'nearest'});if(desk.getBoundingClientRect().top<0)desk.scrollIntoView()}
- if(b.dataset.read&&await safeLeave())await read(b.dataset.read).catch(e=>status(e.message))
+ const file=b.dataset.read
+ if(file&&await safeLeave()){sound('drawer');await read(file).catch(e=>status(e.message))}
  if(b.dataset.slot!=null){current=+b.dataset.slot;draw();sound()}
  if(remote)return
  if(b.dataset.issue!=null){
