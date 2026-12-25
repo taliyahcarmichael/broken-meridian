@@ -25,3 +25,43 @@ aside button img{flex-shrink:0}
 
 #info h1 button{font:inherit;color:inherit;background:transparent;border:0;padding:0;text-align:left;text-transform:inherit}
 #titleForm input{min-width:0;flex:1}#titleForm button{flex:none}
+
+/* Theatre stage */
+#stage{container-type:inline-size}
+#info,#speech{position:relative;z-index:3}
+#info{background:linear-gradient(#0e1013af,transparent);margin:-7px -7px 0}
+#info h1{font-size:clamp(16px,2.2cqw,31px);text-shadow:1px 2px 4px #000}
+#info h1 button{text-shadow:inherit}
+#speech{margin-top:auto;padding-block:8px;background:#141611ed}
+#say{margin-top:6px}
+#cast{position:relative;inset:auto;margin:0 -8px;padding:0;display:flex;align-items:end;mask-image:linear-gradient(black 76%,transparent)}
+#cast .actor{background:none;border:0;box-shadow:none;min-height:0;padding:0;display:block;transform:none;filter:brightness(.64) saturate(.65)}
+#cast .actor:is(.focus,:hover,:focus-visible),#cast .actor:only-child{filter:none}
+#cast.duet .actor{position:absolute;width:35%;height:100%;bottom:0}
+.duet .left{left:-3%}
+.duet .right{right:-3%}
+#cast .actor img{width:100%;height:100%;object-fit:contain;object-position:center bottom;aspect-ratio:auto}
+#cast .flip img{transform:scaleX(-1)}
+#cast .soft img{mask-image:radial-gradient(ellipse at 50% 75%,black 28%,transparent 70%)}
+#cast .actor span{position:absolute;left:5%;bottom:21%;width:90%;padding:5px;background:#10110ee6;color:var(--gold);opacity:0}
+#cast .actor:is(:hover,:focus-visible) span{opacity:1}
+#cast.ensemble{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);padding-top:16vh;gap:0}
+#cast.ensemble .actor{width:100%;height:100%}
+#caption,#caption.narration{left:50%;translate:-50% 0;width:min(36%,590px);max-width:none;max-height:none;padding:7px 0;background:none;border:none;box-shadow:none;color:#fff0c9;font:clamp(15px,1.45cqw,21px)/1.55 OrsaGrid,monospace;pointer-events:none}
+#caption.narration{width:min(47%,800px);font-size:clamp(16px,1.7cqw,25px)}
+#caption.bubble:after{display:none}
+#caption b{margin-bottom:7px;letter-spacing:2px;color:#edb66d}
+#caption div{pointer-events:auto;white-space:pre-wrap;overscroll-behavior:contain}
+#caption:before{content:'';position:absolute;z-index:-1;inset:-75% -36%;background:var(--ink-art) center/100% 100% no-repeat}
+#caption.narration:before{inset:-99% -37%;animation:ink-tide 21s ease-in-out infinite alternate}
+@keyframes ink-tide{from{transform:translate(-2%,-3%) rotate(-1.8deg)}50%{transform:translate(1%,3%) scale(1.04)}to{transform:translate(2%,-1%) rotate(2deg) scale(1.02)}}
+@container(max-width:700px){
+ #caption,#caption.narration{width:71%}
+ #cast.duet .actor{width:51%;height:68%}
+ #info small{display:none}
+ #info .bar{padding:4px}
+ #speech{padding:6px}
+ #speech .row>b{display:none}
+}
+@media(max-height:530px){#cast.ensemble{padding-top:7vh}#info small,#info .bar{display:none}#speech{padding:5px}#say{margin-top:1px}}
+@media(prefers-reduced-motion:reduce){#caption.narration:before{animation:none}}

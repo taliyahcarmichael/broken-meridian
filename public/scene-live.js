@@ -28,27 +28,47 @@ function conditions(){
  }
 }
 const caption=$('#caption')
+// Paint a single reusable matte. Only the matte moves, never the reading surface.
+function inkMatte(){
+ let seed=47
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ const curve=x=>Math.sign(x)*Math.pow(Math.abs(x),.53)
+ let edge='',spots=''
+ for(let i=0;i<800;i++){
+  const a=i*Math.PI/400,c=Math.cos(a),s=Math.sin(a)
+  const r=1+.028*Math.sin(13*a)+.018*Math.sin(23*a)+rand()*.055
+  const x=500+337*curve(c)*r,y=250+161*curve(s)*r
+  edge+=(i?'L':'M')+Math.round(x)+' '+Math.round(y)
+  const d=rand()**3*75,t=rand()**4*7+.45
+  spots+='<circle cx="'+Math.round(x+c*d*1.25)+'" cy="'+Math.round(y+s*d)+'" r="'+t.toFixed(1)+'"/>'
+  if(rand()<.09)spots+=' <path d="M'+Math.round(x-5)+' '+Math.round(y-4)+'l10 8 '+Math.round(c*d*1.25)+' '+Math.round(s*d)+'Z"/>'
+  if(s>.7&&rand()<.035)spots+='<rect x="'+Math.round(x)+'" y="'+Math.round(y-16)+'" width="3" height="'+Math.round(32+rand()*60)+'" rx="1.5"/>'
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" preserveAspectRatio="none"><g fill="#18191b"><path d="'+edge+'Z"/>'+spots+'</g></svg>'
+ caption.style.setProperty('--ink-art','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')
+}
+inkMatte()
+let lineStamp=''
 function floatLine(msg){
- caption.hidden=!!msg.private
- if(caption.hidden)return
- caption.dataset.actor=msg.actor??''
- const label=msg.actor==null?msg.who:name(msg.actor)
- caption.innerHTML='<b>'+esc(label.toUpperCase())+'</b><div>'+esc(msg.line)+'</div>'
+ const narrating=latest.theatre.delivery==='Narrate'
+ const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating])
+ caption.hidden=false
+ caption.className=narrating?'narration':'bubble'
+ if(key!==lineStamp){
+  lineStamp=key
+  caption.innerHTML='<b>'+esc(msg.who.toUpperCase())+'</b><div tabindex="0">'+esc(msg.line)+'</div>'
+ }
  positionCaption()
 }
 function positionCaption(){
  if(caption.hidden)return
  const stage=$('#stage').getBoundingClientRect()
- const actor=$('[data-a="actor'+caption.dataset.actor+'"]')?.getBoundingClientRect()
- const top=$('#info').getBoundingClientRect().bottom-stage.y
- const end=(actor?.top??$('#cast .actor')?.getBoundingClientRect().top??$('#speech').getBoundingClientRect().top)-stage.y-16
- const x=actor?actor.x+actor.width/2-stage.x:stage.width/2
- caption.className=actor?'bubble':'narration'
- const left=Math.max(11,Math.min(x-caption.offsetWidth/2,stage.width-caption.offsetWidth-13))
- caption.style.left=left+'px'
- caption.style.setProperty('--tip',x-left+'px')
- caption.lastChild.style.maxHeight=Math.min(154,Math.max(36,end-top-49))+'px'
- caption.style.top=Math.max(top,actor?end-caption.offsetHeight:(top+end-caption.offsetHeight)/2)+'px'
+ const top=$('#info').getBoundingClientRect().bottom-stage.top
+ const end=($('#speech').offsetHeight?$('#speech').getBoundingClientRect().top:stage.bottom)-stage.top
+ const space=Math.max(0,end-top)
+ const narration=caption.classList.contains('narration')
+ caption.lastChild.style.maxHeight=Math.max(24,Math.min(space-42,space*(narration ? .65 : .48)))+'px'
+ caption.style.top=top+Math.max(0,(space-caption.offsetHeight)*(narration ? .66 : .23))+'px'
 }
 const resizeCaption=new ResizeObserver(positionCaption)
 for(const id of ['#stage','#cast','#info','#speech'])resizeCaption.observe($(id))
@@ -57,7 +77,7 @@ let roster=[],gm,room,scene,performer,observer,actors=[],gallery=[],lines=[],wea
 let send,tool,open=false,tab=0,fold=false,query='',kind=0,drag=null,voice='',stamp='',lastImage='',lastPanel='',lastLog='',timer
 let all=[],cast=[],latest,context=''
 const modes=['Cinematic','Conversation','Radio'],tabs=['Cast','Backdrops','Atmosphere','Actions']
-const defaults=[['station','Bereza Station','/bereza-station.webp'],['works','Korel Works','/korel-station.webp'],['port','Port Sava','/watch208.webp']]
+const defaults=[['wastes','Meridian · Last Light','/tom-rail.webp'],['station','Bereza Station','/bereza-station.webp'],['works','Korel Works','/korel-station.webp'],['port','Port Sava','/watch208.webp']]
 const hero=a=>a.key.startsWith('hero:')
 const name=i=>cast[i]?.masked?'Unknown':cast[i]?.name||'Narrator'
 const picture=a=>a?.masked?'':(a?.source==='custom'?a.custom:a?.source==='art'?a.art:null)||a?.portrait||a?.art||''
@@ -99,16 +119,24 @@ function render(){
  weather=state.weather||'Clear';time=state.time||'';setting=state.setting||'Indoors'
  $('#stage').className=mode.toLowerCase()
  $('#world').style.filter='brightness('+(state.light??100)+'%)'
- backdrop(state.image||(room.backgroundArt?'legacy':scene.art?'map':'station'))
+ backdrop(state.image||(room.backgroundArt?'legacy':scene.art?'map':'wastes'))
  conditions()
  $('#modes').innerHTML=gm?modes.map((v,i)=>btn('mode'+i,v,v===mode,['scene','talk','radio'][i])).join(''):'<b>'+mode.toUpperCase()+'</b>'
  $('#roles').innerHTML=(gm?btn('yt','YouTube',false,'play')+btn('director','Director',open):'')+btn('chat','Table chat')
  $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO':'THE LONG ROAD')+'</small><h1>'+(gm?btn('edittitle',esc(state.title||'Untitled scene')):esc(state.title||'Untitled scene'))+'</h1></div><div class="bar"><b>'+esc(time)+'</b>'+setting.toUpperCase()+' · '+weather.toUpperCase()+'</div>'
  const stage=$('#cast')
  const current=cast.findIndex(a=>a.key===(room.focus||latest?.theatre.key))
- stage.className=cast.length>6?'many':''
- stage.style.setProperty('--cols',Math.ceil(cast.length/2))
- stage.innerHTML=mode==='Cinematic'?'':cast.map((a,i)=>'<button draggable="'+gm+'" class="actor '+(current===i?'focus':'')+'" data-a="actor'+i+'"><em>'+(current===i?(mode==='Radio'?'ON AIR':room.focus?'FOCUS':'SPEAKING'):a.key===performer?'YOU':hero(a)?'PLAYER':'CONTACT')+'</em>'+pic(a)+'<span>'+esc(name(i))+'</span></button>').join('')
+ stage.className=cast.length>2?'ensemble':'duet'
+ stage.style.setProperty('--cols',cast.length>6?Math.ceil(cast.length/2):cast.length)
+ stage.innerHTML=mode==='Cinematic'?'':cast.map((a,i)=>{
+  const right=cast.length===2?i===1:cast.length>2&&i>=cast.length/2
+  const preset=!a.masked&&a.source!=='custom'&&a.source!=='art'&&hero(a)&&
+   (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
+  const src=preset?'/tom-'+preset+'.webp':picture(a)||'/scene-silhouette.svg'
+  const flip=preset&&right===(preset==='natalia')
+  const classes=['actor',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'?'cutout':'soft']
+  return '<button draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span></button>'
+ }).join('')
  speech()
  panel()
 }
@@ -119,9 +147,9 @@ function speech(){
  const label=i>=0?name(i):latest?.speaker||'Narrator'
  if(!cast.some(a=>a.key===voice))voice=''
  const select=gm?'<select aria-label="Speaker"><option value="">Narrator</option>'+cast.map((a,j)=>'<option value="'+j+'" '+(voice===a.key?'selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>':''
- $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(latest?'<p>'+esc(latest.text)+'</p>':'')+(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
+ $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
  if(active)$('#say input')?.focus()
- if(latest)floatLine({actor:i<0?null:i,who:label,line:latest.text})
+ if(latest)floatLine({who:label,line:latest.text})
  else caption.hidden=true
 }
 function panel(){
@@ -322,7 +350,7 @@ window.connectScene=(action,tools)=>{
    $('#speech').replaceChildren()
    $('aside').replaceChildren()
   }
-  const key=JSON.stringify([data.room,data.scene,data.actors,data.gallery,data.performer,data.observer,data.lines.at(-1)])
+  const key=JSON.stringify([data.gm,data.room,data.scene,data.actors,data.gallery,data.performer,data.observer,data.lines.at(-1)])
   ;({gm,room,scene,performer,observer,actors,gallery,lines,roster}=data)
   if(key===stamp)return
   stamp=key

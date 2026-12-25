@@ -260,7 +260,7 @@ if(n&&d==="cue"){
  }else if(field==="light"){
   if(!Number.isInteger(value)||value<22||value>140)return o("Invalid light.")
  }else if(field==="image"){
-  if(!["station","works","port","blank","map"].includes(value)&&!gallery.some(g=>g.id===value))return o("Backdrop unavailable.")
+  if(!["station","works","port","blank","map","wastes"].includes(value)&&!gallery.some(g=>g.id===value))return o("Backdrop unavailable.")
  }else if(typeof field!=="string"||!Object.hasOwn(valid,field)||!valid[field].includes(value))return o("Invalid scene setting.")
  cue[field]=value
 }else if(n&&d==="gallery"){
