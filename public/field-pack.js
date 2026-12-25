@@ -150,7 +150,13 @@
    const {p,name,id,host,items,guns}=ctx
    preferences(p,name,id)
    if(!hud){
-     hud=document.createElement('div');hud.id='quick26';host.append(hud)
+     // The legacy field emblem styles bare i elements as striped triangles.
+     const mount=document.createElement('div')
+     mount.id='quick26'
+     const bar=mount.attachShadow({mode:'open'})
+     bar.innerHTML='<link rel="stylesheet" href="'+location.origin+'/field-quick.css?v=1"><div role="group" aria-label="Quick slots"></div>'
+     hud=bar.querySelector('div')
+     host.append(mount)
      host.classList.add('pinned')
      hud.onclick=e=>{
        const b=e.target.closest('[data-quick]')
