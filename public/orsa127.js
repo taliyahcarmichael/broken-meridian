@@ -75,7 +75,14 @@ async function load(token,scope,stopped){
  return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=natasha-full"></script>'
 }
 button.onclick=()=>openField(false)
-window.addEventListener('campaign-join',e=>openField(false,e.detail))
+window.joinMeridianField=async scene=>{
+ if(!['arrival','highway-stop','theatre'].includes(scene)&&!/^gen-[a-f0-9-]{36}$/.test(scene))throw Error('Unknown scene')
+ // Reveal the mounted table even if the outer shell predates generated IDs.
+ document.dispatchEvent(new Event('meridianSceneEnter'))
+ if(end&&!resume)end()
+ await openField(false,scene)
+}
+window.addEventListener('campaign-join',e=>window.joinMeridianField(e.detail))
 function enterTheatre(){
  const mode=document.querySelector('[data-mode=Roleplay]')
  if(mode&&!document.querySelector('.theatreOpen'))mode.click()

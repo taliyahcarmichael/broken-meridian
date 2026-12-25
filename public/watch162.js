@@ -47,12 +47,13 @@ editor.innerHTML=`<style>#sitesForm{display:grid;gap:10px}#sitesForm label{displ
 <label>Clutter<input type="range" name="clutter" value="70"></label>
 <label>Wear<input type="range" name="wear" value="40"></label>
 <button>Create scene</button><b>SAVED SCENES</b><select aria-label="Saved scenes" name="saved"></select>
-<button type="button" id="activateSite">Set current scene</button><button type="button" id="removeSite">Delete scene</button><output></output>
+<button type="button" id="joinSaved">Set current and join</button><button type="button" id="activateSite">Set current scene</button><button type="button" id="removeSite">Delete scene</button><output></output>
 <button type="button" id="closeSite">Back to desk</button></form>`
 document.body.append(editor)
 const form=$('#sitesForm'),saved=form.elements.saved,notice=form.querySelector('output'),removeSite=$('#removeSite')
 let siteList=[],activeSite,armed
 function resetDelete(){
+ $('#joinSaved').disabled=!saved.value
  armed=null;removeSite.textContent='Delete scene'
  removeSite.disabled=$('#activateSite').disabled=!saved.value||saved.value===activeSite
 }
@@ -89,6 +90,17 @@ removeSite.onclick=()=>{
  armed=saved.value;removeSite.textContent='Confirm deletion of '+saved.selectedOptions[0].textContent
 }
 let stageRequest=0
+async function joinCampaign(scene){
+ if(setting)return
+ setting=true
+ const fromEditor=editor.open
+ joinStage.disabled=selectStage.disabled=true
+ joinStage.textContent='Opening scene…'
+ if(fromEditor)notice.textContent='Opening scene…'
+ try{await currentStage(scene,true)}
+ finally{setting=false;joinStage.disabled=selectStage.disabled=false}
+}
+$('#joinSaved').onclick=()=>joinCampaign(saved.value)
 async function currentStage(scene,join=false){
  const seq=++stageRequest
  try{
@@ -103,13 +115,22 @@ async function currentStage(scene,join=false){
   if(!response.ok||!stageNames[data.scene])throw Error(data.error||'Scene unavailable')
   selectStage.hidden=!data.gm;selectStage.value=data.scene
   joinStage.textContent='Join '+stageNames[data.scene];joinStage.disabled=false
-  if(scene==='theatre'&&data.gm)send('stage-theatre')
-  if(join)send('join-scene-'+data.scene)
- }catch(error){if(seq===stageRequest){joinStage.textContent='Retry scene';joinStage.title=error.message;joinStage.disabled=false}}
+  if(join){
+   if(typeof parent.joinMeridianField!=='function')throw Error('Field loader unavailable. Refresh the full VTT tab.')
+   if(editor.open)editor.close()
+   $('#deskActions').close()
+   await parent.joinMeridianField(data.scene)
+  }else if(scene==='theatre'&&data.gm)send('stage-theatre')
+ }catch(error){if(seq===stageRequest){joinStage.textContent='Retry · '+error.message
+  if(join){
+   if(editor.open)notice.textContent=error.message
+   else if(!$('#deskActions').open)$('#deskActions').showModal()
+  }
+  joinStage.title=error.message;joinStage.disabled=false}}
 }
 let setting=false
 selectStage.onchange=async()=>{setting=true;selectStage.disabled=joinStage.disabled=true;await currentStage(selectStage.value);selectStage.disabled=false;setting=false}
-joinStage.onclick=()=>currentStage(undefined,true)
+joinStage.onclick=()=>joinCampaign()
 currentStage()
 setInterval(()=>{if(!setting&&!editor.open&&!document.hidden&&document.activeElement!==selectStage)currentStage()},4000)
 function hints(){
