@@ -279,6 +279,11 @@ function gap(g, p) {
 }
 function nearbyGate(p) {
   return gates.findIndex((g) => {
+    if(g.h>g.w&&street141?.crewStarts){
+      if(gap(g,p)>20||p.y<g.y||p.y>g.y+g.h)return false
+      const dx=p.x<g.x?g.x-p.x:p.x-g.x-g.w
+      return dx<=0||ray(p.x,p.y,p.x<g.x?0:Math.PI,dx)>=dx-.01
+    }
     if (gap(g, p) > 20 || p.x < g.x || p.x > g.x + g.w) return false;
     const dy = p.y < g.y ? g.y - p.y : p.y - g.y - g.h;
     return dy <= 0 || ray(p.x, p.y, p.y < g.y ? Math.PI / 2 : -Math.PI / 2, dy) >= dy - 0.01;
@@ -964,7 +969,7 @@ function room(storage = null, all = false, directory = []) {
   let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
   if(arrival||storage?.drill)Object.assign(grid,{day:true,temp:21,air:'local',radiation:'local'})
   switchGrid(grid);
-  let loot = worldLoot();truck173=rig173?.create();let pumpClock=performance.now()
+  let loot = worldLoot();truck173=rig173?.create(street141?.vehicleStart);let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
   terrainState(integrity);
   function mark(t, a, kind, amount = 1) {
@@ -989,7 +994,7 @@ function room(storage = null, all = false, directory = []) {
     }
     return f.material.toUpperCase() + " \xB7 " + (integrity[i] ? integrity[i] + "/" + f.max : "DESTROYED");
   }
-  let doors = 0;
+  let doors = street141?.initialDoors ?? 0;
   applyDoors(doors);
   let fields = [];
   const seats = /* @__PURE__ */ new Map();
@@ -2008,9 +2013,9 @@ function room(storage = null, all = false, directory = []) {
         }
       }
     }
-    if(arrival&&!npc&&!Number.isFinite(profiles.get(key)?.x)){
+    if((arrival||street141?.crewStarts?.length)&&!npc&&!Number.isFinite(profiles.get(key)?.x)){
       // Stagger the party across the clear aisle between the two bays.
-      const spots=[[458,549],[495,527],[500,568],[536,529],[540,568],[580,548],[620,548]]
+      const spots=street141?.crewStarts??[[458,549],[495,527],[500,568],[536,529],[540,568],[580,548],[620,548]]
       for(let j=0;j<spots.length;j++){
         const [x,y]=spots[(id+j)%spots.length]
         if(clearSpot(x,y,12)&&!roster().some(t=>Math.hypot(t.x-x,t.y-y)<25)){

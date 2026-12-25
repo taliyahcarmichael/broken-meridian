@@ -4,8 +4,11 @@
 #viewport{overflow:auto;max-height:81vh}#viewport:not(.zoom) canvas{max-width:calc(80vh * var(--ratio,1))}#viewport.zoom canvas{width:160%;max-width:none} canvas{image-rendering:pixelated} nav{justify-content:flex-start} #type{color:#f1c780;font-weight:bold} #dressing{border-block:1px solid #5c604c;margin:0 0 15px;padding:8px 0;gap:18px}#dressing label{display:flex;align-items:center;gap:6px}input[type=range]{padding:0;accent-color:#e7b467;width:clamp(95px,13vw,220px)}output{color:#e7b467;min-width:4ch}#schedule button{margin:3px 0;width:100%;text-align:left}#schedule .selected{border-color:#fac377;color:#fac377}
 #salvage{border-bottom:1px solid #786845;margin-bottom:16px;padding-bottom:12px}#bins{max-height:135px;overflow:auto}#bins button,#stock button{margin:2px 0;text-align:left;width:100%}#stock button:first-of-type{color:#171b18;background:#dcb66d}#stock{background:#151917;padding:8px;margin:8px 0}#stock p{margin:4px 0}#bag{color:#c2d2aa}#supply{margin:6px 0}#disk{display:block;margin:5px 0} #salvage summary{cursor:pointer;padding:6px 0}
 #power{border-top:1px solid #615844;padding-top:8px;margin-bottom:10px}#meter{color:#edbe73}#circuits{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:3px;font-size:12px;margin:8px 0}#circuits button{padding:5px;margin:0}#circuits .lit{color:#fbd68a;background:#413b29}#power button:disabled{opacity:.45}summary{cursor:pointer}
+#trial{width:min(96vw,1440px);background:#121816;color:#e0d9bd;border:1px solid #a89158;padding:14px}#trial::backdrop{background:#080b0af5}#fieldView{width:100%;height:auto;max-width:min(100%,120vh);margin:0 auto}#trial nav{margin:6px 0}#prompt{color:#ffcf7a}#play{background:#e3b56f;color:#171c18;font-weight:bold}#trial footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px}
 </style>
-<header><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 07 &nbsp; · &nbsp; OFFLINE</small></header>
+<dialog id=trial><header><b>FIELD REHEARSAL</b><span id=driver></span><label><input type=checkbox id=mapMode> Map (M)</label><select id=entry aria-label="Restart location"><option value="truck">Mastodon</option><option value="swift">Swift</option><option value="front">Front entrance</option></select><button id=resetField>Restart</button><button id=returnField>Return to planner</button></header>
+<canvas id=fieldView width=1152 height=648></canvas><footer><b id=prompt></b><span id=carried></span></footer>
+<small>WASD move / drive · Shift sprint · C crouch · E interact / collect all · Q cycle · Wheel zoom · Esc leave<br>Choose a start point to restart. Swift faces west at the east end of the road. Changes stay in this rehearsal.</small></dialog><header><button id=play disabled>▶ Test with Natasha</button><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 08 &nbsp; · &nbsp; OFFLINE</small></header>
 <nav><select aria-label="Location" id=type><option>Petrol station</option><option>Farmhouse</option><option>Warehouse</option><option>Roadside store</option></select><select id=growth aria-label="Vegetation"><option value="1">Wooded</option><option value=".35">Sparse trees</option><option value="2">Overgrown</option><option value="0">Cleared</option></select><label>Seed <input type=number min=0 max=4294967295 id=seed value=47 style="width:130px"></label><select id=shape aria-label="Corridor geometry"><option value="auto">Mixed layouts</option><option value="linear">Straight hall</option><option value="cross">Cross hall</option><option value="offset">Offset hall</option></select><select id=density><option value="1">Fully furnished</option><option value=".75">Standard</option><option value=".5">Sparse</option></select><button id=build>Rebuild</button><button id=next class=on>New layout</button><label><input type=checkbox id=overlay> Bounds</label><button id=zoom>Zoom in</button><button id=save>Export JSON</button></nav>
 <nav id=dressing>
 <label>Rotation <select id=motion><option value="0">Aligned</option><option value=".45">Subtle</option><option value="1" selected>Natural</option><option value="1.5">Scattered</option></select></label>
@@ -172,7 +175,7 @@ function powerDraw(){
    g.addColorStop(1,'rgba(0,0,0,0)');target.fillStyle=g;target.fillRect(x-r,y-r,r*2,r*2);target.restore()
   }
  }
- ctx.drawImage(mask,view.x,view.y,view.w,view.h)
+ if(!$("#trial").open)ctx.drawImage(mask,view.x,view.y,view.w,view.h)
  if($('#hot').checked){
   for(const [i,d] of s.doors.entries()){
    const [x,y,w,h]=d.rect
@@ -248,12 +251,12 @@ function draw(){
   layerAt('surface',r.name)
 
 
-  if(!focus){box([r.x+r.w/2-43,r.y+r.h/2,86,15],'#101615d9');ctx.fillStyle='#f8daa6';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(r.name.toUpperCase(),r.x+r.w/2,r.y+r.h/2+11)}
+  if(!focus&&!$('#trial').open){box([r.x+r.w/2-43,r.y+r.h/2,86,15],'#101615d9');ctx.fillStyle='#f8daa6';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText(r.name.toUpperCase(),r.x+r.w/2,r.y+r.h/2+11)}
  }
  for(const [x,y,w,h] of p.walls){box([x,y,w,h],'#101313');box([x+1,y+1,w-2,h-2],'#4e4940');box([x+1,y+1,w-2,1],'#94805c')}
  powerDraw()
  if($('#overlay').checked){for(const a of p.props)box(a,'#ffb54a6b');for(const [x,y] of p.openings)box([x-32,y,72,48],'#7de4ad77')}
- for(const e of p.exits){
+ if(!$("#trial").open)for(const e of p.exits){
   const main=e.side===p.entrance
 
   const x=Math.min(p.width-19,Math.max(19,e.point[0])),y=e.point[1]
@@ -305,6 +308,7 @@ Promise.all(Object.entries(ATLAS).map(async ([k,url])=>{const img=art[k]=new Ima
  for(const id of ['engine','breaker','hall','hour','fill'])$('#'+id).onclick=()=>change(id)
  $('#time').onchange=()=>change('time',$('#time').value)
  $('#hot').onchange=draw
+ $('#play').disabled=false
  $('#supply').onchange=()=>{prepare();Utilities.sync(plan);draw()}
  $('#markers').onchange=draw
  $('#wide').onclick=()=>{focus=null;selected=null;panel();draw()}
@@ -314,3 +318,6 @@ Promise.all(Object.entries(ATLAS).map(async ([k,url])=>{const img=art[k]=new Ima
  $('#save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));a.download='Meridian-'+plan.type.replaceAll(' ','-')+'-'+plan.requestedSeed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};run()
 }).catch(e=>$('#status').textContent=e.message)
 </script>
+
+<script src="field-runtime.js"></script>
+<script src="rehearsal.js"></script>
