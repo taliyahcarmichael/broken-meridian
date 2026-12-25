@@ -34,7 +34,15 @@ window.mountMeridianScene=function(root,gm,request,chat){
   else anchor.after(host)
   host.toggleAttribute('data-scene-docked',active)
  }
- new MutationObserver(dock).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
+ function syncWorkspace(){
+  dock()
+  const classes=document.documentElement.classList
+  if(workspace.hidden||classes.contains('nightWatch')||classes.contains('fieldActive')){
+   view=null
+   if(frame.hasAttribute('src'))frame.removeAttribute('src')
+  }else if(room&&!frame.hasAttribute('src'))frame.src='/scene-live?v=docked'
+ }
+ new MutationObserver(syncWorkspace).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
  let me,round,room,scene,performer='',version=-1,roster=[],gallery=[],actors=[],view,observer=false
  const lines=new Map()
  let queue=Promise.resolve()
@@ -141,9 +149,8 @@ window.mountMeridianScene=function(root,gm,request,chat){
   if(data.observer!==undefined)observer=data.observer
   merge(data.chat)
   frame.hidden=workspace.hidden=data.status!=='Live'
-  dock()
   root.classList.toggle('theatreOpen',!frame.hidden)
-  if(!frame.hidden&&!frame.hasAttribute('src'))frame.src='/scene-live?v=docked'
+  syncWorkspace()
   size()
   paint()
  }}

@@ -2875,7 +2875,7 @@ et();var Cb={extension:{type:E.Environment,name:"browser",priority:-1},test:()=>
  #command127 #actions127 .used{color:#9eacb2;text-decoration:line-through}
  #command127 #actions127 span{padding:0 5px;color:#8de1cd}
  @media(max-width:680px){#fieldNav{left:6px;transform:none}#fieldNav section{left:0;transform:none}#fieldNav button{padding:7px 5px}}
- </style><button type="button" title="Return to tabletop and stay connected">↩ Tabletop <kbd>F8</kbd></button><button type="button" aria-expanded="false">Controls <kbd>F2</kbd></button><section hidden></section>`
+ </style><button type="button" title="Return Home and stay connected">↩ Home <kbd>F8</kbd></button><button type="button" aria-expanded="false">Controls <kbd>F2</kbd></button><section hidden></section>`
  const [back,help]=nav.querySelectorAll('button'),panel=nav.querySelector('section')
  function show(open){
   help.setAttribute('aria-expanded',String(open));panel.hidden=!open

@@ -18,7 +18,7 @@ const offline=document.getElementById('fieldOffline')
 if(offline)offline.onclick=()=>button.click()
 const dialog=document.createElement('dialog')
 dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px solid #bc965e88;border-radius:10px;padding:24px;font:15px/1.6 system-ui;box-shadow:0 20px 90px #000b'
-dialog.innerHTML='<strong style="color:#f1c78c">EXPLORATION & COMBAT</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
+dialog.innerHTML='<strong style="color:#f1c78c">EXPLORATION & COMBAT</strong><p></p><button type=button style="display:block;margin-top:20px">Return Home</button>'
 const status=dialog.querySelector('p')
 dialog.id='fieldLoading'
 const cover=document.createElement('style')
@@ -76,7 +76,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=field16"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=home17"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
@@ -98,6 +98,7 @@ async function openField(restartDrill,requested){
  if(resume)end?.()
  if(requested==='theatre')return enterTheatre()
  if(end)return
+ document.documentElement.classList.add('fieldActive')
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
  let busy=false,info,scope,stage,frame,url,port,closed=false,timer,seat,dialogue,directory=[]
@@ -105,6 +106,11 @@ async function openField(restartDrill,requested){
  let drill=false,scene='arrival'
  function resetNav(){
   resume=null;disconnect.remove();button.textContent='Exploration & Combat'
+ }
+ function returnHome(){
+  if(!document.documentElement.classList.contains('fieldActive'))return
+  document.dispatchEvent(new Event('meridianFieldHome'))
+  document.documentElement.classList.remove('fieldActive')
  }
  function park(){
   if(closed||resume||!stage.open)return
@@ -119,8 +125,10 @@ async function openField(restartDrill,requested){
   parkedScene=scene
   resume=()=>{
    if(token!==localStorage.getItem('bm.seat.v1'))return leave()
+   document.documentElement.classList.add('fieldActive')
    resetNav();stage.showModal();document.dispatchEvent(new Event('meridianSceneEnter'));frame.contentWindow.focus();if(autoPause)seat.receive({cmd:'desk',op:'pause',paused:false})
   }
+  returnHome()
  }
  function finish(message){
   resetNav()
@@ -129,6 +137,7 @@ async function openField(restartDrill,requested){
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
   restPanel?.close();dialogue?.close();seat?.leave();port?.close();stage?.close();stage?.remove()
   if(url)URL.revokeObjectURL(url)
+  returnHome()
   if(message){status.textContent=message;if(!dialog.open)dialog.showModal();end=()=>{dialog.close();end=null}}
   else{dialog.close();end=null;button.focus()}
  }
@@ -433,9 +442,9 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=field16">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=field16">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=home17">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=home17">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=field16">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=field16">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=home17">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=home17">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'

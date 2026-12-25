@@ -493,6 +493,11 @@ function mountWatch(doc){
  watch.title='Campaign room · Port Sava'
  watch.id='watch162';watch.src='/watch162?v=field16'
  watch.onload=()=>{
+  watch.contentDocument.addEventListener('keydown',e=>{
+   if(e.key!=='F8'||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
+   const field=doc.querySelector('[data-field163]')
+   if(field?.textContent.startsWith('Resume field')){e.preventDefault();field.click()}
+  })
   watch.contentDocument.body.classList.toggle('gm163',!!gm)
   const chat=doc.querySelector('.conversation')
   watchHint(!chat||chat.hidden||chat.closest('section[hidden]')?'Waiting for table · '+user.name:user.name+' · '+user.role)
@@ -504,6 +509,7 @@ function mountWatch(doc){
  const host=gm?.querySelector('.vdesk')||gm||doc.body
  host.append(watch)
  mountModes(doc,gm)
+ doc.addEventListener('meridianFieldHome',()=>campaignRoom(true))
  doc.addEventListener('meridianSceneEnter',()=>campaignRoom(false))
  campaignRoom(gm||!doc.querySelector('.theatreOpen'))
  const chatStyle=doc.createElement('style')
