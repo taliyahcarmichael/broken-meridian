@@ -2,7 +2,8 @@ function makeGenerated(plan){
  const {width,height,walls,props,utilities,loot}=plan
  const doors=utilities.doors.map(({id,rect:[x,y,w,h]})=>({id,name:id+' door',x,y,w,h}))
  const y=plan.road[1]+72
- const vehicleStart={x:510,y,a:0,loose:[],radMode:'none',airMode:'none',swift:{x:width-158,y,a:Math.PI,camper:true}}
+ const vehicleStart={siteLitres:historyWater(plan.dressing?.history),x:510,y,a:0,loose:[],radMode:'none',airMode:'none',swift:{x:width-158,y,a:Math.PI,camper:true}}
+ function historyWater(condition){return ({Occupied:80,Abandoned:30,Ransacked:15,Siege:10})[condition]??30}
  const crewStarts=Array.from({length:10},(_,i)=>[plan.drive[0]+20+i%5*30,plan.drive[1]+36+Math.floor(i/5)*32])
  const initialDoors=utilities.doors.reduce((m,d,i)=>d.open?m|1<<i:m,0)
  const fresh=plan.furnishing===2
@@ -13,14 +14,42 @@ function makeGenerated(plan){
  }):[]
  const lights=fresh?plan.rooms.map((r,i)=>{
   const cold=['Washroom','Workshop','Stockroom','Freight','Dispatch'].includes(r.name)
+  if(r.name==='Washroom')return [r.x+r.w/2,r.y+r.h/2,112,1,circuit(i)]
   const focus=r.props.find(p=>['desk','counter','table','bed','tools'].includes(p.role))
   const fx=focus?focus.x+focus.w/2:r.x+r.w*.65
   const fy=focus?focus.y+focus.h/2:r.y+r.h*.3
   return [Math.round((fx+r.x+r.w/2)/2),Math.round((fy+r.y+r.h/2)/2),cold?150:172,cold?1:0,circuit(i)]
  }).concat(plan.corridors.filter(a=>a[3]>80||a[2]>300).map(([x,y,w,h])=>[x+w/2,y+h/2,124,1,7])):utilities.lights.map(([x,y,r])=>[x,y,r,0,0])
- if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:'Hall',bit:128})
+ if(fresh&&plan.type==='Petrol station'){
+  const office=plan.rooms.find(r=>r.name==='Office')
+  if(office?.h>300)lights.push([office.x+office.w/2,office.y+(lights[plan.rooms.indexOf(office)][1]>office.y+office.h/2?74:office.h-74),116,0,circuit(plan.rooms.indexOf(office))])
+  for(const a of plan.outside.filter(a=>a.role==='Pump')){
+   const [x,y,w,h]=a.rect
+   lights.push([x+w/2,y+h+12,92,1,7])
+  }
+ }
+ if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:plan.type==='Petrol station'?'Hall & pumps':'Hall',bit:128})
  const rooms=plan.rooms,roles=new Map(rooms.flatMap(r=>r.props.map(a=>[a.key,a.role])))
  const placements=new Map(rooms.flatMap(r=>r.props.map(a=>[a.x+','+a.y,a])))
+ const fixtures=rooms.filter(r=>r.name==='Washroom').flatMap(r=>r.props.filter(a=>['wc','sink','shower'].includes(a.role)).map(a=>({...a,room:r})))
+ // Both the client and simulation check the nearest usable face, including stall walls.
+ function fixtureNear(actor){
+  if(actor.deck||actor.prone||actor.dead||actor.health===0)return
+  let best=23,target
+  for(const {x,y,w,h,room:r,role} of fixtures){
+   if(actor.x<r.x+8||actor.x>r.x+r.w-8||actor.y<r.y+8||actor.y>r.y+r.h-8)continue
+   const dx=Math.max(x,Math.min(x+w,actor.x))-actor.x,dy=Math.max(y,Math.min(y+h,actor.y))-actor.y
+   const d=Math.hypot(dx,dy)
+   if(d>=best)continue
+   let clear=true
+   for(let i=1;i<d;i+=2){
+    const u=actor.x+dx*i/d,v=actor.y+dy*i/d
+    if(walls.some(([l,t,b,c])=>u>=l&&u<=l+b&&v>=t&&v<=t+c)){clear=false;break}
+   }
+   if(clear){best=d;target={x:x+w/2,y:y+h/2,role}}
+  }
+  return target
+ }
  const history=plan.dressing?.history||'Abandoned'
  const keys={chair:'chair_2',seat:'chair_2',desk:'cash_desk_metal_2',counter:'cash_desk_metal_1',tools:'toolbox_small_1',locker:'storeshelf_wood_2',books:'storeshelf_wood_old_1',shelf:'storeshelf_metal_old_1',cold:'fridge_1_top',bed:'kit_double',sofa:'kit_single',sink:'kit_kitchen',wc:'kit_toilet',crate:'box_wood_1'}
  const exterior=new Map(plan.outside.map(a=>[a.key,a.role]))
@@ -45,7 +74,7 @@ function makeGenerated(plan){
    stamp(c,im,x+w/2,y+h/2,im.width*scale,im.height*scale,angle,channel==='wear'?.42:top?.86:.65)
   }
  }
- return {width,height,vehicleStart,crewStarts,initialDoors,layoutKey:'generated-'+[plan.type,plan.requestedSeed,plan.shape,plan.density,plan.growth,plan.motion].join('-'),title:plan.type,
+ return {width,height,fixtureNear,vehicleStart,crewStarts,initialDoors,layoutKey:'generated-'+[plan.type,plan.requestedSeed,plan.shape,plan.density,plan.growth,plan.motion].join('-'),title:plan.type,
  roofs:[...rooms.map(r=>[r.x,r.y,r.w,r.h]),...plan.corridors],
  walls,props:[...props,[...utilities.generator,"generator_medium_1",0]],doors,encounter:[],loot,panels,lights,
  build(w,p){
@@ -63,7 +92,11 @@ function makeGenerated(plan){
    const original=placements.get(x+','+y)
    const alt=keys[original?.role||roles.get(k)]||(/^bush/.test(k)?'bush_1_2':alternate[exterior.get(k)])
    const backup={generator_medium_1:'kit_gen',Trash_can_10:'kit_drum',pump_1_2:'street_water_container_1',pump_1_1:'street_water_container_1',tree_3_1:'tree_2_3'}[k]||alt
-   const im=art[k]||art[k.toLowerCase()]||fitting(k)||art[backup]||fitting(backup)||art[alt]||art.box_wood_1
+   if(original?.role==='sink'&&!art.site_basin){
+    const kitchen=fitting('kit_kitchen')
+    art.site_basin=art.sink||canvas(17,17,(_,ctx)=>ctx.drawImage(kitchen,0,0,17,17,0,0,17,17))
+   }
+   const im=(original?.role==='sink'?art.site_basin:null)||art[k]||art[k.toLowerCase()]||fitting(k)||art[backup]||fitting(backup)||art[alt]||art.box_wood_1
    const scale=Math.min(w/(Math.abs(Math.cos(a))*im.width+Math.abs(Math.sin(a))*im.height),h/(Math.abs(Math.sin(a))*im.width+Math.abs(Math.cos(a))*im.height))
    const dw=original?.sw||im.width*scale,dh=original?.sh||im.height*scale
    art[k+'_site'+i]=canvas(w,h,(_,c)=>{
@@ -118,9 +151,20 @@ function makeGenerated(plan){
    fill([cx-232,dy,152,40],'wood_1')
   }else{
    for(const side of [-1,1]){
-    for(let k=0;k<4;k++)t(cx+side*(101+k*74),dy+127,2,108,'#d3c99d60')
+    for(let k=plan.type==='Petrol station'?2:0;k<4;k++)t(cx+side*(101+k*74),dy+127,2,108,'#d3c99d60')
     stamp(c,art.decals_puddle_4,cx+side*79,dy+173,74,38,.17*side,.48)
     stamp(c,art.drainage_center_48x8_1,cx+side*182,dy+246,48,8)
+   }
+   if(plan.type==='Petrol station'){
+    // Keep the central lane clear. Mark the pump islands independently of parking spaces.
+    for(const side of [-1,1]){
+     const middle=cx+side*158
+     t(middle-29,dy+39,58,178,'#16172283')
+     for(const edge of [-29,27])t(middle+edge,dy+39,2,178,'#d5ac61ab')
+     for(let i=0;i<5;i++)t(middle-21+i*10,dy+112,5,20,'#cc9e4566')
+     stamp(c,art.stain_misc_1,middle+side*38,dy+102,44,33,side*.22,.53)
+    }
+    stamp(c,art.manhole_1,cx+73,dy+232,26,26)
    }
    for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Pump'){
     t(x-5,y-5,w+10,h+10,'#cca446a0');t(x-3,y-3,w+6,h+6,'#353535')
@@ -138,6 +182,10 @@ function makeGenerated(plan){
   for(let x=rx+8;x<rx+rw;x+=52)t(x,ry+70,25,2,'#d8b96888')
   for(const r of rooms){
    const {x,y,w,h}=r
+   if(r.name==='Washroom'){
+    stamp(c,art.drainage_center_48x8_1,x+w/2,y+h/2+18,34,6)
+    if(plan.dressing.wear>=40)stamp(c,art.decals_puddle_1,x+w/2,y+h/2+15,47,25,.12,.46)
+   }
    const warm=['Lounge','Bedroom','Office','Kitchen','Breakroom'].includes(r.name)
    t(x+8,y+8,w-16,h-16,warm?'#572e161e':'#16232a29')
    // Wall occlusion fades inside each room, leaving doorways clear.

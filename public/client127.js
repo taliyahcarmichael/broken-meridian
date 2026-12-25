@@ -1268,13 +1268,14 @@ function label175(m,q){
  const item=m.desk.items?.find(t=>over(t))
  if(item)return item[4]
  const prop=es.find(over)
+ if(prop&&/^site_basin_site/.test(prop[4]))return 'Basin'
  if(prop)return prop[4].replace(/_site\d+$/,'').replace(/^(kit_|bm_)/,'').replace(/(_\d+)+$/,'').replaceAll('_',' ').replace(/^./,s=>s.toUpperCase())
  return ''
 }
 
 if(street141)street141.build(ur,Yt);else{ur(256,48,720,16);ur(256,64,16,125);ur(256,246,16,82);ur(272,312,280,16);ur(676,312,156,16);ur(888,312,88,16);ur(960,64,16,248);ur(720,64,16,115);ur(720,232,16,80);for(let i=0;i<4;i++)Yt(290+i*102,69,93,43,"warehouse_shelves_"+(3+i)),Yt(300+i*93,164,42,87,"warehouse_shelves_"+(10+i),1);Yt(276,278,71,31,"generator_medium_1");Yt(454,274,64,33,"shelves_2_2");Yt(682,271,34,34,"pallet_5");Yt(535,385,60,22,"locker_series");Yt(688,468,35,28,"field_crate");Yt(387,259,35,28,"field_crate");Yt(756,67,96,25,"locker_series");Yt(870,68,86,25,"locker_series");for(let i of[759,864])Yt(i,143,79,40,"table_office_1"),Yt(i+28,188,25,23,"office_chair_1");Yt(744,276,73,30,"shelves_2_2");Yt(920,253,36,53,"toolbox_1");Yt(650,388,68,18,"sandbags_3_6");Yt(457,494,68,18,"sandbags_3_6");Yt(960,388,68,18,"sandbags_3_6");Yt(362,335,68,21,"sandbags_3_6");Yt(725,334,55,37,"trash_can_10");Yt(783,345,21,18,"trash_bag_2");Yt(525,341,20,20,"barrel_top_1");Yt(503,354,20,20,"barrel_top_2");ur(340,572,16,254);ur(356,810,545,16);ur(340,556,168,16);ur(621,556,280,16);ur(885,572,16,82);ur(885,730,16,80);Yt(359,576,115,49,"generator_1");Yt(636,576,100,43,"warehouse_shelves_8");Yt(744,576,101,43,"warehouse_shelves_15");Yt(392,680,65,121,"car_1");Yt(519,685,65,121,"car_1",2);Yt(678,687,60,114,"forklift_1_body");Yt(780,764,94,42,"warehouse_shelves_11");Yt(475,748,27,26,"toolbox_1");Yt(372,519,34,34,"pallet_3");Yt(408,519,34,34,"pallet_9");Yt(665,495,155,56,"truck_cab_trailer1",1);for(let i=0;i<3;i++)Yt(844+i*22,531,20,20,"barrel_top_1");Yt(1132,25,92,370,"train_car_1");Yt(1132,500,92,370,"train_car_1",2);for(let i=0;i<3;i++)Gn(948,532+i*97,143,64,i);Yt(1e3,217,51,97,"forklift_1_body");Yt(1038,345,36,52,"dumpster_opened");for(let i=0;i<2;i++)Gn(65,84+i*102,145,64,2-i);Gn(180,532,64,156,0);Yt(243,330,38,49,"dumpster_opened");for(let[i,t]of[[75,326],[72,577],[101,741],[216,777],[72,815],[295,725]])Yt(i-30,t-30,60,60,"tree_3_1");}function Ba(){return{x:640,y:448,vx:0,vy:0,distance:0}}function Kf(i,t,e,r){let s=Math.hypot(t,e)||1,n=t/s*r-i.vx,o=e/s*r-i.vy,a=Math.min(1,(t||e?950:1450)*ts/(Math.hypot(n,o)||1));i.vx+=n*a,i.vy+=o*a;let l=i.x,h=i.y,c=9;for(let u of["x","y"]){let d=u==="x"?"vx":"vy";i[u]+=i[d]*ts,(i[u]<24||i[u]>(u==="x"?mapWidth187:mapHeight187)-24||truck173&&(rig173.inside(truck173,i)||truck173.line===i.id&&Math.hypot(i.x-886,i.y-738)>570||truck173.hose===i.id&&Math.hypot(i.x-560,i.y-752)>420)||he.some(b=>obstructs137(b,i.x,i.y,eye137(i))))&&(i[u]=u==="x"?l:h,i[d]=0)}return Math.hypot(i.x-l,i.y-h)}// Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
- if(name.includes('_site')&&/^(kit_(double|single|toilet|radio|heat|aid|kitchen|drum|boiler|gas|gen)|chair_|table_round|basket_|plant_|tire_|pallet_jack_|toolbox_|cash_desk)/.test(name))return 95
+ if(name.includes('_site')&&/^(site_basin|kit_(double|single|toilet|radio|heat|aid|kitchen|drum|boiler|gas|gen)|chair_|table_round|basket_|plant_|tire_|pallet_jack_|toolbox_|cash_desk)/.test(name))return 95
  name=name.replace(/_site\d+$/,'')
  if(/^bush_/.test(name))return 62
  if(/^car_junk_/.test(name))return 140
@@ -2482,7 +2483,7 @@ function gp(i,surface) {
       let silhouettes=lampSilhouettes($,xt,Dt), maskWidth=Dt*2+1;
       let w = Oa($, xt, Dt, Hi, 235,true),
         ct =
-          Qr.indexOf(Wr[ht]) === 13
+          !street141?.crewStarts && Qr.indexOf(Wr[ht]) === 13
             ? [1.32, 0.17, 0.09]
             : ut
               ? [0.74, 0.87, 1.12]

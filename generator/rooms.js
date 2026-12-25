@@ -79,7 +79,7 @@ const MeridianRooms=(()=>{
         }
         bottom+=64;spine=next
       }
-      const h=reg.furnish?192+16*roll(5)+(j===count-1&&roll(2)?32:0):176+16*roll(4)
+      const h=reg.furnish&&type==='Petrol station'&&j===0?336:reg.furnish?192+16*roll(5)+(j===count-1&&roll(2)?32:0):176+16*roll(4)
       rows.push({y:bottom,h,spine})
       plan.corridors.push([spine,bottom,hall,h]);bottom+=h
     }
@@ -91,17 +91,22 @@ const MeridianRooms=(()=>{
     }
     plan.entrance=plan.exits[roll(plan.exits.length)].side
     plan.spawn=plan.exits.find(e=>e.side===plan.entrance).point
-    for(let i=0;i<count*2;i++){
-      const name=pool.splice(type?0:roll(pool.length),1)[0]
-      const {y,h:rh,spine}=rows[i>>1],east=i%2
-      const [floor,...items]=recipes[name],rw=256+16*roll(1+((east?width-spine-hall:spine)-256)/16)
+    // A service wing has two independent hall doors opposite the office.
+    const suite=reg.furnish&&type==='Petrol station'
+    const serviceSide=pool.indexOf('Washroom')
+    for(let i=0;i<count*2+(suite?1:0);i++){
+      const extra=i===count*2
+      const name=extra?'Stockroom':pool.splice(type?0:roll(pool.length),1)[0]
+      const row=rows[extra?0:i>>1],spine=row.spine,east=(extra?serviceSide:i)%2
+      const y=row.y+(extra?160:0),rh=extra?176:suite&&name==='Washroom'?160:row.h
+      const [floor,...items]=recipes[name],rw=reg.furnish&&name==='Washroom'?(type==='Farmhouse'?176:224):256+16*roll(1+((east?width-spine-hall:spine)-256)/16)
       const x=east?spine+hall:spine-rw
-      const door=y+rh/2+16*(roll(3)-1),side=east?x:x+rw-8
+      const door=y+rh/2+(reg.furnish&&name==='Washroom'?0:16*(roll(3)-1)),side=east?x:x+rw-8
       const room={name,x,y,w:rw,h:rh,floor:reg.roles.get(floor).slice(0,4).map(a=>a.id),props:[],door}
       plan.rooms.push(room)
       plan.walls.push([x,y,rw,8],[x,y+rh-8,rw,8],[east?x+rw-8:x,y+8,8,rh-16],[side,y+8,8,door-y-32],[side,door+24,8,y+rh-32-door])
       plan.openings.push([side,door-24,8,48])
-      if(reg.furnish){reg.furnish(plan,room,i,random);continue}
+      if(reg.furnish){reg.furnish(plan,room,i,random,type,east);continue}
       const mirror=random()<.5,base=()=>x+14+Math.floor(random()*6)
       let cursor=base(),prev
       for(const role of items.slice(0,Math.max(2,Math.ceil(items.length*density)))){
@@ -327,6 +332,7 @@ const MeridianRooms=(()=>{
       const tilt=degrees=>(rand(201)-100)*degrees*p.motion*Math.PI/18000
       const pool=({Washroom:bath,Kitchen:kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.name]||office
       const blocked=r.props.map(a=>[a.x,a.y,a.w,a.h])
+      if(r.name==='Washroom'&&reg.furnish)blocked.push(...p.walls)
       const opening=p.openings[index]
       blocked.push([opening[0]-48,opening[1]-6,104,60],[r.x+r.w/2-48,r.y+r.h/2-2,96,20])
       if(pool===home||r.name==='Office'||pool===bath){

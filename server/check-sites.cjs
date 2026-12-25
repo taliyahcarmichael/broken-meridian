@@ -13,6 +13,18 @@ for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
   assert(MeridianRooms.validate(sample),type+' '+history+' inaccessible')
   assert.equal(sample.details.length>0,clutter>0)
   assert.deepEqual(sample.props,createSite(options).props,'Unstable site seed')
+  const bathroom=sample.rooms.find(r=>r.name==='Washroom')
+  const commercial=type==='Petrol station'||type==='Roadside store'
+  assert.equal(bathroom.props.filter(p=>p.role==='wc').length,commercial?2:1)
+  assert(bathroom.props.some(p=>p.role==='sink'&&p.key==='site_basin'))
+  if(type==='Petrol station')assert(sample.rooms.some(r=>r.name==='Stockroom'))
+  const view=makeGenerated(sample)
+  for(const f of bathroom.props.filter(p=>['sink','wc','shower'].includes(p.role))){
+   const actor={x:f.x+f.w/2,y:f.y<bathroom.y+bathroom.h/2?f.y+f.h+13:f.y-13}
+   assert.equal(view.fixtureNear(actor)?.role,f.role)
+   assert(!view.fixtureNear({...actor,deck:1}))
+   assert(!view.fixtureNear({...actor,x:bathroom.x-2}))
+  }
   for(const room of sample.rooms){
    assert(room.props.length>=6)
    if(room.name==='Washroom')assert(!room.props.some(a=>a.role==='food'))

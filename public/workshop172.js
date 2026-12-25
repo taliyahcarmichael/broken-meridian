@@ -507,6 +507,14 @@ globalThis.fieldScene172.tractor=(()=>{
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
   if(!p.deck&&seat<0&&!seated(v,p.id)&&!held(v,p.id)&&!p.prone&&!p.job175){
+   const fixture=fieldScene172.fixtureNear?.(p)
+   if(fixture?.role==='wc'){
+    add('site:bladder',fixture,'Toilet','Urinate')
+    add('site:bowel',fixture,'Toilet','Empty bowels')
+   }else if(fixture){
+    const shower=fixture.role==='shower',litres=v.siteLitres??fieldScene172.vehicleStart.siteLitres
+    add(shower?'site:shower':'site:wash',fixture,(shower?'Shower':'Basin')+' · '+litres+' L',shower?'Cold shower · 10 L':'Cold wash · 1 L')
+   }
    for(const [i,machine] of (fieldScene172.vendors||[]).entries()){
     const tray={x:machine.x,y:machine.y+16},can={x:machine.x+5,y:machine.y+25}
     if(v.soda?.[i]?.ready&&dist(can,p)<=26)add('soda:'+i,can,'Soda can','Drink')
@@ -662,6 +670,20 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   const row=options(v,p).find(o=>o.key===key)
   if(!row)return 'Out of reach'
+  if(key.startsWith('site:')){
+   const action=key.slice(5)
+   if(action==='bladder'||action==='bowel'){
+    if(!(p[action]>0))return 'No need yet'
+    p[action]=0;return 'Used toilet'
+   }
+   const shower=action==='shower',cost=shower?10:1
+   v.siteLitres??=fieldScene172.vehicleStart.siteLitres
+   if(v.siteLitres<cost)return 'Need '+cost+' L in building supply'
+   v.siteLitres-=cost
+   p.skinDust=Math.max(0,(p.skinDust||0)-(shower?50:5))
+   if(shower)for(const k in p.wornDust)p.wornDust[k]=Math.max(0,p.wornDust[k]-50)
+   return row.label
+  }
   if(key.startsWith('inspectVendor:'))return 'A can is waiting below the dispenser'
   if(/^(vend|soda):/.test(key)){
    const i=Number(key.split(':')[1]),ready=key.startsWith('vend:')
@@ -2863,7 +2885,7 @@ globalThis.fieldScene172.tractor=(()=>{
   if(cmd==='relieve'){
    if(!['bladder','bowel'].includes(id)||r.seated(v,p.id)||r.hand(v,p.id))return 'Stand with empty hands'
    if(!(p[id]>0))return 'No need yet'
-   const toilet=v.kit.some(a=>{
+   const toilet=globalThis.generatedField?.fixtureNear(p)?.role==='wc'||v.kit.some(a=>{
     if(a.k!=='toilet'||a.broken199)return false
     if(a.loc==='swiftInside'&&p.deck===3)return Math.hypot(p.x-r.transform(v.swift,a.x,a.y).x,p.y-r.transform(v.swift,a.x,a.y).y)<=24
     const pt=a.loc==='inside'&&p.deck===1?r.transform(v.trailer,a.x,a.y):a.loc==='floor'&&!p.deck?a:null

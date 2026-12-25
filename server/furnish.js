@@ -5,7 +5,7 @@ const fieldFurniture={
  desk:['table_office_1',67,29,'desk'],chair:['chair_2',22,24,'chair'],seat:['chair_2',22,24,'seat'],
  table:['table_round_big_2',43,43,'table'],coffee:['table_round_1',30,30,'table'],
  radio:['kit_radio',23,16,'radio'],heater:['kit_heat',27,18,'heat'],plant:['plant_big_1',25,25,'plant'],
- kitchen:['kit_kitchen',64,34,'counter'],wash:['kit_kitchen',48,26,'sink'],fridge:['fridge_1_top',53,28,'cold'],
+ kitchen:['kit_kitchen',64,34,'counter'],wash:['site_basin',26,24,'sink'],fridge:['fridge_1_top',53,28,'cold'],
  shower:['kit_shower',39,39,'shower'],wc:['kit_toilet',25,30,'wc'],tank:['kit_boiler',20,24,'tank'],
  drum:['kit_drum',24,24,'drum'],aid:['kit_aid',21,16,'aid'],food:['basket_bread_1',26,22,'food'],
  produce:['basket_tomato_1',29,22,'food'],box:['box_wood_1',33,29,'crate'],crate:['box_wood_3',39,28,'crate'],
@@ -26,8 +26,8 @@ function installFurniture(reg,history){
  for(const key of new Set(Object.values(reg.stories).flat())){
   if(!reg.lookup(key))reg.ids.set(key,{key,id:key,rect:[0,0,16,13]})
  }
- reg.furnish=(plan,r,index,random)=>{
-  const east=index%2,flip=random()<.5,W=r.w,H=r.h
+ reg.furnish=(plan,r,index,random,type,east)=>{
+  const flip=random()<.5,W=r.w,H=r.h
   const disturbed=history==='Ransacked'||history==='Siege'
   const lean=()=>Math.round((random()-.5)*(disturbed?68:26))
   const taken=[],door=plan.openings[index]
@@ -66,13 +66,35 @@ function installFurniture(reg,history){
     }
     put('cabinet',W-52,26);put('radio',W-102,25);put('heater',39,25)
     put('cot',W-55,H-30,180);put('plant',W-111,H-29);put('box',31,H-34);break
-   case 'Washroom':
-    put('shower',35,36);put('wc',83,31);put('wash',139,27);put('tank',184,28)
-    put('cabinet',W-51,H-28,180);put('drum',30,H-30);put('aid',W-101,H-25)
-    put('plant',W-30,30);break
+   case 'Washroom':{
+    const domestic=type==='Farmhouse',industrial=type==='Warehouse'
+    const divider=x=>{
+     const rect=[r.x+(east?W-x-6:x),r.y+(flip?H-65:8),6,57]
+     taken.push(rect);plan.walls.push(rect)
+    }
+    divider(60)
+    put('wc',34,29)
+    if(domestic||industrial)put('shower',92,34)
+    else put('wc',92,29)
+    if(!domestic)divider(118)
+    put('wash',34,H-25,180)
+    if(!domestic)put('wash',74,H-25,180)
+    put('aid',W-30,25)
+    put('drum',W-29,H-26,180)
+    put('plant',domestic?87:126,H-26)
+    return
+   }
+   case 'Stockroom':
+    put('shelf',49,26);put('milk',124,26);put('box',W-38,29)
+    put('crate',38,H-29);put('crate',86,H-29);put('drum',130,H-26)
+    put('toolbox',W-34,H-30);put('jack',40,H/2,lean()/3);break
    case 'Office':case 'Dispatch':
     put('desk',64,48,lean()/3);put('seat',65,83,lean());put('shelf',W-53,27)
     put('wardrobe',49,H-30,180);put('cabinet',116,H-27,180);put('radio',120,27)
+    if(H>290){
+     put('table',65,H*.59);seat(65,H*.59+44,180);seat(109,H*.59,-90)
+     put('cabinet',W-31,H*.71,90)
+    }
     put('box',W-40,H-36,lean());seat(W-94,H-37,145);put('plant',27,105);break
    case 'Workshop':
     put('bench',53,27);put('toolbox',114,27,lean());put('shelf',W-55,27)
