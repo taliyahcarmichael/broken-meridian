@@ -13,8 +13,8 @@ output{display:block;background:repeating-linear-gradient(#112420 0 2px,#10201d 
 @media(max-width:720px){section{grid-template-columns:1fr}article,aside{padding:13px}}
 </style>
 <main><header><h1>Broadcast Studio</h1><a href="/terminal">Field terminal ↗</a></header>
-<output id="status" role="status">Kokoro · Record locally. Connect with a GM key for shared casting and broadcasts.</output>
-<div class="row"><input type="password" id="key" autocomplete="off" aria-label="GM key" placeholder="GM access key"><button id="unlock">Connect desk</button></div>
+<output id="status" role="status">Checking GM session…</output>
+<div id="controls" hidden>
 <section><article><h2>01 / Dispatch copy</h2>
 <div class="row"><img id="photo" alt=""><div><label for="npc">Operator</label><select id="npc"></select><small id="role"></small></div></div>
 <label for="voice">Kokoro · English</label><select id="voice"></select>
@@ -31,7 +31,7 @@ output{display:block;background:repeating-linear-gradient(#112420 0 2px,#10201d 
 <label for="deck">Private preview</label><audio id="deck" controls></audio><a id="save" hidden>Save MP3 ↓</a>
 <small>On air, the recording replaces the station loop. Audio and text are public. Anyone with the site link can access them.</small>
 <button id="send" disabled>Go on air</button></aside></section>
-<h2 style="margin-top:22px">03 / On air</h2><div id="active"></div><small>MP3 encoding by <a href="https://lame.sourceforge.net">LAME</a> · <a href="/recordings.txt">Credits</a></small></main>
+<h2 style="margin-top:22px">03 / On air</h2><div id="active"></div><small>MP3 encoding by <a href="https://lame.sourceforge.net">LAME</a> · <a href="/recordings.txt">Credits</a></small></div></main>
 <script>
 const $=id=>document.getElementById(id),say=s=>$('status').textContent=s;
 const roster=[["operator", "Irena Vale", "Radio operator \u00b7 Rook"], ["irina", "Irina III", "Empress"], ["drenn", "Olek Drenn", "Chair of the Nine Works"], ["venn", "Sera Venn", "First Reader"], ["ossen", "Mara Ossen", "Harbour convener"], ["kest", "Tovan Kest", "Muster caller"], ["ari", "Ari of the Cord", "Guide and filter mender"], ["lena", "Lena Vos", "Seventh speaker"], ["noll", "Ada Noll", "Canal speaker"], ["isen", "Isen Ar", "Union convenor"], ["vol", "Tesa Vol", "Major \u00b7 acting commander"], ["sen", "Orel Sen", "Captain \u00b7 beacon watch"], ["vek", "Vek Kord", "Self-styled marshal"], ["dask", "Mira Dask", "Weir commander"], ["boro", "Boro Tal", "Senior lamp keeper"], ["pela", "Pela Ust", "Lay engineer"], ["orrek", "Little Orrek", "Coastal captain"]];
@@ -47,12 +47,19 @@ function recall(){
  $('voice').value=codes.includes(voice)?voice:defaults[$('npc').selectedIndex]
  $('speed').value=pace||'1'
 }
-$('key').oninput=()=>linked=false
+const seatKey='bm.seat.v1',session=localStorage.getItem(seatKey)
+function lock(){
+ linked=false
+ $('controls').hidden=true
+ $('deck').pause()
+}
+addEventListener('storage',e=>{if(e.key===seatKey||e.key===null)location.reload()})
+addEventListener('pageshow',()=>{if(session!==localStorage.getItem(seatKey))location.reload()})
 $('assign').onclick=()=>work(async()=>{
  const npc=$('npc').value,voice=$('voice').value+'/'+$('speed').value
- if(linked)await api('cast',{npc,voice})
+ await api('cast',{npc,voice})
  casting[npc]=voice;localStorage.setItem('bm.kokoro',JSON.stringify(casting))
- say('Voice assigned to '+roster[$('npc').selectedIndex][1]+(linked?' · Shared roster':' · This browser'))
+ say('Voice assigned to '+roster[$('npc').selectedIndex][1]+' · Shared roster')
 })
 
 for(const [id,name] of roster)$('npc').add(new Option(name,id))
@@ -69,8 +76,10 @@ $('script').oninput=$('voice').oninput=$('speed').oninput=clearTake;
 $('station').onchange=()=>{$('freq').value=$('station').value?(Number($('station').value)/100).toFixed(2):''}
 $('freq').oninput=()=>{$('station').value=''}
 async function api(path,data={}){
+ if(!session||session!==localStorage.getItem(seatKey)){lock();throw Error('Sign in to Meridian as GM to open the studio.')}
  const form=data instanceof FormData;
- const r=await fetch('/api/studio/'+path,{method:'POST',headers:{Authorization:'Bearer '+$('key').value.trim(),...form?{}:{'Content-Type':'application/json'}},body:form?data:JSON.stringify(data)});
+ const r=await fetch('/api/studio/'+path,{method:'POST',headers:{Authorization:'Bearer '+session,...form?{}:{'Content-Type':'application/json'}},body:form?data:JSON.stringify(data)});
+ if([401,403].includes(r.status))lock()
  if(!r.ok)throw Error((await r.json()).error||'Unable to reach the desk')
  return path==='generate'?r.blob():r.json()
 }
@@ -81,15 +90,17 @@ async function work(fn){
  try{await fn()}catch(e){say(e.message)}
  finally{busy=false;controls.forEach(c=>c.disabled=false);$('send').disabled=!take}
 }
-$('unlock').onclick=()=>work(async()=>{
+async function connect(){
  linked=false
  const {casting:rows}=await api('desk')
  linked=true
  Object.assign(casting,Object.fromEntries(rows.filter(r=>codes.includes(r.voice.split('/')[0])).map(r=>[r.npc,r.voice])))
  localStorage.setItem('bm.kokoro',JSON.stringify(casting))
  if(!take)recall()
- say('Connected · Assign voice saves to the shared roster.')
-})
+ $('controls').hidden=false
+ say('GM connected · Assign voice saves to the shared roster.')
+ await list()
+}
 function load(blob){
  clearTake()
  if(!blob||blob.size>1400000||!blob.size)return say('Use an MP3 up to 1.4 MB.')
@@ -135,5 +146,6 @@ async function list(){
  if(!rows.length)$('active').textContent='No GM transmissions'
  }catch{$('active').textContent='Relay unavailable'}
 }
-list();setInterval(list,8000)
+connect().catch(e=>{lock();say(e.message)})
+setInterval(()=>{if(linked)list()},8000)
 </script></html>
