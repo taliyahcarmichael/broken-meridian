@@ -290,7 +290,7 @@ function loadout(){
 }
 function file(){
  const f={...blank(),...loadout(),power:factions[s.origin],nationality:s.community||s.home,role:life()?career()[0]:roleName(s.role),special:s.specials.join(', '),carrier:s.specials.includes('Load Carrier'),CUF:s.cuf,morale:s.morale||s.a[9],status:(life()?!career()[5]:[0,3].includes(s.role))?'Civilian':'Active'}
- for(const k of ['name','age','unit','rank','language','home','call','perm','bio','code','dream','buddy','appearance','turning','ties'])f[k]=s[k]??''
+ for(const k of ['name','age','unit','rank','language','home','call','perm','bio','code','dream','buddy','appearance','turning','ties','bodyTemplate'])f[k]=s[k]??''
  ak.forEach((k,i)=>f[k]=s.base[i]);skills.forEach((k,i)=>f[k]=s.a[i])
  f.service=s.history.map(([age,t,r,h,msg])=>[(200-s.age+age)+' A.S.',t,r,h,msg])
  f.service.push(['200 A.S.',life()?'Mobilisation':'First posting',s.unit+' · '+s.rank,s.post||s.home,s.ties||'Joined the group at '+(s.post||s.home)+'.'])
@@ -320,6 +320,7 @@ function render(){
  a=field('method','Creation method',['Archetype','Life path'])+'<p>'+(m?'Begin at 18. Roll for childhood, work through career terms and see when your community calls you back.':'Pick one of nine roles. Adjust your training and take a posting.')+'</p>'+field('name','Full name')+field('call','Call sign')+affiliation()+(profile?field('background','Upbringing',[...profile[2].map((v,i)=>[i,v[0]+' · '+v[1]]),[-1,'Custom background']]):'')+field('community','Home community',null,s.home)+field('home','Birthplace · chart or custom')+list('birthplaces',[...new Set([...(profile?.[2]||[]).map(v=>v[1]),...homeList()])])+field('language','Languages')
  const ref=s.origin==='local'?'survivors':s.origin
  b=(badge?'<img alt="" class="badge" src="'+badge+'">':'')+'<h2>'+esc(f.power)+'</h2>'+(profile?'<p class="pencil">'+esc(profile[0])+'</p>':'')+'<p>'+esc(origin[3])+'</p><h3 id="originName">'+esc(s.home)+'</h3><p id="originStory">'+esc(homeStory())+'</p><p class="pencil">Keep this with your papers — '+esc(origin[4])+'.</p>'+'<a target="_blank" rel="noopener" href="/archives#'+encodeURIComponent(ref)+'">Read the file ↗</a>'
+ b+=field('bodyTemplate','Body template',['Unassigned','Female','Male'])+bodyPreview(s.bodyTemplate)
  prev=false;break}
  case 1:{
  const y=youth[s.y]

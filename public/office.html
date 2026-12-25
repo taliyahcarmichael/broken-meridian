@@ -1,4 +1,10 @@
-<!doctype html><html class="field150" lang="en" data-room="office"><meta charset="utf-8"><script>document.addEventListener("contextmenu",event=>event.preventDefault(),true)</script><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html class="field150" lang="en" data-room="office"><meta charset="utf-8">
+<script>
+function bodyPreview(value){
+ const src=value==='Female'?'/base-female.webp':value==='Male'?'/base-male.webp':''
+ return '<div data-body-preview style="text-align:center">'+(src?'<img src="'+src+'" alt="Body template" style="display:block;object-fit:contain;width:100%;height:clamp(180px,30vh,310px);background:#041218;margin:8px auto">':'')+'</div>'
+}
+</script><script>document.addEventListener("contextmenu",event=>event.preventDefault(),true)</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/materials.css?v=57"><title>Personnel Office · The Broken Meridian</title>
 <style>
 @font-face{font-family:Press;src:url(/barlow-condensed.woff)}
@@ -305,5 +311,5 @@ select option:hover,select option:focus{background:#ad8f5c;color:#241c10}
 <div class="folio"></div><div class="folder"><article></article></div><div id="msg" role="alert"></div></section></div>
 <footer>● PLAYER RECORDS <i></i> ESHARA &nbsp; / &nbsp; 200 A.S. &nbsp; · &nbsp; T2K 4E</footer></main>
 <input hidden type="file" accept="application/json,.json" id="backup"><input hidden type="file" accept="image/png,image/jpeg,image/webp" id="picture"><div id="printout"></div>
-<script src="/survey.js?v=origins202"></script><script src="/regions.js?v=origins202"></script><dialog id="intake" aria-label="Character creation"></dialog><script src="/insignia.js?v=seals201"></script><script src="/tray.js?v=33"></script><script src="/enlist.js?v=server-register"></script><link rel="stylesheet" href="/stores196.css?v=204"><script src="/stores196.js"></script><script src="/quartermaster196.js?v=204"></script><script src="/office.js?v=server-register"></script><script src="/edition160.js?v=204"></script><script src="/office150.js?v=204"></script><script src="/paper151.js?v=168"></script></html>
+<script src="/survey.js?v=origins202"></script><script src="/regions.js?v=origins202"></script><dialog id="intake" aria-label="Character creation"></dialog><script src="/insignia.js?v=seals201"></script><script src="/tray.js?v=33"></script><script src="/enlist.js?v=bodies1"></script><link rel="stylesheet" href="/stores196.css?v=204"><script src="/stores196.js"></script><script src="/quartermaster196.js?v=204"></script><script src="/office.js?v=bodies1"></script><script src="/edition160.js?v=204"></script><script src="/office150.js?v=204"></script><script src="/paper151.js?v=168"></script></html>
 
