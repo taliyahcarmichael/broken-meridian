@@ -2562,8 +2562,8 @@ function gp(i,surface) {
   let h = pp(mapWidth187 / 2, mapHeight187 / 2),
     c = h.createImageData(mapWidth187 / 2, mapHeight187 / 2),
     u = new Uint8Array((mapWidth187 * mapHeight187) / 4),
-    d = pp(400, 400),
-    f = d.createImageData(400, 400),
+    d = pp(800, 800),
+    f = d.createImageData(800, 800),
     p = new Float32Array(u.length),
     x = 3,
     m = {
@@ -2627,6 +2627,11 @@ function gp(i,surface) {
     capture(vehicle.swift,83,35)
     vehicleRevision=revision
   }
+  // Cache only geometric visibility for this eye position, never facing,
+  // smoke, ambient light or discovery. Replacing the ray fan invalidates it.
+  const tone=Float32Array.from({length:4096},(_,i)=>mp(i*.5))
+  const sight=new Float32Array(u.length)
+  let cachedFan,previousLight
   let beams137=new Map()
   function mt(V, N, j, nt, ht, $ = [], vehicle=null) {
     function ambient(x,y){
@@ -2668,10 +2673,8 @@ function gp(i,surface) {
       At = c.data,
       Gt = $.filter((st) => st.slot === 4);
     for (let st = 0; st < u.length; st++)
-      ((At[4 * st] = 0),
-        (At[4 * st + 1] = 0),
-        (At[4 * st + 2] = 0),
-        (At[4 * st + 3] = sky175.day ? (u[st] ? 38 : 64) : u[st] ? 211 : 242));
+      At[4*st+3]=sky175.day ? (u[st]?38:64) : (u[st]?211:242);
+    if(cachedFan!==R){cachedFan=R;sight.fill(-1)}
     p.fill(0);
     for (
       let st = Math.max(0, Math.floor((Y - It) / 2));
@@ -2690,19 +2693,21 @@ function gp(i,surface) {
         let vt = (wt * Bt + ft * ce) / _t,
           Ot = 1 - (1 - $e(0.16, 0.62, vt)) * $e(awareness, awareness + 32, _t);
         if (Ot <= 0) continue;
-        let se = Math.floor((Math.atan2(ft, wt) * Hi) / Wn),
-          ee = 0;
-        for (let D = -2; D <= 2; D++) {
-          let H = R[(se + D * 6) & 2047];
-          ee += 1 - $e(H + 1, H + 5 + 0.026 * _t, _t);
+        const pe=st*(mapWidth187/2)+Q
+        let sample=sight[pe]
+        if(sample<0){
+          const se=Math.floor(Math.atan2(ft,wt)*Hi/Wn),Vt=se&2047
+          const St=R.ends[Vt],face=nh(R[Vt],St,_t)
+          let ee=0
+          if(St&&_t>=R[Vt])ee=face?5:0
+          else for(let D=-2;D<=2;D++){
+            const H=R[(se+D*6)&2047]
+            ee+=1-$e(H+1,H+5+.026*_t,_t)
+          }
+          sample=sight[pe]=ee*.2+(face?2:0)
         }
-        let Vt = se & 2047,
-          St = R.ends[Vt],
-          ue = nh(R[Vt], St, _t);
-        St && _t >= R[Vt] && (ee = ue ? 5 : 0);
-        let pe = (st * mapWidth187) / 2 + Q,
-          S = Ot * ee * 0.2 * (1 - $e(It - 32, It, _t)),
-          G = 1;
+        const ue=sample>=2,S=Ot*(ue?sample-2:sample)*(1-$e(It-32,It,_t))
+        let G=1
         for (let D of Gt) {
           let H = D.x - xt,
             L = D.y - Y,
@@ -2751,7 +2756,8 @@ function gp(i,surface) {
                 (0.65 + 0.35 * Math.max(0, (Ot * Bt + se * ce) / ee));
             At[St] = Math.min(At[St], 236 - 190 * ue);
           }
-    f.data.fill(0);
+    let left=800,top=800,right=0,bottom=0
+    if(previousLight)f.data.fill(0)
     const nextBeams=new Map()
     for (let st of w) ye(st, !1)
     beams137=nextBeams;
@@ -2792,15 +2798,15 @@ function gp(i,surface) {
               : ft
                 ? (1 - (nt - ct.time) / 100) * (1 - $e(0, 107, A))
                 : $e(0.82, 0.996, J) *
-                  (0.48 + 0.52 * $e(0.91, 1, J)) *
-                  (1 - $e(125, 315, A)) *
+                  (0.38 + 0.62 * $e(0.89, 1, J)) *
+                  (1 - $e(98, 315, A)) *
                   $e(5, 36, A),
             U = Tt.length / 256,
             b = Tt.length - 1,
             bt = 0;
           for(let Zt=1;Zt<=3;Zt++){
             const Ze=Math.min(Tt[(D-Zt*U)&b],Tt[(D+Zt*U)&b])
-            bt+=(4-Zt)*1.5*(1-$e(Ze+1,Ze+6+A*.045,A))
+            bt+=(4-Zt)*1.5*(1-$e(Ze+1,Ze+9+A*.065,A))
           }
           let be = nh(H, L, A);
           be && (bt = 9 * be * (1-$e(Math.max(H,L-7),L,A)));
@@ -2818,44 +2824,46 @@ function gp(i,surface) {
             242 * (1 - $e(0, .84, Rt)),
           )),
             Rt > 0.24 && (u[G] = 1));
-          let me = (Vt * mapWidth187 + ue) * 4,
-            Ce = Math.sqrt(B + 841),
-            metal=vehicle&&body(ue,Vt),
-            Ae = metal?29:-pe * n[me] + St * n[me + 1] + 29 * n[me + 2],
-            Mr = Math.max(0.45, Math.min(2.5, Ae / 29)) * 1.32,
-            O =
-              11 +
-              61 *
-                Math.max(
-                  0,
-                  (Ae + Ce * (metal?1:n[me + 2])) / Math.sqrt(2 * Ce * (Ce + 29)),
-                ) **
-                  8 +
-              be * 38,
-            yt = ((Vt - m.y) * 400 + ue - m.x) * 2;
-          for (let Zt = 0; Zt < 3; Zt++) {
-            let Ze =
-              (r[me + Zt] * Mr + O) *
-              Rt *
-              (Zt === 0
-                ? 1
-                : Zt === 1
-                  ? Q
-                    ? 0.49
-                    : 0.915
-                  : ft
-                    ? 0.36
-                    : 0.726);
-            f.data[yt + Zt] += Math.max(
-              0,
-              metal?mp((97*Mr+O)*Rt*(Zt===0?1:Zt===1?.91:.72)):mp(o[me + Zt] + Ze) - e.data[me + Zt],
-            );
+          // Visibility stays at half resolution. Shade all four material samples
+          // independently so the flashlight never magnifies a single texel.
+          left=Math.min(left,ue-m.x);right=Math.max(right,ue-m.x+2)
+          top=Math.min(top,Vt-m.y);bottom=Math.max(bottom,Vt-m.y+2)
+          const base=(Vt*mapWidth187+ue)*4, out=((Vt-m.y)*800+ue-m.x)*4
+          const Ce=Math.sqrt(B+841), metal=vehicle&&body(ue,Vt)
+          const inv=1/Math.sqrt(2*Ce*(Ce+29)),green=Q ? .49 : .915,blue=ft ? .36 : .726
+          const dst=f.data,rg=Rt*green,rb=Rt*blue
+          for(let pixel=0;pixel<4;pixel++){
+            const me=base+(pixel&1)*4+(pixel>>1)*mapWidth187*4
+            const yt=out+(pixel&1)*4+(pixel>>1)*3200
+            const Ae=metal?29:-pe*n[me]+St*n[me+1]+29*n[me+2]
+            // Bound grazing highlights on rough ground. Keep distinct metal glints.
+            const Mr=metal?1.32:1.32*Math.max(.62,Math.min(1.55,1+(Ae-29)/55))
+            const glint=Math.max(0,Math.min(1,(Ae+Ce*(metal?1:n[me+2]))*inv))
+            const square=glint*glint, fourth=square*square
+            const O=10+(metal?61:30)*fourth*fourth+be*38
+            if(metal){
+              const v=97*Mr+O
+              dst[yt]+=mp(v*Rt);dst[yt+1]+=mp(v*rg);dst[yt+2]+=mp(v*rb)
+            }else{
+              dst[yt+0]+=Math.max(0,tone[Math.min(4095,((o[me+0]+(r[me+0]*Mr+O)*Rt)*2+.5)|0)]-e.data[me+0])
+              dst[yt+1]+=Math.max(0,tone[Math.min(4095,((o[me+1]+(r[me+1]*Mr+O)*rg)*2+.5)|0)]-e.data[me+1])
+              dst[yt+2]+=Math.max(0,tone[Math.min(4095,((o[me+2]+(r[me+2]*Mr+O)*rb)*2+.5)|0)]-e.data[me+2])
+            }
+            f.data[yt+3]=255
           }
-          f.data[yt + 3] = 255;
         }
       }
     }
-    return (h.putImageData(c, 0, 0), d.putImageData(f, 0, 0), !0);
+    h.putImageData(c,0,0)
+    // Include the previous beam so rotating or switching off leaves no ghost.
+    const next=right>left?{left,top,right,bottom}:null
+    if(previousLight){
+      left=Math.min(left,previousLight.left);top=Math.min(top,previousLight.top)
+      right=Math.max(right,previousLight.right);bottom=Math.max(bottom,previousLight.bottom)
+    }
+    if(right>left)d.putImageData(f,0,0,left,top,right-left,bottom-top)
+    previousLight=next
+    return true
   }
   return m;
 }
@@ -4161,7 +4169,7 @@ function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.des
  K+=((driving191?Rt*.76:Rt)-K)*at;let q=K*Math.max(.7,Math.min(1.4,I/1100,pt/640));const look=cameraLook(bt-I/2,be-pt/2,q),follow=1-Math.exp(-C*8);
  U+=(rt+(driving191?lead191*Math.cos(vehicle197.a):look.x)-U)*follow
  b+=(Z+(driving191?lead191*Math.sin(vehicle197.a):look.y)-b)*follow;
- let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields,view179)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q*2),renderRain175(Te,zt,q,y,Q),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);showBattery();let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T,false,F.id);dress186(S,T,true,F.id);const cast=drawCast(actorShade,T,rt,Z,Ft,gt,q);Ot.position.set(Ft+cast.x*q,gt+cast.y*q);Ot.alpha=cast.alpha*.70;Ot.rotation=bodyFacing(T,dt)+Math.PI/2,Ot.scale.set(q*1.32),actorShade.visible=Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!G.fullBody&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),S.tint=cast.tint,G.tint=P.get(F.id)>y?16734266:cast.tint,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:bodyFacing(T,dt))+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),(()=>{const bunk=bunkAnchor(T);if(bunk){G.position.set(Te+bunk.x*q,zt+bunk.y*q);G.rotation=bunk.rotation;actorShade.visible=Ot.visible=false}})(),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(error=>{
+ let Te=I/2-U*q,zt=pt/2-b*q,Ft=Te+rt*q,gt=zt+Z*q,tt=T.action?.name==="vault",X=Math.max(0,1-(y-(Bn.get(F?.id)??-500))/145),dt=F?.desk?.preview||tt||T.health===0?T.a:Math.atan2(be-gt,bt-Ft),kt=jt[T.slot??0].range;Bs=Math.hypot(bt-Ft,be-gt)/q;let Ie=Je(T.slot),fe=q*(Ie?Un(T,T.slot,dt,Bs):Math.min(shot137({...T,x:rt,y:Z},dt,kt,F?[...F.players,...F.bots]:[]).len,Bs));if(M.render(Te,zt,q,y),v(Te,zt,q),h.position.set(Te,zt),h.scale.set(q),!F){requestAnimationFrame(ka);return}visor181.update(Ft,gt,Te,zt,q);ft={...T,x:rt,y:Z,a:dt},Q=[ft,...F.players.filter(le=>le.id!==F.id)];let Qe=Qr[!Ie&&Ve()?Fa(ft,dt,Bs,ke(rt,Z,dt,kt,gun137(T)),F.grid.broken):-1];V.visible=!!Qe&&Fe(ft,{x:Qe[0],y:Qe[1]},Q,F.fields),Qe&&(V.position.set(Te+Qe[0]*q,zt+Qe[1]*q),V.scale.set(q)),!F.desk?.preview&&!F.desk?.overview&&!Ve()&&!me&&!fi&&y-wt>45&&(wt=y,Er.send({cmd:"look",a:dt,epoch:F.epoch})),truck173&&render173(Te,zt,q,y,Q),c.update(ft,truck173?[...Q,...rig173.beams(truck173)]:Q,F.resetID,y,ve,F.fields,view179)&&(k.texture.source.update(),u.texture.source.update()),u.position.set(Te+c.x*q,zt+c.y*q),u.scale.set(q),renderRain175(Te,zt,q,y,Q),k.position.set(Te,zt),k.scale.set(q*2),document.body.classList.toggle("nv",!!ft.nv),document.body.classList.toggle("lamp",!!ft.light);showBattery();let Me=Math.min(1,Math.hypot(T.vx,T.vy)/68);me||(B+=C*5);let qr=Math.floor(Wf*7/Math.PI)%14;S.visible=G.visible=!1,S=(F.id===0?se:ee)[Me>.1?qr:0];let Ii=F.id===0?null:Ri.get(F.id)??Df(F.id);Ii&&!Ri.has(F.id)&&Ri.set(F.id,Ii),Ot.visible=!1,Ot=Dc(F.id,T,Me>.1,y,!0)??(Me>.1?vt[qr]:Tt[Math.floor(B)%12]),G=Dc(F.id,T,Me>.1,y)??(Me>.1?(Ii?.run??ue)[qr]:(Ii?.idle??pe)[Math.floor(B)%12]);dress186(G,T,false,F.id);dress186(S,T,true,F.id);const cast=drawCast(actorShade,T,rt,Z,Ft,gt,q);Ot.position.set(Ft+cast.x*q,gt+cast.y*q);Ot.alpha=cast.alpha*.70;Ot.rotation=bodyFacing(T,dt)+Math.PI/2,Ot.scale.set(q*1.32),actorShade.visible=Ot.visible=G.visible=!(truck173&&rig173.seated(truck173,F.id))&&!T.drag&&!["strike","takedown"].includes(T.action?.name)&&T.rider<0&&T.carrying<0,S.visible=G.visible&&!G.fullBody&&!T.prone&&!tt,S.position.set(Ft,gt),S.rotation=(Me>.1?Math.atan2(T.vy,T.vx):dt)+Math.PI/2,S.scale.set(q*(T.crouch?1.18:1.42)),S.tint=cast.tint,G.tint=P.get(F.id)>y?16734266:cast.tint,G.position.set(Ft-Math.cos(dt)*X*4*q,gt-Math.sin(dt)*X*4*q-(T.action?.leap?Math.sin(T.action.progress*Math.PI)*12*q:0)),G.rotation=(T.job175?T.workAngle175:bodyFacing(T,dt))+Math.PI/2-X*.055,G.scale.set(q*((T.crouch&&!T.prone?1.16:1.32)+(tt?.21*Math.sin(T.action.progress*Math.PI):0))),(()=>{const bunk=bunkAnchor(T);if(bunk){G.position.set(Te+bunk.x*q,zt+bunk.y*q);G.rotation=bunk.rotation;actorShade.visible=Ot.visible=false}})(),Oc.visible=!T.holstered&&!T.job175&&T.health>0&&!T.drag&&T.carrying<0&&Ie&&!T.action,Oc.alpha=fe/q<22?.35:1,Oc.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe),Vt.visible=St.visible=!T.holstered&&!T.job175&&!(truck173&&(rig173.seated(truck173,F.id)||rig173.held(truck173,F.id)))&&T.health>0&&!T.drag&&T.carrying<0&&!Ie&&!T.action&&Fe(ft,{x:rt+Math.cos(dt)*fe/q,y:Z+Math.sin(dt)*fe/q},Q,F.fields),Vt.position.set(Ft,gt),Vt.rotation=dt,Vt.scale.set(fe,1.25),St.position.set(Ft+Math.cos(dt)*fe,gt+Math.sin(dt)*fe);for(let le of D){let Se=le.dot;Se.visible=Fe(ft,le,Q,F.fields),Se.position.set(Te+le.x*q,zt+le.y*q),Se.scale.set(q),Se.alpha=.22+.74*Math.pow(.5+.5*Math.sin(4*B/5+le.y),4)}if(L.forEach((le,Se)=>{let Ji=B/5+Se*31;le.position.set(Te+q*(275+(Se*77+B*1.6)%710),zt+q*(275+Se*127%310+8*Math.sin(Ji))),le.visible=Math.hypot((le.x-Ft)/q,(le.y-gt)/q)<45,le.alpha=.09+.18*Math.sin(Ji*.7)**2,le.scale.set(q)}),P2(Te,zt,q,y),As=dt,I2(Te,zt,q,C,y),J.position.set(bt,be),e)e.render(i);else{s.fillStyle="#000000",s.fillRect(0,0,I,pt);for(let{s:le,img:Se,ax:Ji,ay:Nr}of o)if(le.visible){if(s.save(),(le===u||le===k)&&(s.imageSmoothingEnabled=true),le===u&&(s.globalCompositeOperation="lighter"),s.translate(le.x,le.y),s.rotate(le.rotation),s.scale(le.scale.x,le.scale.y),s.globalAlpha=le.alpha,le.tint===16734266){let Fi=z.get(Se);Fi||(Fi=oe(Se.width,Se.height,(Gi,Fn)=>{Fn.drawImage(Se,0,0),Fn.globalCompositeOperation="source-in",Gi(0,0,Se.width,Se.height,"#ee5438")}),z.set(Se,Fi)),s.drawImage(Fi,-Ji*Se.width,-Nr*Se.height)}else s.drawImage(Se,-Ji*Se.width,-Nr*Se.height);s.restore()}}zc++,y-Wc>=400&&(Mr.textContent=(e?"GL":"2D")+" \xB7 "+Math.round(zc*1e3/(y-Wc))+" FPS \xB7 "+(me?"PAUSE":Me===0?"IDLE":T.prone?"CRAWL":T.crouch?"CROUCH":ot===42?"WALK":ot===88?"RUN":"SPRINT")+" \xB7 "+(T.distance/20).toFixed(1)+" m",zc=0,Wc=y),requestAnimationFrame(ka)}requestAnimationFrame(ka)}Iw().catch(error=>{
  const message=error.message||String(error)
  const pause=document.querySelector("#pause")
  if(pause)pause.textContent=message

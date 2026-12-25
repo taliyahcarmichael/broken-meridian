@@ -132,10 +132,23 @@ function makeGenerated(plan){
   })
  },
  paint(c,t,art,rand,n,normal,removed=()=>false){
+  // Static, seed-stable ground. Share variant choices with the normal pass.
+  let state=(Number(plan.requestedSeed??plan.seed)||339)>>>0
+  const noise=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+  const variants=new Map()
   const fill=([x,y,w,h],key,num=8)=>{
+   if(!variants.has(key)){
+    const pool=[]
+    for(let j=1;j<=(key==='grass'?20:num);j++){
+     const im=art[key+'_'+j]
+     if(im)pool.push(im)
+    }
+    variants.set(key,pool)
+   }
+   const pool=variants.get(key)
    c.save();c.beginPath();c.rect(x,y,w,h);c.clip()
    for(let u=x;u<x+w;u+=16)for(let v=y;v<y+h;v+=16){
-    const im=art[key+'_'+(1+rand(num))]||art[key+'_1']||art.concrete_1
+    const im=pool[rand(pool.length)]||art.concrete_1
     c.drawImage(im,u,v,16,16)
    }
    c.restore()
@@ -143,27 +156,59 @@ function makeGenerated(plan){
   const farm=plan.type==='Farmhouse'
   for(const l of plan.ground){
    if(l.key==='dirt'&&l.rect!==plan.drive&&l.rect[3]>300)continue
-   fill(l.rect,l.key==='dirt'?(farm?'grass':'concrete'):l.key)
+   // Farm tracks are painted on the continuous meadow below.
+   if(farm&&l.key==='dirt')continue
+   fill(l.rect,l.key==='dirt'?'concrete':l.key)
+   if(l.key==='grass'&&!normal){
+    // Broad patches reduce high-frequency contrast without blurring blade edges.
+    t(0,0,width,height,'#52593235')
+    for(let i=0;i<width*height/6800;i++){
+     const x=noise()*width,y=noise()*height,r=38+noise()*100
+     const g=c.createRadialGradient(x,y,0,x,y,r)
+     g.addColorStop(0,noise()<.5?'#ae8c454a':'#162e2859')
+     g.addColorStop(1,'transparent')
+     c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+     if(noise()<.52)stamp(c,art.dirt_dump_1,x,y,r*.54,r*.32,noise()*6,.22)
+    }
+   }
+   if(l.key==='asphalt'&&!normal){
+    for(const edge of [l.rect[1],l.rect[1]+l.rect[3]]){
+     for(let x=0;x<width;x+=11+noise()*16){
+      stamp(c,art.dirt_dump_2,x,edge+noise()*6-3,22+noise()*26,9+noise()*16,noise()*.5-.25,.21+noise()*.26)
+     }
+    }
+   }
   }
   for(const rect of plan.corridors)fill(rect,farm?'wood_1':'tile_8')
   for(const r of rooms){
    const key=r.floor[0].startsWith('wood')?'wood_1':r.floor[0].startsWith('tile')?(r.name==='Washroom'?'tile_8':'tile_2'):'concrete'
    fill([r.x,r.y,r.w,r.h],key)
   }
-  if(normal)return
   const [dx,dy,dw,dh]=plan.drive
+  if(normal){
+   if(farm){
+    fill([dx+24,dy,dw-48,32],'wood_1')
+    fill([dx+dw/2-232,dy,152,40],'wood_1')
+   }
+   return
+  }
   if(farm){
-   for(const side of [-1,1])for(let j=0;j<dh;j+=12){
-    stamp(c,art.dirt_dump_2,dx+dw/2+side*29+Math.round(6*Math.sin(j/80)),dy+j,30,22,j/11,.58)
+   const bend=noise()*6
+   for(const side of [-1,1]){
+    for(let j=0;j<dh;j+=3){
+     const x=dx+dw/2+side*29+7*Math.sin(j/77+bend)+1.3*Math.sin(j/19)
+     const w=10+2*Math.sin(j/25)+noise()*2
+     const g=c.createLinearGradient(x-w-9,0,x+w+9,0)
+     g.addColorStop(0,'#78512e00');g.addColorStop(.27,'#86603992')
+     g.addColorStop(.5,'#493325a8');g.addColorStop(.73,'#83593799');g.addColorStop(1,'#78512e00')
+     c.fillStyle=g;c.fillRect(x-w-9,dy+j,2*w+18,3)
+     if(noise()<.32)stamp(c,noise()<.5?art.dirt_dump_1:art.dirt_dump_2,x+noise()*10-5,dy+j,12+noise()*13,14+noise()*17,noise()*6,.15+noise()*.18)
+    }
    }
    fill([dx+24,dy,dw-48,32],'wood_1')
   }
   const cx=dx+dw/2
   if(farm){
-   for(const side of [-1,1])for(let j=0;j<dh;j+=4){
-    const x=cx+side*29+Math.round(6*Math.sin(j/80))
-    t(x-11,dy+j,22,4,'#76513257');t(x-7,dy+j,14,3,'#31211652')
-   }
    for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Garden'){
     const earth=c.createRadialGradient(x+w/2,y+h/2,1,x+w/2,y+h/2,Math.max(w,h)*.94)
     earth.addColorStop(0,'#301b10bc');earth.addColorStop(1,'#55371900')
