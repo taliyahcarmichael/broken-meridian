@@ -65,3 +65,11 @@ aside button img{flex-shrink:0}
 }
 @media(max-height:530px){#cast.ensemble{padding-top:7vh}#info small,#info .bar{display:none}#speech{padding:5px}#say{margin-top:1px}}
 @media(prefers-reduced-motion:reduce){#caption.narration:before{animation:none}}
+
+/* Keep the dense edge by the speaker and spray into open space. */
+#caption.bubble{width:min(29%,490px)}
+#caption.bubble:before{inset:-75% -47% -75% -29%;mask-image:linear-gradient(90deg,transparent 4%,black 13%)}
+#caption.bubble.from-right:before{inset-inline:-47% -29%;transform:scaleX(-1)}
+@container(max-width:700px){
+ #caption.bubble{width:68%}
+}

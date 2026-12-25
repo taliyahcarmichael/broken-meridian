@@ -28,27 +28,37 @@ function conditions(){
  }
 }
 const caption=$('#caption')
-// Paint a single reusable matte. Only the matte moves, never the reading surface.
-function inkMatte(){
- let seed=47
+// Seed and cache the shapes so a repaint never changes the current splash.
+const mattes=new Map()
+function inkMatte(variant){
+ if(mattes.has(variant))return mattes.get(variant)
+ // Seed, curvature, spray reach, droplet radius, streaks, drips, slant
+ let [seed,power,reach,radius,streaks,drips,tilt]=[
+  [47,.53,75,7,.09,.035,0], // Narrator
+  [97,.57,82,8,.13,.02,12],
+  [181,.32,49,4,.03,.105,-10],
+  [283,.68,80,11,.015,.008,-6],
+  [383,.42,88,3,.23,.045,16]
+ ][variant]
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
- const curve=x=>Math.sign(x)*Math.pow(Math.abs(x),.53)
+ const curve=x=>Math.sign(x)*Math.pow(Math.abs(x),power)
  let edge='',spots=''
  for(let i=0;i<800;i++){
   const a=i*Math.PI/400,c=Math.cos(a),s=Math.sin(a)
   const r=1+.028*Math.sin(13*a)+.018*Math.sin(23*a)+rand()*.055
-  const x=500+337*curve(c)*r,y=250+161*curve(s)*r
+  const x=500+337*curve(c)*r,y=250+161*curve(s)*r+tilt*c
   edge+=(i?'L':'M')+Math.round(x)+' '+Math.round(y)
-  const d=rand()**3*75,t=rand()**4*7+.45
+  const d=rand()**3*reach,t=rand()**4*radius+.45
   spots+='<circle cx="'+Math.round(x+c*d*1.25)+'" cy="'+Math.round(y+s*d)+'" r="'+t.toFixed(1)+'"/>'
-  if(rand()<.09)spots+=' <path d="M'+Math.round(x-5)+' '+Math.round(y-4)+'l10 8 '+Math.round(c*d*1.25)+' '+Math.round(s*d)+'Z"/>'
-  if(s>.7&&rand()<.035)spots+='<rect x="'+Math.round(x)+'" y="'+Math.round(y-16)+'" width="3" height="'+Math.round(32+rand()*60)+'" rx="1.5"/>'
+  if(rand()<streaks)spots+=' <path d="M'+Math.round(x-5)+' '+Math.round(y-4)+'l10 8 '+Math.round(c*d*1.25)+' '+Math.round(s*d)+'Z"/>'
+  if(s>.7&&rand()<drips)spots+='<rect x="'+Math.round(x)+'" y="'+Math.round(y-16)+'" width="3" height="'+Math.round(32+rand()*60)+'" rx="1.5"/>'
  }
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" preserveAspectRatio="none"><g fill="#18191b"><path d="'+edge+'Z"/>'+spots+'</g></svg>'
- caption.style.setProperty('--ink-art','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')
+ const art='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")'
+ mattes.set(variant,art)
+ return art
 }
-inkMatte()
-let lineStamp=''
+let lineStamp='',lastSpeech='',splash=0
 function floatLine(msg){
  const narrating=latest.theatre.delivery==='Narrate'
  const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating])
@@ -56,6 +66,12 @@ function floatLine(msg){
  caption.className=narrating?'narration':'bubble'
  if(key!==lineStamp){
   lineStamp=key
+  const speechId=JSON.stringify([room.id,latest.id])
+  if(!narrating&&speechId!==lastSpeech){
+   lastSpeech=speechId
+   splash=splash%4+1
+  }
+  caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
   caption.innerHTML='<b>'+esc(msg.who.toUpperCase())+'</b><div tabindex="0">'+esc(msg.line)+'</div>'
  }
  positionCaption()
@@ -68,8 +84,33 @@ function positionCaption(){
  const space=Math.max(0,end-top)
  const narration=caption.classList.contains('narration')
  caption.lastChild.style.maxHeight=Math.max(24,Math.min(space-42,space*(narration ? .65 : .48)))+'px'
- caption.style.top=top+Math.max(0,(space-caption.offsetHeight)*(narration ? .66 : .23))+'px'
+ // A pinned GM focus is independent of who delivered this line.
+ const index=narration?-1:cast.findIndex(a=>a.key===latest.theatre.key)
+ const actor=$('#cast').children[index]
+ const free=Math.max(0,space-caption.offsetHeight)
+ let x=stage.width/2,y=free*(narration ? .66 : .23)
+ if(actor){
+  const rect=actor.getBoundingClientRect()
+  const centre=rect.left-stage.left+rect.width/2
+  const side=centre<stage.width/2?1:-1
+  const half=caption.offsetWidth/2
+  const inset=half+stage.width*.055
+  const clamp=v=>Math.max(inset,Math.min(stage.width-inset,v))
+  if(cast.length>2||stage.width<=700){
+   x=clamp(centre)
+   const img=actor.querySelector("img")
+   const height=img.naturalWidth?Math.min(rect.height,rect.width*img.naturalHeight/img.naturalWidth):rect.height
+   y=Math.min(free,Math.max(0,rect.bottom-height-stage.top-top-caption.offsetHeight-Math.max(24,caption.offsetHeight*.54)-(stage.width<=700?height*.23:0)))
+  }else{
+   x=clamp(centre+side*(rect.width*.33+half))
+   y=free*.16
+  }
+  caption.classList.toggle('from-right',side<0)
+ }else caption.classList.remove('from-right')
+ caption.style.left=x+'px'
+ caption.style.top=top+y+'px'
 }
+$("#cast").addEventListener("load",positionCaption,true)
 const resizeCaption=new ResizeObserver(positionCaption)
 for(const id of ['#stage','#cast','#info','#speech'])resizeCaption.observe($(id))
 
