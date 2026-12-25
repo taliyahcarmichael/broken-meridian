@@ -54,7 +54,7 @@ function fieldInventory(f){
   return tile(m?m[1]:key,m?clothes[m[1]][m[2]]:labels[key]||key.replace(/([A-Z])/g,' $1'),'×'+n)
  }).join('')
  const grid=(title,html)=>'<h4>'+title+'</h4><div class="grid69">'+(html||'<small>Empty</small>')+'</div>'
- return '<div class="load69"><div>'+ui.model({...p,sprite:f.sprite},f.name)+'</div><div><small>'+(g?'Last combat sync · v'+esc(sheet.version):'Dossier preview · awaiting combat sync')+'</small>'+grid('Equipped',worn.join(''))+(g?grid('Weapons · loaded + reserve',guns)+grid('Carried',bag):'')+'</div></div><h4>Personnel records</h4>'
+ return '<div class="load69"><div>'+ui.model({...p,sprite:f.sprite,bodyTemplate:f.bodyTemplate},f.name)+'</div><div><small>'+(g?'Last combat sync · v'+esc(sheet.version):'Dossier preview · awaiting combat sync')+'</small>'+grid('Equipped',worn.join(''))+(g?grid('Weapons · loaded + reserve',guns)+grid('Carried',bag):'')+'</div></div><h4>Personnel records</h4>'
 }
 function render(){
  const a=actor()

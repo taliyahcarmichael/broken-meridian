@@ -533,7 +533,7 @@ async function openField(restartDrill,requested){
    if(!html.includes(tag))throw Error('Field loader missing')
    html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s27','field23'))
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack27">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=10"></script><script src="'+location.origin+'/client127.js?v=pack27">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=pack27">','<script charset="utf-8" src="'+location.origin+'/wardrobe.js?v=1"></script><script charset="utf-8" src="'+location.origin+'/field-pack.js?v=11"></script><script src="'+location.origin+'/client127.js?v=pack27">')
   html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=8">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
@@ -549,6 +549,15 @@ async function openField(restartDrill,requested){
   addEventListener('message',ready)
   // Give the renderer a real viewport during boot, before the modal is raised.
   stage.style.display='block';stage.style.visibility='hidden'
+  // Resolve just the linked operator, using the same permission check as Personnel.
+  frame.addEventListener('load',()=>{
+   frame.contentWindow.readBodyTemplate=async(file,name)=>{
+    const candidates=directory.filter(a=>file?a.id===file:a.name===name)
+    if(candidates.length!==1)return ''
+    const result=await api('read',{op:'officeRegister',file:candidates[0].id})
+    return result.file?.bodyTemplate||''
+   }
+  })
   frame.src=url+'#table';stage.append(frame)
   dock=document.createElement('aside')
   dock.id='fieldTools'

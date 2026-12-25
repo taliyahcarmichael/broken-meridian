@@ -89,6 +89,8 @@
  let weaponArt,root,view,selected='',prefs,identity,dragging,refresh
  // Shared by the field shadow root and Personnel. Coordinates match the 793x1983 plates.
  function equipmentModel(p,name){
+  const standard=window.standardUniform?.(p.bodyTemplate,p.outfit)
+  if(standard&&p.sprite!=='natasha'&&p.sprite!=='tereza'&&!/^(Tereza Vladimirovna|Natalia Dmitrievna)\b/i.test(name))return standard
   if(p.sprite!=='tereza'&&!/^tereza\s+vladimirovna\b/i.test(String(name).trim()))return model(p,p.sprite==='natasha'||/natasha|natalia/i.test(name))
   const o=p.outfit||{},layers=[]
   const layer=(id,svg)=>layers.push('<g data-layer="'+id+'">'+svg+'</g>')
@@ -205,6 +207,7 @@
      return '<button data-quick="'+i+'" title="'+esc(label)+'" aria-label="'+(i+1)+' '+esc(label)+'" class="'+(k==='gun'+p.slot&&!p.holstered?'chosen':'')+'" '+(n===''?'disabled':'')+'><kbd>'+(i+1)+'</kbd>'+(k?icon(k,label):'')+'<b>'+n+'</b></button>'
    }).join('')
  }
+ const bodies=new Map()
  window.fieldPack=ctx=>{
   const {host,p,f,items,guns,clothes,weight,source,stock,send,close,open,used,limit,enabled,gear,footer}=ctx
   weaponArt=ctx.weaponArt
@@ -218,6 +221,16 @@
   parent.document.querySelector('#fieldTools')?.style.setProperty('visibility','hidden')
   host.onclick=null
   const key=preferences(p,ctx.name,f.id)
+  if(window.readBodyTemplate&&!bodies.has(key)){
+   bodies.set(key,'')
+   window.readBodyTemplate(p.file200,ctx.name).then(body=>{
+    bodies.set(key,body)
+    if(body&&identity===key&&!host.hidden){
+     const figure=view.querySelector('.gear>.model')
+     if(figure)figure.outerHTML=equipmentModel({...p,bodyTemplate:body},ctx.name)
+    }
+   }).catch(()=>bodies.delete(key))
+  }
   const redraw=()=>window.fieldPack(ctx)
   const save=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}redraw()}
   const list=[],worn=[],near=[],groups=[[],[],[]]
@@ -360,7 +373,7 @@
   if(focus.place==='carry'&&focus.w!==focus.h&&focus.g>=0)commands+=action('rotate','Rotate')
   const prev=[...view.querySelectorAll('.scroll')].map(el=>el.scrollTop)
   view.innerHTML=`<div class="top"><h1>FIELD <em>/</em> INVENTORY</h1><span>${esc(ctx.name)}</span><small class="vitals">HP ${p.health}/4 · STA ${Math.ceil(p.energy)}% · BAT ${Math.ceil(p.power)}%</small><button data-op="close">ESC ×</button></div>
-  <main><section><h2>Equipped</h2><div class="gear">${equipmentModel(p,ctx.name)}${worn.map(t=>tile(t,'slot')).join('')}</div>
+  <main><section><h2>Equipped</h2><div class="gear">${equipmentModel({...p,bodyTemplate:bodies.get(key)||p.bodyTemplate},ctx.name)}${worn.map(t=>tile(t,'slot')).join('')}</div>
   <div class="sling">${holster.map(t=>tile(t,'gun')).join('')}</div><div class="stats" aria-label="Equipment totals">${totals}</div>
   <div class="climate">${climate?'Comfort '+climate.low+' to '+climate.high+'°C':'Protection'} · ${weight?.over?'Overloaded':weight?(weight.limit-weight.kg).toFixed(1)+' kg free':'HP '+p.health+'/4'}</div></section>
   <section class="carried"><h2>Carried <small>${usedSpace} / ${maxSpace} CELLS</small></h2><div class="scroll">${carryHTML}${action('arrange','Auto-pack')} <small>Drag to move or pin · Hover for details</small></div></section>
