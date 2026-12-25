@@ -1,11 +1,24 @@
 const fs=require('fs'),assert=require('node:assert/strict'),sqlite=new(require('node:sqlite').DatabaseSync)(':memory:')
 const source=fs.readFileSync(process.argv[2],'utf8').split('// Bundled field runtime')[1]
-const {manageSites,fieldRoom194,makeGenerated}=Function(source+';return {manageSites,fieldRoom194,makeGenerated}')()
+const {manageSites,fieldRoom194,makeGenerated,createSite,MeridianRooms}=Function(source+';return {manageSites,fieldRoom194,makeGenerated,createSite,MeridianRooms}')()
 const q=(sql,...params)=>{const s=sqlite.prepare(sql);return{run:()=>({meta:s.run(...params)}),first:()=>s.get(...params),all:()=>({results:s.all(...params)})}}
 const db={prepare:sql=>({...q(sql),bind:(...args)=>q(sql,...args)})}
 const call=(body,gm=true,crew='a')=>manageSites(db,q,body,crew,gm,a=>a,(msg,status)=>status)
 ;(async()=>{
 for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store']){
+for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
+ for(const clutter of [0,100]){
+  const options={type,history,clutter,wear:clutter,seed:824+clutter,supplies:'Scarce'}
+  const sample=createSite(options)
+  assert(MeridianRooms.validate(sample),type+' '+history+' inaccessible')
+  assert.equal(sample.details.length>0,clutter>0)
+  assert.deepEqual(sample.props,createSite(options).props,'Unstable site seed')
+  for(const room of sample.rooms){
+   assert(room.props.length>=6)
+   if(room.name==='Washroom')assert(!room.props.some(a=>a.role==='food'))
+  }
+ }
+}
 const create={type,name:type,seed:55,supplies:'Standard'}
 assert.equal(await call({create},false),403)
 const {created:scene}=await call({create});assert(scene)
