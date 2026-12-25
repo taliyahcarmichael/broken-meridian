@@ -1,0 +1,18 @@
+# Meridian Room Planner · phase 1
+
+Open Meridian-Room-Planner.html directly in a desktop browser. The private build embeds two colour sheets and registry metadata. It runs offline. Select New layout or enter a seed, choose furnishing density, inspect a room or prop, and toggle Bounds. Export JSON saves the current draft. The same requestedSeed and density reproduce it with this version of the registry.
+
+This is a private authoring preview. The layout has six rooms around a through corridor. Recipes, furnishing variants, arrangement, doorway positions and spacing vary. Top-down coordinates are in source pixels. Wall rectangles and prop arrays follow Meridian ordering. Use room prop IDs to resolve atlas entries and slots for per-instance identity. Floor lists reference tile candidates. Openings are clear spaces. No door animation, stock, actors, multiplayer transport, live import or persistence is included. Lighting is a preview treatment. Large sprite rectangles are conservative obstacles. Validation checks a 16 by 16 actor on a four-pixel grid and access to at least one side of each prop. It does not simulate facing, moving furniture or vehicles.
+
+## Private data
+
+Keep the catalogue, maps and generated files outside the public site and Git. In a separate working directory put the unpacked V2 catalogue at V2/catalogue.json alongside its textures and unmatched.txt. Use the included registry.json directly or regenerate from supplied base game archives named base (IV2) and ref.bin (IV3). Run with Python 3 and Node 22 or later. Only use trusted source archives.
+
+    python3 /path/to/generator/scan.py
+    python3 /path/to/generator/registry.py
+    python3 /path/to/generator/make-preview.py
+    node /path/to/generator/test.cjs registry.json
+
+The scanner reads compressed map tables without running game code. Delete temporary scan.json after rebuilding. Only aggregates are needed at runtime. Metadata includes colour and normal references, source rectangles, alias names, approximate categories, observed counts and quarter-turn bins. The spacing table stores sample count and median nearest-centre distance within 96 pixels. Nearby objects may sit across walls. Use these values as hints. The generator uses frequencies and selected distance hints with original room rules. It does not infer exact room boundaries or copy layouts. Review means excluded from automated selection. Inspect actual artwork before approving more roles. Case-insensitive lookup returns null for ambiguous names.
+
+Tests against the existing scenes expect this folder to be inside the Meridian repository beside public. For a portable run the bundled prop snapshots are used instead.

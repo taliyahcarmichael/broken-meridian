@@ -1,0 +1,9 @@
+from pathlib import Path
+import json,base64
+g=Path(__file__).resolve().parent
+out=Path('Meridian-Room-Planner.html')
+db=Path('registry.json').read_text()
+art={s:'data:image/png;base64,'+base64.b64encode(Path('V2/textures/spritesheets/'+s+'.png').read_bytes()).decode() for s in ['bs_objects','bs_floors_walls']}
+data='const DB='+db+',ATLAS='+json.dumps(art)
+html=(g/'preview.html').read_text().replace('<script src="data.js"></script>','<script>'+data.replace('</','<\\/')+'</script>').replace('<script src="rooms.js"></script>','<script>'+(g/'rooms.js').read_text()+'</script>')
+out.write_text(html)
