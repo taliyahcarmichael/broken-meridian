@@ -9,7 +9,7 @@ function add(x, y, w, h, type = 0) {
 var props = [];
 function prop(x, y, w, h, key, turn = 0) {
   props.push([x, y, w, h, key, turn]);
-  const z=propZ137(key); blocks.push([x,y,w,h,z<=125?6:5,z]);
+  const z=propZ137(key); blocks.push(Object.assign([x,y,w,h,z<=125?6:5,z],{spriteKey:key}));
 }
 function wall(x, y, w, h) {
   add(x, y, w, h, 4);
@@ -103,6 +103,9 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ name=name.replace(/_site\d+$/,'')
+ if(/^bush_/.test(name))return 62
+ if(/^car_junk_/.test(name))return 140
  if(/^(box_wood_|storeshelf_metal_old_|park_bench_|street_water_container_)/.test(name))return name.startsWith('park_bench_')?60:105
  if(/^bm_(tree|pine)$/.test(name))return 300
  if(/^bm_(van|sedan|rust|green|taxi)$/.test(name))return name==='bm_van'?210:140
@@ -162,6 +165,8 @@ function shot137(p,a,range,units,spread=0){
  return {len,target:len<d-.001?null:target}
 }
 function obstructs137(b,x,y,z){
+ if(b.spriteKey&&/^tree_.*_site\d+$/.test(b.spriteKey))return Math.hypot(x-b[0]-b[2]/2,y-b[1]-b[3]/2)<16
+ if(b.spriteKey&&/^bush_.*_site\d+$/.test(b.spriteKey))return false
  return (b[6]||0)<=z&&x>b[0]-9&&x<b[0]+b[2]+9&&y>b[1]-9&&y<b[1]+b[3]+9
 }
 function canPose137(p,cmd){
