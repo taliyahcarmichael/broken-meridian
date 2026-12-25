@@ -19,6 +19,13 @@ assert(plan.rooms.every(r=>r.props.length>=6))
 const view=makeGenerated(plan),bits=new Set(view.panels.map(p=>p.bit))
 assert.equal(bits.size,plan.rooms.length+1)
 assert(!bits.has(16))
+for(const {x,y} of view.panels){
+ assert(view.doors.every(d=>x+7<=d.x||x-7>=d.x+d.w||y+11<=d.y||y-11>=d.y+d.h),'Switch covers door')
+}
+for(const [x,y] of view.crewStarts){
+ assert([...view.walls,...view.props].every(([u,v,w,h])=>x+8<=u||x-8>=u+w||y+8<=v||y-8>=v+h),'Blocked player spawn')
+}
+assert(plan.outside.some(a=>['Harvest','Service','Seating','Loading'].includes(a.role)))
 assert(view.lights.every(l=>bits.has(1<<l[4])))
 const sim=fieldRoom194(scene,1,{generated:plan,read:()=>null,write:()=>{},status:()=>''},[])
 let packet

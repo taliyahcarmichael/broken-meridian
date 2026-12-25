@@ -15,10 +15,11 @@ const fieldFurniture={
  power:['kit_gen',39,26,'power'],gas:['kit_gas',18,18,'gas'],fallen:['chair_fell',27,27,'chair']
 }
 function installFurniture(reg,history){
- for(const [key,w,h,role] of Object.values(fieldFurniture))reg.ids.set('field/'+key,{key,role,rect:[0,0,w,h]})
+ for(const [key,w,h,role] of Object.values(fieldFurniture))reg.ids.set('field/'+key,{key,id:'field/'+key,role,rect:[0,0,w,h]})
+ for(const [key,w,h] of [['park_bench_3',70,22],['basket_potato_1',24,18]])reg.ids.set('field/'+key,{key,id:'field/'+key,rect:[0,0,w,h]})
  reg.stories={
   Abandoned:['dirt_dump_2','branch_ground_3','paper_3','stain_misc_5'],
-  Occupied:['basket_bread_1','milk_side_1','tools_1','basket_tomato_1'],
+  Occupied:['paper_3','stain_coffee_1','plant_small_1','paper_1'],
   Siege:['broken_glass_1','stain_misc_5','tools_1','broken_glass_2'],
   Ransacked:['paper_3','broken_glass_2','milk_side_1','tools_1']
  }
@@ -56,10 +57,13 @@ function installFurniture(reg,history){
     put('plant',29,92);seat(68,95,70);break
    case 'Kitchen':case 'Breakroom':
     put('kitchen',49,30);put('fridge',115,28);put('cabinet',183,26)
-    dining(75,H-66);put('food',W-67,H-29,lean());put('drum',W-27,H-28)
+    dining(75+Math.round(random()*32),H-68-Math.round(random()*(H-192)*.45));put('food',W-67,H-29,lean());put('drum',W-27,H-28)
     put('gas',27,65);put('produce',W-29,28);break
    case 'Lounge':
-    put('coffee',75,H/2,lean());seat(34,H/2,90);seat(76,H/2-39,0);seat(75,H/2+40,180)
+    {
+     const x=Math.round(W*(.24+random()*.11)),y=Math.round(H*(.44+.12*random()))
+     put('coffee',x,y,lean());seat(x-41,y,90);seat(x,y-39,0);seat(x,y+40,180)
+    }
     put('cabinet',W-52,26);put('radio',W-102,25);put('heater',39,25)
     put('cot',W-55,H-30,180);put('plant',W-111,H-29);put('box',31,H-34);break
    case 'Washroom':
@@ -84,7 +88,7 @@ function installFurniture(reg,history){
     put('drum',W-38,H-28);put('toolbox',W-83,H-29,lean());break
   }
   // History selects an identifiable use for a free perimeter pocket.
-  const accent={Occupied:'food',Siege:'aid',Ransacked:'fallen',Abandoned:'plant'}[history]
+  const accent={Occupied:({Kitchen:'food',Grocery:'produce',Breakroom:'food',Workshop:'toolbox',Washroom:'aid',Freight:'box',Stockroom:'crate'}[r.name]||'plant'),Siege:'aid',Ransacked:'fallen',Abandoned:'plant'}[history]
   for(const [x,y] of [[W-30,57],[W-130,30],[W-130,H-31],[32,H-67],[W-32,H-64]])if(put(accent,x,y,lean()))break
  }
 }

@@ -59,6 +59,8 @@ const MeridianRooms=(()=>{
     if(reg.furnish&&type)for(let i=0;i<pool.length;i+=2){
       if((layoutSeed>>>(i/2))&1)[pool[i],pool[i+1]]=[pool[i+1],pool[i]]
     }
+    // Keep service rooms behind the shop, vary the residential wings.
+    if(reg.furnish&&type==='Farmhouse'&&roll(2))pool.push(...pool.splice(0,2))
     const rows=[],junction=1+roll(count-1),shift=roll(2)?32:-32
     let bottom=0,spine=304+(shape==='offset'?shift:0)
     for(let j=0;j<count;j++){
@@ -77,7 +79,7 @@ const MeridianRooms=(()=>{
         }
         bottom+=64;spine=next
       }
-      const h=reg.furnish?192+16*roll(5):176+16*roll(4)
+      const h=reg.furnish?192+16*roll(5)+(j===count-1&&roll(2)?32:0):176+16*roll(4)
       rows.push({y:bottom,h,spine})
       plan.corridors.push([spine,bottom,hall,h]);bottom+=h
     }
@@ -256,6 +258,28 @@ const MeridianRooms=(()=>{
       for(let i=0;i<2;i++)add('park_bench_1',cx-242+i*84,bottom+20,'Seating')
       add('trash_can_10',cx+120,bottom+24,'Refuse')
     }
+    if(reg.furnish){
+      // Place yard clusters through the same collision checks as parked vehicles.
+      const yardProp=(name,x,y,role)=>add('field/'+name,cx+x,bottom+y,role)
+      if(farm){
+        yardProp('park_bench_3',-176,14,'Seating')
+        yardProp('kit_drum',-218,14,'Storage')
+        yardProp('basket_tomato_1',-129,50,'Harvest')
+        yardProp('basket_potato_1',-162,54,'Harvest')
+      }else if(depot){
+        yardProp('pallet_jack_1',-244,80,'Loading')
+        yardProp('box_wood_3',-244,36,'Loading')
+        yardProp('box_wood_1',-195,32,'Loading')
+      }else if(fuel){
+        yardProp('tire_1',-298,21,'Service')
+        yardProp('tire_1',-266,26,'Service')
+        yardProp('kit_drum',-230,20,'Service')
+      }else{
+        yardProp('table_round_big_2',-214,67,'Seating')
+        yardProp('chair_2',-249,78,'Seating')
+        yardProp('chair_2',-158,80,'Seating')
+      }
+    }
     const cars=farm?1:2+rand(3)
     for(let i=0;i<cars;i++){
       const x=cx+(i%2?-1:1)*(fuel?244:130)-24+(i%2?-1:1)*Math.floor(i/2)*72
@@ -356,7 +380,7 @@ const MeridianRooms=(()=>{
       const ay=front?y+h+28:!side?y-26:y+roll(h)
       for(let j=0;j<6;j++){
         const key=front?pickStory():pickWear()
-        function pickStory(){return history==='Siege'?'sandbags_1_1':stories[history][roll(4)]}
+        function pickStory(){if(reg.furnish&&history==='Occupied')return pickWear();return history==='Siege'?'sandbags_1_1':stories[history][roll(4)]}
         function pickWear(){return ['dirt_dump_1','plant_small_1','bush_3_1','dirt_dump_2'][roll(4)]}
         const angle=(roll(181)-90)*p.motion*Math.PI/180
         const [bw,bh]=bounds(reg.lookup(key),angle)

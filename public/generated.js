@@ -9,7 +9,7 @@ function makeGenerated(plan){
  const circuit=i=>i<4?i:i+1 // 16 is the shared main breaker.
  const panels=fresh?plan.rooms.map((room,i)=>{
   const [x,y]=plan.openings[i]
-  return {x:x+(x===room.x?10:-2),y:y-7,label:room.name,bit:1<<circuit(i)}
+  return {x:x+(x===room.x?10:-2),y:y-13,label:room.name,bit:1<<circuit(i)}
  }):[]
  const lights=fresh?plan.rooms.map((r,i)=>{
   const cold=['Washroom','Workshop','Stockroom','Freight','Dispatch'].includes(r.name)
@@ -18,7 +18,7 @@ function makeGenerated(plan){
   const fy=focus?focus.y+focus.h/2:r.y+r.h*.3
   return [Math.round((fx+r.x+r.w/2)/2),Math.round((fy+r.y+r.h/2)/2),cold?150:172,cold?1:0,circuit(i)]
  }).concat(plan.corridors.filter(a=>a[3]>80||a[2]>300).map(([x,y,w,h])=>[x+w/2,y+h/2,124,1,7])):utilities.lights.map(([x,y,r])=>[x,y,r,0,0])
- if(fresh)panels.push({x:plan.drive[0]+50,y:plan.drive[1]+1,label:'Hall',bit:128})
+ if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:'Hall',bit:128})
  const rooms=plan.rooms,roles=new Map(rooms.flatMap(r=>r.props.map(a=>[a.key,a.role])))
  const placements=new Map(rooms.flatMap(r=>r.props.map(a=>[a.x+','+a.y,a])))
  const history=plan.dressing?.history||'Abandoned'
@@ -62,7 +62,8 @@ function makeGenerated(plan){
   this.props.forEach(([x,y,w,h,k,a],i)=>{
    const original=placements.get(x+','+y)
    const alt=keys[original?.role||roles.get(k)]||(/^bush/.test(k)?'bush_1_2':alternate[exterior.get(k)])
-   const im=art[k]||fitting(k)||art[alt]||fitting(alt)||art.box_wood_1
+   const backup={generator_medium_1:'kit_gen',Trash_can_10:'kit_drum',pump_1_2:'street_water_container_1',pump_1_1:'street_water_container_1',tree_3_1:'tree_2_3'}[k]||alt
+   const im=art[k]||art[k.toLowerCase()]||fitting(k)||art[backup]||fitting(backup)||art[alt]||art.box_wood_1
    const scale=Math.min(w/(Math.abs(Math.cos(a))*im.width+Math.abs(Math.sin(a))*im.height),h/(Math.abs(Math.sin(a))*im.width+Math.abs(Math.cos(a))*im.height))
    const dw=original?.sw||im.width*scale,dh=original?.sh||im.height*scale
    art[k+'_site'+i]=canvas(w,h,(_,c)=>{
@@ -104,6 +105,35 @@ function makeGenerated(plan){
    }
    fill([dx+24,dy,dw-48,32],'wood_1')
   }
+  const cx=dx+dw/2
+  if(farm){
+   for(const side of [-1,1])for(let j=0;j<dh;j+=4){
+    const x=cx+side*29+Math.round(6*Math.sin(j/80))
+    t(x-11,dy+j,22,4,'#76513257');t(x-7,dy+j,14,3,'#31211652')
+   }
+   for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Garden'){
+    t(x-5,y-5,w+10,h+10,'#41271582')
+    stamp(c,art.dirt_dump_1,x+w/2,y+h/2,w+12,h+10,0,.65)
+   }
+   fill([cx-232,dy,152,40],'wood_1')
+  }else{
+   for(const side of [-1,1]){
+    for(let k=0;k<4;k++)t(cx+side*(101+k*74),dy+127,2,108,'#d3c99d60')
+    stamp(c,art.decals_puddle_4,cx+side*79,dy+173,74,38,.17*side,.48)
+    stamp(c,art.drainage_center_48x8_1,cx+side*182,dy+246,48,8)
+   }
+   for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Pump'){
+    t(x-5,y-5,w+10,h+10,'#cca446a0');t(x-3,y-3,w+6,h+6,'#353535')
+   }
+  }
+  for(const [x,y,w,h] of plan.corridors){
+   if(w>96||h<96)continue
+   t(x+4,y,2,h,'#15111873');t(x+w-6,y,2,h,'#15111873')
+   if(farm){
+    t(x+14,y+18,w-28,h-36,'#692f27a6')
+    c.strokeStyle='#be885f88';c.strokeRect(x+17.5,y+21.5,w-35,h-43)
+   }
+  }
   const [rx,ry,rw]=plan.road
   for(let x=rx+8;x<rx+rw;x+=52)t(x,ry+70,25,2,'#d8b96888')
   for(const r of rooms){
@@ -134,10 +164,7 @@ function makeGenerated(plan){
    }
   }
   details(c,art,false)
-  this.props.forEach(([x,y,w,h,k],i)=>{
-   const img=art[k+'_site'+i];if(!img)return
-   c.save();c.shadowColor='#0c0809bd';c.shadowOffsetX=3;c.shadowOffsetY=5;c.shadowBlur=4;c.drawImage(img,x,y);c.restore()
-  })
+
  },
  signs(c,t,art){
   details(c,art,true)
