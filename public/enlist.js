@@ -357,7 +357,7 @@ function render(){
  if(choices)a+=field('option','Specialist kit',choices)
  if(grenade)a+=field('utility','Field issue',['Knife','Fragmentation grenade'])
  a+=loads(f)+'<h3>Supply rolls</h3><p>Food '+s.food+' · Water '+s.water+' · Permanent rads '+s.perm+(cash?' · Trade rounds '+(s.cash||1):'')+'</p><p class="pencil">Community issue · '+esc(packs[s.origin]||packs.local)+'. All travellers receive a pack, road mask and spare filter.</p><p>Vehicles, scarce weapons and shared stores are assigned by the group.</p>'
- if(window.standardUniform(s.bodyTemplate))a+='<h3>Starting outfit</h3><div style="height:270px;background:#041218;text-align:center">'+window.standardUniform(s.bodyTemplate,{},{packType:f.pack?'fieldPack':'',vest:!!f.armTorso,helmet:!!f.armHead}).replace('<svg ','<svg style="width:100%;height:100%" ')+'</div><p>Field shirt · Cargo trousers · Field boots</p>'
+ if(window.standardUniform(s.bodyTemplate))a+='<h3>Starting outfit</h3><div style="height:270px;background:#041218;text-align:center">'+window.standardUniform(s.bodyTemplate,{},{packType:f.pack?'fieldPack':'',vest:!!f.armTorso,helmet:!!f.armHead}).replace('<svg ','<svg style="width:100%;height:100%" ')+'</div><p>Striped field shirt · Patched cargo trousers · Buckled field boots</p>'
  b='<h2>Quartermaster’s receipt</h2>'+f.arms.map(row=>'<p>'+esc(row[0])+' · '+esc(row[2])+' · '+row[3]+' loaded</p>').join('')+f.gear.map(row=>'<div class="receipt">'+esc(row[0])+' <b>× '+row[1]+'</b></div>').join('')
  break}
  case 5:
