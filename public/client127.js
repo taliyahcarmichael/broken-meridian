@@ -2320,7 +2320,7 @@ function mp(i){return i/(1+Math.max(0,i-138)*.004)}function lampSilhouettes(lx,l
  for(const prop of near)stamp(prop,0,0)
  return ctx.getImageData(0,0,size,size).data
 }
-function gp(i) {
+function gp(i,surface) {
   let t = i.getContext("2d"),
     e = t.getImageData(0, 0, mapWidth187, mapHeight187),
     r = e.data.slice(),
@@ -2455,18 +2455,36 @@ function gp(i) {
     z = -1,
     k = !1,
     R;
-  // Sample ambient illumination across the vehicle, independent of floor albedo and normals.
-  function mt(V, N, j, nt, ht, $ = [], vehicle=null) {
-    const shapes=vehicle?[vehicle,vehicle.trailer,vehicle.swift].filter(Boolean).map((t,i)=>({
-      x:t.x,y:t.y,c:Math.cos(t.a),s:Math.sin(t.a),w:[73,157,81][i],h:[38,35,32][i]
-    })):[]
-    function body(x,y){
-      for(let i=0;i<shapes.length;i++){
-       const t=shapes[i],dx=x-t.x,dy=y-t.y
-       if(Math.abs(dx*t.c+dy*t.s)<=t.w&&Math.abs(dy*t.c-dx*t.s)<=t.h)return true
-      }
-      return false
+  // Read only the painted vehicle regions, once per surface revision.
+  // Partial alpha from puddles and projected shadows belongs to the road.
+  let vehicleRevision=-1,regions=[]
+  function body(x,y){
+    for(let i=0;i<regions.length;i++){
+      const b=regions[i],u=x-b.x,v=y-b.y
+      if(u>=0&&v>=0&&u<b.w&&v<b.h&&b.data[((v|0)*b.w+(u|0))*4+3]>=224)return true
     }
+    return false
+  }
+  function refreshVehicleMask(vehicle){
+    const revision=surface?.vehicleRevision
+    if(!vehicle||!revision){regions=[];vehicleRevision=-1;return}
+    if(revision===vehicleRevision)return
+    const ctx=surface.getContext('2d')
+    regions=[]
+    function capture(t,w,h){
+      if(!t)return
+      const c=Math.abs(Math.cos(t.a)),s=Math.abs(Math.sin(t.a))
+      const dx=c*w+s*h,dy=s*w+c*h
+      const x=Math.floor(t.x-dx),y=Math.floor(t.y-dy)
+      const image=ctx.getImageData(x,y,Math.ceil(dx*2)+2,Math.ceil(dy*2)+2)
+      regions.push({x,y,w:image.width,h:image.height,data:image.data})
+    }
+    capture(vehicle,77,42)
+    capture(vehicle.trailer,165,43)
+    capture(vehicle.swift,83,35)
+    vehicleRevision=revision
+  }
+  function mt(V, N, j, nt, ht, $ = [], vehicle=null) {
     function ambient(x,y){
       if(!vehicle||!body(x,y))return a[y*mapWidth187+x]
       let sum=0
@@ -2478,7 +2496,7 @@ function gp(i) {
       w = N.filter((st) => st.light),
       ct = ht && nt - ht.time < 100 ? ht : null,
       Ut = [
-        sky175.day,vehicle?.swift?.x,vehicle?.swift?.y,vehicle?.swift?.a,vehicle?.x,vehicle?.y,vehicle?.a,...$.map((st) => st.id),
+        sky175.day,surface?.vehicleRevision,vehicle?.swift?.x,vehicle?.swift?.y,vehicle?.swift?.a,vehicle?.x,vehicle?.y,vehicle?.a,...$.map((st) => st.id),
         $.some((st) => st.slot === 3 || st.age < 550 || st.fade < 1)
           ? Math.floor(nt / 85)
           : 0,
@@ -2491,6 +2509,7 @@ function gp(i) {
         ct ? nt : 0,
       ].join("/");
     if (Ut === _ || nt - M < (rig173 ? 33 : 10)) return !1;
+    refreshVehicleMask(vehicle)
     ((M = nt),
       (_ = Ut),
       (xt !== P || Y !== z || eye137(V) !== k) &&
@@ -2731,7 +2750,7 @@ et();var Cb={extension:{type:E.Environment,name:"browser",priority:-1},test:()=>
  },true)
  document.body.append(nav);document.dispatchEvent(new Event("workshop-nav-ready"))
 }
-)(e);parent.postMessage("orsa-ready",location.origin,[n.port2])}else if(location.protocol!=="file:"){let n=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host),o="";try{o=localStorage.getItem("orsa-player")||Array.from(crypto.getRandomValues(new Uint8Array(16)),a=>a.toString(16).padStart(2,"0")).join(""),localStorage.setItem("orsa-player",o)}catch{}n.onopen=()=>n.send(JSON.stringify({key:s,identity:o})),n.onmessage=a=>i(JSON.parse(a.data)),n.onclose=a=>t(a.code===4002?"Seat already active or room full":a.code===4001?"Use the link in the host window":"Disconnected \xB7 Reload to join"),e=a=>{n.readyState===1&&n.send(JSON.stringify(a))}}else if(s==="player"&&opener){let n=new MessageChannel;n.port1.onmessage=a=>a.data.error?t(a.data.error):i(a.data),opener.postMessage("join115","*",[n.port2]),e=a=>n.port1.postMessage(a),addEventListener("pagehide",()=>e({cmd:"leave"}));let o=setInterval(()=>{opener?.closed&&(t("Host closed"),clearInterval(o))},500)}else{let n="orsa-yard-115",o=lp({read:()=>localStorage.getItem(n),write:h=>localStorage.setItem(n,h)}),a=new Set,l=o.join(h=>i(structuredClone(h)),!0);e=h=>l.receive(h),r=()=>{let h=window.open(location.href.split("#")[0]+"#player","_blank");h&&a.add(h)},addEventListener("message",h=>{if(!a.has(h.source)||h.data!=="join115"||!h.ports.length)return;let c=h.ports[0],u=o.join(p=>c.postMessage(p));if(!u)return c.postMessage({error:"Session full"});let d=setInterval(()=>{h.source.closed&&(a.delete(h.source),f())},500);function f(){clearInterval(d),u.leave(),c.close()}c.onmessage=p=>p.data.cmd==="leave"?f():u.receive(p.data)}),setInterval(o.broadcast,33)}return{send:e,invite:r}}var Bw=window.pack127.sound;async function Iw(){await Qf();let i=new Ne,t=document.createElement("canvas"),e;try{if(!rig173){e=new Ma,await e.init({width:innerWidth,height:innerHeight,antialias:!1,background:0,canvas:t});let y=e.gl,C=y.getExtension("WEBGL_debug_renderer_info");C&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(y.getParameter(C.UNMASKED_RENDERER_WEBGL))&&(e.destroy(),e=void 0)}}catch{e=void 0}let r=e?t:document.createElement("canvas");document.documentElement.style.background=document.body.style.background=r.style.background="#000";Object.assign(r.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',margin:'0',display:'block'});document.body.append(r);let s=e?null:r.getContext("2d");function n(){e?e.resize(innerWidth,innerHeight):(r.width=innerWidth,r.height=innerHeight,s.imageSmoothingEnabled=!1)}n(),addEventListener("resize",n);let o=[];function a(y,C=.5,I=.5){let pt=lt.from(y);pt.source.scaleMode="nearest";let W=new ni(pt);return W.anchor.set(C,I),i.addChild(W),o.push({s:W,img:y,ax:C,ay:I}),W}let l=Li(),h=a(l,0,0),surface173=rig173&&oe(mapWidth187,mapHeight187,()=>{}),c=gp(l),u=a(c.light,0,0);u.blendMode="add",u.texture.source.autoGenerateMipmaps=!1;let d=-1,f=a(oe(mapWidth187,mapHeight187,(y,C)=>{for(let[I,pt,W,ot,rt]of he)rt===4&&(C.fillStyle="#10131b88",C.fillRect(I,pt,W,ot),C.strokeStyle="#bac3cb",C.lineWidth=1,C.strokeRect(I+.5,pt+.5,W-1,ot-1))}),0,0),p=Pr.map(y=>{let C=oe(y.w,y.h,(pt,W)=>{pt(0,0,y.w,y.h,"#080d14"),pt(1,1,y.w-2,9,"#39424a");for(let ot=3;ot<y.w-3;ot+=8)pt(ot,1,1,8,"#65717a"),pt(ot+1,1,1,8,"#212a34"),pt(ot,8,4,2,"#e0ab56");pt(y.w/2-3,4,6,2,"#ff8855")});if(y.w===56){let pt=C.getContext("2d");pt.fillStyle="#525b65",pt.fillRect(0,0,y.w,12),pt.strokeStyle="#c1d0e1",pt.strokeRect(.5,.5,y.w-1,11),pt.fillStyle="#d7bd85",pt.fillRect(4,2,3,8)}let I=a(C,y.w===56?1:0,y.w===56?.5:0);return I.visible=!1,I}),x=document.createElement("div");x.style.cssText="position:absolute;left:50%;top:26%;transform:translateX(-50%);background:#0a1219ed;border-left:2px solid #bceaff;padding:5px 9px;color:#def3ff;font:bold 13px monospace;white-space:nowrap",x.hidden=!0,document.querySelector("main").append(x);let m=0,_=0;function v(y,C,I){f.position.set(y,C),f.scale.set(I),p.forEach((pt,W)=>{let ot=Pr[W],rt=Math.min(1,(performance.now()-m)/(W?240:315)),Z=_>>W&1,at=d>>W&1,q=Z+(at-Z)*rt*rt*(3-2*rt);pt.visible=W===1||q<1,pt.rotation=W?q*Math.PI/2:0,pt.position.set(y+(W?885:ot.x)*I,C+(W?320:ot.y)*I),pt.scale.set(I,W?I*(1-.5*q):I*(1-q)),pt.alpha=Cr(T)===W?1:.85})}let M=hp(a,Wt),P=new Map,z=new WeakMap,sprite173=rig173&&a(surface173,0,0),rain175=oe(mapWidth187,mapHeight187,()=>{}),drops175=a(rain175,0,0),k=a(c.canvas,0,0);k.texture.source.scaleMode="linear",k.texture.source.autoGenerateMipmaps=!1;function R(y,C,I=0,pt=0,W=.38){return a(oe(y,C,(ot,rt)=>{rt.strokeStyle="rgba(177,212,195,.72)",rt.lineWidth=1,rt.strokeRect(.5,.5,y-1,C-1);for(let Z of[0,y-3])for(let at of[0,C-1])ot(Z,at,3,1,"#f0fbff")}),I,pt)}// One shared feathered texture. Projection stays in world coordinates as the camera pans.
+)(e);parent.postMessage("orsa-ready",location.origin,[n.port2])}else if(location.protocol!=="file:"){let n=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host),o="";try{o=localStorage.getItem("orsa-player")||Array.from(crypto.getRandomValues(new Uint8Array(16)),a=>a.toString(16).padStart(2,"0")).join(""),localStorage.setItem("orsa-player",o)}catch{}n.onopen=()=>n.send(JSON.stringify({key:s,identity:o})),n.onmessage=a=>i(JSON.parse(a.data)),n.onclose=a=>t(a.code===4002?"Seat already active or room full":a.code===4001?"Use the link in the host window":"Disconnected \xB7 Reload to join"),e=a=>{n.readyState===1&&n.send(JSON.stringify(a))}}else if(s==="player"&&opener){let n=new MessageChannel;n.port1.onmessage=a=>a.data.error?t(a.data.error):i(a.data),opener.postMessage("join115","*",[n.port2]),e=a=>n.port1.postMessage(a),addEventListener("pagehide",()=>e({cmd:"leave"}));let o=setInterval(()=>{opener?.closed&&(t("Host closed"),clearInterval(o))},500)}else{let n="orsa-yard-115",o=lp({read:()=>localStorage.getItem(n),write:h=>localStorage.setItem(n,h)}),a=new Set,l=o.join(h=>i(structuredClone(h)),!0);e=h=>l.receive(h),r=()=>{let h=window.open(location.href.split("#")[0]+"#player","_blank");h&&a.add(h)},addEventListener("message",h=>{if(!a.has(h.source)||h.data!=="join115"||!h.ports.length)return;let c=h.ports[0],u=o.join(p=>c.postMessage(p));if(!u)return c.postMessage({error:"Session full"});let d=setInterval(()=>{h.source.closed&&(a.delete(h.source),f())},500);function f(){clearInterval(d),u.leave(),c.close()}c.onmessage=p=>p.data.cmd==="leave"?f():u.receive(p.data)}),setInterval(o.broadcast,33)}return{send:e,invite:r}}var Bw=window.pack127.sound;async function Iw(){await Qf();let i=new Ne,t=document.createElement("canvas"),e;try{if(!rig173){e=new Ma,await e.init({width:innerWidth,height:innerHeight,antialias:!1,background:0,canvas:t});let y=e.gl,C=y.getExtension("WEBGL_debug_renderer_info");C&&/SwiftShader|llvmpipe|Software Rasterizer/i.test(y.getParameter(C.UNMASKED_RENDERER_WEBGL))&&(e.destroy(),e=void 0)}}catch{e=void 0}let r=e?t:document.createElement("canvas");document.documentElement.style.background=document.body.style.background=r.style.background="#000";Object.assign(r.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',margin:'0',display:'block'});document.body.append(r);let s=e?null:r.getContext("2d");function n(){e?e.resize(innerWidth,innerHeight):(r.width=innerWidth,r.height=innerHeight,s.imageSmoothingEnabled=!1)}n(),addEventListener("resize",n);let o=[];function a(y,C=.5,I=.5){let pt=lt.from(y);pt.source.scaleMode="nearest";let W=new ni(pt);return W.anchor.set(C,I),i.addChild(W),o.push({s:W,img:y,ax:C,ay:I}),W}let l=Li(),h=a(l,0,0),surface173=rig173&&oe(mapWidth187,mapHeight187,()=>{}),c=gp(l,surface173),u=a(c.light,0,0);u.blendMode="add",u.texture.source.autoGenerateMipmaps=!1;let d=-1,f=a(oe(mapWidth187,mapHeight187,(y,C)=>{for(let[I,pt,W,ot,rt]of he)rt===4&&(C.fillStyle="#10131b88",C.fillRect(I,pt,W,ot),C.strokeStyle="#bac3cb",C.lineWidth=1,C.strokeRect(I+.5,pt+.5,W-1,ot-1))}),0,0),p=Pr.map(y=>{let C=oe(y.w,y.h,(pt,W)=>{pt(0,0,y.w,y.h,"#080d14"),pt(1,1,y.w-2,9,"#39424a");for(let ot=3;ot<y.w-3;ot+=8)pt(ot,1,1,8,"#65717a"),pt(ot+1,1,1,8,"#212a34"),pt(ot,8,4,2,"#e0ab56");pt(y.w/2-3,4,6,2,"#ff8855")});if(y.w===56){let pt=C.getContext("2d");pt.fillStyle="#525b65",pt.fillRect(0,0,y.w,12),pt.strokeStyle="#c1d0e1",pt.strokeRect(.5,.5,y.w-1,11),pt.fillStyle="#d7bd85",pt.fillRect(4,2,3,8)}let I=a(C,y.w===56?1:0,y.w===56?.5:0);return I.visible=!1,I}),x=document.createElement("div");x.style.cssText="position:absolute;left:50%;top:26%;transform:translateX(-50%);background:#0a1219ed;border-left:2px solid #bceaff;padding:5px 9px;color:#def3ff;font:bold 13px monospace;white-space:nowrap",x.hidden=!0,document.querySelector("main").append(x);let m=0,_=0;function v(y,C,I){f.position.set(y,C),f.scale.set(I),p.forEach((pt,W)=>{let ot=Pr[W],rt=Math.min(1,(performance.now()-m)/(W?240:315)),Z=_>>W&1,at=d>>W&1,q=Z+(at-Z)*rt*rt*(3-2*rt);pt.visible=W===1||q<1,pt.rotation=W?q*Math.PI/2:0,pt.position.set(y+(W?885:ot.x)*I,C+(W?320:ot.y)*I),pt.scale.set(I,W?I*(1-.5*q):I*(1-q)),pt.alpha=Cr(T)===W?1:.85})}let M=hp(a,Wt),P=new Map,z=new WeakMap,sprite173=rig173&&a(surface173,0,0),rain175=oe(mapWidth187,mapHeight187,()=>{}),drops175=a(rain175,0,0),k=a(c.canvas,0,0);k.texture.source.scaleMode="linear",k.texture.source.autoGenerateMipmaps=!1;function R(y,C,I=0,pt=0,W=.38){return a(oe(y,C,(ot,rt)=>{rt.strokeStyle="rgba(177,212,195,.72)",rt.lineWidth=1,rt.strokeRect(.5,.5,y-1,C-1);for(let Z of[0,y-3])for(let at of[0,C-1])ot(Z,at,3,1,"#f0fbff")}),I,pt)}// One shared feathered texture. Projection stays in world coordinates as the camera pans.
 const penumbra=oe(64,64,(_,ctx)=>{
  const g=ctx.createRadialGradient(32,32,0,32,32,32)
  g.addColorStop(0,'rgba(9,9,16,.72)');g.addColorStop(.45,'rgba(10,10,17,.52)')
@@ -3883,6 +3902,7 @@ function render173(x,y,scale,time,players){
    c.arc(ground.x+ground.w/2,ground.y+ground.h/2,13,0,Math.PI*2);c.stroke();c.restore()
  }
  rig173.paint(c,view179,time,players,hover,T.deck,Wr,F.grid,visible137)
+ surface173.vehicleRevision=(surface173.vehicleRevision||0)+1
  sprite173.texture.source.update()
 }
 function ka(y){let C=Math.min(.25,Math.max(0,(y-Hc)/1e3));ambience179(y,!!F?.desk?.overview)
