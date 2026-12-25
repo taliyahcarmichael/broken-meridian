@@ -14,5 +14,27 @@ for(let i=0;i<1000;i++){
  }
  for(const r of p.rooms)assert.deepEqual(r.props.map(a=>a.role),g.recipes[r.name].slice(1,1+r.props.length))
 }
-const p=g.build(reg,32);p.walls.push([0,240,576,8]);assert(!g.validate(p))
-console.log('1000 seeds passed, regenerated',retries)
+const styles=['linear','cross','offset']
+for(const style of styles){
+ const sizes=new Set(),entries=new Set()
+ for(let i=0;i<500;i++){
+  const p=g.build(reg,i,1,style)
+  assert(g.validate(p));assert.equal(p.shape,style)
+  assert.equal(p.exits.length,{linear:2,cross:4,offset:3}[style])
+  for(const e of p.exits)assert(!p.walls.some(w=>g.hits(w,e.rect)))
+  for(const r of p.rooms){
+   sizes.add(r.w+'x'+r.h)
+   for(const a of r.props)assert(a.x>=r.x+8&&a.y>=r.y+8&&a.x+a.w<=r.x+r.w-8&&a.y+a.h<=r.y+r.h-8)
+  }
+  entries.add(p.entrance)
+  if(i<10){
+   const sparse=g.build(reg,i,.5,style)
+   assert.deepEqual(sparse.walls,p.walls)
+   for(const obstruction of [[0,240,p.width,8],...p.openings,...p.exits.map(e=>e.rect)]){
+    p.walls.push(obstruction);assert(!g.validate(p));p.walls.pop()
+   }
+  }
+ }
+ console.log(style,sizes.size,'sizes',entries.size,'entrance sides')
+}
+console.log('2500 layouts passed')
