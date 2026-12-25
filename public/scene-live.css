@@ -73,3 +73,4 @@ aside button img{flex-shrink:0}
 @container(max-width:700px){
  #caption.bubble{width:68%}
 }
+#caption .revealing{cursor:pointer}

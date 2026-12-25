@@ -58,6 +58,61 @@ function inkMatte(variant){
  mattes.set(variant,art)
  return art
 }
+// Match the dice tray's result slip, including its alternating key samples.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const keys=[2,1].map(n=>{
+ const a=new Audio('/key'+n+'.mp3')
+ a.volume=.034
+ return a
+})
+let quiet=false,typingTimer,highWater=null
+try{quiet=localStorage.getItem('meridian.theatre.quiet')==='1'}catch{}
+function stopKeys(){for(const key of keys)key.pause()}
+function finishTyping(){
+ clearTimeout(typingTimer)
+ stopKeys()
+ const line=caption.querySelector('.revealing')
+ if(!line)return
+ line.textContent=line.getAttribute('aria-label')
+ line.classList.remove('revealing')
+ line.removeAttribute('title')
+ line.onclick=line.onkeydown=null
+}
+function reveal(line,text){
+ if(reduced.matches||document.hidden||window.frameElement?.hidden||!text)return
+ const chars=Array.from(text)
+ // Reserve the whole line so the ink and portrait stay still during typing.
+ const shown=document.createTextNode(''),tail=document.createElement('span')
+ tail.style.visibility='hidden'
+ line.replaceChildren(shown,tail)
+ line.classList.add('revealing')
+ line.setAttribute('aria-label',text)
+ line.title='Click to finish typing'
+ line.onclick=finishTyping
+ line.onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();finishTyping()}
+ }
+ let i=0,offset=0,tick=0
+ const step=Math.max(1,Math.ceil(chars.length/400))
+ function type(){
+  if(document.hidden||window.frameElement?.hidden||reduced.matches)return finishTyping()
+  const end=Math.min(chars.length,i+step)
+  while(i<end)offset+=chars[i++].length
+  shown.data=text.slice(0,offset)
+  tail.textContent=text.slice(offset)
+  if(!quiet&&tick%9===0){
+   const key=keys[tick/9%2]
+   key.currentTime=0
+   key.play().catch(()=>{})
+  }
+  tick++
+  if(i<chars.length)typingTimer=setTimeout(type,24)
+  else finishTyping()
+ }
+ type()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishTyping()})
+reduced.addEventListener('change',()=>{if(reduced.matches)finishTyping()})
 let lineStamp='',lastSpeech='',splash=0
 function floatLine(msg){
  const narrating=latest.theatre.delivery==='Narrate'
@@ -65,6 +120,7 @@ function floatLine(msg){
  caption.hidden=false
  caption.className=narrating?'narration':'bubble'
  if(key!==lineStamp){
+  finishTyping()
   lineStamp=key
   const speechId=JSON.stringify([room.id,latest.id])
   if(!narrating&&speechId!==lastSpeech){
@@ -73,6 +129,7 @@ function floatLine(msg){
   }
   caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
   caption.innerHTML='<b>'+esc(msg.who.toUpperCase())+'</b><div tabindex="0">'+esc(msg.line)+'</div>'
+  if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,msg.line)
  }
  positionCaption()
 }
@@ -163,7 +220,7 @@ function render(){
  backdrop(state.image||(room.backgroundArt?'legacy':scene.art?'map':'wastes'))
  conditions()
  $('#modes').innerHTML=gm?modes.map((v,i)=>btn('mode'+i,v,v===mode,['scene','talk','radio'][i])).join(''):'<b>'+mode.toUpperCase()+'</b>'
- $('#roles').innerHTML=(gm?btn('yt','YouTube',false,'play')+btn('director','Director',open):'')+btn('chat','Table chat')
+ $('#roles').innerHTML=(gm?btn('yt','YouTube',false,'play')+btn('director','Director',open):'')+btn('keys',quiet?'Keys ×':'Keys ♪')+btn('chat','Table chat')
  $('#info').innerHTML='<div><small>'+ (mode==='Radio'?'FIELD RADIO':'THE LONG ROAD')+'</small><h1>'+(gm?btn('edittitle',esc(state.title||'Untitled scene')):esc(state.title||'Untitled scene'))+'</h1></div><div class="bar"><b>'+esc(time)+'</b>'+setting.toUpperCase()+' · '+weather.toUpperCase()+'</div>'
  const stage=$('#cast')
  const current=cast.findIndex(a=>a.key===(room.focus||latest?.theatre.key))
@@ -191,7 +248,7 @@ function speech(){
  $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
  if(active)$('#say input')?.focus()
  if(latest)floatLine({who:label,line:latest.text})
- else caption.hidden=true
+ else {finishTyping();caption.hidden=true;lineStamp=''}
 }
 function panel(){
  const side=$('aside')
@@ -273,6 +330,12 @@ document.onclick=async e=>{
  const actorKey=cast[i]?.key
  if(cmd!=='close'&&modal.open&&cmd!=='rename')modal.close()
  switch(cmd){
+ case 'keys':
+  quiet=!quiet
+  if(quiet)stopKeys()
+  try{localStorage.setItem('meridian.theatre.quiet',quiet?'1':'0')}catch{}
+  e.target.closest('button').textContent=quiet?'Keys ×':'Keys ♪'
+  return
  case 'close':return modal.close()
  case 'mode':return cue('mode',modes[i])
  case 'edittitle':open=true;panel();$('#titleForm input').focus();$('#titleForm input').select();return
@@ -384,6 +447,7 @@ window.connectScene=(action,tools)=>{
  send=action;tool=tools
  return data=>{
   if(room?.id!==data.room.id){
+   highWater=null
    open=data.gm&&innerWidth>1050
    voice=query=lastPanel=''
    tab=kind=0
@@ -399,5 +463,6 @@ window.connectScene=(action,tools)=>{
   latest=lines.at(-1)
   all=actors.filter(a=>!cast.some(c=>c.key===a.key))
   render()
+  highWater=Math.max(highWater??0,Number(latest?.id)||0)
  }
 }
