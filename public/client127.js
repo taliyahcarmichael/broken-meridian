@@ -2548,7 +2548,7 @@ function gp(i,surface) {
         ct ? nt : 0,
       ].join("/");
     if (Ut === _ || nt - M < (rig173 ? 33 : 10)) return !1;
-    refreshVehicleMask(vehicle)
+    refreshVehicleMask(vehicle);
     ((M = nt),
       (_ = Ut),
       (xt !== P || Y !== z || eye137(V) !== k) &&

@@ -72,7 +72,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=rays5"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=beam6"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
@@ -428,9 +428,9 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=rays5">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=rays5">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=beam6">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=beam6">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=rays5">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=rays5">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=beam6">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=beam6">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
