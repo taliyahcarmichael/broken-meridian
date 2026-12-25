@@ -25,32 +25,48 @@ async function ensurePersonnelRoster(db,q,crew){
  await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
  await q('INSERT OR IGNORE INTO bm_links(file,crew,seat,controller) SELECT o.file,o.crew,o.seat,NULL FROM personnel_office o JOIN files f ON f.id=o.file WHERE o.crew=?',crew).run()
 }
-// One-time repair for the original combat-test campaign.
+// Only the original, unambiguous combat playtest has these starter records.
 async function restoreCombatRoster(db,q,user){
  const {crew,id,gm}=user
  if(!gm||!await q("SELECT 1 FROM sqlite_master WHERE name='orsa117_access'").first())return
  const campaign=await q('SELECT crew FROM orsa117_access LIMIT 2').all()
  if(campaign.results.length!==1||campaign.results[0].crew!==crew)return
- await q('CREATE TABLE IF NOT EXISTS combat_roster_repair_v2(crew TEXT PRIMARY KEY)').run()
- if(await q('SELECT 1 FROM combat_roster_repair_v2 WHERE crew=?',crew).first())return
+ await q('CREATE TABLE IF NOT EXISTS combat_roster_v3(crew TEXT PRIMARY KEY,run TEXT,kept TEXT)').run()
+ if(await q('SELECT 1 FROM combat_roster_v3 WHERE crew=?',crew).first())return
  await restoreWorkshopPersonnel(db,q,user)
  await ensurePersonnelRoster(db,q,crew)
- const active=await q("SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id WHERE o.crew=? AND (json_extract(f.data,'$.serial')='VF · BZ-086' OR lower(f.name)='natalia dmitrievna')",crew).all()
- if(active.results.length>1)return
- const file=active.results[0]?.id||crypto.randomUUID()
- const ops=[]
- if(!active.results.length){
-  const sheet={history:[],wounds:[],...officeNatasha,id:file}
-  ops.push(q('INSERT OR IGNORE INTO personnel_natasha VALUES(?,?)',crew,file),
-    q('INSERT INTO files SELECT ?,?,1,?,?,? WHERE EXISTS(SELECT 1 FROM personnel_natasha WHERE crew=? AND file=?)',file,crypto.randomUUID(),sheet.name,JSON.stringify(sheet),Date.now(),crew,file),
-    q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,? FROM personnel_natasha WHERE crew=? AND EXISTS(SELECT 1 FROM files f WHERE f.id=personnel_natasha.file)',id,crew),
-    q('INSERT OR IGNORE INTO bm_links SELECT file,crew,?,NULL FROM personnel_natasha WHERE crew=? AND EXISTS(SELECT 1 FROM files f WHERE f.id=personnel_natasha.file)',id,crew))
+ const roster=(await q(`SELECT f.id,f.name,f.version,o.seat,l.controller,
+  json_extract(f.data,'$.serial') serial,json_extract(f.data,'$.call') callsign,
+  json_type(f.data,'$.orsa127')='object' synced,
+  EXISTS(SELECT 1 FROM personnel_natasha WHERE file=f.id AND crew=o.crew) starter
+  FROM personnel_office o JOIN files f ON f.id=o.file
+  LEFT JOIN bm_links l ON l.file=f.id AND l.crew=o.crew
+  WHERE o.crew=? ORDER BY l.controller IS NOT NULL DESC,synced DESC,f.version DESC,starter ASC,f.updated DESC,f.id`,crew).all()).results
+ const natalias=roster.filter(r=>r.serial==='VF · BZ-086'||r.name.trim().toLowerCase()==='natalia dmitrievna')
+ const kept=natalias[0]
+ const run=crypto.randomUUID()
+ await q("CREATE TABLE IF NOT EXISTS personnel_archive(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,reason TEXT)").run()
+ const guard='EXISTS(SELECT 1 FROM combat_roster_v3 WHERE crew=? AND run=?)'
+ const ops=[
+  q('INSERT OR IGNORE INTO combat_roster_v3 VALUES(?,?,?)',crew,run,kept?.id||null)
+ ]
+ // Detach only GM-owned, uncontrolled copies. Keep files and permissions intact.
+ for(const r of roster){
+  if(r.controller||r.seat!==id)continue
+  const sample=r.name==='Anya Vesk'&&r.callsign==='Switch'&&r.serial==='VR · 0378'
+  const duplicate=r!==kept&&r.name==='Natalia Dmitrievna'&&kept?.name===r.name&&r.callsign==='Natasha'&&r.callsign===kept.callsign&&kept.seat===id
+  if(!sample&&!duplicate)continue
+  ops.push(q(`INSERT OR IGNORE INTO personnel_archive SELECT file,crew,seat,? FROM bm_links WHERE file=? AND crew=? AND seat=? AND controller IS NULL AND ${guard}`,sample?'example':'duplicate',r.id,crew,id,crew,run))
+  for(const table of ['bm_links','personnel_office'])ops.push(q(`DELETE FROM ${table} WHERE file=? AND crew=? AND EXISTS(SELECT 1 FROM personnel_archive WHERE file=? AND crew=?) AND ${guard}`,r.id,crew,r.id,crew,crew,run))
  }
- const samples=await q("SELECT f.id FROM files f JOIN personnel_office o ON o.file=f.id WHERE o.crew=? AND f.name='Anya Vesk' AND json_extract(f.data,'$.call')='Switch' AND json_extract(f.data,'$.serial')='VR · 0378'",crew).all()
- for(const a of samples.results){
-  ops.push(q('DELETE FROM bm_links WHERE file=? AND crew=?',a.id,crew),q('DELETE FROM personnel_office WHERE file=? AND crew=?',a.id,crew),q('DELETE FROM files WHERE id=? AND NOT EXISTS(SELECT 1 FROM bm_links WHERE file=?) AND NOT EXISTS(SELECT 1 FROM personnel_office WHERE file=?)',a.id,a.id,a.id))
+ function issue(template){
+  const file=crypto.randomUUID(),sheet={history:[],wounds:[],...template,id:file}
+  ops.push(q(`INSERT INTO files SELECT ?,?,1,?,?,? WHERE ${guard}`,file,crypto.randomUUID(),sheet.name,JSON.stringify(sheet),Date.now(),crew,run),
+   q(`INSERT INTO personnel_office SELECT ?,?,? WHERE ${guard}`,file,crew,id,crew,run),
+   q(`INSERT INTO bm_links SELECT ?,?,?,NULL WHERE ${guard}`,file,crew,id,crew,run))
  }
- ops.push(q('INSERT OR IGNORE INTO combat_roster_repair_v2 SELECT ? WHERE EXISTS(SELECT 1 FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? AND (f.id=? OR f.id=(SELECT file FROM personnel_natasha WHERE crew=?)))',crew,crew,file,crew))
+ if(!kept&&!await q('SELECT 1 FROM personnel_natasha WHERE crew=?',crew).first())issue(officeNatasha)
+ if(!roster.some(r=>r.serial===officeTereza.serial||r.name.trim().toLowerCase()===officeTereza.name.toLowerCase()))issue(officeTereza)
  await db.batch(ops)
 }
 // Personnel and unfinished enlistments belong to the authenticated campaign seat.

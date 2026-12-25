@@ -11,6 +11,7 @@ ${read('generated.js')}
 ${readFileSync('server/read-site.js','utf8')}
 ${read('stores196.js')}
 const officeNatasha=${JSON.stringify(dossier)}
+const officeTereza=${JSON.stringify(JSON.parse(readFileSync("server/tereza.json","utf8")))}
 const workshopTestDossier=${JSON.stringify(testDossier)}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
