@@ -1435,8 +1435,8 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  #command127 details{border-top:1px solid #c2d3d51f;padding:2px 0}
  #command127 summary{min-height:34px;font:600 14px system-ui;color:#e0e8e8}
  #command127 summary::before{content:'›';color:#93a6ac;font:19px monospace}
- #command127 details[open] summary::before{transform:rotate(90deg);color:#eac387}
- #command127 details[open] summary{color:#f4d3a1}
+ #command127 details[open]>summary::before{transform:rotate(90deg);color:#eac387}
+ #command127 details[open]>summary{color:#f4d3a1}
  #command127 summary::-webkit-details-marker{display:none}
  #command127 #phase128{margin-left:auto;font:11px monospace;color:#96cdc4}
  #command127 button:disabled{opacity:.48;cursor:default}
@@ -1444,6 +1444,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  #command127 .menu128 button{text-align:left}
  #command127 .menu128 strong{overflow-wrap:anywhere}
  #fieldActorList{display:grid;gap:3px;max-height:180px;overflow:auto} #fieldActorList button{text-align:left;cursor:grab}
+ #command127 .row.tokenActions{display:grid;grid-template-columns:1fr 1fr}
  #command127 details .row button{padding:7px 3px}
 </style>
  <canvas id="map127" hidden></canvas>
@@ -1463,19 +1464,20 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <div class="row"><select id="editPose" aria-label="Stance"><option value="keep">Keep stance</option><option value="standing">Standing</option><option value="prone">Prone</option></select><button data-do="condition">Apply</button></div>
  <div class="row"><button data-do="downToken">Down</button><button data-do="reviveToken">Revive</button><button data-do="deadToken">Mark dead</button></div>
  <div class="row"><button data-do="bleed">Bleeding</button><button data-do="suppressed">Suppression</button></div><button data-do="actorSheet">Open Actor sheet</button></details>
+ <details><summary>Ground supplies</summary>
+ <label>Ground supply <select id="supplyItem"><option value="food">Rations</option><option value="med">Medkits</option><option value="parts">Spare parts</option><option value="cell" selected>Batteries</option><option value="pistol">Pistol rounds</option><option value="shell">Shotgun shells</option><option value="ak">Rifle rounds</option><option value="flare">Flares</option></select></label>
+ <label>Quantity <input id="supplyQty" type="number" min="1" max="99" value="1"></label><button data-do="dropSupply">Place on map</button><small>Click clear ground to drop supplies. Right-click to stop.</small></details>
  <details><summary>Scene manager</summary>
  <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
  <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Spitter</option><option>Cinderback</option><option>Zombie</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
- <div class="row"><button data-do="place">Place token</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove token</button></div>
+ <div class="row tokenActions"><button data-do="place">Place token</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove token</button></div>
  <details><summary>Groups and staging</summary><small>Shift-click tokens or Shift-drag empty ground to select a group. Drag a selected token to move the group.</small>
  <label>Template count <input id="tokenCount" type="number" min="1" max="6" value="1"></label>
  <div class="row"><button data-do="groupMode">Apply behaviour</button><button data-do="holdTokens">Hold AI</button></div>
  <div class="row"><button data-do="hideTokens">Stage NPCs</button><button data-do="removeGroup">Remove selected</button></div>
  <select id="stagedRoster" aria-label="Staged tokens"></select><button data-do="revealToken">Reveal</button></details><button data-do="restoreTokens">Undo removal</button>
- <details><summary>Scene preparation</summary>
- <label>Ground supply <select id="supplyItem"><option value="food">Rations</option><option value="med">Medkits</option><option value="parts">Spare parts</option><option value="cell">Batteries</option><option value="pistol">Pistol rounds</option><option value="shell">Shotgun shells</option><option value="ak">Rifle rounds</option><option value="flare">Flares</option></select></label>
- <label>Quantity <input id="supplyQty" type="number" min="1" max="99" value="1"></label><button data-do="dropSupply">Place on map</button><small id="playerStarts"></small></details>
+ <small id="playerStarts"></small>
  <div class="row"><button data-do="point">Patrol points</button><button data-do="clear">Clear route</button></div></details>
  <details><summary>Environment</summary>
  <div class="row"><select id="day175" aria-label="Time of day"><option value="0">Night</option><option value="1">Day</option></select>
@@ -1822,7 +1824,8 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     v = v === w ? "" : w;
     for (let ct of o.querySelectorAll("button"))
       ct.classList.toggle("on", ct.dataset.do === v);
-    ((n.style.cursor = v ? "crosshair" : "grab"),
+    s('[data-do=dropSupply]').textContent=v==='dropSupply'?'Stop placing':'Place on map'
+    ;((n.style.cursor = v ? "crosshair" : "grab"),
       v &&
         ht(
           v === "point"
