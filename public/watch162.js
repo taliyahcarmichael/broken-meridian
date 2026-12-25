@@ -35,59 +35,99 @@ for(const [id,label,x,y,points] of items){
 const stageNames={theatre:'Theatre of Mind',arrival:'Last Service Workshop','highway-stop':'Mile 47'}
 const selectStage=$('#campaignStage'),joinStage=$('#joinCampaign')
 const manage=document.createElement('button'),editor=document.createElement('dialog')
-manage.hidden=true;manage.textContent='Generate / delete scenes';selectStage.after(manage)
-editor.style.cssText='color:#ddbd87;background:#181913;border:1px solid #836745;width:min(370px,84vw);font:15px monospace;max-height:84vh;overflow:auto'
-editor.innerHTML=`<style>#sitesForm{display:grid;gap:10px}#sitesForm label{display:grid;grid-template-columns:100px 1fr;align-items:center}#sitesForm :is(input,select,button){min-width:0;background:#292921;color:#efd9ac;border:1px solid #65563e;padding:8px;font:inherit;accent-color:#dda855}#sitesForm button:disabled{opacity:.5}</style>
-<form id="sitesForm"><b>FIELD OFFICE / NEW SCENE</b>
+manage.hidden=true;manage.textContent='Scene manager';selectStage.after(manage)
+editor.id='sceneOffice'
+editor.setAttribute('aria-label','Scene manager')
+editor.innerHTML=`<style>
+#sceneOffice{box-sizing:border-box;color:#efe0c4;background:#121b1e;border:1px solid #897455;width:min(850px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;padding:18px;font:15px/1.4 monospace;box-shadow:0 18px 65px #000b}
+#sceneOffice::backdrop{background:#05090dd9}
+#sitesForm{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#sitesForm section{display:grid;gap:10px;align-content:start;background:#19272b;padding:15px;min-width:0;border-top:2px solid #77a7a7}
+#sitesForm b{color:#edc689;letter-spacing:1px}
+#sitesForm label{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center}
+#sitesForm :is(input,select,button){box-sizing:border-box;min-width:0;width:100%;background:#0f191e;color:#f1e5d1;border:1px solid #455a60;padding:9px;font:inherit;accent-color:#d9aa64}
+#sitesForm button{background:#273d43;cursor:pointer}
+#sitesForm button:hover,#sitesForm button:focus-visible{border-color:#f2cb84}
+#sitesForm button:disabled{opacity:.5;cursor:default}
+#sitesForm div{display:flex;align-items:center;gap:8px}
+#sitesForm div:first-child,#sitesForm output{grid-column:1/-1;justify-content:space-between;overflow-wrap:anywhere}
+#sitesForm div button{width:auto;white-space:nowrap}
+#sitesForm #removeSite{color:#ffb3a1;background:#402825;border-color:#97574e;overflow-wrap:anywhere}
+#sitesForm .primary{background:#d7b274;color:#151a1c;font-weight:bold}
+#sitesForm option{padding:6px}
+#sitesForm small{color:#9dc9c8;font:14px monospace}
+#sitesForm output{color:#fed292;min-height:22px}
+@media(max-width:700px){#sitesForm{grid-template-columns:1fr}#sceneOffice{padding:9px}#sitesForm section{padding:10px}}
+</style>
+<form id="sitesForm"><div><b>FIELD OFFICE / SCENES</b><button type="button" id="closeSite">Close ×</button></div>
+<section><b>NEW SCENE</b>
 <label>Name<input name="title" maxlength="48" placeholder="Use type and seed"></label>
 <label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Warehouse</option><option>Roadside store</option></select></label>
-<label>Seed<input name="seed" type="number" min="0" max="4294967295" placeholder="Random"></label>
+<label>Seed<div><input name="seed" type="number" min="0" max="4294967295" placeholder="Random"><button type="button" id="rollSeed">Auto seed</button></div></label>
 <label>History<select name="history"><option>Abandoned</option><option>Ransacked</option><option>Occupied</option><option>Siege</option></select></label>
 <label>Supplies<select name="supplies"><option>Scarce</option><option>Standard</option><option>Abundant</option></select></label>
-<label>Clutter<input type="range" name="clutter" value="70"></label>
-<label>Wear<input type="range" name="wear" value="40"></label>
-<button>Create scene</button><b>SAVED SCENES</b><select aria-label="Saved scenes" name="saved"></select>
-<button type="button" id="joinSaved">Set current and join</button><button type="button" id="activateSite">Set current scene</button><button type="button" id="removeSite">Delete scene</button><output></output>
-<button type="button" id="closeSite">Back to desk</button></form>`
+<label>Clutter<div><input type="range" name="clutter" value="70"><small></small></div></label>
+<label>Wear<div><input type="range" name="wear" value="40"><small></small></div></label>
+<button class="primary">Create scene</button></section><section><b>SAVED SCENES</b><small id="siteCount"></small><select size="6" aria-label="Saved scenes" name="saved"></select>
+<button type="button" class="primary" id="joinSaved">Set current and join</button><button type="button" id="activateSite">Set current scene</button><button type="button" id="removeSite">Delete scene</button><small id="deleteHint"></small></section><output role="status"></output></form>`
 document.body.append(editor)
 const form=$('#sitesForm'),saved=form.elements.saved,notice=form.querySelector('output'),removeSite=$('#removeSite')
 let siteList=[],activeSite,armed
+const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
+$('#rollSeed').onclick=()=>{form.elements.seed.value=randomSeed();resetDelete();notice.textContent='New seed selected.'}
+for(const range of form.querySelectorAll('[type=range]')){
+ range.oninput=()=>range.nextElementSibling.textContent=range.value+'%'
+ range.oninput()
+}
 function resetDelete(){
  $('#joinSaved').disabled=!saved.value
  armed=null;removeSite.textContent='Delete scene'
- removeSite.disabled=$('#activateSite').disabled=!saved.value||saved.value===activeSite
+ removeSite.disabled=!saved.value
+ $('#activateSite').disabled=!saved.value||saved.value===activeSite
+ $('#siteCount').textContent=siteList.length?siteList.length+' saved · Current: '+stageNames[activeSite]:'No generated scenes yet'
+ $('#deleteHint').textContent=saved.value===activeSite?'Deleting the current scene first switches the campaign to Last Service Workshop.':''
 }
 function refreshSites(id){
  saved.replaceChildren(...siteList.map(s=>new Option(s.name+(s.scene===activeSite?' • current':''),s.scene)))
  if(siteList.some(s=>s.scene===id))saved.value=id
+ else if(siteList.length)saved.value=siteList[0].scene
  resetDelete()
 }
 manage.onclick=()=>{notice.textContent='';refreshSites(activeSite);editor.showModal()}
 saved.onchange=()=>{notice.textContent='';resetDelete()}
 $('#closeSite').onclick=()=>editor.close()
-async function updateSite(payload){
+async function updateSite(payload,switchFirst=false){
  if(setting)return
  setting=true;stageRequest++
  notice.textContent='Saving…'
+ form.inert=true
  try{
+  async function sendChange(payload){
   const response=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op:'orsa116',action:'campaignScene',...payload})})
   const result=await response.json()
   if(!response.ok)throw Error(result.error||'Save failed')
+   return result
+  }
+  if(switchFirst)await sendChange({scene:'arrival'})
+  const result=await sendChange(payload)
   await currentStage()
   refreshSites(result.created||saved.value)
   notice.textContent=result.created?'Saved. Set current when ready.':payload.remove?'Deleted.':'Current scene set. Use Join at the desk.'
- }catch(e){notice.textContent=e.message}finally{setting=false}
+ }catch(e){await currentStage();refreshSites(saved.value);notice.textContent=e.message}finally{setting=false;form.inert=false}
 }
 form.onsubmit=e=>{
  e.preventDefault()
  const opts=Object.fromEntries(new FormData(form))
- const seed=opts.seed===''?crypto.getRandomValues(new Uint32Array(1))[0]:Number(opts.seed)
+ const seed=opts.seed===''?randomSeed():Number(opts.seed)
  updateSite({create:{...opts,seed,name:opts.title.trim()||opts.type+' '+seed,clutter:+opts.clutter,wear:+opts.wear}})
 }
 $('#activateSite').onclick=()=>updateSite({scene:saved.value})
 removeSite.onclick=()=>{
- if(armed===saved.value)return updateSite({remove:saved.value})
- armed=saved.value;removeSite.textContent='Confirm deletion of '+saved.selectedOptions[0].textContent
+ if(!saved.value||setting)return
+ if(armed===saved.value)return updateSite({remove:saved.value},saved.value===activeSite)
+ armed=saved.value
+ notice.textContent='Delete “'+saved.selectedOptions[0].textContent+'”? Select another scene or close to cancel.'
+ removeSite.textContent=armed===activeSite?'Switch to Workshop and delete':'Confirm deletion'
 }
 let stageRequest=0
 async function joinCampaign(scene){

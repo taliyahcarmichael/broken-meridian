@@ -20,6 +20,10 @@ const dialog=document.createElement('dialog')
 dialog.style.cssText='width:380px;background:#171a1bf5;color:#efe5d1;border:1px solid #bc965e88;border-radius:10px;padding:24px;font:15px/1.6 system-ui;box-shadow:0 20px 90px #000b'
 dialog.innerHTML='<strong style="color:#f1c78c">EXPLORATION & COMBAT</strong><p></p><button type=button style="display:block;margin-top:20px">Return to tabletop</button>'
 const status=dialog.querySelector('p')
+dialog.id='fieldLoading'
+const cover=document.createElement('style')
+cover.textContent='#fieldLoading::backdrop{background:#080f13!important;opacity:1!important}#fieldLoading{background:#121e24!important;color:#ede0c4;border-radius:2px!important;font:16px/1.5 monospace!important}#fieldLoading button{white-space:normal!important;overflow-wrap:anywhere}'
+document.head.append(cover)
 document.body.append(dialog)
 let end,resume
 const disconnect=document.createElement('button')
@@ -72,13 +76,13 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=yard13"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=desk14"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
  if(!['arrival','highway-stop','theatre'].includes(scene)&&!/^gen-[a-f0-9-]{36}$/.test(scene))throw Error('Unknown scene')
  // Reveal the mounted table even if the outer shell predates generated IDs.
- document.dispatchEvent(new Event('meridianSceneEnter'))
+ if(scene==='theatre')document.dispatchEvent(new Event('meridianSceneEnter'))
  if(end&&!resume)end()
  await openField(false,scene)
 }
@@ -115,7 +119,7 @@ async function openField(restartDrill,requested){
   parkedScene=scene
   resume=()=>{
    if(token!==localStorage.getItem('bm.seat.v1'))return leave()
-   resetNav();stage.showModal();frame.contentWindow.focus();if(autoPause)seat.receive({cmd:'desk',op:'pause',paused:false})
+   resetNav();stage.showModal();document.dispatchEvent(new Event('meridianSceneEnter'));frame.contentWindow.focus();if(autoPause)seat.receive({cmd:'desk',op:'pause',paused:false})
   }
  }
  function finish(message){
@@ -218,6 +222,7 @@ async function openField(restartDrill,requested){
    dialog.close()
    stage.style.removeProperty("display");stage.style.removeProperty("visibility")
    stage.showModal()
+   document.dispatchEvent(new Event('meridianSceneEnter'))
    frame.contentWindow.focus()
   }
   if(d.dialogue139!==undefined){
@@ -403,7 +408,7 @@ async function openField(restartDrill,requested){
    }
   }
   {
-   status.textContent='Choose a campaign field'
+   status.textContent=requested?'Loading campaign scene…':'Choose a campaign field'
    const current=await api('campaignScene')
    scene=restartDrill?'bay-drill':requested||(!info.gm?current.scene:null)||await new Promise(resolve=>{
     const chooser=document.createElement('div')
@@ -428,14 +433,14 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=yard13">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=yard13">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=desk14">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=desk14">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=yard13">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=yard13">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=desk14">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=desk14">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
    const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
-   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=yard13"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','hud3'))
+   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=desk14"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','hud3'))
   }
   html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
