@@ -32,6 +32,7 @@ ${readFileSync('server/field-clock.js','utf8')}
 ${field}
 const siteData=${readFileSync('server/site-data.json','utf8')}
 ${['rooms','salvage','utilities'].map(k=>readFileSync('generator/'+k+'.js','utf8').split('if(typeof module')[0]).join('\n')}
+${readFileSync('server/furnish.js','utf8')}
 ${readFileSync('server/sites.js','utf8')}
  ${readFileSync('server/office-register.mjs','utf8')}
  ${readFileSync('server/workshop-personnel.mjs','utf8')}

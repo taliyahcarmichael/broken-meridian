@@ -56,6 +56,9 @@ const MeridianRooms=(()=>{
     const hall=64+16*roll(2),width=608+hall
     const plan={version:5,motion,seed:seed>>>0,density,shape,style,width,height:0,rooms:[],walls:[],props:[],openings:[],corridors:[],exits:[]}
     const pool=type?[...types[type]]:['Office','Dormitory','Washroom','Workshop','Grocery','Breakroom'],count=pool.length/2
+    if(reg.furnish&&type)for(let i=0;i<pool.length;i+=2){
+      if((layoutSeed>>>(i/2))&1)[pool[i],pool[i+1]]=[pool[i+1],pool[i]]
+    }
     const rows=[],junction=1+roll(count-1),shift=roll(2)?32:-32
     let bottom=0,spine=304+(shape==='offset'?shift:0)
     for(let j=0;j<count;j++){
@@ -74,7 +77,7 @@ const MeridianRooms=(()=>{
         }
         bottom+=64;spine=next
       }
-      const h=176+16*roll(4)
+      const h=reg.furnish?192+16*roll(5):176+16*roll(4)
       rows.push({y:bottom,h,spine})
       plan.corridors.push([spine,bottom,hall,h]);bottom+=h
     }
@@ -96,6 +99,7 @@ const MeridianRooms=(()=>{
       plan.rooms.push(room)
       plan.walls.push([x,y,rw,8],[x,y+rh-8,rw,8],[east?x+rw-8:x,y+8,8,rh-16],[side,y+8,8,door-y-32],[side,door+24,8,y+rh-32-door])
       plan.openings.push([side,door-24,8,48])
+      if(reg.furnish){reg.furnish(plan,room,i,random);continue}
       const mirror=random()<.5,base=()=>x+14+Math.floor(random()*6)
       let cursor=base(),prev
       for(const role of items.slice(0,Math.max(2,Math.ceil(items.length*density)))){
@@ -131,7 +135,7 @@ const MeridianRooms=(()=>{
     return plan
   }
   // Flood the walkable space for a 16 x 16 actor, including both corridor exits.
-  function validate(p){
+  function validate(p,trim=false){
     const W=p.width/4,H=p.height/4,grid=new Uint8Array(W*H)
     if(!p.road)grid.fill(1)
     else if([...p.props,...p.walls].some(a=>hits(a,p.road)||hits(a,p.drive)))return false
@@ -157,6 +161,19 @@ const MeridianRooms=(()=>{
       const [dx,dy]={south:[0,20],north:[0,-20],west:[-20,0],east:[20,0]}[e.side]
       return reachable(x+w/2+dx,y+h/2+dy)
     }
+    if(trim){
+      // Drop enclosed accessories before the final strict route check.
+      const removed=new Set()
+      for(const r of p.rooms)r.props=r.props.filter(a=>{
+        const {x,y,w,h}=a
+        for(let i=x;i<=x+w;i+=4)if(reachable(i,y-12)||reachable(i,y+h+12))return true
+        for(let j=y;j<=y+h;j+=4)if(reachable(x-12,j)||reachable(x+w+12,j))return true
+        if(['bed','table','wc','shower','counter','desk','cold'].includes(a.role))return true
+        removed.add(x+','+y);return false
+      })
+      p.props=p.props.filter(([x,y])=>!removed.has(x+','+y))
+      return
+    }
     return p.exits.every(e=>outsideClear(e)&&reachable(...e.point)&&![...p.props,...p.walls].some(a=>hits(a,e.rect)))&&p.rooms.every(r=>reachable(r.x+r.w/2,r.y+r.h/2+8)&&r.props.every(({x,y,w,h})=>{
       for(let i=x;i<=x+w;i+=4)if(reachable(i,y-12)||reachable(i,y+h+12))return true
       for(let j=y;j<=y+h;j+=4)if(reachable(x-12,j)||reachable(x+w+12,j))return true
@@ -168,7 +185,8 @@ const MeridianRooms=(()=>{
     if(!['auto','linear','offset','cross'].includes(style)||!(density>0&&density<=1))throw Error('Invalid building options')
     for(let n=0;n<192;n++){
       const p=generate(reg,(seed+Math.imul(n,2654435761))>>>0,density,style,seed>>>0,type,motion)
-      if(p.rooms.every(r=>r.props.length===Math.max(2,Math.ceil((recipes[r.name].length-1)*density)))&&validate(p))return {...p,requestedSeed:seed>>>0}
+      if(reg.furnish)validate(p,true)
+      if(p.rooms.every(r=>reg.furnish?r.props.length>=6:r.props.length===Math.max(2,Math.ceil((recipes[r.name].length-1)*density)))&&validate(p))return {...p,requestedSeed:seed>>>0}
     }
     throw Error('No reachable layout found')
   }
@@ -265,6 +283,7 @@ const MeridianRooms=(()=>{
       Ransacked:['chair_fell','clothes_2','paper_1','bottle_1_broken_1'],
       Siege:['sandbags_1_1','sandbags_1_2','blood_puddle_small1','glass_shard_1']
     }
+    Object.assign(stories,reg.stories)
     if(!Object.hasOwn(stories,history)||![wear,clutter].every(n=>Number.isFinite(n)&&n>=0&&n<=100))throw Error('Invalid dressing options')
     const office=['paper_1','paper_3','book_1','book_2','mug_1_top','paper_4']
     const kitchen=['plates_food_1','cup_1_top','can_small_1','big_bottle_1','mug_1_top']
@@ -322,9 +341,9 @@ const MeridianRooms=(()=>{
           }
         }
       }
-      scatter(pool,24,'clutter')
-      scatter(worn,17,'wear')
-      scatter(stories[history],12,'clutter')
+      scatter(pool,reg.furnish?9:24,'clutter')
+      scatter(worn,reg.furnish?7:17,'wear')
+      scatter(stories[history],reg.furnish?7:12,'clutter')
     }
     // Irregular patches rather than an unbroken line around the foundations.
     const [x,y,w,h]=p.shell

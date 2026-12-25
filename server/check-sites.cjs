@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('node:assert/strict'),sqlite=new(require('node:sqlite').DatabaseSync)(':memory:')
 const source=fs.readFileSync(process.argv[2],'utf8').split('// Bundled field runtime')[1]
-const {manageSites,fieldRoom194}=Function(source+';return {manageSites,fieldRoom194}')()
+const {manageSites,fieldRoom194,makeGenerated}=Function(source+';return {manageSites,fieldRoom194,makeGenerated}')()
 const q=(sql,...params)=>{const s=sqlite.prepare(sql);return{run:()=>({meta:s.run(...params)}),first:()=>s.get(...params),all:()=>({results:s.all(...params)})}}
 const db={prepare:sql=>({...q(sql),bind:(...args)=>q(sql,...args)})}
 const call=(body,gm=true,crew='a')=>manageSites(db,q,body,crew,gm,a=>a,(msg,status)=>status)
@@ -14,6 +14,12 @@ assert.equal(await call({readSite:scene},false),404)
 assert.equal((await call({scene})).scene,scene)
 const {plan}=await call({readSite:scene},false)
 assert.equal(await call({remove:scene}),409)
+assert.equal(plan.furnishing,2)
+assert(plan.rooms.every(r=>r.props.length>=6))
+const view=makeGenerated(plan),bits=new Set(view.panels.map(p=>p.bit))
+assert.equal(bits.size,plan.rooms.length+1)
+assert(!bits.has(16))
+assert(view.lights.every(l=>bits.has(1<<l[4])))
 const sim=fieldRoom194(scene,1,{generated:plan,read:()=>null,write:()=>{},status:()=>''},[])
 let packet
 sim.join(()=>{},true)

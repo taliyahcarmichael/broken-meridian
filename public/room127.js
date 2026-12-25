@@ -103,6 +103,7 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ if(name.includes('_site')&&/^(kit_(double|single|toilet|radio|heat|aid|kitchen|drum|boiler|gas|gen)|chair_|table_round|basket_|plant_|tire_|pallet_jack_|toolbox_|cash_desk)/.test(name))return 95
  name=name.replace(/_site\d+$/,'')
  if(/^bush_/.test(name))return 62
  if(/^car_junk_/.test(name))return 140

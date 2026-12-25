@@ -5,40 +5,147 @@ function makeGenerated(plan){
  const vehicleStart={x:510,y,a:0,loose:[],radMode:'none',airMode:'none',swift:{x:width-158,y,a:Math.PI,camper:true}}
  const crewStarts=Array.from({length:10},(_,i)=>[plan.drive[0]+20+i%5*30,plan.drive[1]+36+Math.floor(i/5)*32])
  const initialDoors=utilities.doors.reduce((m,d,i)=>d.open?m|1<<i:m,0)
+ const fresh=plan.furnishing===2
+ const circuit=i=>i<4?i:i+1 // 16 is the shared main breaker.
+ const panels=fresh?plan.rooms.map((room,i)=>{
+  const [x,y]=plan.openings[i]
+  return {x:x+(x===room.x?10:-2),y:y-7,label:room.name,bit:1<<circuit(i)}
+ }):[]
+ const lights=fresh?plan.rooms.map((r,i)=>{
+  const cold=['Washroom','Workshop','Stockroom','Freight','Dispatch'].includes(r.name)
+  const focus=r.props.find(p=>['desk','counter','table','bed','tools'].includes(p.role))
+  const fx=focus?focus.x+focus.w/2:r.x+r.w*.65
+  const fy=focus?focus.y+focus.h/2:r.y+r.h*.3
+  return [Math.round((fx+r.x+r.w/2)/2),Math.round((fy+r.y+r.h/2)/2),cold?150:172,cold?1:0,circuit(i)]
+ }).concat(plan.corridors.filter(a=>a[3]>80||a[2]>300).map(([x,y,w,h])=>[x+w/2,y+h/2,124,1,7])):utilities.lights.map(([x,y,r])=>[x,y,r,0,0])
+ if(fresh)panels.push({x:plan.drive[0]+50,y:plan.drive[1]+1,label:'Hall',bit:128})
+ const rooms=plan.rooms,roles=new Map(rooms.flatMap(r=>r.props.map(a=>[a.key,a.role])))
+ const placements=new Map(rooms.flatMap(r=>r.props.map(a=>[a.x+','+a.y,a])))
+ const history=plan.dressing?.history||'Abandoned'
+ const keys={chair:'chair_2',seat:'chair_2',desk:'cash_desk_metal_2',counter:'cash_desk_metal_1',tools:'toolbox_small_1',locker:'storeshelf_wood_2',books:'storeshelf_wood_old_1',shelf:'storeshelf_metal_old_1',cold:'fridge_1_top',bed:'kit_double',sofa:'kit_single',sink:'kit_kitchen',wc:'kit_toilet',crate:'box_wood_1'}
+ const exterior=new Map(plan.outside.map(a=>[a.key,a.role]))
+ const alternate={Vegetation:'tree_2_2',Garden:'bush_1_1',Wreck:'car_junk_2',Loading:'box_wood_3',Refuse:'trash_can_10',Freight:'storeshelf_metal_old_2',Pump:'fire_hydrant_1',Seating:'park_bench_1',Tractor:'car_junk_5'}
+ function stamp(c,im,x,y,w,h,angle=0,alpha=1){
+  if(!im)return
+  c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha=alpha
+  c.drawImage(im,-w/2,-h/2,w,h);c.restore()
+ }
+ function details(c,art,top){
+  for(const d of plan.details){
+   const {rect:[x,y,w,h],angle,key,channel,layer}=d
+   if((layer==='surface')!==top)continue
+   let im=art[key]
+   if(!im){
+    const replace=/glass|broke/.test(key)?'broken_glass_1':/tools/.test(key)?'tools_1':/paper|book/.test(key)?'paper_3':/blood|stain/.test(key)?'stain_misc_5':/cup|mug/.test(key)?'stain_coffee_1':null
+    im=art[replace]
+   }
+   if(!im)continue
+   const limit=top?12:channel==='wear'?28:layer==='under'?92:18
+   const scale=Math.min(w/im.width,h/im.height,limit/Math.max(im.width,im.height),1.25)
+   stamp(c,im,x+w/2,y+h/2,im.width*scale,im.height*scale,angle,channel==='wear'?.42:top?.86:.65)
+  }
+ }
  return {width,height,vehicleStart,crewStarts,initialDoors,layoutKey:'generated-'+[plan.type,plan.requestedSeed,plan.shape,plan.density,plan.growth,plan.motion].join('-'),title:plan.type,
- walls,props:[...props,[...utilities.generator,"generator_medium_1",0]],doors,encounter:[],loot,panels:[],
- lights:utilities.lights.map(([x,y,r])=>[x,y,r,0,0]),
+ roofs:[...rooms.map(r=>[r.x,r.y,r.w,r.h]),...plan.corridors],
+ walls,props:[...props,[...utilities.generator,"generator_medium_1",0]],doors,encounter:[],loot,panels,lights,
  build(w,p){
   walls.forEach(a=>w(...a))
   this.props.forEach(([x,y,b,h,k],i)=>p(x,y,b,h,k+'_site'+i))
  },
  furniture(canvas,art){
-  const roles=new Map(plan.rooms.flatMap(r=>r.props.map(a=>[a.key,a.role])))
-  const fallback={chair:'chair_2',seat:'office_chair_1',desk:'table_office_1',counter:'cash_desk_metal_1',tools:'toolbox_1',locker:'locker_series',books:'storeshelf_wood_old_1',shelf:'storeshelf_metal_old_1',cold:'fridge_1_top',bed:'park_bench_1',sofa:'park_bench_1',sink:'street_water_container_1',wc:'chair_2'}
+  const kit=this.tractor
+  const fitting=k=>{
+   if(!k?.startsWith('kit_')||!kit?.icon)return
+   const type=k.slice(4),[,w,h]=kit.catalog[type]
+   return art[k]??=canvas(w,h,(_,ctx)=>{ctx.translate(Math.floor(w/2),Math.floor(h/2));kit.icon(ctx,type)})
+  }
   this.props.forEach(([x,y,w,h,k,a],i)=>{
-   const alt=fallback[roles.get(k)]||(/tree/.test(k)?'tree_2_2':/bush/.test(k)?'bush_1_1':/car|tractor/.test(k)?'car_junk_1':/pump/.test(k)?'fire_hydrant_1':'box_wood_1')
-   const im=art[k]||art[alt]||art.box_wood_1||art.table_office_1
+   const original=placements.get(x+','+y)
+   const alt=keys[original?.role||roles.get(k)]||(/^bush/.test(k)?'bush_1_2':alternate[exterior.get(k)])
+   const im=art[k]||fitting(k)||art[alt]||fitting(alt)||art.box_wood_1
+   const scale=Math.min(w/(Math.abs(Math.cos(a))*im.width+Math.abs(Math.sin(a))*im.height),h/(Math.abs(Math.sin(a))*im.width+Math.abs(Math.cos(a))*im.height))
+   const dw=original?.sw||im.width*scale,dh=original?.sh||im.height*scale
    art[k+'_site'+i]=canvas(w,h,(_,c)=>{
     c.imageSmoothingEnabled=false;c.translate(w/2,h/2);c.rotate(a)
-    const scale=Math.min(w/(Math.abs(Math.cos(a))*im.width+Math.abs(Math.sin(a))*im.height),h/(Math.abs(Math.sin(a))*im.width+Math.abs(Math.cos(a))*im.height))
-    c.scale(scale,scale);c.drawImage(im,-im.width/2,-im.height/2)
+    c.drawImage(im,-dw/2,-dh/2,dw,dh)
+    if(original?.role==='desk'){
+     stamp(c,art.monitor_1,1,-6,23,8)
+     stamp(c,art.keyboard_2,2,5,17,5)
+     stamp(c,art.desk_lamp_1,-24,-4,9,12)
+    }
+    if(original?.role==='counter'&&k.startsWith('cash'))stamp(c,art.cash_register_1,16,-2,18,16)
    })
   })
  },
- paint(c,t,art,rand){
-  function fill([x,y,w,h],key){
+ paint(c,t,art,rand,n,normal){
+  const fill=([x,y,w,h],key,num=8)=>{
    c.save();c.beginPath();c.rect(x,y,w,h);c.clip()
-   for(let u=x;u<x+w;u+=16)for(let v=y;v<y+h;v+=16)c.drawImage(art[key+'_'+(1+rand(5))]||art[key+'_1']||art.concrete_1,u,v,16,16)
+   for(let u=x;u<x+w;u+=16)for(let v=y;v<y+h;v+=16){
+    const im=art[key+'_'+(1+rand(num))]||art[key+'_1']||art.concrete_1
+    c.drawImage(im,u,v,16,16)
+   }
    c.restore()
   }
-  for(const l of plan.ground)fill(l.rect,l.key==='dirt'?'dirt_1':l.key)
-  fill(plan.shell,'concrete')
-  for(const r of plan.rooms)fill([r.x,r.y,r.w,r.h],r.floor[0].startsWith('wood')?'wood_1':r.floor[0].startsWith('tile')?'tile_2':'concrete')
+  const farm=plan.type==='Farmhouse'
+  for(const l of plan.ground){
+   if(l.key==='dirt'&&l.rect!==plan.drive&&l.rect[3]>300)continue
+   fill(l.rect,l.key==='dirt'?(farm?'grass':'concrete'):l.key)
+  }
+  for(const rect of plan.corridors)fill(rect,farm?'wood_1':'tile_8')
+  for(const r of rooms){
+   const key=r.floor[0].startsWith('wood')?'wood_1':r.floor[0].startsWith('tile')?(r.name==='Washroom'?'tile_8':'tile_2'):'concrete'
+   fill([r.x,r.y,r.w,r.h],key)
+  }
+  if(normal)return
+  const [dx,dy,dw,dh]=plan.drive
+  if(farm){
+   for(const side of [-1,1])for(let j=0;j<dh;j+=12){
+    stamp(c,art.dirt_dump_2,dx+dw/2+side*29+Math.round(6*Math.sin(j/80)),dy+j,30,22,j/11,.58)
+   }
+   fill([dx+24,dy,dw-48,32],'wood_1')
+  }
+  const [rx,ry,rw]=plan.road
+  for(let x=rx+8;x<rx+rw;x+=52)t(x,ry+70,25,2,'#d8b96888')
+  for(const r of rooms){
+   const {x,y,w,h}=r
+   const warm=['Lounge','Bedroom','Office','Kitchen','Breakroom'].includes(r.name)
+   t(x+8,y+8,w-16,h-16,warm?'#572e161e':'#16232a29')
+   // Wall occlusion fades inside each room, leaving doorways clear.
+   for(let j=0;j<16;j++){
+    c.strokeStyle='rgba(10,7,10,'+(.42*(1-j/16)**2)+')'
+    c.strokeRect(x+8.5+j,y+8.5+j,w-17-j*2,h-17-j*2)
+   }
+   if(['Lounge','Bedroom','Office'].includes(r.name)){
+    const a=r.props.find(o=>['bed','desk','table'].includes(o.role))
+    if(a){
+     const cx=Math.max(x+66,Math.min(x+w-66,a.x+a.w/2)),cy=Math.max(y+56,Math.min(y+h-56,a.y+a.h/2))
+     c.save();c.translate(cx,cy);c.rotate(a.angle*.025)
+     c.fillStyle=r.name==='Bedroom'?'#713d2ecc':'#473630ca';c.fillRect(-55,-39,110,78)
+     for(let i=0;i<3;i++){c.strokeStyle=['#241e19','#bc8c526e','#c68f4866'][i];c.strokeRect(-54.5+i*4,-38.5+i*4,109-i*8,77-i*8)}
+     c.globalAlpha=.16;for(let j=-38;j<=38;j+=3){c.fillStyle='#1d1211';c.fillRect(-54,j,108,1)}
+     c.restore()
+    }
+   }
+   const furniture=r.props.find(a=>['bed','counter','desk','table','shelf','wc'].includes(a.role))
+   if(furniture&&plan.dressing.clutter>0){
+    const cx=furniture.x+furniture.w/2,cy=furniture.y+furniture.h/2
+    if(history==='Ransacked')stamp(c,art.broken_glass_2,cx,cy+(cy<y+h/2?32:-32),45,26,.45,.76)
+    if(history==='Siege')stamp(c,art.stain_misc_5,cx,cy+(cy<y+h/2?35:-35),46,36,1,.8)
+   }
+  }
+  details(c,art,false)
+  this.props.forEach(([x,y,w,h,k],i)=>{
+   const img=art[k+'_site'+i];if(!img)return
+   c.save();c.shadowColor='#0c0809bd';c.shadowOffsetX=3;c.shadowOffsetY=5;c.shadowBlur=4;c.drawImage(img,x,y);c.restore()
+  })
  },
  signs(c,t,art){
-  for(const {rect:[x,y,w,h],angle,key,channel} of plan.details){
-   const im=art[key]||art[channel==='wear'?'dirt_dump_1':'paper_1']
-   if(im){c.save();c.translate(x+w/2,y+h/2);c.rotate(angle);c.drawImage(im,-w/2,-h/2,w,h);c.restore()}
+  details(c,art,true)
+  for(const r of rooms)for(const p of r.props){
+   if(!plan.dressing.clutter)continue
+   const x=p.x+p.w/2,y=p.y+p.h/2
+   if(p.role==='table')stamp(c,art[history==='Occupied'?'basket_bread_1':'stain_coffee_1'],x,y,17,14,p.angle,.85)
+   if(p.role==='tools')stamp(c,art.tools_1,x,y,17,11,p.angle+.3)
   }
  }
  }
