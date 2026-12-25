@@ -10,7 +10,7 @@ for(const i of list){
  assert.equal(i.row.length,i.key==='gear'?5:15)
 }
 const digestStart=src.indexOf('async function seatDigest(')
-const api=new Function(fs.readFileSync('server/office-register.mjs','utf8')+lib+src.slice(digestStart,src.indexOf('\n}',digestStart)+2)+src.slice(src.indexOf('async function personnel69('),src.indexOf('function portrait69('))+';return personnel69')()
+const api=new Function(fs.readFileSync('server/office-register.mjs','utf8')+lib+src.slice(src.indexOf('async function campaignSeat('),src.indexOf('\n}',digestStart)+2)+src.slice(src.indexOf('async function personnel69('),src.indexOf('function portrait69('))+';return personnel69')()
 const sql=new DatabaseSync(':memory:'),crew='1234567890abcdef',file=crypto.randomUUID()
 sql.exec('CREATE TABLE seats(id,crew,token,name);CREATE TABLE files(id,name,data,updated,version);CREATE TABLE bm_links(crew,file,seat,controller);')
 const db={prepare(s){const st=sql.prepare(s);return {bind(...a){return {async run(){return st.run(...a)},async first(){return st.get(...a)}}}}}}
