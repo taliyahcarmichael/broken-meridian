@@ -440,7 +440,7 @@ function blow(p, t, ko) {
   t.a = Math.atan2(p.y - t.y, p.x - t.x);
   if (!hits) return "Evaded";
   if (ko) {
-    const needed = surprise || t.hp <= 2 ? 1 : 2;
+    const needed = (surprise || t.hp <= 2 ? 1 : 2) + (surprise && t.helmet && t.vest ? 1 : 0);
     if (hits < needed) return "Resisted \xB7 weaken or flank";
     t.ko = true;
     return "Unconscious";
@@ -1286,6 +1286,11 @@ function room(storage = null, all = false, directory = []) {
           if (a.action) a.action.start += span;
           if(a.heard?.until)a.heard.until+=span;
           if(a.lastSight?.until)a.lastSight.until+=span;
+          for(const key of ['flashUntil','suspectUntil','stoneAt','planAfter','flankAfter'])if(a[key])a[key]+=span
+          for(const obj of [a.contact,a.reportSound,a.tactic])if(obj?.until)obj.until+=span
+          if(a.tactic?.wait)a.tactic.wait+=span
+          if(a.sound)a.sound.at+=span
+          for(const record of Object.values(a.recognition||{}))record.at+=span
           if(a.nextFootNoise)a.nextFootNoise+=span;
           if (a.pinnedUntil) a.pinnedUntil += span;
         }
@@ -1342,6 +1347,11 @@ function room(storage = null, all = false, directory = []) {
       if(!selected.length||!ids.has(n)||selected.some(q=>q.action||q.deck||q.drag||q.carrying>=0||q.rider>=0||rig173?.seated(truck173,q.id)||!clearSpot(q.x+dx,q.y+dy)||roster().some(o=>!ids.has(o.id)&&Math.hypot(o.x-q.x-dx,o.y-q.y-dy)<21)))return feedback('Group move blocked.');
       for(const q of selected)Object.assign(q,{x:q.x+dx,y:q.y+dy,vx:0,vy:0});
       epoch++;return;
+    }
+    if(op==='issueCan'&&t&&canFit(t.slot)&&t.owned[t.slot]){
+      (t.cans??={})[t.slot]={life:80,on:true}
+      note(t,'Suppressor fitted · '+kit[t.slot].name)
+      return
     }
     if(op==='groupMode'){
       for(const unit of selected)if(unit.npc&&modes.includes(m.mode)){unit.mode=m.mode;unit.vx=unit.vy=0;if(m.mode==='Manual')unit.action=null}
@@ -1508,30 +1518,82 @@ function room(storage = null, all = false, directory = []) {
     return (w.sides || [10, 8]).map((n) => die(Math.max(6, n - penalty + (w.aimed ? 2 : 0) > 12 ? 12 : n - penalty + (w.aimed ? 2 : 0))));
   }
   // A sound stores a location, so an unseen operator can slip away after making noise.
-  function gunReport(source){
-    source.flashUntil=performance.now()+500
-    hearNoise(source,510)
+  // Field scale: 20 units per metre. Radii are encounter tuning, not real acoustics.
+  const canFit=i=>[0,1,5,6,7,8,9].includes(i)
+  function gunReport(p){
+    const mod=p.cans?.[p.slot],quiet=canFit(p.slot)&&mod?.on&&mod.life>0
+    const pistol=[1,5,6].includes(p.slot)
+    p.flashUntil=performance.now()+(quiet?65:500)
+    hearNoise(p,quiet?(pistol?120:220):shotgunSlot(p.slot)?1150:pistol?680:900,quiet?'suppressed':'gun')
+    if(quiet && --mod.life===0){mod.on=false;note(p,'Suppressor worn out')}
+  }
+  function hearNoise(source,radius,kind='impact'){
     const now=performance.now()
-    for(const t of roster()){
-      if(!t.npc||!t.health||side(t)===side(source)||side(source)==="Neutral"||
-         !["Hostile","Guard","Patrol"].includes(t.mode)||["Zombie","Spitter","Cinderback"].includes(t.type)||
-         (t.deck||0)!==(source.deck||0)||(!overview&&!preview&&control===t.id))continue
-      if(Math.hypot(t.x-source.x,t.y-source.y)<=510)
-        t.reportSound={x:source.x,y:source.y,until:now+2200}
+    radius=Math.round(radius*([1,.86,.68][grid.rain]??1))
+    if(!source.sound||radius>source.sound.r*Math.max(0,1-(now-source.sound.at)/1100))
+      source.sound={r:radius,at:now,kind}
+    for(const z of roster()){
+      if(!z.npc||!z.health||side(z)===side(source)||side(source)==='Neutral'||(z.deck||0)!==(source.deck||0)||
+         (!overview&&!preview&&control===z.id))continue
+      const infected=['Zombie','Spitter','Cinderback'].includes(z.type)
+      if(!infected&&!armedAI(z))continue
+      const d=gapAI(z,source),range=radius*(infected?1.3:z.type==='Scout'?1.12:1)
+      if(d>range||d>range*(visible137(z,source)?1:.42))continue
+      const pos={x:source.x,y:source.y,until:now+4000}
+      if(infected){z.heard=pos;continue}
+      const faint=kind==='step'&&d>range*.45&&!(z.suspectUntil>now)
+      z.suspectUntil=now+2500
+      z.reportSound={...pos,faint}
     }
   }
-  function hearNoise(source,radius){
-    const now=performance.now()
-    for(const z of roster()){
-      if(radius<510&&armedAI(z)&&z.health&&side(z)!==side(source)&&side(source)!=="Neutral"&&
-         (z.deck||0)===(source.deck||0)&&Math.hypot(z.x-source.x,z.y-source.y)<=radius&&
-         (overview||preview||control!==z.id)&&Math.hypot(z.x-source.x,z.y-source.y)<=radius*(visible137(z,source)?1:.45))
-        z.reportSound={x:source.x,y:source.y,until:now+1600}
-      if(z.type!=="Zombie"||!z.health||side(z)===side(source)||(z.deck||0)!==(source.deck||0))continue
-      const reach=visible137(z,source)?radius:radius*.45
-      if(Math.hypot(z.x-source.x,z.y-source.y)<=reach)
-        z.heard={x:source.x,y:source.y,until:now+4000}
+  function exposure(p,now){
+    if(p.light||p.flashUntil>now)return 1
+    const movement=Math.min(1,Math.hypot(p.vx,p.vy)/100)
+    return Math.min(1,(.29+.61*ambientAt(p)+movement*.38)*(p.prone?.35:p.crouch?.62:1)*(surfaceAt(p.x,p.y)==='brush'?.65:1))
+  }
+  function noticeEnemy(t,q,now,elapsed){
+    if(turn>=0||!armedAI(t)||q.npc||q.flashUntil>now||q.light||gapAI(t,q)<22||t.contact?.id===q.id&&t.contact.until>now)return true
+    const memory=t.recognition??={}
+    const last=memory[q.id]
+    const progress=Math.max(0,(last?.value||0)-Math.max(0,now-(last?.at||now)-160)/1700)
+    const value=Math.min(1,progress+elapsed*exposure(q,now)*(t.type==='Scout'?1.25:1)*(t.suspectUntil>now?1.4:1)/(260+gapAI(t,q)*2))
+    memory[q.id]={at:now,value}
+    t.suspectUntil=now+1200
+    return value>=1
+  }
+  function awareness(t,now){
+    if(!t.health)return 'Down'
+    if(t.mode==='Manual'||t.mode==='Passive')return t.mode
+    if(t.contact?.id!=null&&t.contact.until>now)return t.contact.until-now>5100?'Alerted':'Searching'
+    if(t.contact?.until>now||t.heard?.until>now)return 'Investigating'
+    if(t.lastSight?.until>now)return 'Hunting'
+    return t.suspectUntil>now?'Suspicious':'Unaware'
+  }
+  function warnAllies(t,pos,now){
+    if(now<t.shoutAfter)return
+    t.shoutAfter=now+6000
+    for(const ally of roster()){
+      if(ally===t||!armedAI(ally)||!ally.health||side(ally)!==side(t)||(ally.deck||0)!==(t.deck||0)||
+         ally.contact?.until>now||gapAI(t,ally)>240||gapAI(t,ally)>(visible137(t,ally)?240:100))continue
+      ally.reportSound={x:pos.x,y:pos.y,until:now+2000}
+      ally.suspectUntil=now+3500
     }
+  }
+  function checkFallen(t,now){
+    if(now<t.checkBodyAt||t.contact?.until>now)return
+    t.checkBodyAt=now+900
+    const body=roster().find(q=>q.npc&&!q.health&&side(q)===side(t)&&!t.found?.includes(q.id)&&
+      gapAI(t,q)<165&&sees(t,q,[],fields))
+    if(!body)return
+    t.found??=[]
+    t.found.push(body.id)
+    t.contact={x:body.x,y:body.y,until:now+5200}
+    t.suspectUntil=now+8000
+    warnAllies(t,body,now)
+  }
+  function stealthState(p,now){
+    const r=Math.round((p.sound?.r||0)*Math.max(0,1-(now-(p.sound?.at||0))/1100))
+    return {exposure:Math.round(exposure(p,now)*100),noise:r,weapon:kit[p.slot]?.name,fit:canFit(p.slot),mod:p.cans?.[p.slot]}
   }
   // Short local manoeuvres only. Never path to a live, unseen actor.
   const armedAI=t=>t.npc && ["Hostile","Patrol","Guard"].includes(t.mode) &&
@@ -1623,7 +1685,7 @@ function room(storage = null, all = false, directory = []) {
     clockAI = now;
     for (const t of roster()) {
       if(t.npc&&(!armedAI(t)||turn>=0||(!overview&&!preview&&control===t.id))){
-        delete t.tactic;delete t.contact;delete t.reportSound
+        delete t.tactic;delete t.contact;delete t.reportSound;delete t.recognition
       }
       if (!t.npc || !t.health || t.suppressed || t.action || t.rider >= 0 || !overview && !preview && control === t.id || ["Manual", "Passive"].includes(t.mode)) continue;
       if (turn >= 0 && turn !== t.id) continue;
@@ -1634,23 +1696,26 @@ function room(storage = null, all = false, directory = []) {
         if(sound.until>=now && !roster().some(q=>q.health&&side(q)!==side(t)&&side(q)!=="Neutral"&&sees(t,q,roster(),fields)))
           {
             t.a=Math.atan2(sound.y-t.y,sound.x-t.x)
-            if(turn<0&&armedAI(t))t.contact={x:sound.x,y:sound.y,until:now+4200}
+            if(turn<0&&armedAI(t)&&!sound.faint)t.contact={x:sound.x,y:sound.y,until:now+4200}
           }
       }
-      const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields)).sort((a, b) => d(a) - d(b))[0];
+      const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields) && noticeEnemy(t,q,now,elapsed)).sort((a, b) => d(a) - d(b))[0];
       if(turn<0&&armedAI(t)){
-        if(enemy)t.a=Math.atan2(enemy.y-t.y,enemy.x-t.x)
+        if(enemy){
+          if(t.contact?.id!==enemy.id||t.contact.until<=now)warnAllies(t,enemy,now)
+          t.a=Math.atan2(enemy.y-t.y,enemy.x-t.x)
+        }else checkFallen(t,now)
         if(tacticsAI(t,enemy,now,elapsed))continue
         if(!enemy)t.vx=t.vy=0
       }
       let goal = t.mode === "Patrol" ? t.route[t.way || 0] : null;
       let speed=t.type==="Cinderback"?86:42
-      if(t.type==="Zombie"){
+      if(["Zombie","Spitter","Cinderback"].includes(t.type)){
         if(enemy){
           t.lastSight={x:enemy.x,y:enemy.y,until:now+2800}
           t.chaseMs=Math.min(5500,(t.chaseMs||0)+elapsed)
         }else t.chaseMs=Math.max(0,(t.chaseMs||0)-elapsed)
-        speed=22+90*t.chaseMs/5500
+        if(t.type==="Zombie")speed=22+90*t.chaseMs/5500
         if(!enemy)goal=t.heard?.until>now?t.heard:t.lastSight?.until>now?t.lastSight:goal
         if(!goal&&!enemy)t.vx=t.vy=0
       }
@@ -1751,7 +1816,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { cans:s.p.cans,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, removedTokens, stagedTokens, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -1817,14 +1882,19 @@ function room(storage = null, all = false, directory = []) {
       a.resolved = true;
       const other = seats.get(a.target)?.p;
       const t = other?.npc ? { ...other, hp: other.health } : bots.find((t2) => t2.id === a.target);
-      if (t?.hp && !t.ko && within(p, t)) {
+      if (t?.hp && !t.ko && within(p, t) && (!a.lethal||other&&side(other)!==side(p)&&side(other)!=="Neutral"&&rear(p,t)&&facing(p,t)&&awareness(other,now)!=="Alerted")) {
         const before = t.hp;
+        const silent=a.name==="takedown"&&rear(p,t)&&(!other||awareness(other,now)!=="Alerted")
         const text = blow(p, t, a.name === "takedown");
+        hearNoise(p,silent&&t.ko?32:a.name==="takedown"?180:100,"melee")
+        const killed=other&&a.lethal&&silent&&t.ko
+        if(killed)t.hp=0
         if (t.hp < before) mark(t, a.angle, "blood", 1);
         a.landed = text !== "Evaded" && text.indexOf("Resisted") !== 0;
-        note(p, text);
+        note(p,killed?"Silent kill":text);
         if (other) {
           if(truck173&&t.hp<before)care.hit(other,before-t.hp,false,'Torso')
+          if(killed){other.dead=true;other.bleed=0;other.light=other.nv=false}
           other.health = t.ko ? 0 : t.hp;
           other.a = t.a;
           if (!other.health) {
@@ -1843,8 +1913,7 @@ function room(storage = null, all = false, directory = []) {
         grid.forced = a.name === "force";
         if (grid.forced) {
           mark({ x: 859, y: 332 }, Math.PI / 2, "wood", 4);
-          const guard = roster().find((t) => t.npc);
-          if (guard?.health) guard.a = Math.atan2(p.y - guard.y, p.x - guard.x);
+          hearNoise(p,520,"breach")
         }
         note(p, grid.forced ? "Lock broken \xB7 Space to open" : "Unlocked \xB7 Space to open");
       }
@@ -2083,7 +2152,7 @@ function room(storage = null, all = false, directory = []) {
         playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(directorItem):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ compatible:canFit(t.slot)&&!!t.owned[t.slot],weapon:kit[t.slot]?.name,life:t.cans?.[t.slot]?.life,awareness:awareness(t,now),intent:t.tactic?.kind,noise:t.sound?.at>now-1100?t.sound.r:0,id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       const footsteps=[]
       for(const z of zombieSteps){
         const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.running?225:145
@@ -2094,7 +2163,7 @@ function room(storage = null, all = false, directory = []) {
         const bearing=Math.atan2(dy,dx)-s.p.a
         footsteps.push({side:Math.sin(bearing),front:Math.cos(bearing),level,running:z.running,muffled})
       }
-      client.send({ footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
+      client.send({ stealth:stealthState(s.p,now),footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
         fires200:players.filter(t=>t.fireDie200&&t.health&&Math.hypot(t.x-s.p.x,t.y-s.p.y)<=40).map(t=>({id:t.id,x:t.x,y:t.y}))}, dialogue139:talkData(client), desk, calls: names, order: order.filter((i) => client.gm || visibleIds.has(i)), paused, layout, grid, integrity, sequence, marks: marks.filter(visible), hostile, live, saveStatus:storage?.status?.()||saveStatus, loot: loot.snapshot(s.p, fields, visible), doors, fields: nearby, players: filtered, online: players.filter((p) => !p.npc).length - Number(!!seats.get(4)?.dummy), turn, round, epoch, resetID, bots: bots.filter((t) => visible(t) || s.p.drag?.id === t.id), events: seen, id, gm: client.gm });
     }
     events = [];
@@ -2384,9 +2453,13 @@ function room(storage = null, all = false, directory = []) {
                 note(p,'Vehicle impact · '+damage+' damage')
               }):move(p,held173?[u[0],u[1],42]:u,turn);
               if(moved)p.job175=0;
-              if(moved&&!p.npc&&!p.prone&&!p.crouch&&now>=(p.nextFootNoise||0)){
+              if(moved&&!p.npc&&now>=(p.nextFootNoise||0)){
                 p.nextFootNoise=now+320;
-                hearNoise(p,u[2]===148?160:u[2]>=88?90:38)
+                const gear=truck173&&rig173.loadout(truck173,p)
+                const burden=gear?Math.max(1,.5+gear.kg/gear.limit):1
+                const terrain=surfaceAt(p.x,p.y)
+                const stepRadius=p.prone?12:p.crouch?24:u[2]===148?280:u[2]>=88?165:70
+                hearNoise(p,stepRadius*burden*(terrain==="brush"?.65:terrain?1.2:1),"step")
               }
               if (moved && turn >= 0) {
                 p.watch = null;
@@ -2408,7 +2481,26 @@ function room(storage = null, all = false, directory = []) {
         }
         if (p.action || m.cmd === "input") return;
         if(p.deck&&['vault','quick','search','door','panel','switch','take','lift','drag','lock','force'].includes(m.cmd))return
-        if(m.cmd==='holster'&&!p.drag&&p.carrying<0&&p.rider<0){
+        if(m.cmd==='toggleCan'||m.cmd==='stone'){
+          if(p.drag||p.carrying>=0||p.rider>=0||p.deck||turn>=0&&!p.fast)return
+          if(m.cmd==='toggleCan'){
+            const mod=p.cans?.[p.slot]
+            if(!canFit(p.slot)||!mod?.life)return
+            mod.on=!mod.on
+            note(p,mod.on?'Suppressor fitted':'Suppressor removed')
+          }else{
+            if(now<p.stoneAt)return
+            const dist=Math.min(170,ray(p.x,p.y,p.a,170,45)-6)
+            if(dist<20)return note(p,'Throw blocked')
+            p.stoneAt=now+3500
+            const stone={x:p.x+Math.cos(p.a)*dist,y:p.y+Math.sin(p.a)*dist,side:side(p),deck:p.deck}
+            hearNoise(stone,220,'stone')
+            note(p,'Stone landed · '+(dist/20).toFixed(1)+' m')
+          }
+          if(turn>=0)p.fast=false
+          broadcast();return
+        }
+        if(m.cmd==='holster' &&!p.drag&&p.carrying<0&&p.rider<0){
           p.holstered=!p.holstered;p.watch=p.push=null;p.aimed=false;work175(p);p.job175=280;p.sling175=true
           note(p,p.holstered?'Holstered · B to draw':'Weapon drawn');broadcast();return
         }
@@ -2469,6 +2561,12 @@ function room(storage = null, all = false, directory = []) {
           broadcast();
           return;
         }
+        const lethal=m.cmd==="silentKill"
+        if(lethal){
+          const target=roster().find(q=>q.npc&&q.health&&side(q)!==side(p)&&side(q)!=="Neutral"&&rear(p,q)&&facing(p,q)&&sees(p,q,[],fields)&&awareness(q,now)!=="Alerted"&&!["Cinderback","Spitter"].includes(q.type))
+          if(!target){note(p,"Approach an unaware enemy from behind");broadcast();return}
+          m={...m,cmd:"takedown",slot:target.id}
+        }
         if (p.carrying < 0 && ["strike", "takedown"].includes(m.cmd)) {
           const t = roster().find((t2) => t2.npc && t2.id !== id && t2.id === m.slot && t2.health);
           if (turn >= 0 && !p.slow) {
@@ -2483,7 +2581,7 @@ function room(storage = null, all = false, directory = []) {
           }
           if (turn >= 0) p.slow = false;
           p.vx = p.vy = 0;
-          p.action = { name: m.cmd, angle: Math.atan2(t.y - p.y, t.x - p.x), target: t.id, progress: 0, start: now, duration: m.cmd === "strike" ? 490 : 790 };
+          p.action = { lethal,name: m.cmd, angle: Math.atan2(t.y - p.y, t.x - p.x), target: t.id, progress: 0, start: now, duration: m.cmd === "strike" ? 490 : 790 };
           broadcast();
           return;
         }
@@ -2592,7 +2690,7 @@ function room(storage = null, all = false, directory = []) {
           if (turn >= 0 && turn !== id || p.action) return;
           const nextMask = toggleGate(doors, p, [...bots, ...Array.from(seats.values(), (v) => v.p)], m.slot);
           if (nextMask !== doors) {
-            work175(p,false,gates[nearbyGate(p)]);p.poseCue='reach';p.poseMs=p.job175=720;doors = nextMask;
+            work175(p,false,gates[nearbyGate(p)]);p.poseCue='reach';p.poseMs=p.job175=720;doors = nextMask;hearNoise(p,p.crouch?36:105,"door");
             applyDoors(doors);
             broadcast();
           }

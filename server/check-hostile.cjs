@@ -3,7 +3,8 @@ const assert=require('node:assert/strict')
 const bundle=i=>require('fs').readFileSync(process.argv[i],'utf8').split('// Bundled field runtime')[1]
 let time=10000
 const createSite=Function(bundle(2)+';return createSite')()
-const fieldRoom194=Function('Math',bundle(3).replace('host.dump=','host.fixture={blocks,hearNoise,visible137};host.dump=').split('export default')[0]+';return fieldRoom194')(Object.assign(Object.create(Math),{random:()=>0.15}))
+const fieldRandom=Object.assign(Object.create(Math),{random:()=>0.15})
+const fieldRoom194=Function('Math',bundle(3).replace('host.dump=','host.fixture={blocks,hearNoise,visible137};host.dump=').split('export default')[0]+';return fieldRoom194')(fieldRandom)
 const generated=createSite({type:'Roadside diner',history:'Siege',supplies:'Standard',encounter:'Empty',clutter:85,wear:65,seed:826})
 const host={}
 const sim=fieldRoom194('gen-test',()=>time,{generated,host,read:()=>null,write:()=>{},status:()=>''},[])
@@ -68,7 +69,7 @@ hearNoise(p,500)
 p.y=350
 const ammo=npc.ammo
 tick()
-assert.equal(npc.contact.y,200)
+assert(Math.abs(npc.contact.y-200)<.01)
 assert(npc.x<310)
 assert.equal(npc.ammo,ammo)
 npc.ammo=npc.loaded[npc.slot]=0
@@ -78,3 +79,65 @@ assert.equal(npc.action.name,'reload')
 for(let i=0;i<22;i++)tick()
 assert(npc.ammo>0&&npc.reserve[npc.slot]<spare)
 console.log('Cover, peek, flank, obstructed sound investigation and reload passed')
+// Stealth exercises use the same room and network commands as the preceding checks.
+const send=cmd=>agent.receive({cmd,epoch:host.dump().epoch})
+blocks.length=0
+Object.assign(p,{x:210,y:200,a:Math.PI,light:false,holstered:false,ammo:10,health:4,action:null})
+Object.assign(npc,{x:330,y:200,a:Math.PI,contact:null,recognition:{},mode:'Guard',fireAt:time+6000})
+gm.receive({cmd:'desk',op:'sky175',day:true,rain:0})
+tick()
+assert(!npc.contact?.id)
+assert(npc.suspectUntil>time)
+for(let i=0;i<8;i++)tick()
+assert.equal(npc.contact.id,p.id)
+npc.mode='Passive'
+gm.receive({cmd:'desk',op:'issueCan',n:p.id})
+assert.equal(p.cans[p.slot].life,80)
+time+=1200
+send('fire')
+assert.equal(p.cans[p.slot].life,79)
+const quietRadius=p.sound.r
+time+=1200
+send('toggleCan')
+send('fire')
+assert(p.sound.r>quietRadius*2)
+const loud=p.sound.r
+gm.receive({cmd:'desk',op:'sky175',rain:2})
+time+=1200
+send('fire')
+assert(p.sound.r<loud)
+gm.receive({cmd:'desk',op:'sky175',rain:0})
+time+=1200
+tick()
+Object.assign(npc,{x:200,y:260,a:Math.PI/2,mode:'Hostile',contact:null})
+p.x=320
+send('stone')
+tick()
+assert(Math.abs(npc.contact.x-156)<2)
+assert(Math.abs(npc.contact.y-200)<.01)
+assert.equal(npc.contact.id,undefined)
+Object.assign(npc,{x:290,y:200,a:Math.PI,mode:'Manual'})
+const randomBefore=fieldRandom.random
+fieldRandom.random=()=>.9
+send('silentKill')
+assert(p.action?.lethal)
+for(let i=0;i<10;i++)tick()
+assert(npc.dead&&!npc.health)
+fieldRandom.random=randomBefore
+console.log('Detection delay, attachment wear, rain, distraction and rear kill passed')
+Object.assign(scout,{x:230,y:200,a:0,mode:'Guard',contact:null,checkBodyAt:0,recognition:{}})
+p.x=80
+tick()
+assert(scout.found.includes(npc.id))
+assert.equal(scout.contact.x,npc.x)
+const faintSource={x:260,y:200,side:'Crew'}
+Object.assign(scout,{suspectUntil:0,contact:null,reportSound:null})
+hearNoise(faintSource,40,'step')
+assert.equal(scout.reportSound.faint,true)
+hearNoise(faintSource,40,'step')
+assert.equal(scout.reportSound.faint,false)
+blocks.push([245,185,8,30])
+scout.reportSound=null
+hearNoise(faintSource,40,'step')
+assert.equal(scout.reportSound,null)
+console.log('Fallen ally, repeated footsteps and wall attenuation passed')

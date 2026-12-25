@@ -224,6 +224,68 @@ async function openField(restartDrill,requested){
   fleetPanel(v)
  }
  let lastPaused=false
+  let stealthPanel,stealthPacket
+  function updateStealth(d){
+    stealthPacket=d
+    if(!stealthPanel){
+      const panel=stealthPanel=document.createElement('details')
+      panel.innerHTML=`<summary>Stealth · <b></b></summary><section style="width:min(285px,65vw);display:grid;gap:7px">
+        <label>Exposure <meter max="100" style="width:60%"></meter></label>
+        <label>Noise <meter max="100" style="width:60%"></meter></label>
+        <small></small>
+        <button data-act="toggleCan"></button>
+        <button data-act="stone">[ Throw stone along aim</button>
+        <button data-act="silentKill">] Silent kill · rear only</button>
+        <small>Face a nearby enemy from behind. A failed attempt can alert others. Crouch to open doors quietly.</small>
+        <section hidden><label>GM · Equipped weapon<select style="display:block;width:100%"></select></label>
+        <button data-act="issueCan">Fit fresh suppressor</button>
+        <pre style="white-space:pre-wrap;font:13px/1.5 monospace;margin:6px 0"></pre></section>
+      </section>`
+      panel.addEventListener('click',e=>{
+        const act=e.target.dataset.act
+        if(!act||resume)return
+        const msg=act==='issueCan'?{cmd:'desk',op:act,n:Number(panel.querySelector('select').value)}:{cmd:act}
+        seat.receive({...msg,epoch:stealthPacket.epoch})
+        frame.contentWindow.focus()
+      })
+      frame.contentWindow.addEventListener('keydown',e=>{
+        if(resume||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
+        const cmd={BracketLeft:'stone',BracketRight:'silentKill'}[e.code]
+        if(!cmd||stealthPacket.paused||stealthPacket.desk?.overview||stealthPacket.desk?.preview)return
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        seat.receive({cmd,epoch:stealthPacket.epoch})
+      },true)
+      panel.ontoggle=()=>{if(panel.open)updateStealth(stealthPacket)}
+      dock.append(panel)
+    }
+    const panel=stealthPanel,s=d.stealth,gm=d.desk,overview=gm?.overview||gm?.preview
+    const label=overview?'GM monitor':s.exposure+'% visible · '+(s.noise/20).toFixed(1)+' m'
+    const b=panel.querySelector('b')
+    if(b.textContent!==label)b.textContent=label
+    if(!panel.open)return
+    for(const item of panel.querySelectorAll(':scope > section > :not(section)'))item.hidden=!!overview
+    const meters=panel.querySelectorAll('meter')
+    meters[0].value=s.exposure;meters[1].value=Math.min(100,s.noise/3)
+    panel.querySelector('small').textContent=s.weapon+' · '+(!s.fit?'Incompatible':s.mod?.life?s.mod.life+' shots left':s.mod?'Worn out':'No suppressor')
+    const toggle=panel.querySelector('[data-act=toggleCan]')
+    toggle.textContent=s.mod?.on?'Remove suppressor':'Attach suppressor'
+    for(const button of panel.querySelectorAll('button'))button.disabled=!!d.paused||(button!==panel.querySelector('[data-act=issueCan]')&&!!overview)
+    toggle.disabled||=!s.fit||!s.mod?.life
+    const select=panel.querySelector('select')
+    select.closest('section').hidden=!gm
+    if(!gm)return
+    const names=gm.units.filter(t=>t.compatible).map(t=>[t.id,(d.calls[t.id]||'Unit '+t.id)+' · '+t.weapon+(t.life?' ('+t.life+')':'')])
+    const key=JSON.stringify(names)
+    if(select.dataset.key!==key){
+      const old=select.value
+      select.replaceChildren(...names.map(([id,label])=>new Option(label,id)))
+      if(names.some(([id])=>String(id)===old))select.value=old
+      select.dataset.key=key
+    }
+    panel.querySelector('[data-act=issueCan]').disabled||=!names.length
+    panel.querySelector('pre').textContent=gm.units.filter(t=>t.npc&&t.health).map(t=>(d.calls[t.id]||t.type)+' · '+t.awareness+(t.intent?' / '+t.intent:'')).join('\n')||'No active NPCs'
+  }
  function display(d){
   if(typeof d.paused==="boolean")lastPaused=d.paused
   if(closed)return
@@ -240,6 +302,7 @@ async function openField(restartDrill,requested){
    })
    dialogue.update(d.dialogue139)
   }
+  if(!drill&&d.stealth&&dock)updateStealth(d)
   if(!drill&&d.players){restPanel??=fieldRest(stage,api,info,directory,dock);restPanel.observe(d)}
   if(d.tractor&&info.gm)updateFleet(d.tractor)
   if(info.gm&&d.desk)d.desk.campaignActors=directory.map(({id,name,callsign})=>({id,name,callsign}))
