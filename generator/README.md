@@ -1,6 +1,6 @@
-# Meridian Room Planner · phase 3
+# Meridian Room Planner · phase 4
 
-Open Meridian-Site-Planner.html directly in a desktop browser. The private build embeds two colour sheets and registry metadata. It runs offline. Select New layout or enter a seed, choose furnishing density, inspect a room or prop, and toggle Bounds. Export JSON saves the current draft. The same type, requestedSeed, growth, style and density reproduce it with this version of the registry.
+Open Meridian-Site-Planner-V4.html directly in a desktop browser. The private build embeds two colour sheets and registry metadata. It runs offline. Select New layout or enter a seed, choose furnishing density, inspect a room or prop, and toggle Bounds. Export JSON saves the current draft. The same type, requestedSeed, growth, style and density reproduce it with this version of the registry.
 
 This is a private authoring preview. Four or six rooms connect to straight, cross or offset halls. Each plan exports room dimensions, corridors, exterior exits, a main entrance and an interior spawn. Rebuilding at another density preserves the shell. Site plans add exterior walking space, outdoor props and a road. The older building-only API keeps voids blocked. Recipes, furnishing variants, arrangement, doorway positions and spacing vary. Top-down coordinates are in source pixels. Wall rectangles and prop arrays follow Meridian ordering. Use room prop IDs to resolve atlas entries and slots for per-instance identity. Floor lists reference tile candidates. Openings are clear spaces. No door animation, stock, actors, multiplayer transport, live import or persistence is included. Lighting is a preview treatment. Large sprite rectangles are conservative obstacles. Validation checks a 16 by 16 actor on a four-pixel grid and access to at least one side of each prop. It does not simulate facing, moving furniture or vehicles.
 
@@ -23,3 +23,9 @@ Tests against the existing scenes expect this folder to be inside the Meridian r
 Call MeridianRooms.site(reg,seed,density,style,type,growth). Choose Petrol station, Farmhouse, Warehouse or Roadside store. Use growth 0, 0.35, 1 or 2. The site has one straight road, a clear driveway and a south-facing entrance. The road spawn is for the approach preview. Road and drive rectangles reserve clearance only. Vehicle physics and trailer turning are outside this test. Pumps and wrecks are static scenery.
 
 Ground layers draw in array order. The outside records refer to the same objects already in props, so avoid spawning them twice. To reproduce tile noise use the seed and drawing order in preview.html. The registry search reports indoor placement roles. Explicit outdoor rules select additional keys independently. No source images are stored in Git.
+
+## Dressing
+
+Use the room schedule for close-ups and Full site to return. Set Clutter and Deterioration to zero for the bare furnished scene. History changes the selection of personal items and incident debris. Clutter controls belongings, rugs and history props. Deterioration controls dirt, plant growth, breakage and compatible damaged sink artwork from 65%. These details are decorative and have no gameplay, collision or loot effects.
+
+Call MeridianRooms.dress(reg, plan, {clutter:70, wear:40, history:'Abandoned'}) after site generation. It replaces details, damage and dressing on the same plan. Render under before furniture, floor and surface above it and yard outside. Damage maps a prop slot to its replacement sprite ID. Slider channels reveal predetermined details by level. Run node dressing.cjs registry.json alongside the other two suites.

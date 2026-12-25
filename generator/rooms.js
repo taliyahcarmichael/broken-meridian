@@ -238,6 +238,93 @@ const MeridianRooms=(()=>{
     if(!validate(p))throw Error('Site access failed')
     return p
   }
-  return {registry,build,validate,hits,recipes,site,types}
+  // Generate candidates in a stable order. Sliders only reveal candidates.
+  function dress(reg,p,{clutter=70,wear=40,history='Abandoned'}={}){
+    const stories={
+      Abandoned:['clothes_1','book_1','trash_bag_2','paper_1'],
+      Occupied:['pillow_clutter_1_1','mug_1_top','plates_food_1','book_2'],
+      Ransacked:['chair_fell','clothes_2','paper_1','bottle_1_broken_1'],
+      Siege:['sandbags_1_1','sandbags_1_2','blood_puddle_small1','glass_shard_1']
+    }
+    if(!Object.hasOwn(stories,history)||![wear,clutter].every(n=>Number.isFinite(n)&&n>=0&&n<=100))throw Error('Invalid dressing options')
+    const office=['paper_1','paper_3','book_1','book_2','mug_1_top','paper_4']
+    const kitchen=['plates_food_1','cup_1_top','can_small_1','big_bottle_1','mug_1_top']
+    const shop=['tools_1','tools_3','tools_4','tools_6','can_middle_1','paper_1']
+    const bath=['soap_1','soap_2','towel_black_1','towel_black_2']
+    const home=['book_2','clothes_1','pillow_clutter_1_1','clothes_3','book_1']
+    const worn=['dirt_dump_1','dirt_dump_2','stain_misc_5','glass_shard_1','bottle_1_broken_1','cup_1_broke','plant_small_1']
+    const list=[],damage={}
+    function record(key,x,y,layer,room,channel,level,slot){
+      const a=reg.lookup(key)
+      list.push({id:a.id,key:a.key,rect:[x,y,...a.rect.slice(2)],layer,room,channel,level,slot})
+    }
+    for(const [index,r] of p.rooms.entries()){
+      let s=(p.requestedSeed^Math.imul(index+1,0x91efac))>>>0
+      const rand=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s*n/4294967296)}
+      const pick=a=>a[rand(a.length)]
+      const pool=({Washroom:bath,Kitchen:kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.name]||office
+      const blocked=r.props.map(a=>[a.x,a.y,a.w,a.h])
+      const opening=p.openings[index]
+      blocked.push([opening[0]-48,opening[1]-6,104,60],[r.x+r.w/2-48,r.y+r.h/2-2,96,20])
+      if(pool===home||r.name==='Office'||pool===bath){
+        const rug=pool===bath?'carpet_bathroom1':pick(['carpet_31','carpet_32'])
+        record(rug,r.x+44,r.y+46,'under',r.name,'clutter',12)
+      }
+      for(const a of r.props){
+        if(a.role==='sink'&&a.w===16&&a.h===13&&wear>=65)damage[a.slot]=reg.lookup('sink_damaged_1').id
+        const items=({desk:office,bed:['pillow_clutter_1_1','book_1','towel_black_2'],counter:kitchen,crate:shop,sofa:['book_1','pillow_clutter_1_1'],sink:['soap_1','soap_2']})[a.role]
+        if(!items)continue
+        const taken=[]
+        for(let i=0;i<32;i++){
+          const key=pick(items),[w,h]=reg.lookup(key).rect.slice(2)
+          if(w+4>a.w||h+4>a.h)continue
+          const rect=[a.x+2+rand(a.w-w-3),a.y+2+rand(a.h-h-3),w,h]
+          if(taken.some(t=>hits(t,rect,2)))continue
+          taken.push(rect);record(key,rect[0],rect[1],'surface',r.name,'clutter',taken.length*13,a.slot)
+          if(taken.length===6)break
+        }
+      }
+      // Small piles near furnishings, with an unobstructed central passage.
+      function scatter(items,n,channel){
+        for(let i=0;i<n;i++){
+          const key=items[i%items.length],[w,h]=reg.lookup(key).rect.slice(2)
+          for(let j=0;j<35;j++){
+            const anchor=r.props[(Math.floor(i/4)+Math.floor(j/6))%r.props.length]
+            const x=j<18?anchor.x+rand(anchor.w+48)-24:r.x+12+rand(r.w-w-24)
+            const y=j<18?anchor.y+rand(anchor.h+48)-24:r.y+12+(rand(2)?r.h-h-56:0)+rand(32)
+            const rect=[x,y,w,h]
+            if(x<r.x+10||x+w>r.x+r.w-10||y<r.y+10||y+h>r.y+r.h-10||
+              (y<r.y+r.h/2+12&&y+h>r.y+r.h/2-12)||blocked.some(b=>hits(rect,b,1)))continue
+            blocked.push(rect)
+            record(key,x,y,'floor',r.name,channel,Math.ceil((i+1)*100/n));break
+          }
+        }
+      }
+      scatter(pool,24,'clutter')
+      scatter(worn,17,'wear')
+      scatter(stories[history],12,'clutter')
+    }
+    // Keep outdoor dressing off approach lanes and door aprons.
+    const [x,y,w,h]=p.shell
+    for(let i=0;i<12;i++){
+      const left=i<6,px=left?x+8+(i%6)*39:x+w-54-(i%6)*39
+      const key=history==='Siege'?'sandbags_1_1':stories[history][i%4]
+      const py=y+h+16,rect=[px,py,...reg.lookup(key).rect.slice(2)]
+      if(![p.drive,p.road,...p.props].some(b=>hits(b,rect,4)))record(key,px,py,'yard',null,'clutter',10+(i%6)*15)
+    }
+    // Weathering accumulates along the rear wall and side foundations.
+    for(let i=0;i<36;i++){
+      const key=['dirt_dump_1','plant_small_1','bush_3_1','dirt_dump_2'][i%4]
+      const px=i<16?x+16+40*i:(i%2?x-38:x+w+4)
+      const py=i<16?y-34:y+12+Math.floor((i-16)/2)*34
+      const rect=[px,py,...reg.lookup(key).rect.slice(2)]
+      if(p.props.some(b=>hits(b,rect,2))||p.exits.some(e=>hits(e.rect,rect,36))||hits(rect,p.drive)||hits(rect,p.road))continue
+      record(key,px,py,'yard',null,'wear',1+(i*37)%100)
+    }
+    p.version=4;p.dressing={clutter,wear,history};p.damage=damage
+    p.details=list.filter(d=>d.level<=p.dressing[d.channel])
+    return p
+  }
+  return {registry,build,validate,hits,recipes,site,types,dress}
 })()
 if(typeof module!=='undefined')module.exports=MeridianRooms
