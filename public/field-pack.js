@@ -87,37 +87,33 @@
   return '<i class="pic-'+k+'"><u style="width:min(100cqw,'+(100*w/h)+'cqh);aspect-ratio:'+w+'/'+h+';background-size:'+167200/w+'% '+94100/h+'%;background-position:'+100*x/(1672-w)+'% '+100*y/(941-h)+'%"></u></i>'
  }
  let weaponArt,root,view,selected='',prefs,identity,dragging,refresh
- // Shared by the field shadow root and Personnel. Coordinates match the two 793x1983 plates.
+ // Shared by the field shadow root and Personnel. Coordinates match the 793x1983 plates.
  function equipmentModel(p,name){
   if(p.sprite!=='tereza'&&!/^tereza\s+vladimirovna\b/i.test(String(name).trim()))return model(p,p.sprite==='natasha'||/natasha|natalia/i.test(name))
   const o=p.outfit||{},layers=[]
   const layer=(id,svg)=>layers.push('<g data-layer="'+id+'">'+svg+'</g>')
   const plate=(name,style='')=>'<image width="793" height="1983" href="'+location.origin+'/tereza-'+name+'.webp" style="'+style+'"/>'
   const cut=(id,points,filter='',source='kit')=>layer(id,plate(source,'clip-path:polygon('+points.split(' ').map(pair=>pair.split(',').map(x=>x+'px').join(' ')).join(',')+');filter:'+filter))
-  const equipment=(id,x,y,w,h,clip='')=>{
-   const [a,b,c,d]=art[id]
-   return '<foreignObject x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:url('+location.origin+'/field-pack.webp) '+100*a/(1672-c)+'% '+100*b/(941-d)+'% / '+167200/c+'% '+94100/d+'% no-repeat;clip-path:'+clip+'"></div></foreignObject>'
-  }
   layer('base',plate('base'))
   const tint=['','sepia(.8) brightness(1.5)','grayscale(.75) brightness(.78)','']
-  if(o.torso)cut('shirt','278,377 315,358 336,404 384,437 423,437 451,414 445,368 473,380 534,509 537,556 520,592 518,700 551,815 458,840 273,820 319,687 269,553 312,492 319,428',['','sepia(1) brightness(3.2)','brightness(1.5)','sepia(1) hue-rotate(20deg) brightness(2) saturate(1.8)'][o.torso],'shirt')
+  if(o.torso)cut('shirt','291,374 311,361 336,404 384,437 423,437 451,414 445,368 468,385 526,509 537,556 520,592 518,700 551,815 458,840 273,820 319,687 276,554 315,492 324,428',['','sepia(1) brightness(3.2)','brightness(1.5)','sepia(1) hue-rotate(20deg) brightness(1.8) saturate(1.6)'][o.torso],'shirt')
   if(o.legs||o.outer===3)cut('trousers','222,824 269,823 283,762 528,762 620,1020 620,1628 380,1628 382,1300 392,1140 318,1350 292,1630 85,1630 85,1118 220,1118 213,970 218,950',o.outer===3?'sepia(1) brightness(1.7)':tint[o.legs])
   if(o.feet)cut('boots','40,1616 640,1616 640,1983 40,1983',tint[o.feet])
   if(o.outer)cut('outer','95,370 241,376 318,329 423,314 575,377 650,754 571,790 514,769 291,759 240,742 121,768',['','','grayscale(.65) brightness(1.4)','sepia(1) brightness(2)'][o.outer])
+  // Trace each wearable in native coordinates. The sleeve and hair occlude the pack.
+  const fit=(id,path,filter='')=>cut(id,path,filter,'rig')
   if(p.packType){
-   const size=p.packType==='expeditionPack'?1.15:p.packType==='scoutPack'?0.74:1
-   layer('pack','<g transform="translate(196 406) scale('+size+')">'+equipment('bag',-264,0,276,460,'polygon(23% 2%,85% 2%,99% 22%,99% 95%,12% 97%,2% 78%,2% 26%)')+'</g><path d="M158 493Q221 340 287 385L316 495M464 376L506 466" fill="none" stroke="#553727" stroke-width="33"/>')
+   fit('pack','8,285 165,286 153,348 137,421 121,488 129,619 155,590 149,635 133,662 145,690 126,720 129,765 146,777 144,826 5,828')
+   fit('pack-strap','213,374 249,352 285,350 314,415 320,473 296,571 253,684 265,569 275,483 267,409 245,382')
   }
-  if(p.vest)layer('armour','<g style="filter:'+(p.plate?'':'grayscale(.8)')+'">'+equipment('vest',270,353,292,406,'polygon(10% 1%,28% 1%,33% 18%,66% 18%,72% 1%,88% 1%,94% 40%,100% 49%,99% 96%,1% 96%,1% 48%,9% 40%)')+'</g>')
-  if(o.face)layer('mask',equipment('face',320,151,164,198,'polygon(12% 6%,88% 6%,98% 68%,81% 98%,23% 98%,3% 52%)'))
-  if(p.helmet)layer('helmet',equipment('helmet',189,-34,342,251,'polygon(3% 96%,9% 48%,25% 15%,48% 4%,73% 6%,90% 23%,100% 50%,74% 50%,49% 66%,33% 88%)'))
-  const k=Number(p.slot)
-  if(p.owned?.[k]&&Number.isInteger(k)&&k>=0&&k<=12&&k!==3&&k!==4){
-   const short=[1,5,6].includes(k),gun=k===0?profiles.slungAK:profiles['gun'+k]
-   if(!short)layer('sling','<path d="M690 919L480 383Q532 369 573 425L750 498" fill="none" stroke="#4b382b" stroke-width="21"/>')
-   layer('weapon','<g transform="translate(548 '+(short?871:1100)+') rotate(-80)">'+(gun?gun.replace('<svg ','<svg width="'+(short?236:860)+'" height="248" '):equipment('gun0',0,0,880,244))+'</g>')
+  if(p.vest)fit('armour','226,364 257,346 284,345 311,360 383,453 402,466 476,464 474,421 453,377 472,364 503,446 533,513 548,584 557,598 569,737 535,745 527,789 306,773 315,630 358,512 356,475 296,411 270,376',p.plate?'':'grayscale(.65)')
+  if(p.owned?.[0]&&Number(p.slot)===0){
+   fit('weapon','550,34 630,34 577,383 617,542 662,704 724,830 646,877 604,763 615,746 598,699 594,593 549,446 520,398 509,347 527,290')
+   fit('sling','467,343 496,350 524,375 565,453 616,548 650,694 622,665 582,563 505,392')
   }
-  return '<svg class="model" aria-label="Tereza · current equipment" viewBox="-260 -64 1320 2070"><rect x="-260" y="-64" width="1320" height="2070" fill="#08161c"/>'+layers.join('')+'</svg>'
+  if(o.face)fit('mask','277,182 325,164 359,145 429,133 474,142 474,201 461,233 481,224 523,241 526,275 496,327 449,314 436,319 389,309 313,265 283,225')
+  if(p.helmet)fit('helmet','187,0 509,0 504,153 492,190 474,195 473,149 453,136 405,135 360,145 301,171 275,187 207,209 187,194')
+  return '<svg class="model" aria-label="Tereza · current equipment" viewBox="-260 -64 1320 2070"><rect x="-260" y="-64" width="1320" height="2070" fill="#041218"/>'+layers.join('')+'</svg>'
  }
  window.meridianEquipment={model:equipmentModel,icon:(key,label)=>Object.hasOwn(profiles,key)||Object.hasOwn(art,key)||Object.hasOwn(alias,key)?icon(key,label):''}
  function model(p,natalia){
