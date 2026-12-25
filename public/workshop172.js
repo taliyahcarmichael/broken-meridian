@@ -2498,7 +2498,7 @@ globalThis.fieldScene172.tractor=(()=>{
   return {low:19-warmth,high:28+cooling,rain:Math.min(100,rain)}
  }
  const medicalGoods={cartridge:['Mask filter','FILT'],geiger:['Geiger counter','RAD'],radmed:['Rad purge','RX'],fresh:['Fresh meal','MEAL'],spoiled:['Spoiled meal','BAD'],remedy:['Recovery kit','RX'],scope:['Stethoscope','SCP'],thermometer:['Thermometer','TMP'],splint:['Field splint','SPL'],medbag:['Medic bag','AID']}
- const packKg={face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
+ const packKg={suppressor:.5,face1:.8,cartridge:.2,geiger:.45,radmed:.1,food:.75,med:.25,cell:.5,flak:5,helmet:1.5,vest:9,intel:0,parts:3,scope:.3,thermometer:.1,splint:.7,medbag:2,outer1:1,outer2:2,outer3:4,feet1:.7,feet2:1.5}
  const weaponKg=[3.5,1.2,3.6,0,0,1,1,3,3.5,3,2,4,4]
  const magazine=[30,12,6,1,1,15,7,30,20,30,2,5,7]
  function loadout(v,p){

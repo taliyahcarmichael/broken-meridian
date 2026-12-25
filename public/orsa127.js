@@ -76,7 +76,7 @@ async function load(token,scope,stopped){
  if(start<0||end<0)throw Error('Missing media pack')
  assets[name]=JSON.parse(html.slice(start,end+1).replace(/([,{])([A-Za-z0-9_$]+):/g,'$1"$2":'))
  }
- return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=detail18"></script>'
+ return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js"></script><script src="'+location.origin+'/client127.js?v=stealth21"></script>'
 }
 button.onclick=()=>openField(false)
 window.joinMeridianField=async scene=>{
@@ -234,17 +234,21 @@ async function openField(restartDrill,requested){
         <label>Noise <meter max="100" style="width:60%"></meter></label>
         <small></small>
         <button data-act="toggleCan"></button>
+        <button data-act="hideBody" hidden>Conceal body</button>
+        <button data-act="recoverBody" hidden>Recover body</button>
+        <button data-act="cutSecurity" hidden>Disable security</button>
         <button data-act="stone">[ Throw stone along aim</button>
         <button data-act="silentKill">] Silent kill · rear only</button>
         <small>Face a nearby enemy from behind. A failed attempt can alert others. Crouch to open doors quietly.</small>
         <section hidden><label>GM · Equipped weapon<select style="display:block;width:100%"></select></label>
         <button data-act="issueCan">Fit fresh suppressor</button>
+        <button data-act="resetAlarm" hidden>Repair and reset alarm</button>
         <pre style="white-space:pre-wrap;font:13px/1.5 monospace;margin:6px 0"></pre></section>
       </section>`
       panel.addEventListener('click',e=>{
         const act=e.target.dataset.act
         if(!act||resume)return
-        const msg=act==='issueCan'?{cmd:'desk',op:act,n:Number(panel.querySelector('select').value)}:{cmd:act}
+        const msg=act==='resetAlarm'?{cmd:'desk',op:act}:act==='issueCan'?{cmd:'desk',op:act,n:Number(panel.querySelector('select').value)}:{cmd:act}
         seat.receive({...msg,epoch:stealthPacket.epoch})
         frame.contentWindow.focus()
       })
@@ -260,18 +264,26 @@ async function openField(restartDrill,requested){
       dock.append(panel)
     }
     const panel=stealthPanel,s=d.stealth,gm=d.desk,overview=gm?.overview||gm?.preview
-    const label=overview?'GM monitor':s.exposure+'% visible · '+(s.noise/20).toFixed(1)+' m'
+    const ringing=s.alarm?.startsWith('ALARM')
+    const label=ringing?s.alarm:overview?'GM · '+(s.alarm||'monitor'):s.exposure+'% visible · '+(s.noise/20).toFixed(1)+' m'+(s.atCamera?' · Camera':s.place?' · Cover':'')
     const b=panel.querySelector('b')
+    b.style.color=ringing?'#ff936e':''
     if(b.textContent!==label)b.textContent=label
     if(!panel.open)return
     for(const item of panel.querySelectorAll(':scope > section > :not(section)'))item.hidden=!!overview
     const meters=panel.querySelectorAll('meter')
     meters[0].value=s.exposure;meters[1].value=Math.min(100,s.noise/3)
-    panel.querySelector('small').textContent=s.weapon+' · '+(!s.fit?'Incompatible':s.mod?.life?s.mod.life+' shots left':s.mod?'Worn out':'No suppressor')
+    panel.querySelector('small').textContent=s.weapon+' · '+(!s.fit?'Incompatible':s.mod?.life?s.mod.life+' shots left':'Bare')+' · Packed '+s.spares+(s.nextLife?' ('+s.nextLife+' shots)':'')+(s.alarm?' · Security '+s.alarm:'')
+    const act=k=>panel.querySelector('[data-act='+k+']')
+    act('hideBody').hidden=!!overview||!s.place||s.occupied
+    act('recoverBody').hidden=!!overview||!s.occupied
+    if(s.place)act(s.occupied?'recoverBody':'hideBody').textContent=(s.occupied?'Recover from ':'Conceal in ')+s.place
+    act('cutSecurity').hidden=!!overview||!s.atCamera||s.alarm==='Disabled'
+    act('resetAlarm').hidden=!gm||!s.alarm
     const toggle=panel.querySelector('[data-act=toggleCan]')
     toggle.textContent=s.mod?.on?'Remove suppressor':'Attach suppressor'
-    for(const button of panel.querySelectorAll('button'))button.disabled=!!d.paused||(button!==panel.querySelector('[data-act=issueCan]')&&!!overview)
-    toggle.disabled||=!s.fit||!s.mod?.life
+    for(const button of panel.querySelectorAll('button'))button.disabled=!!d.paused||(!['resetAlarm','issueCan'].includes(button.dataset.act)&&!!overview)
+    toggle.disabled||=!s.fit||(!s.mod?.life&&!s.spares)
     const select=panel.querySelector('select')
     select.closest('section').hidden=!gm
     if(!gm)return
@@ -284,7 +296,7 @@ async function openField(restartDrill,requested){
       select.dataset.key=key
     }
     panel.querySelector('[data-act=issueCan]').disabled||=!names.length
-    panel.querySelector('pre').textContent=gm.units.filter(t=>t.npc&&t.health).map(t=>(d.calls[t.id]||t.type)+' · '+t.awareness+(t.intent?' / '+t.intent:'')).join('\n')||'No active NPCs'
+    panel.querySelector('pre').textContent=gm.units.filter(t=>t.npc&&(t.health||t.awareness==='Concealed')).map(t=>(d.calls[t.id]||t.type)+' · '+t.awareness+(t.intent?' / '+t.intent:'')).join('\n')||'No active NPCs'
   }
  function display(d){
   if(typeof d.paused==="boolean")lastPaused=d.paused
@@ -505,14 +517,14 @@ async function openField(restartDrill,requested){
    const sprites=await api('fieldArt')
    if(closed)return
    if(!sprites.car_lift_1||!sprites.nm_car_lift_1)throw Error('Field assets missing. Reload the table.')
-   html=html.replace('<script src="'+location.origin+'/client127.js?v=detail18">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=detail18">')
+   html=html.replace('<script src="'+location.origin+'/client127.js?v=stealth21">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=stealth21">')
   }
-  html=html.replace('<script src="'+location.origin+'/client127.js?v=detail18">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=detail18">')
+  html=html.replace('<script src="'+location.origin+'/client127.js?v=stealth21">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-s21"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=stealth21">')
   if(scene.startsWith('gen-')){
    const {plan}=await api('campaignScene',{readSite:scene})
-   const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
+   const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-s21"></script>'
    if(!html.includes(tag))throw Error('Field loader missing')
-   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','field16'))
+   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s21','field21'))
   }
   html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=3">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'

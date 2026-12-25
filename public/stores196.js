@@ -65,6 +65,7 @@ function stores196(){
  gear('Power','Stored',[['Vehicle battery',5],['Folding solar panel',3],['Portable generator',6],['Power cable',1],['Battery cells',.25]],true)
  gear('Vehicle supplies','Stored',[['Diesel can',6,'20 L'],['Water drum',7,'20 L'],['Transfer hose',1],['Air filter',1],['Tow cable',2],['Spare wheel',5],['Hydraulic jack',3],['Armour plate',5],['Gas cylinder',4]],true)
  gear('Ammunition','Combat',[['12 GA shells',.25,'Five shells'],['Smoke grenade',.5],['Signal flare',.25],['Fragmentation grenade',.5]],true)
+ gear('Tools','Combat',[['Suppressor',.5,'80 shots · fit in Stealth']],true)
  function issue(f,id,qty=1){
   const item=list.find(x=>x.id===id)
   if(!item||!Number.isInteger(qty)||qty<1||qty>99||item.key==='arms'&&qty!==1)throw Error('Invalid item or quantity')

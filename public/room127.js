@@ -729,7 +729,35 @@ function trauma(seats,onDamage) {
 }
 
 // loot.ts
+// One pack unit per suppressor, including fitted ones. Loose units retain individual wear.
+function looseCans(p){
+  const fitted=Object.values(p.cans||{}).filter(m=>m.on&&m.life>0).length
+  const n=Math.max(0,(p.bag?.suppressor||0)-fitted)
+  const lives=p.canLife??=[]
+  while(lives.length<n)lives.push(80)
+  lives.length=n
+  return lives
+}
+function removeCan(p,i){
+  const mod=p.cans?.[i]
+  if(!mod)return
+  if(mod.life>0)looseCans(p).unshift(mod.life)
+  delete p.cans[i]
+}
+function transferCans(p,o,amount){
+  const pack=looseCans(p),stock=o.canLife??=[]
+  while(stock.length<(o.stock.suppressor||0))stock.push(80)
+  if(amount>0)pack.push(...stock.splice(0,amount))
+  else{
+    for(const i of Object.keys(p.cans||{})){
+      if(pack.length>=-amount)break
+      removeCan(p,i)
+    }
+    stock.push(...pack.splice(0,-amount))
+  }
+}
 var goods = {
+  suppressor:["Suppressor","SUP"],
   ...rig173?.garments,...rig173?.medicalGoods,
   ak: ["AK rounds", "7.62", 0],
   pistol: ["Mk 23 rounds", ".45", 1],
@@ -782,6 +810,10 @@ function worldLoot(saved = null) {
     o.arms[i] = { loaded: kit[i].cap, reserve: kit[i].cap * 2 };
   }
 
+  if(!saved&&street141){
+    const stash=list.find(o=>o.kind==="locker"&&/locker|armory|weapons/i.test(o.name))||list.find(o=>o.kind==="crate")
+    if(stash)stash.stock.suppressor=1
+  }
   if (saved) list.splice(0, list.length, ...saved);
   rig173?.seedGarments(list);
   if(rig173)for(const [bay,spec] of Object.entries(rig173.bays)){
@@ -816,6 +848,8 @@ function worldLoot(saved = null) {
       if (t.npc) {
         const o = list.at(-1);
         o.name = t.name + (t.dead ? " \xB7 Dead" : " \xB7 Down");
+        for(const i of Object.keys(t.cans||{}))removeCan(t,i)
+        o.canLife=looseCans(t).splice(0)
         o.stock = { ...t.bag };
         t.bag = {};
         for (let k = 0; k < kit.length; k++) if (t.owned[k]) {
@@ -840,7 +874,8 @@ function worldLoot(saved = null) {
     const options = [], ground = [];
     for (const o of list) {
       if(o.bay)positionBay(o)
-      const { stock, arms, packedDust, ...data } = o;
+      if(o.concealed)continue
+      const { stock, arms, packedDust,canLife, ...data } = o;
       const empty = !Object.keys(stock).length && !Object.keys(arms).length;
       const center = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
       const seen = o.kind === "ground" && visible(center);
@@ -862,7 +897,7 @@ function worldLoot(saved = null) {
   }
   function transfer(p, m, fields, visible) {
     const o = list.find((o2) => o2.id === m.source);
-    if (!o || !near(p, o, fields) || ["body", "ground"].includes(o.kind) && !visible({ x: o.x + o.w / 2, y: o.y + o.h / 2 })) return;
+    if (!o || o.concealed || !near(p, o, fields) || ["body", "ground"].includes(o.kind) && !visible({ x: o.x + o.w / 2, y: o.y + o.h / 2 })) return;
     if (m.cmd === "search") {
       p.search = o.id;
       return true;
@@ -893,6 +928,7 @@ function worldLoot(saved = null) {
         if (m.item !== "all") p.slot = i;
       } else if (!taking && p.owned[i] && !o.arms[i]) {
         o.arms[i] = { loaded: p.loaded[i], reserve: p.reserve[i] };
+        removeCan(p,i)
         p.owned[i] = false;
         p.loaded[i] = p.reserve[i] = 0;
         if (p.slot === i) p.slot = 0;
@@ -920,6 +956,7 @@ function worldLoot(saved = null) {
         to.freshLife=(taking?have:o.stock[key])?Math.min(to.freshLife||600,life):life
         if((taking?o.stock[key]:have)===Math.abs(amount))from.freshLife=0
       }
+      if(key==="suppressor")transferCans(p,o,amount)
       dest[index] = have + amount;
       o.stock[key] = (o.stock[key] || 0) - amount;
       if (!o.stock[key]) delete o.stock[key];
@@ -929,7 +966,7 @@ function worldLoot(saved = null) {
     if (moved) {o.version++;positionBay(o)}
     return moved;
   }
-  return { snapshot, fallen, transfer, list, syncCargo };
+  return { snapshot, fallen, transfer, list, syncCargo, near };
 }
 
 // room.ts
@@ -1348,8 +1385,17 @@ function room(storage = null, all = false, directory = []) {
       for(const q of selected)Object.assign(q,{x:q.x+dx,y:q.y+dy,vx:0,vy:0});
       epoch++;return;
     }
+    if(op==='resetAlarm'&&street141?.security){
+      grid.siren=0;grid.alarmWait=5;grid.securityCut=false;delete grid.alarmReason
+      return
+    }
     if(op==='issueCan'&&t&&canFit(t.slot)&&t.owned[t.slot]){
-      (t.cans??={})[t.slot]={life:80,on:true}
+      if(load(t.bag)>=capacity)return feedback("Pack full")
+      looseCans(t)
+      t.bag.suppressor=(t.bag.suppressor||0)+1
+      if(t.cans?.[t.slot]?.life){looseCans(t);note(t,"Spare suppressor issued");return}
+      t.cans??={}
+      t.cans[t.slot]={life:80,on:true}
       note(t,'Suppressor fitted · '+kit[t.slot].name)
       return
     }
@@ -1402,6 +1448,7 @@ function room(storage = null, all = false, directory = []) {
           const next=Math.min((t.hitCapacity||5)-1,Math.max(0,4-m.hp)),delta=next-(t.sheetDamage??(4-t.health))
           host.provision(t.file200,'damage',delta);t.sheetDamage=next
         }
+        if(m.hp)revealBody(t)
         t.health=m.hp;t.ko=false;t.bleed=0;t.tried=[]
       }
       if(!t.health||m.pose==='prone')t.prone=true
@@ -1412,6 +1459,7 @@ function room(storage = null, all = false, directory = []) {
       if(count===seats.size)seats.get(0)?.send({report:roster().filter(p=>p.npc).length>=24?"Field limit reached (24 NPCs).":"Choose unoccupied open ground for this NPC."});
     }
     if (op === "move" && t && clearSpot(x, y) && !t.action && t.rider < 0 && t.carrying < 0 && !t.drag) {
+      if(t.hiddenIn!=null)revealBody(t)
       Object.assign(t, { x, y, deck:0, vx: 0, vy: 0 });
       epoch++;
     }
@@ -1525,7 +1573,11 @@ function room(storage = null, all = false, directory = []) {
     const pistol=[1,5,6].includes(p.slot)
     p.flashUntil=performance.now()+(quiet?65:500)
     hearNoise(p,quiet?(pistol?120:220):shotgunSlot(p.slot)?1150:pistol?680:900,quiet?'suppressed':'gun')
-    if(quiet && --mod.life===0){mod.on=false;note(p,'Suppressor worn out')}
+    if(quiet && --mod.life===0){
+      delete p.cans[p.slot]
+      if(!--p.bag.suppressor)delete p.bag.suppressor
+      note(p,'Suppressor worn out')
+    }
   }
   function hearNoise(source,radius,kind='impact'){
     const now=performance.now()
@@ -1562,6 +1614,7 @@ function room(storage = null, all = false, directory = []) {
     return value>=1
   }
   function awareness(t,now){
+    if(t.hiddenIn!=null)return 'Concealed'
     if(!t.health)return 'Down'
     if(t.mode==='Manual'||t.mode==='Passive')return t.mode
     if(t.contact?.id!=null&&t.contact.until>now)return t.contact.until-now>5100?'Alerted':'Searching'
@@ -1582,7 +1635,7 @@ function room(storage = null, all = false, directory = []) {
   function checkFallen(t,now){
     if(now<t.checkBodyAt||t.contact?.until>now)return
     t.checkBodyAt=now+900
-    const body=roster().find(q=>q.npc&&!q.health&&side(q)===side(t)&&!t.found?.includes(q.id)&&
+    const body=roster().find(q=>q.npc&&!q.health&&q.hiddenIn==null&&side(q)===side(t)&&!t.found?.includes(q.id)&&
       gapAI(t,q)<165&&sees(t,q,[],fields))
     if(!body)return
     t.found??=[]
@@ -1590,10 +1643,75 @@ function room(storage = null, all = false, directory = []) {
     t.contact={x:body.x,y:body.y,until:now+5200}
     t.suspectUntil=now+8000
     warnAllies(t,body,now)
+    if(side(t)==="Enemy")triggerAlarm(body,"Body discovered",now)
+  }
+  function hidingPlace(p){
+    if(p.deck||p.rider>=0)return
+    return loot.list.find(o=>!o.bay&&(o.kind==='crate'||o.kind==='locker'&&/\blockers?\b/i.test(o.name))&&loot.near(p,o,fields))
+  }
+  function concealedAt(o){
+    return o&&roster().find(t=>t.npc&&!t.health&&t.hiddenIn===o.id)
+  }
+  function revealBody(t){
+    delete t.hiddenIn
+    const item=loot.list.find(o=>o.body===t.id)
+    if(item){delete item.concealed;item.x=t.x-13;item.y=t.y-13}
+  }
+  function bodyAction(p,cmd){
+    const o=hidingPlace(p),inside=concealedAt(o)
+    if(!o)return 'Stand beside a locker or crate'
+    if(cmd==='recoverBody'){
+      if(!inside||p.drag)return 'No free grip or no body'
+      for(let i=0;i<12;i++){
+        const a=p.a+i*Math.PI/6,x=p.x+25*Math.cos(a),y=p.y+25*Math.sin(a)
+        if(!clearSpot(x,y)||!within(p,{x,y})||roster().some(q=>q!==inside&&q.hiddenIn==null&&Math.hypot(q.x-x,q.y-y)<21))continue
+        Object.assign(inside,{x,y});revealBody(inside)
+        return 'Body recovered'
+      }
+      return 'Clear space beside the container'
+    }
+    if(inside)return 'Already occupied'
+    const body=roster().find(t=>t.npc&&!t.health&&!t.deck&&t.hiddenIn==null&&(!p.drag||t.id===p.drag.id)&&
+      (t.dead||t.ko)&&!t.bleed&&within(p,t,46)&&!roster().some(q=>q!==p&&q.drag?.id===t.id))
+    if(!body)return 'Bring a dead or unconscious NPC closer'
+    p.drag=null
+    loot.fallen(body)
+    body.hiddenIn=o.id
+    const item=loot.list.find(q=>q.body===body.id)
+    if(item){
+      item.concealed=true
+      for(const q of roster())if(q.search===item.id)q.search=-1
+    }
+    return 'Body concealed · '+o.name
+  }
+  function alarmPowered(){return !!street141?.security&&!(grid.off&(16|128))&&!grid.securityCut}
+  function alarmStatus(){
+    if(!street141?.security)return ''
+    if(grid.securityCut)return 'Disabled'
+    if(!alarmPowered())return 'No power'
+    if(grid.siren>0)return 'ALARM '+Math.ceil(grid.siren)+'s'
+    return grid.alarmWait>0?'Resetting':'Armed'
+  }
+  function alarmPoint(p){
+    const cam=street141?.security
+    return !!cam&&!p.deck&&within(p,cam,40)
+  }
+  function triggerAlarm(pos,reason,now){
+    if(!alarmPowered()||grid.alarmWait>0||grid.siren>0)return
+    grid.siren=15;grid.alarmWait=25;grid.alarmReason=reason
+    for(const t of roster()){
+      if(!t.npc||!t.health||t.deck||side(t)!=='Enemy'||(!overview&&!preview&&control===t.id))continue
+      if(armedAI(t)){
+        t.suspectUntil=now+15000
+        if(!(t.contact?.id!=null&&t.contact.until>now))t.reportSound={x:pos.x,y:pos.y,until:now+4000}
+      }else if(['Zombie','Cinderback','Spitter'].includes(t.type)&&gapAI(t,street141.security)<520)
+        t.heard={...street141.security,until:now+9000}
+    }
   }
   function stealthState(p,now){
     const r=Math.round((p.sound?.r||0)*Math.max(0,1-(now-(p.sound?.at||0))/1100))
-    return {exposure:Math.round(exposure(p,now)*100),noise:r,weapon:kit[p.slot]?.name,fit:canFit(p.slot),mod:p.cans?.[p.slot]}
+    const place=hidingPlace(p)
+    return {place:place?.name,occupied:!!concealedAt(place),alarm:alarmStatus(),atCamera:alarmPoint(p),exposure:Math.round(exposure(p,now)*100),noise:r,weapon:kit[p.slot]?.name,fit:canFit(p.slot),mod:p.cans?.[p.slot],spares:looseCans(p).length,nextLife:p.canLife[0]}
   }
   // Short local manoeuvres only. Never path to a live, unseen actor.
   const armedAI=t=>t.npc && ["Hostile","Patrol","Guard"].includes(t.mode) &&
@@ -1702,6 +1820,7 @@ function room(storage = null, all = false, directory = []) {
       const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields) && noticeEnemy(t,q,now,elapsed)).sort((a, b) => d(a) - d(b))[0];
       if(turn<0&&armedAI(t)){
         if(enemy){
+          if(side(t)==='Enemy'&&!enemy.npc&&t.mode==='Guard')triggerAlarm(enemy,'Guard report',now)
           if(t.contact?.id!==enemy.id||t.contact.until<=now)warnAllies(t,enemy,now)
           t.a=Math.atan2(enemy.y-t.y,enemy.x-t.x)
         }else checkFallen(t,now)
@@ -1816,7 +1935,7 @@ function room(storage = null, all = false, directory = []) {
     for (const s of seats.values()) {
       if (s.dummy || s.p.npc) continue;
       const { bleed, remaining, locked, dead, wound, tried, bag, health, energy, power, owned, loaded, reserve, slot } = s.p;
-      profiles.set(s.key, { cans:s.p.cans,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
+      profiles.set(s.key, { cans:s.p.cans,canLife:s.p.canLife,prone:s.p.prone,holstered:s.p.holstered,skinDust:s.p.skinDust,wornDust:s.p.wornDust,baseDust:s.p.baseDust,packedDust:s.p.packedDust,dose:s.p.dose,filterLife:s.p.filterLife,conditions:s.p.conditions,inhaled:s.p.inhaled,taint:s.p.taint,freshLife:s.p.freshLife,food:s.p.food,fracture:s.p.fracture,splinted:s.p.splinted,infectionDue:s.p.infectionDue,illness:s.p.illness,outfit:s.p.outfit,exposure:s.p.exposure,thirst:s.p.thirst,bladder:s.p.bladder,bowel:s.p.bowel,canteen:s.p.canteen||0, berth:s.p.deck&&truck173?{...rig173.local(rig173.deckBody(truck173,s.p),s.p),deck:s.p.deck}:null, sheetVersion: s.version, x: s.p.x, y: s.p.y, a: s.p.a, jam: s.p.jam, stress: s.p.stress, plate: s.p.plate, helmet: s.p.helmet, vest: s.p.vest, bleed, remaining: Math.ceil(remaining * 100) / 100, locked, dead, wound, tried, bag, health, energy: Math.ceil(energy * 10) / 10, power: Math.ceil(power), owned, loaded, reserve, slot });
     }
     if (!storage) return;
     const raw = JSON.stringify({ version: 115, removedTokens, stagedTokens, spitterSeeded, checkpoint, waitingForCrew, tractor:rig173?.save(truck173), layout, units: roster().filter((p) => p.npc).map(({ clock, fireAt, action, drag, watch, push, ...t }) => ({ ...t, rider: -1, carrying: -1, ack: 0 })), grid, integrity, marks, profiles: [...profiles], list: loot.list, bots, doors });
@@ -2062,13 +2181,17 @@ function room(storage = null, all = false, directory = []) {
        if(storage?.generated){
         v.siteDirty=!grid.cleanCistern
         const camera=street141.security
-        if(camera&&!(grid.off&(16|128))&&(grid.alarmWait=Math.max(0,(grid.alarmWait||0)-elapsed))===0){
+        if(camera){
+          grid.siren=alarmPowered()?Math.max(0,(grid.siren||0)-elapsed):0
+          grid.alarmWait=Math.max(0,(grid.alarmWait||0)-elapsed)
+        }
+        if(alarmPowered()&&!grid.alarmWait){
          for(const t of ps){
           const dx=t.x-camera.x,dy=t.y-camera.y
           if(t.npc||!t.health||t.deck||t.prone||dy<0||dy>52||Math.abs(dx)>dy*.55+8||rig173.seated(v,t.id))continue
           const d=Math.hypot(dx,dy)
           if(ray(camera.x,camera.y,Math.atan2(dy,dx),d,160)<d-.1)continue
-          grid.alarmWait=20;hearNoise(t,480);note(t,'Security alarm · Hall camera');break
+          triggerAlarm(t,'Hall camera',now);note(t,'Security alarm · Hall camera');break
          }
         }
        }
@@ -2138,7 +2261,7 @@ function room(storage = null, all = false, directory = []) {
         return d <= (s.p.nv ? 390 : 315) && ray(s.p.x, s.p.y, Math.atan2(f.y - s.p.y, f.x - s.p.x), d,eye137(s.p),12) >= d - 1e-3;
       }).map(({ x, y, id: id2, slot, born, expires }) => ({ x, y, id: id2, slot, age: now - born, fade: turn < 0 ? Math.min(1, (expires - now) / 800) : 1 }));
       const direct=new Set(players.filter(visible));
-      const filtered = players.filter(t=>direct.has(t)||peripheralActor(s.p,t,fields)).map((t) => t === s.p ? { ...t, tried: void 0 } : { peripheral:!direct.has(t),rescueAlly:rescueAlly(s.p,t),forcedSleep:t.forcedSleep,sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
+      const filtered = players.filter(t=>t.hiddenIn==null&&(direct.has(t)||peripheralActor(s.p,t,fields))).map((t) => t === s.p ? { ...t, tried: void 0 } : { peripheral:!direct.has(t),rescueAlly:rescueAlly(s.p,t),forcedSleep:t.forcedSleep,sprite:t.sprite,swiftRest:t.swiftRest,poseCue:t.poseCue,poseMs:t.poseMs, outfit:t.outfit, drag: t.drag ? { id: t.drag.id } : null, health: t.health, dead: t.dead, rider: t.rider, carrying: t.carrying, bleed: t.bleed, remaining: t.remaining, wound: t.wound, locked: t.locked, attempted: t.tried.includes(s.key), type:t.type,npc: t.npc, side: t.side, id: t.id, slot: t.slot, x: t.x, y: t.y, vx: t.vx, vy: t.vy, distance: t.distance, a: t.a, deck:t.deck||0,holstered:t.holstered,sling175:t.sling175,job175:t.job175,tool175:t.tool175,workAngle175:t.workAngle175,light: t.light, prone:t.prone,crouch:t.crouch, action: t.action ? { name: t.action.name, landed:t.action.landed,rise:t.action.rise, angle: t.action.angle, reach: t.action.reach, progress: t.action.progress, duration: t.action.duration, empty: t.action.empty, amount: t.action.amount, ...t.action.name === "throw" && visible({ x: t.action.tx, y: t.action.ty }) ? { tx: t.action.tx, ty: t.action.ty } : {} } : null });
       const seen = events.filter((e) => filtered.some((t) => t.id === e.id) || bots.some((t) => t.id === e.id && visible(t))).map((e) => {
         const { id: owner, x, y, a, len } = e;
         const tip = { x: x + Math.cos(a) * len, y: y + Math.sin(a) * len };
@@ -2229,7 +2352,7 @@ function room(storage = null, all = false, directory = []) {
       player.sides = [actor.agility, actor.ranged].map((v, i) => ({ A: 12, B: 10, C: 8, D: 6 })[v] || [10, 8][i]);
       if (actor.gear && !profiles.has(key)) {
         const g = actor.gear;
-        for (const k of ["bag", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
+        for (const k of ["bag", "cans", "canLife", "helmet", "vest", "plate", "owned", "reserve", "loaded", "slot"]) if (g[k] != null) player[k] = g[k];
       }
       if (!profiles.has(key) && actor.arms?.length && !actor.gear) {
         const ix = actor.arms.findIndex((w) => w >= 0);
@@ -2306,6 +2429,16 @@ function room(storage = null, all = false, directory = []) {
     }
     player.strDie=({A:12,B:10,C:8,D:6})[actor?.grades?.STR]||npc?.strDie||8
     if (!player.health) player.prone = true;
+    if(actor&&!profiles.has(key)&&Number.isInteger(actor.suppressors)&&actor.suppressors>0)
+      player.bag.suppressor=Math.max(player.bag.suppressor||0,Math.min(actor.suppressors,99))
+    if(player.cans&&!player.canLife){
+      // Migrate legacy GM-fitted slots once.
+      player.canLife=[]
+      for(const [i,m] of Object.entries(player.cans)){
+        if(m.life>0)player.bag.suppressor=(player.bag.suppressor||0)+1
+        if(!m.on||!m.life){if(m.life)player.canLife.push(m.life);delete player.cans[i]}
+      }
+    }
     player.ammo = player.loaded[player.slot];
     player.file200=npc?player.sourceFile:actor?.id
     s = { key,grades:actor?.grades,talkVersion:0,version: actor?.version, file: player.file200, p: player, send, gm, credit: 36, last: performance.now(), shot: -500 };
@@ -2481,13 +2614,30 @@ function room(storage = null, all = false, directory = []) {
         }
         if (p.action || m.cmd === "input") return;
         if(p.deck&&['vault','quick','search','door','panel','switch','take','lift','drag','lock','force'].includes(m.cmd))return
+        if(['hideBody','recoverBody','cutSecurity'].includes(m.cmd)){
+          if(p.deck||p.carrying>=0||p.rider>=0||turn>=0&&!p.slow)return
+          let msg
+          if(m.cmd==='cutSecurity'){
+            if(!alarmPoint(p)||grid.securityCut||p.drag)return
+            grid.securityCut=true;grid.siren=0;grid.alarmWait=0
+            msg='Camera and alarm disabled'
+          }else msg=bodyAction(p,m.cmd)
+          if(turn>=0&&/^(Body |Camera )/.test(msg))p.slow=false
+          note(p,msg);broadcast();return
+        }
         if(m.cmd==='toggleCan'||m.cmd==='stone'){
           if(p.drag||p.carrying>=0||p.rider>=0||p.deck||turn>=0&&!p.fast)return
           if(m.cmd==='toggleCan'){
             const mod=p.cans?.[p.slot]
-            if(!canFit(p.slot)||!mod?.life)return
-            mod.on=!mod.on
-            note(p,mod.on?'Suppressor fitted':'Suppressor removed')
+            if(!canFit(p.slot)||!p.owned[p.slot])return
+            if(mod?.on){removeCan(p,p.slot);note(p,"Suppressor packed")}
+            else{
+              const life=looseCans(p).shift()
+              if(!life)return note(p,"No suppressor in pack")
+              p.cans??={}
+              p.cans[p.slot]={life,on:true}
+              note(p,"Suppressor fitted")
+            }
           }else{
             if(now<p.stoneAt)return
             const dist=Math.min(170,ray(p.x,p.y,p.a,170,45)-6)
@@ -2553,7 +2703,7 @@ function room(storage = null, all = false, directory = []) {
         }
         if (p.drag) return;
         if (p.carrying < 0 && m.cmd === "drag") {
-          const t = roster().find((t2) => t2.npc && t2.id === m.slot && !t2.health);
+          const t = roster().find((t2) => t2.npc && t2.id === m.slot && t2.hiddenIn==null && !t2.health);
           if (t && !p.prone && within(p, t, 36) && sees(p, t, [], fields) && ![...seats.values()].some((v) => v.p.drag?.id === t.id)) {
             p.drag = { id: t.id, x: t.x, y: t.y, a: t.a ?? 1.1 };
             p.search = -1;
@@ -2889,7 +3039,7 @@ function room(storage = null, all = false, directory = []) {
     persist();
   }, records: () => [...seats.values()].filter((s) => !s.p.npc && !s.dummy).map(({ p }) => {
     const { bag, helmet, vest, plate, owned, reserve, loaded, slot } = p;
-    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { bag, helmet, vest, plate, owned, reserve, loaded, slot } };
+    return { file: seats.get(p.id)?.file, id: p.id, damage: p.sheetDamage??(4 - p.health), stress: Math.min(6, p.stress), gear: { cans:p.cans,canLife:p.canLife,bag, helmet, vest, plate, owned, reserve, loaded, slot } };
   }) };
 }
 export {

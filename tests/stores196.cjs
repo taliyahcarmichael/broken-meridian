@@ -9,10 +9,11 @@ for(const i of list){
  assert.deepEqual(f[i.key][index],i.row)
  assert.equal(i.row.length,i.key==='gear'?5:15)
 }
-const api=new Function(lib+src.slice(src.indexOf('async function personnel69('),src.indexOf('function portrait69('))+';return personnel69')()
+const digestStart=src.indexOf('async function seatDigest(')
+const api=new Function(fs.readFileSync('server/office-register.mjs','utf8')+lib+src.slice(digestStart,src.indexOf('\n}',digestStart)+2)+src.slice(src.indexOf('async function personnel69('),src.indexOf('function portrait69('))+';return personnel69')()
 const sql=new DatabaseSync(':memory:'),crew='1234567890abcdef',file=crypto.randomUUID()
 sql.exec('CREATE TABLE seats(id,crew,token,name);CREATE TABLE files(id,name,data,updated,version);CREATE TABLE bm_links(crew,file,seat,controller);')
-const db={prepare(s){const st=sql.prepare(s);return {bind(...a){return {async first(){return st.get(...a)}}}}}}
+const db={prepare(s){const st=sql.prepare(s);return {bind(...a){return {async run(){return st.run(...a)},async first(){return st.get(...a)}}}}}}
 const test=async()=>{
  for(const id of ['a','b','c']){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id.repeat(32))))).join('-')
@@ -29,9 +30,11 @@ const test=async()=>{
  assert.equal((await call('b',2,'gear-blanket',-1)).status,400)
  assert.equal((await call('b',2,'gear-blanket',3)).status,200)
  assert.equal((await call('b',3,'gear-blanket',2)).status,200)
+ assert.equal((await call('b',4,'gear-suppressor',2)).status,200)
  const saved=JSON.parse(sql.prepare('select data from files').get().data)
  assert.equal(saved.arms[0][0],'AKM')
  assert.equal(saved.gear[0][1],5)
+ assert.equal(saved.gear.find(row=>row[0]==='Suppressor')[1],2)
  assert.equal(saved.stress,2)
  assert.equal(saved.fieldBase196,1)
  console.log(list.length,'entries, permissions, version conflicts, stock and stacking passed')
