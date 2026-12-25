@@ -3,7 +3,8 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
  const {scene,session,seq,commands=[],start,leave}=body
  const {id,crew,gm}=user
  const drill=scene==='bay-drill'&&gm
- if(!drill&&scene!=='arrival'&&scene!=='highway-stop')return fail('Unknown field',403)
+ const generated=await readGenerated(db,crew,scene,gm)
+ if(!generated&&!drill&&scene!=='arrival'&&scene!=='highway-stop')return fail('Unknown field',403)
  if(typeof session!=='string'||!/^[-a-f0-9]{36}$/.test(session)||!Number.isSafeInteger(seq)||seq<1||
     !Array.isArray(commands)||commands.length>64||JSON.stringify(commands).length>50000)return fail('Invalid frame',400)
  const key=(gm?'gm-':'player-')+actor.id
@@ -31,7 +32,7 @@ async function fieldFrame194(q,user,actor,body,send,fail,fieldProfile,db){
   }}
   if(start&&gm)rt.directory=(await q('SELECT f.id,f.name,f.data,f.version FROM personnel_office l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile)
   const previous=!row&&scene==='arrival'?(await q("SELECT raw FROM field193 WHERE crew=? AND scene='workshop'",crew).first())?.raw:null
-  const world=fieldRoom194(scene,time,{drill,host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
+  const world=fieldRoom194(scene,time,{generated,drill,host,flush:true,status:()=>'Server saved',read:()=>raw,write:v=>raw=v,
     previous:scene==='arrival'?()=>previous:null},rt.directory)
   for(const a of [...rt.active]){
     const replaced=a.key===key||a.user===id||(gm&&a.gm)

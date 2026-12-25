@@ -1,0 +1,29 @@
+const fs=require('fs'),assert=require('node:assert/strict'),sqlite=new(require('node:sqlite').DatabaseSync)(':memory:')
+const source=fs.readFileSync(process.argv[2],'utf8').split('// Bundled field runtime')[1]
+const {manageSites,fieldRoom194}=Function(source+';return {manageSites,fieldRoom194}')()
+const q=(sql,...params)=>{const s=sqlite.prepare(sql);return{run:()=>({meta:s.run(...params)}),first:()=>s.get(...params),all:()=>({results:s.all(...params)})}}
+const db={prepare:sql=>({...q(sql),bind:(...args)=>q(sql,...args)})}
+const call=(body,gm=true,crew='a')=>manageSites(db,q,body,crew,gm,a=>a,(msg,status)=>status)
+;(async()=>{
+for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store']){
+const create={type,name:type,seed:55,supplies:'Standard'}
+assert.equal(await call({create},false),403)
+const {created:scene}=await call({create});assert(scene)
+assert.equal(await call({scene},true,'b'),404)
+assert.equal(await call({readSite:scene},false),404)
+assert.equal((await call({scene})).scene,scene)
+const {plan}=await call({readSite:scene},false)
+assert.equal(await call({remove:scene}),409)
+const sim=fieldRoom194(scene,1,{generated:plan,read:()=>null,write:()=>{},status:()=>''},[])
+let packet
+sim.join(()=>{},true)
+sim.join(p=>packet=p,false,'test',{id:'test',name:'Natalia',sprite:'natasha'})
+sim.broadcast()
+console.log(type,packet.players.map(p=>[p.x,p.y]),plan.drive,packet.tractor.x)
+assert(packet.players.some(p=>p.y===plan.drive[1]+36))
+await call({scene:'theatre'})
+assert.equal(await call({remove:scene},false),403)
+assert.equal((await call({remove:scene})).sites.length,0)
+assert.equal(await call({scene}),404)
+}
+})()

@@ -7,12 +7,15 @@ const testDossier=Object.fromEntries(["name","sprite","arms","gear","STR","AGL",
 const field=readFileSync('server/field.js','utf8')
 // Each invocation gets fresh map globals, including collision and lighting state.
 writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runtime
+${read('generated.js')}
+${readFileSync('server/read-site.js','utf8')}
 ${read('stores196.js')}
 const officeNatasha=${JSON.stringify(dossier)}
 const workshopTestDossier=${JSON.stringify(testDossier)}
 function fieldRoom194(scene,time,storage,directory){
  let fieldScene172,market141; const globalThis={},performance={now:()=>time}
- if(scene==='arrival'||scene==='workshop'||scene==='road214'||scene==='bay-drill'){
+ if(storage?.generated)globalThis.generatedField=makeGenerated(storage.generated)
+ if(storage?.generated||scene==='arrival'||scene==='workshop'||scene==='road214'||scene==='bay-drill'){
  ${read('workshop172.js')}
  globalThis.activeMarket141=fieldScene172=globalThis.fieldScene172
  if(scene==='road214')return fieldScene172.tractor
@@ -27,6 +30,9 @@ function fieldRoom194(scene,time,storage,directory){
 }
 ${readFileSync('server/field-clock.js','utf8')}
 ${field}
+const siteData=${readFileSync('server/site-data.json','utf8')}
+${['rooms','salvage','utilities'].map(k=>readFileSync('generator/'+k+'.js','utf8').split('if(typeof module')[0]).join('\n')}
+${readFileSync('server/sites.js','utf8')}
  ${readFileSync('server/office-register.mjs','utf8')}
  ${readFileSync('server/workshop-personnel.mjs','utf8')}
  ${readFileSync('server/travel214.js','utf8')}

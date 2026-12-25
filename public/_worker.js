@@ -1412,13 +1412,7 @@ async function orsa116(db,q,user,body,send,fail){
  if(hosted){
   if(!await q("SELECT 1 FROM orsa117_access WHERE crew=?",crew).first())return fail('Private playtest',403)
   if(action==='fieldEnter'||action==='fieldTicket'||action==='drillProfile'||action==='fieldFrame'&&body.start)await ensurePersonnelRoster(db,q,crew)
-  if(action==='campaignScene'){
-   if(body.scene!==undefined&&(!gm||!['theatre','arrival','highway-stop'].includes(body.scene)))return fail('GM scene selection required',403)
-   await db.prepare('CREATE TABLE IF NOT EXISTS campaign_stage(crew TEXT PRIMARY KEY,scene TEXT NOT NULL)').run()
-   if(body.scene!==undefined)await q('INSERT INTO campaign_stage VALUES(?,?) ON CONFLICT(crew) DO UPDATE SET scene=excluded.scene',crew,body.scene).run()
-   const row=await q('SELECT scene FROM campaign_stage WHERE crew=?',crew).first()
-   return send({scene:row?.scene||'theatre',gm:!!gm})
-  }
+  if(action==='campaignScene')return manageSites(db,q,body,crew,gm,send,fail)
   const a=await actor(id)|| (gm?{id:'gm',name:user.name}:null)
   if(!a)return fail('Link a Personnel sheet to your seat first.',403)
   if(action==='fieldRest'){
@@ -1430,7 +1424,7 @@ async function orsa116(db,q,user,body,send,fail){
   if(action==='fieldTicket'){
    await ensureRestClock(db,crew)
    const scene=body.scene
-   if(scene!=='arrival'&&scene!=='highway-stop')return fail('Unknown field',403)
+   if(scene!=='arrival'&&scene!=='highway-stop'&&!await readGenerated(db,crew,scene,gm))return fail('Unknown field',403)
    const directory=gm?(await q('SELECT f.id,f.name,f.data,f.version FROM personnel_office l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name',crew).all()).results.map(fieldProfile):[]
    const ticket=crypto.randomUUID()
    await db.prepare('CREATE TABLE IF NOT EXISTS field_tickets(ticket TEXT PRIMARY KEY,expires INTEGER,data TEXT)').run()

@@ -491,7 +491,7 @@ function mountWatch(doc){
  doc.head.append(style)
  watch=doc.createElement('iframe')
  watch.title='Campaign room · Port Sava'
- watch.id='watch162';watch.src='/watch162?v=220'
+ watch.id='watch162';watch.src='/watch162?v=sites1'
  watch.onload=()=>{
   watch.contentDocument.body.classList.toggle('gm163',!!gm)
   const chat=doc.querySelector('.conversation')
@@ -535,7 +535,7 @@ async function fromDesk(action){
  }
  if(action.startsWith('join-scene-')){
   const scene=action.slice(11)
-  if(!['arrival','highway-stop','theatre'].includes(scene))return
+  if(!['arrival','highway-stop','theatre'].includes(scene)&&!/^gen-[a-f0-9-]{36}$/.test(scene))return
   campaignRoom(false)
   $('table').contentWindow.dispatchEvent(new ($('table').contentWindow.CustomEvent)('campaign-join',{detail:scene}))
   return

@@ -27,7 +27,9 @@ export class FieldRoom{
     this.stressWrites=this.stressWrites.then(()=>this.db.prepare('INSERT INTO field_stress_event VALUES(?,?,?) ON CONFLICT DO NOTHING').bind(id,this.crew,file).run()).catch(e=>console.error('Field stress',e.message))
     this.ctx.waitUntil(this.stressWrites)
    },agents:new Map(),sender:key=>packet=>this.send(key,packet)}
-   this.world=fieldRoom194(this.scene,()=>Date.now(),{host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:this.scene==='arrival'?()=>previous:null,status:()=>'Shared field'},this.directory)
+   const generated=await readGenerated(this.db,this.crew,this.scene,access.gm)
+   if(this.scene.startsWith("gen-")&&!generated)throw Error("Site unavailable")
+   this.world=fieldRoom194(this.scene,()=>Date.now(),{generated,host:this.host,flush:true,read:()=>this.raw,write:value=>this.raw=value,previous:this.scene==='arrival'?()=>previous:null,status:()=>'Shared field'},this.directory)
   })
   if(access.gm)this.directory.splice(0,this.directory.length,...access.directory)
   const key=(access.gm?'gm-':'player-')+access.actor.id

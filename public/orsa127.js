@@ -402,7 +402,7 @@ async function openField(restartDrill,requested){
     const chooser=document.createElement('div')
     const done=value=>{chooser.remove();end=leave;resolve(value)}
     end=()=>{done(false);leave()}
-    for(const [label,value] of [['Theatre of Mind','theatre'],['1 · Last Service — Workshop','arrival'],['2 · Mile 47 — Grocery & Motor Service','highway-stop'],...(info.gm?[['Rehearse zombie encounter · GM only','bay-drill']]:[])]){
+    for(const [label,value] of [['Theatre of Mind','theatre'],['1 · Last Service — Workshop','arrival'],['2 · Mile 47 — Grocery & Motor Service','highway-stop'],...(current.sites||[]).map(s=>[s.name,s.scene]),...(info.gm?[['Rehearse zombie encounter · GM only','bay-drill']]:[])]){
      const pick=document.createElement('button')
      pick.style.cssText=button.style.cssText+';display:block;width:100%;margin:9px 0;padding:13px;text-align:left'
      pick.textContent=label;pick.onclick=()=>done(value);chooser.append(pick)
@@ -424,7 +424,13 @@ async function openField(restartDrill,requested){
    html=html.replace('<script src="'+location.origin+'/client127.js?v=natasha-full">','<script>Object.assign(window.pack127.frames,'+JSON.stringify(sprites).replaceAll('<','\\u003c')+')</script><script src="'+location.origin+'/client127.js?v=natasha-full">')
   }
   html=html.replace('<script src="'+location.origin+'/client127.js?v=natasha-full">','<script src="'+location.origin+'/'+(scene==='highway-stop'?'highway-stop.js':'workshop172.js')+'?v=natasha-full"></script><script src="'+location.origin+'/natasha-poses.js?v=1"></script><script src="'+location.origin+'/client127.js?v=natasha-full">')
-  status.textContent=scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
+  if(scene.startsWith('gen-')){
+   const {plan}=await api('campaignScene',{readSite:scene})
+   const tag='<script src="'+location.origin+'/workshop172.js?v=natasha-full"></script>'
+   if(!html.includes(tag))throw Error('Field loader missing')
+   html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=1"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-full','sites1'))
+  }
+  status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
   stage=document.createElement('dialog')

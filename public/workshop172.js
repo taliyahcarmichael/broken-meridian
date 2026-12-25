@@ -271,6 +271,7 @@ globalThis.fieldScene172=(()=>{
 })()
 
 ;// Local coordinates point forward along +X. Origin is the frame midpoint.
+if(globalThis.generatedField)globalThis.fieldScene172=globalThis.generatedField
 globalThis.fieldScene172.tractor=(()=>{
  const {width,height}=globalThis.fieldScene172
  const pump={x:560,y:752}, sides=[-1,1], wheels=[43,-26,-51].flatMap(x=>sides.map(s=>[x,29*s]))
