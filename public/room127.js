@@ -1523,11 +1523,98 @@ function room(storage = null, all = false, directory = []) {
   function hearNoise(source,radius){
     const now=performance.now()
     for(const z of roster()){
+      if(radius<510&&armedAI(z)&&z.health&&side(z)!==side(source)&&side(source)!=="Neutral"&&
+         (z.deck||0)===(source.deck||0)&&Math.hypot(z.x-source.x,z.y-source.y)<=radius&&
+         (overview||preview||control!==z.id)&&Math.hypot(z.x-source.x,z.y-source.y)<=radius*(visible137(z,source)?1:.45))
+        z.reportSound={x:source.x,y:source.y,until:now+1600}
       if(z.type!=="Zombie"||!z.health||side(z)===side(source)||(z.deck||0)!==(source.deck||0))continue
       const reach=visible137(z,source)?radius:radius*.45
       if(Math.hypot(z.x-source.x,z.y-source.y)<=reach)
         z.heard={x:source.x,y:source.y,until:now+4000}
     }
+  }
+  // Short local manoeuvres only. Never path to a live, unseen actor.
+  const armedAI=t=>t.npc && ["Hostile","Patrol","Guard"].includes(t.mode) &&
+    !["Zombie","Cinderback","Spitter"].includes(t.type) && side(t)!=="Neutral" &&
+    t.owned[t.slot] && !gadgetSlot(t.slot)
+  const gapAI=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+  function laneAI(t,a,b){
+    const steps=Math.ceil(gapAI(a,b)/8)
+    for(let i=1;i<=steps;i++){
+      const x=a.x+(b.x-a.x)*i/steps,y=a.y+(b.y-a.y)*i/steps
+      if(!clearSpot(x,y,11))return false
+    }
+    return !roster().some(q=>q!==t&&q.health&&gapAI(q,b)<23)
+  }
+  let searchAfter=0
+  function planAI(t,e,now){
+    if(now<searchAfter||now<t.planAfter||gapAI(t,e)<60)return
+    searchAfter=now+90
+    t.planAfter=Math.max(now+1800,t.fireAt+100)
+    const angle=Math.atan2(e.y-t.y,e.x-t.x)
+    const squad=roster().filter(q=>armedAI(q)&&q.health&&side(q)===side(t)&&q.contact?.id===e.id&&q.contact.until>now&&gapAI(q,t)<230)
+    const flank=squad.some(q=>q.id<t.id)&&!squad.some(q=>q.tactic?.kind==="flank")&&!(now<t.flankAfter)
+    let fallback
+    for(const sign of (t.id%2?[1,-1]:[-1,1])){
+      for(const offset of [1.57,2.35,.95]){
+        const a=angle+sign*offset
+        let peek={x:t.x,y:t.y}
+        for(const r of [24,48,72,96]){
+          const p={x:t.x+r*Math.cos(a),y:t.y+r*Math.sin(a)}
+          if(!laneAI(t,t,p))break
+          if(squad.some(q=>q!==t&&q.tactic&&gapAI(q.tactic.goal,p)<30))continue
+          if(!visible137(e,p,gun137(e),gun137(t))){
+            if(!flank&&gapAI(peek,p)<=32)return {kind:"hide",goal:p,peek,until:now+2000}
+            break
+          }
+          if(visible137(p,e,gun137(t),gun137(e))&&gapAI(p,e)<kit[t.slot].range){
+            peek=p
+            if(flank&&r>=72){t.flankAfter=now+8500;return {kind:"flank",goal:p,until:now+2000}}
+            if(!fallback&&r>=48)fallback=p
+          }
+        }
+      }
+    }
+    if(fallback&&!visible137(t,e,gun137(t),gun137(e)))return {kind:"shift",goal:fallback,until:now+1600}
+  }
+  function tacticsAI(t,e,now,elapsed){
+    if(e)t.contact={x:e.x,y:e.y,id:e.id,until:now+5400}
+    if(!t.ammo&&t.reserve[t.slot]>0){
+      t.action={name:"reload",progress:0,start:now,duration:1930,amount:Math.min(kit[t.slot].cap,t.reserve[t.slot]),empty:true}
+      t.vx=t.vy=0
+      return true
+    }
+    if(t.mode==="Guard"||t.deck){delete t.tactic;return false}
+    let m=t.tactic
+    if(m&&now>=m.until)m=t.tactic=null
+    if(e&&!m&&now<t.fireAt&&!t.holstered)m=t.tactic=planAI(t,e,now)
+    if(m&&gapAI(t,m.goal)<7){
+      t.vx=t.vy=0
+      if(m.kind==="hide"){
+        m.wait??=now+550
+        if(now<m.wait)return true
+        m=t.tactic={kind:"peek",goal:m.peek,until:now+1500}
+      }else m=t.tactic=null
+    }
+    const goal=m?.goal||(!e&&t.contact?.until>now?t.contact:null)
+    if(!goal)return false
+    const a=Math.atan2(goal.y-t.y,goal.x-t.x)
+    if(!m&&gapAI(t,goal)<26){
+      t.vx=t.vy=0
+      t.contact.scan??=t.a
+      t.a=t.contact.scan+Math.sin(now/380)*1.5
+      return true
+    }
+    if(!e)t.a=a
+    let walk=a
+    if(!m){
+      const bias=t.id%2?1:-1
+      walk=[0,.75,-.75,1.45,-1.45].map(v=>a+bias*v).find(b=>laneAI(t,t,{x:t.x+24*Math.cos(b),y:t.y+24*Math.sin(b)}))
+      if(walk===undefined){t.vx=t.vy=0;return true}
+    }
+    const input=[Math.cos(walk),Math.sin(walk),m?88:52]
+    for(let i=0;i<elapsed*.12;i++)move(t,input,-1)
+    return true
   }
   const zombieSteps=[]
   function think(now) {
@@ -1535,6 +1622,9 @@ function room(storage = null, all = false, directory = []) {
     const elapsed = Math.min(120, now - clockAI);
     clockAI = now;
     for (const t of roster()) {
+      if(t.npc&&(!armedAI(t)||turn>=0||(!overview&&!preview&&control===t.id))){
+        delete t.tactic;delete t.contact;delete t.reportSound
+      }
       if (!t.npc || !t.health || t.suppressed || t.action || t.rider >= 0 || !overview && !preview && control === t.id || ["Manual", "Passive"].includes(t.mode)) continue;
       if (turn >= 0 && turn !== t.id) continue;
       const d = (q) => Math.hypot(t.x - q.x, t.y - q.y);
@@ -1542,9 +1632,17 @@ function room(storage = null, all = false, directory = []) {
         const sound=t.reportSound
         delete t.reportSound
         if(sound.until>=now && !roster().some(q=>q.health&&side(q)!==side(t)&&side(q)!=="Neutral"&&sees(t,q,roster(),fields)))
-          t.a=Math.atan2(sound.y-t.y,sound.x-t.x)
+          {
+            t.a=Math.atan2(sound.y-t.y,sound.x-t.x)
+            if(turn<0&&armedAI(t))t.contact={x:sound.x,y:sound.y,until:now+4200}
+          }
       }
       const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields)).sort((a, b) => d(a) - d(b))[0];
+      if(turn<0&&armedAI(t)){
+        if(enemy)t.a=Math.atan2(enemy.y-t.y,enemy.x-t.x)
+        if(tacticsAI(t,enemy,now,elapsed))continue
+        if(!enemy)t.vx=t.vy=0
+      }
       let goal = t.mode === "Patrol" ? t.route[t.way || 0] : null;
       let speed=t.type==="Cinderback"?86:42
       if(t.type==="Zombie"){
