@@ -1,4 +1,4 @@
-function createSite({seed,type,clutter,wear,history,supplies}){
+function createSite({seed,type,clutter,wear,history,supplies,encounter='Empty'}){
  if(!Object.hasOwn(MeridianRooms.types,type)||!Number.isSafeInteger(seed)||seed<0||seed>4294967295||!['Scarce','Standard','Abundant'].includes(supplies))throw Error('Invalid settings')
  const assets=siteData.map(([key,role,w,h,samples,f])=>({key,id:key,role,rect:[0,0,w,h],samples,sheet:f?'bs_floors_walls':'objects',aliases:[]}))
  const reg=MeridianRooms.registry({assets,sheets:{objects:true,bs_floors_walls:true},spacing:{'desk-seat':[423,28],'sink-wc':[46,37],'tools-crate':[17,62],'bed-locker':[3,64]}})
@@ -6,6 +6,12 @@ function createSite({seed,type,clutter,wear,history,supplies}){
  const p=MeridianRooms.dress(reg,MeridianRooms.site(reg,seed,1,'auto',type),{clutter,wear,history})
  p.furnishing=2
  Salvage.open(p,supplies);Utilities.install(p)
+ for(const entry of p.loot)if(entry[5].endsWith(' · Fridge')){
+  if(p.dressing.history==='Occupied')entry[6].fresh=supplies==='Abundant'?3:1
+  if(p.dressing.history==='Abandoned')entry[6].spoiled=1
+ }
+ p.utilities.doors.push(...p.links)
+ populateSite(p,encounter)
  return p
 }
 async function manageSites(db,q,body,crew,gm,send,fail){

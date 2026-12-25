@@ -52,7 +52,7 @@ export function fieldRest(stage,api,info,directory,dock=stage){
  return {observe(packet){
   const p=packet.players?.find(a=>a.id===packet.id),file=p?.file200
   if(!p||!people.some(a=>a.id===file))return
-  const bunk=p.swiftRest!=null,active=Math.hypot(p.vx||0,p.vy||0)>1||!!p.action||packet.turn>=0||packet.events?.some(e=>e.id===p.id)
+  const bunk=p.swiftRest!=null||!!p.siteRest,active=Math.hypot(p.vx||0,p.vy||0)>1||!!p.action||packet.turn>=0||packet.events?.some(e=>e.id===p.id)
   const old=previous.get(file)
   if(bunk&&!old?.bunk&&!active)sync(file,'sleep')
   else if(old?.bunk&&!bunk||active&&!old?.active)sync(file,'wake')

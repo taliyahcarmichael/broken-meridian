@@ -31,6 +31,16 @@ for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
   }
  }
 }
+for(const encounter of ['Empty','By history','Infected','Raiders','Survivors']){
+ const site=createSite({type,seed:51,supplies:'Standard',history:'Siege',encounter})
+ assert(site.windows.length>0)
+ assert.equal(site.encounter.length===0,encounter==='Empty')
+ const field=fieldRoom194('gen-test',1,{generated:site,read:()=>null,write:()=>{},status:()=>''},[])
+ let desk
+ field.join(packet=>{if(packet.desk)desk=packet.desk},true)
+ field.broadcast()
+ assert.equal(desk.units.filter(a=>a.npc).length,site.encounter.length)
+}
 const create={type,name:type,seed:55,supplies:'Standard'}
 assert.equal(await call({create},false),403)
 const {created:scene}=await call({create});assert(scene)
@@ -42,8 +52,8 @@ assert.equal(await call({remove:scene}),409)
 assert.equal(plan.furnishing,2)
 assert(plan.rooms.every(r=>r.props.length>=6))
 const view=makeGenerated(plan),bits=new Set(view.panels.map(p=>p.bit))
-assert.equal(bits.size,plan.rooms.length+1)
-assert(!bits.has(16))
+assert.equal(bits.size,plan.rooms.length+2)
+assert(bits.has(16))
 for(const {x,y} of view.panels){
  assert(view.doors.every(d=>x+7<=d.x||x-7>=d.x+d.w||y+11<=d.y||y-11>=d.y+d.h),'Switch covers door')
 }
@@ -58,6 +68,8 @@ sim.join(()=>{},true)
 sim.join(p=>packet=p,false,'test',{id:'test',name:'Natalia',sprite:'natasha'})
 sim.broadcast()
 console.log(type,packet.players.map(p=>[p.x,p.y]),plan.drive,packet.tractor.x)
+assert.equal(packet.grid.air,'clear')
+assert.equal(packet.grid.radiation,'clear')
 assert(packet.players.some(p=>p.y===plan.drive[1]+36))
 await call({scene:'theatre'})
 assert.equal(await call({remove:scene},false),403)

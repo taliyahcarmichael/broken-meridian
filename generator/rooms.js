@@ -240,6 +240,7 @@ const MeridianRooms=(()=>{
     tile(farm?'dirt':'concrete',drive)
     tile('asphalt',road)
     const reserved=[road,drive,p.shell]
+    reg.extendProperty?.(p,reg,reserved,seed,type)
     function add(key,x,y,role){
       const a=reg.lookup(key)
       if(!a)throw Error('Unregistered '+key)
@@ -255,7 +256,15 @@ const MeridianRooms=(()=>{
         add('pump_1_'+(1+rand(2)),x,y,'Pump')
     }else if(farm){
       add('tractor_1_1',cx-245,bottom+80,'Tractor')
-      for(let i=0;i<5;i++)for(let j=0;j<4;j++)add('bush_3_'+(rand(4)+1),cx+124+44*i+rand(8),bottom+42+46*j+rand(9),'Garden')
+      {
+        const patches=Array.from({length:4},(_,i)=>[cx+116+rand(70)+106*(i%2),bottom+22+rand(50)+99*(i>>1)])
+        for(let k=0,count=0;k<95&&count<15;k++){
+          const [x,y]=patches[k%4],angle=rand(628)/100,d=rand(71)
+          const u=Math.round(x+d*Math.cos(angle)),v=Math.round(y+d*Math.sin(angle))
+          if(v<bottom+16||v>bottom+215||u<cx+100)continue
+          if(add('bush_3_'+(1+rand(4)),u,v,'Garden'))count++
+        }
+      }
     }else if(depot){
       add('container_big_1',dx-96,bottom+42,'Freight')
       for(let j=0;j<3;j++)for(let i=0;i<4;i++)add('Pallet_1',cx+132+i*40,bottom+40+j*40,'Loading')

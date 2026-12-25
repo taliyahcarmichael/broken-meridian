@@ -15,6 +15,7 @@ const fieldFurniture={
  power:['kit_gen',39,26,'power'],gas:['kit_gas',18,18,'gas'],fallen:['chair_fell',27,27,'chair']
 }
 function installFurniture(reg,history){
+ reg.extendProperty=extendProperty
  for(const [key,w,h,role] of Object.values(fieldFurniture))reg.ids.set('field/'+key,{key,id:'field/'+key,role,rect:[0,0,w,h]})
  for(const [key,w,h] of [['park_bench_3',70,22],['basket_potato_1',24,18]])reg.ids.set('field/'+key,{key,id:'field/'+key,rect:[0,0,w,h]})
  reg.stories={
@@ -112,5 +113,70 @@ function installFurniture(reg,history){
   // History selects an identifiable use for a free perimeter pocket.
   const accent={Occupied:({Kitchen:'food',Grocery:'produce',Breakroom:'food',Workshop:'toolbox',Washroom:'aid',Freight:'box',Stockroom:'crate'}[r.name]||'plant'),Siege:'aid',Ransacked:'fallen',Abandoned:'plant'}[history]
   for(const [x,y] of [[W-30,57],[W-130,30],[W-130,H-31],[32,H-67],[W-32,H-64]])if(put(accent,x,y,lean()))break
+ }
+}
+
+// Extend only live plans. Keep static geometry, interaction rectangles and art together.
+function extendProperty(p,reg,reserved,seed,type){
+ const x=32,y=80+16*((seed>>>3)%5),w=144,h=160
+ const name=type==='Farmhouse'?'Woodshed':type==='Warehouse'?'Gatehouse':'Stores'
+ const room={name,x,y,w,h,door:y+80,floor:[type==='Farmhouse'?'wood_1':'concrete'],props:[]}
+ reserved.push([x,y,w+32,h])
+ p.rooms.push(room)
+ p.walls.push([x,y,w,8],[x,y+h-8,w,8],[x,y+8,8,h-16],[x+w-8,y+8,8,48],[x+w-8,y+104,8,48])
+ p.openings.push([x+w-8,y+56,8,48])
+ const stock=type==='Warehouse'?['desk','radio','box','chair','aid','gas']:['shelf','gas','crate','drum','toolbox','tyre']
+ for(const [i,kind] of stock.entries()){
+  const [key,sw,sh,role]=fieldFurniture[kind],id='field/'+key
+  const [u,v]=[[13,12],[99,12],[13,116],[61,117],[98,119],[14,58]][i]
+  const a={x:x+u,y:y+v,w:sw,h:sh,sw,sh,key,id,role,angle:0,slot:name+'-'+i}
+  room.props.push(a);p.props.push([a.x,a.y,sw,sh,key,0])
+ }
+ p.links=[]
+ // Cut paired walls only where there is clear approach space in both rooms.
+ for(const a of p.rooms)for(const b of p.rooms){
+  if(a.y+a.h!==b.y||[a,b].some(r=>r.name==='Washroom'))continue
+  const left=Math.max(a.x,b.x)+24,right=Math.min(a.x+a.w,b.x+b.w)-72
+  for(let u=left;u<=right;u+=8){
+   if(p.props.some(o=>MeridianRooms.hits(o,[u,b.y-44,48,88],3)))continue
+   const pair=p.walls.filter(([l,t,width])=>(t===b.y-8||t===b.y)&&l<u&&l+width>u+48)
+   if(pair.length!==2)continue
+   for(const wall of pair){
+    const [l,t,width]=wall
+    p.walls.splice(p.walls.indexOf(wall),1,[l,t,u-l,8],[u+48,t,l+width-u-48,8])
+   }
+   p.links.push({id:a.name+' to '+b.name,rect:[u,b.y-8,48,16],open:false})
+   break
+  }
+ }
+ // Glazed sections are solid at ground level, with a low destructible sill.
+ p.windows=[]
+ for(const [i,r] of p.rooms.entries()){
+  if(r.name==='Washroom')continue
+  const l=p.openings[i][0]===r.x?r.x+r.w-8:r.x
+  const wall=p.walls.find(a=>a[0]===l&&a[1]===r.y+8&&a[3]===r.h-16)
+  if(!wall)continue
+  const t=r.y+r.h/2-24
+  p.walls.splice(p.walls.indexOf(wall),1,[l,r.y+8,8,t-r.y-8],[l,t+48,8,r.y+r.h-t-56])
+  p.windows.push([l,t,8,48]);p.props.push([l,t,8,48,'site_window',0])
+ }
+}
+function populateSite(p,choice){
+ if(!['Empty','Survivors','Raiders','Infected','By history'].includes(choice))throw Error('Unknown encounter')
+ if(choice==='By history')choice=({Occupied:'Survivors',Ransacked:'Infected',Abandoned:'Empty',Siege:'Raiders'})[p.dressing.history]
+ p.encounter=[]
+ if(choice==='Empty')return
+ const infected=choice==='Infected',friendly=choice==='Survivors'
+ const rooms=p.rooms.filter(r=>r.name!=='Washroom')
+ const obstacles=[...p.walls,...p.props,...p.utilities.doors.map(d=>d.rect)]
+ for(let i=0;i<rooms.length&&p.encounter.length<(infected?5:friendly?2:3);i++){
+  const r=rooms[(i+p.requestedSeed)%rooms.length]
+  for(const [dx,dy] of [[0,8],[0,0],[-20,0],[20,0],[0,28],[0,-28]]){
+   const x=r.x+r.w/2+dx,y=r.y+r.h/2+dy
+   if(obstacles.some(o=>MeridianRooms.hits(o,[x-12,y-12,24,24])))continue
+   const type=infected?'Zombie':friendly?(i?'Medic':'Civilian'):(i?'Rifle':'Scout')
+   p.encounter.push({x,y,type,name:(infected?'Infected':friendly?'Survivor':'Raider')+' '+(i+1),side:friendly?'Neutral':'Enemy',mode:friendly?'Civilian':'Hostile'})
+   break
+  }
  }
 }

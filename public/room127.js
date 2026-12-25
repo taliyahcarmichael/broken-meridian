@@ -103,6 +103,7 @@ function step(p, dx, dy, speed) {
 }
 // Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
+ if(name.startsWith('site_window_site'))return 88
  if(name.includes('_site')&&/^(site_basin|kit_(double|single|toilet|radio|heat|aid|kitchen|drum|boiler|gas|gen)|chair_|table_round|basket_|plant_|tire_|pallet_jack_|toolbox_|cash_desk)/.test(name))return 95
  name=name.replace(/_site\d+$/,'')
  if(/^bush_/.test(name))return 62
@@ -328,7 +329,7 @@ function placement(p, a) {
   return 0;
 }
 var fragile = props.flatMap(([x, y, w, h, key]) => {
-  const material = /^barrel_top/.test(key) ? "metal" : /^sandbags/.test(key) ? "sand" : /^(field_crate|pallet_|table_office|office_chair)/.test(key) ? "wood" : "";
+  const material = /^barrel_top/.test(key) ? "metal" : /^sandbags/.test(key) ? "sand" : /^(site_window_site|field_crate|pallet_|table_office|office_chair)/.test(key) ? "wood" : "";
   if (!material) return [];
   const block = blocks.find((b) => b[0] === x && b[1] === y && b[2] === w && b[3] === h);
   return [{ x, y, w, h, key, material, block, max: material === "sand" ? 10 : material === "metal" ? 6 : 4 }];
@@ -982,6 +983,13 @@ function room(storage = null, all = false, directory = []) {
   let waitingForCrew=arrival,checkpoint=storage?.layout||null
   let grid = { day:false,rain:0,off: 0, broken: 0, locked: true, forced: false };
   if(arrival||storage?.drill||storage?.generated)Object.assign(grid,{day:true,temp:21,air:'local',radiation:'local'})
+  function siteClimate(){
+    if(!storage?.generated)return
+    grid.cleanCistern??=true
+    if(grid.air!=='toxic')grid.air='clear'
+    if(grid.radiation!=='fallout')grid.radiation='clear'
+  }
+  siteClimate()
   switchGrid(grid);
   let loot = worldLoot();truck173=rig173?.create(street141?.vehicleStart);let pumpClock=performance.now()
   let integrity = fragile.map((f) => f.max), marks = [], sequence = 0;
@@ -1254,6 +1262,7 @@ function room(storage = null, all = false, directory = []) {
     if(op==='sky175'){
       if(['local','clear','fallout'].includes(m.radiation))grid.radiation=m.radiation
       if(['local','clear','toxic'].includes(m.air))grid.air=m.air
+      siteClimate()
       if(typeof m.cleanCistern==='boolean')grid.cleanCistern=m.cleanCistern
       if(m.temp==='auto')delete grid.temp
       else if(Number.isInteger(m.temp)&&m.temp>=-40&&m.temp<=55)grid.temp=m.temp
@@ -1597,7 +1606,7 @@ function room(storage = null, all = false, directory = []) {
         waitingForCrew=arrival&&!!data.waitingForCrew
         truck173=rig173?.create(data.tractor);removedTokens=data.removedTokens||[];stagedTokens=data.stagedTokens||[];spitterSeeded=!!data.spitterSeeded;savedNPC = data.units;
         installLayout(data.layout || []);
-        grid = data.grid;
+        grid = data.grid;siteClimate()
         switchGrid(grid);
         integrity = data.integrity;
         marks = data.marks;
@@ -1861,7 +1870,23 @@ function room(storage = null, all = false, directory = []) {
        for(const state of Object.values(v.damage199||{}))if(state.fire>0&&turn<0)state.fire=Math.max(0,state.fire-elapsed)
        if(turn<0)for(const t of ps)if(t.fireDie200&&(t.fireWait200-=elapsed)<=0)burn200(t)
        rig173.tick(v,elapsed);rig173.simulate(v,elapsed,grid,ps)
-       for(const container of loot.list)if(container.stock.fresh)rig173.spoil(container,container.stock,elapsed)}
+       if(storage?.generated){
+        v.siteDirty=!grid.cleanCistern
+        const camera=street141.security
+        if(camera&&!(grid.off&(16|128))&&(grid.alarmWait=Math.max(0,(grid.alarmWait||0)-elapsed))===0){
+         for(const t of ps){
+          const dx=t.x-camera.x,dy=t.y-camera.y
+          if(t.npc||!t.health||t.deck||t.prone||dy<0||dy>52||Math.abs(dx)>dy*.55+8||rig173.seated(v,t.id))continue
+          const d=Math.hypot(dx,dy)
+          if(ray(camera.x,camera.y,Math.atan2(dy,dx),d,160)<d-.1)continue
+          grid.alarmWait=20;hearNoise(t,480);note(t,'Security alarm · Hall camera');break
+         }
+        }
+       }
+       for(const container of loot.list)if(container.stock.fresh){
+        const bit=street141?.fridgeBits?.get(container.x+','+container.y)
+        if(!bit||grid.off&(bit|16))rig173.spoil(container,container.stock,elapsed)
+       }}
       pumpClock=now
       for(const p of ps)if(!p.health){
        if(v.swift?.seats.includes(p.id))Object.assign(p,rig173.transform(v.swift,25,v.swift.seats[0]===p.id?-42:42))

@@ -65,6 +65,7 @@ editor.innerHTML=`<style>
 <label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Warehouse</option><option>Roadside store</option></select></label>
 <label>Seed<div><input name="seed" type="number" min="0" max="4294967295" placeholder="Random"><button type="button" id="rollSeed">Auto seed</button></div></label>
 <label>History<select name="history"><option>Abandoned</option><option>Ransacked</option><option>Occupied</option><option>Siege</option></select></label>
+<label>Encounter<select name="encounter"><option>Empty</option><option>By history</option><option>Survivors</option><option>Raiders</option><option>Infected</option></select></label>
 <label>Supplies<select name="supplies"><option>Scarce</option><option>Standard</option><option>Abundant</option></select></label>
 <label>Clutter<div><input type="range" name="clutter" value="70"><small></small></div></label>
 <label>Wear<div><input type="range" name="wear" value="40"><small></small></div></label>

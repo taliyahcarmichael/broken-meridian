@@ -274,7 +274,7 @@ globalThis.fieldScene172=(()=>{
 if(globalThis.generatedField)globalThis.fieldScene172=globalThis.generatedField
 globalThis.fieldScene172.tractor=(()=>{
  const {width,height}=globalThis.fieldScene172
- const pump={x:560,y:752}, sides=[-1,1], wheels=[43,-26,-51].flatMap(x=>sides.map(s=>[x,29*s]))
+ const pump=globalThis.generatedField?.diesel||{x:560,y:752}, sides=[-1,1], wheels=[43,-26,-51].flatMap(x=>sides.map(s=>[x,29*s]))
  const scale=1.125
  const transform=(v,x,y)=>({x:v.x+x*Math.cos(v.a)-y*Math.sin(v.a),y:v.y+x*Math.sin(v.a)+y*Math.cos(v.a)})
  const point=(v,x,y)=>transform(v,x*scale,y*scale)
@@ -506,14 +506,16 @@ globalThis.fieldScene172.tractor=(()=>{
  function options(v,p){
   const out=[],seat=v.seats.indexOf(p.id),hand=v.loose.find(t=>t.by===p.id)
   const add=(key,obj,name,label)=>out.push({key,obj,name,label})
+  if(p.siteRest&&!p.deck)add('site:rise',p,'Bed','Get up')
   if(!p.deck&&seat<0&&!seated(v,p.id)&&!held(v,p.id)&&!p.prone&&!p.job175){
    const fixture=fieldScene172.fixtureNear?.(p)
-   if(fixture?.role==='wc'){
+   if(fixture?.role==='bed')add('site:rest',fixture,'Bed','Rest on bed')
+   else if(fixture?.role==='wc'){
     add('site:bladder',fixture,'Toilet','Urinate')
     add('site:bowel',fixture,'Toilet','Empty bowels')
    }else if(fixture){
     const shower=fixture.role==='shower',litres=v.siteLitres??fieldScene172.vehicleStart.siteLitres
-    add(shower?'site:shower':'site:wash',fixture,(shower?'Shower':'Basin')+' · '+litres+' L',shower?'Cold shower · 10 L':'Cold wash · 1 L')
+    add(shower?'site:shower':'site:wash',fixture,(shower?'Shower':'Basin')+' · '+litres+' L'+(v.siteDirty?' · Contaminated':''),shower?'Cold shower · 10 L':'Cold wash · 1 L')
    }
    for(const [i,machine] of (fieldScene172.vendors||[]).entries()){
     const tray={x:machine.x,y:machine.y+16},can={x:machine.x+5,y:machine.y+25}
@@ -622,7 +624,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   if(hand)add('drop',p,'Tyre '+hand.hp+'/2','Put down')
   else{
-   if(!globalThis.generatedField&&v.hose==null&&dist(p,pump)<45)add('hose',pump,'Diesel · '+Math.ceil(v.stock)+' L','Take hose')
+   if((!globalThis.generatedField||fieldScene172.diesel)&&v.hose==null&&dist(p,pump)<45)add('hose',pump,'Diesel · '+Math.ceil(v.stock)+' L','Take hose')
    for(const t of v.loose)if(t.by==null&&dist(p,t)<24)add('take'+t.id,t,'Tyre '+t.hp+'/2','Pick up')
   }
   return out.concat(secondary)
@@ -672,12 +674,17 @@ globalThis.fieldScene172.tractor=(()=>{
   if(!row)return 'Out of reach'
   if(key.startsWith('site:')){
    const action=key.slice(5)
+   if(action==='rest'||action==='rise'){
+    p.prone=p.siteRest=action==='rest'
+    return p.siteRest?'Resting on bed':'Got up'
+   }
    if(action==='bladder'||action==='bowel'){
     if(!(p[action]>0))return 'No need yet'
     p[action]=0;return 'Used toilet'
    }
    const shower=action==='shower',cost=shower?10:1
    v.siteLitres??=fieldScene172.vehicleStart.siteLitres
+   if(v.siteDirty)return 'Contaminated water · Supply unsafe'
    if(v.siteLitres<cost)return 'Need '+cost+' L in building supply'
    v.siteLitres-=cost
    p.skinDust=Math.max(0,(p.skinDust||0)-(shower?50:5))
@@ -1370,26 +1377,29 @@ globalThis.fieldScene172.tractor=(()=>{
   r(546,742,56,6,black);r(547,742,54,2,edge);r(553,740,14,12,black)
   for(let i=0;i<3;i++)r(555+i*4,741,2,9,brass)
   disc(585,757,8,black);disc(585,757,6,rust);disc(585,757,3,brass)
+  }
+  if(!globalThis.generatedField||fieldScene172.diesel){
+  const reelX=fieldScene172.diesel?.x??560,reelY=fieldScene172.diesel?.y??729
   const carrier=players.find(t=>t.id===v.hose)
   const nozzle=v.hose==='swift'?rig.transform(v.swift,-40,22):v.hose==='plug'?rig.point(v,-3,32):carrier&&{
    x:carrier.x+12*Math.cos(carrier.a)-9*Math.sin(carrier.a),
    y:carrier.y+12*Math.sin(carrier.a)+9*Math.cos(carrier.a)}
   if(nozzle){
    // Sample the line from the reel, letting slack trail behind the carrier.
-   const dx=nozzle.x-560,dy=nozzle.y-729,len=Math.hypot(dx,dy)||1
+   const dx=nozzle.x-reelX,dy=nozzle.y-reelY,len=Math.hypot(dx,dy)||1
    const slack=Math.min(23,len*.24,Math.max(0,420-len)*.27)
-   const path=[[560,748]]
+   const path=[[reelX,fieldScene172.diesel?reelY:748]]
    if(!tail||time-tail.time>500)tail={...nozzle,time}
    const follow=1-Math.exp(-(time-tail.time)/145)
    tail.x+=(nozzle.x-tail.x)*follow;tail.y+=(nozzle.y-tail.y)*follow;tail.time=time
    for(let i=0;i<=32;i++){
     const t=i/32,bend=slack*Math.sin(t*5.4)*Math.sin(Math.PI*t),lag=4*t*t*(1-t)
-    path.push([Math.round(560+dx*t-dy/len*bend+lag*(tail.x-nozzle.x)),Math.round(729+dy*t+dx/len*bend+lag*(tail.y-nozzle.y))])
+    path.push([Math.round(reelX+dx*t-dy/len*bend+lag*(tail.x-nozzle.x)),Math.round(reelY+dy*t+dx/len*bend+lag*(tail.y-nozzle.y))])
    }
    c.lineJoin='round';line(path,6,'#0c0d11');line(path,3,'#994d27');line(path,1,'#e39e51')
    for(let i=3;i<32;i+=4)r(path[i][0]-1,path[i][1]-1,3,3,'#553321')
    if(!carrier){r(nozzle.x-4,nozzle.y-3,9,6,black);r(nozzle.x-3,nozzle.y-2,6,4,brass)}
-  }else{tail=null;r(554,734,6,10,black);r(556,734,3,8,brass)}
+  }else{tail=null;r(reelX-6,reelY+5,6,10,black);r(reelX-4,reelY+5,3,8,brass)}
   }
   for(const t of v.loose){
    if(t.by!=null)continue
@@ -1548,7 +1558,7 @@ globalThis.fieldScene172.tractor=(()=>{
   }
   c.restore()
   rig.drawKit(c,v,deck,players)
-  if(!v.preview&&(v.radMode||'local')==='local'){
+  if(!globalThis.generatedField&&!v.preview&&(v.radMode||'local')==='local'){
    const {x,y}=rig.hotspot
    c.save();c.translate(x,y)
    c.font='bold 8px monospace';c.textAlign='center'
@@ -1563,7 +1573,7 @@ globalThis.fieldScene172.tractor=(()=>{
    }
    c.restore()
   }
-  if(!v.preview&&(v.airMode||'local')==='local'){
+  if(!globalThis.generatedField&&!v.preview&&(v.airMode||'local')==='local'){
    const {x,y,radius}=rig.plume
    c.save();c.translate(x,y)
    for(let j=0;j<4;j++){
@@ -2599,7 +2609,7 @@ globalThis.fieldScene172.tractor=(()=>{
  }
  const plume={x:1880,y:196,radius:172}
  function airAt(v,p){
-  return v.airMode==='toxic'?100:v.airMode==='clear'?0:Math.hypot(p.x-plume.x,p.y-plume.y)<plume.radius?100:0
+  return v.airMode==='toxic'?100:v.airMode==='clear'||globalThis.generatedField?0:Math.hypot(p.x-plume.x,p.y-plume.y)<plume.radius?100:0
  }
  function spoil(holder,stock,dt){
   if(!stock?.fresh){holder.freshLife=0;return}
@@ -2614,6 +2624,7 @@ globalThis.fieldScene172.tractor=(()=>{
  function radiationAt(mode,p){
   if(mode==='clear')return 0
   if(mode==='fallout')return 1
+  if(globalThis.generatedField)return 0
   const distance=Math.hypot(p.x-hotspot.x,p.y-hotspot.y)
   return Math.max(0,Math.ceil(20*(1-distance/hotspot.radius))/10)
  }
@@ -2720,6 +2731,10 @@ globalThis.fieldScene172.tractor=(()=>{
   for(const p of players)if(!p.npc&&p.health>0){
    if(!p.campaignNeeds)p.food=Math.max(0,(p.food??85)-dt/36)
    if(p.food<10||p.illness)p.energy=Math.min(p.energy??60,35)
+   if(p.siteRest){
+    if(!p.prone||p.vx||p.vy||globalThis.generatedField?.fixtureNear(p)?.role!=='bed')p.siteRest=false
+    else p.energy=Math.min(100,(p.energy||0)+dt)
+   }
    if(p.swiftRest!=null){
     const bunk=v.kit[p.swiftRest],at=bunk&&r.transform(v.swift,bunk.x,bunk.y)
     if(p.deck!==3||!p.prone||p.vx||p.vy||bunk?.loc!=='swiftInside'||Math.hypot(at.x-p.x,at.y-p.y)>29)p.swiftRest=null

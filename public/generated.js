@@ -1,13 +1,13 @@
 function makeGenerated(plan){
  const {width,height,walls,props,utilities,loot}=plan
- const doors=utilities.doors.map(({id,rect:[x,y,w,h]})=>({id,name:id+' door',x,y,w,h}))
+ const doors=utilities.doors.map(({id,rect:[x,y,w,h]})=>({id,name:id+' door',x,y,w,h,lock:!!plan.windows&&plan.dressing.history==='Siege'&&id===plan.rooms.at(-1).name}))
  const y=plan.road[1]+72
  const vehicleStart={siteLitres:historyWater(plan.dressing?.history),x:510,y,a:0,loose:[],radMode:'none',airMode:'none',swift:{x:width-158,y,a:Math.PI,camper:true}}
  function historyWater(condition){return ({Occupied:80,Abandoned:30,Ransacked:15,Siege:10})[condition]??30}
  const crewStarts=Array.from({length:10},(_,i)=>[plan.drive[0]+20+i%5*30,plan.drive[1]+36+Math.floor(i/5)*32])
  const initialDoors=utilities.doors.reduce((m,d,i)=>d.open?m|1<<i:m,0)
  const fresh=plan.furnishing===2
- const circuit=i=>i<4?i:i+1 // 16 is the shared main breaker.
+ const circuit=i=>i<4?i:i<6?i+1:i+2 // 16 is the shared main breaker.
  const panels=fresh?plan.rooms.map((room,i)=>{
   const [x,y]=plan.openings[i]
   return {x:x+(x===room.x?10:-2),y:y-13,label:room.name,bit:1<<circuit(i)}
@@ -29,12 +29,16 @@ function makeGenerated(plan){
   }
  }
  if(fresh)panels.push({x:plan.drive[0]+44,y:plan.drive[1]+1,label:plan.type==='Petrol station'?'Hall & pumps':'Hall',bit:128})
+ if(plan.windows){
+  const [gx,gy,gw,gh]=utilities.generator
+  panels.push({x:gx+gw/2,y:gy+gh+2,label:'Main breaker',bit:16})
+ }
  const rooms=plan.rooms,roles=new Map(rooms.flatMap(r=>r.props.map(a=>[a.key,a.role])))
  const placements=new Map(rooms.flatMap(r=>r.props.map(a=>[a.x+','+a.y,a])))
- const fixtures=rooms.filter(r=>r.name==='Washroom').flatMap(r=>r.props.filter(a=>['wc','sink','shower'].includes(a.role)).map(a=>({...a,room:r})))
+ const fixtures=rooms.flatMap(r=>r.props.filter(a=>['wc','sink','shower','bed'].includes(a.role)).map(a=>({...a,room:r})))
  // Both the client and simulation check the nearest usable face, including stall walls.
  function fixtureNear(actor){
-  if(actor.deck||actor.prone||actor.dead||actor.health===0)return
+  if(actor.deck||actor.prone&&!actor.siteRest||actor.dead||actor.health===0)return
   let best=23,target
   for(const {x,y,w,h,room:r,role} of fixtures){
    if(actor.x<r.x+8||actor.x>r.x+r.w-8||actor.y<r.y+8||actor.y>r.y+r.h-8)continue
@@ -51,6 +55,12 @@ function makeGenerated(plan){
   return target
  }
  const history=plan.dressing?.history||'Abandoned'
+ const fridgeBits=new Map()
+ for(const [i,r] of rooms.entries())for(const a of r.props)if(a.role==='cold')fridgeBits.set(a.x+','+a.y,1<<circuit(i))
+ const island=plan.outside.filter(a=>a.role==='Pump').sort((a,b)=>b.rect[1]-a.rect[1])[0]?.rect
+ const diesel=island?{x:island[0]+island[2]/2,y:island[1]+island[3]/2}:null
+ if(diesel)vehicleStart.stock=({Scarce:24,Standard:65,Abundant:140})[plan.salvage?.level]??24
+ const security=plan.windows&&history==='Siege'?{x:plan.drive[0]+80,y:plan.drive[1]-30}:null
  const keys={chair:'chair_2',seat:'chair_2',desk:'cash_desk_metal_2',counter:'cash_desk_metal_1',tools:'toolbox_small_1',locker:'storeshelf_wood_2',books:'storeshelf_wood_old_1',shelf:'storeshelf_metal_old_1',cold:'fridge_1_top',bed:'kit_double',sofa:'kit_single',sink:'kit_kitchen',wc:'kit_toilet',crate:'box_wood_1'}
  const exterior=new Map(plan.outside.map(a=>[a.key,a.role]))
  const alternate={Vegetation:'tree_2_2',Garden:'bush_1_1',Wreck:'car_junk_2',Loading:'box_wood_3',Refuse:'trash_can_10',Freight:'storeshelf_metal_old_2',Pump:'fire_hydrant_1',Seating:'park_bench_1',Tractor:'car_junk_5'}
@@ -74,9 +84,9 @@ function makeGenerated(plan){
    stamp(c,im,x+w/2,y+h/2,im.width*scale,im.height*scale,angle,channel==='wear'?.42:top?.86:.65)
   }
  }
- return {width,height,fixtureNear,vehicleStart,crewStarts,initialDoors,layoutKey:'generated-'+[plan.type,plan.requestedSeed,plan.shape,plan.density,plan.growth,plan.motion].join('-'),title:plan.type,
+ return {width,height,diesel,security,fridgeBits,fixtureNear,vehicleStart,crewStarts,initialDoors,layoutKey:'generated-'+[plan.type,plan.requestedSeed,plan.shape,plan.density,plan.growth,plan.motion].join('-'),title:plan.type,
  roofs:[...rooms.map(r=>[r.x,r.y,r.w,r.h]),...plan.corridors],
- walls,props:[...props,[...utilities.generator,"generator_medium_1",0]],doors,encounter:[],loot,panels,lights,
+ walls,props:[...props,[...utilities.generator,"generator_medium_1",0]],doors,encounter:plan.encounter||[],loot,panels,lights,
  build(w,p){
   walls.forEach(a=>w(...a))
   this.props.forEach(([x,y,b,h,k],i)=>p(x,y,b,h,k+'_site'+i))
@@ -88,7 +98,17 @@ function makeGenerated(plan){
    const type=k.slice(4),[,w,h]=kit.catalog[type]
    return art[k]??=canvas(w,h,(_,ctx)=>{ctx.translate(Math.floor(w/2),Math.floor(h/2));kit.icon(ctx,type)})
   }
+  if(security)fitting('kit_camera')
   this.props.forEach(([x,y,w,h,k,a],i)=>{
+   if(k==='site_window'){
+    art[k+'_site'+i]=canvas(w,h,(_,ctx)=>{
+     for(const [x,width,col] of [[0,8,'#19262b'],[1,6,'#49717b'],[3,2,'#a8caca']]){
+      ctx.fillStyle=col;ctx.fillRect(x,0,width,h)
+     }
+     ctx.fillStyle='#151b22';for(const y of [0,15,31,46])ctx.fillRect(0,y,w,2)
+    })
+    return
+   }
    const original=placements.get(x+','+y)
    const alt=keys[original?.role||roles.get(k)]||(/^bush/.test(k)?'bush_1_2':alternate[exterior.get(k)])
    const backup={generator_medium_1:'kit_gen',Trash_can_10:'kit_drum',pump_1_2:'street_water_container_1',pump_1_1:'street_water_container_1',tree_3_1:'tree_2_3'}[k]||alt
@@ -111,7 +131,7 @@ function makeGenerated(plan){
    })
   })
  },
- paint(c,t,art,rand,n,normal){
+ paint(c,t,art,rand,n,normal,removed=()=>false){
   const fill=([x,y,w,h],key,num=8)=>{
    c.save();c.beginPath();c.rect(x,y,w,h);c.clip()
    for(let u=x;u<x+w;u+=16)for(let v=y;v<y+h;v+=16){
@@ -145,8 +165,10 @@ function makeGenerated(plan){
     t(x-11,dy+j,22,4,'#76513257');t(x-7,dy+j,14,3,'#31211652')
    }
    for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Garden'){
-    t(x-5,y-5,w+10,h+10,'#41271582')
-    stamp(c,art.dirt_dump_1,x+w/2,y+h/2,w+12,h+10,0,.65)
+    const earth=c.createRadialGradient(x+w/2,y+h/2,1,x+w/2,y+h/2,Math.max(w,h)*.94)
+    earth.addColorStop(0,'#301b10bc');earth.addColorStop(1,'#55371900')
+    c.fillStyle=earth;c.fillRect(x-w/2,y-h/2,2*w,2*h)
+    stamp(c,art.dirt_dump_1,x+w/2,y+h/2,w+12,h+10,(x+y)*.25,.34)
    }
    fill([cx-232,dy,152,40],'wood_1')
   }else{
@@ -165,6 +187,11 @@ function makeGenerated(plan){
      stamp(c,art.stain_misc_1,middle+side*38,dy+102,44,33,side*.22,.53)
     }
     stamp(c,art.manhole_1,cx+73,dy+232,26,26)
+   }
+   if(diesel){
+    const roof=c.createLinearGradient(0,dy+24,0,dy+238)
+    roof.addColorStop(0,'#080e1600');roof.addColorStop(.14,'#080e1640');roof.addColorStop(.88,'#080e1640');roof.addColorStop(1,'#080e1600')
+    c.fillStyle=roof;c.fillRect(cx-203,dy+24,406,214)
    }
    for(const {rect:[x,y,w,h],role} of plan.outside)if(role==='Pump'){
     t(x-5,y-5,w+10,h+10,'#cca446a0');t(x-3,y-3,w+6,h+6,'#353535')
@@ -209,6 +236,28 @@ function makeGenerated(plan){
     const cx=furniture.x+furniture.w/2,cy=furniture.y+furniture.h/2
     if(history==='Ransacked')stamp(c,art.broken_glass_2,cx,cy+(cy<y+h/2?32:-32),45,26,.45,.76)
     if(history==='Siege')stamp(c,art.stain_misc_5,cx,cy+(cy<y+h/2?35:-35),46,36,1,.8)
+   }
+  }
+  if(plan.windows){
+   const [gx,gy,gw,gh]=utilities.generator
+   t(gx-5,gy-5,gw+10,gh+10,'#3e423e')
+   if(security)stamp(c,art.kit_camera,security.x,security.y,17,15,Math.PI/2)
+   for(const [x,y,w,h] of plan.windows){
+    const room=rooms.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)
+    const side=x===room.x?1:-1
+    if(!removed(x,y)){
+     const glow=c.createLinearGradient(x+4,y,x+4+side*65,y)
+     glow.addColorStop(0,'#accdda38');glow.addColorStop(1,'#92b7cc00')
+     c.fillStyle=glow;c.fillRect(x+4,y,65*side,h)
+    }else stamp(c,art.broken_glass_1,x+side*12,y+24,35,35)
+   }
+   for(const r of rooms){
+    const desk=r.props.find(a=>['desk','tools','table','counter'].includes(a.role))
+    if(!desk||!plan.dressing.clutter)continue
+    const x=desk.x+desk.w/2,y=desk.y+desk.h/2,dir=y<r.y+r.h/2?1:-1
+    if(history==='Siege'||history==='Ransacked'){
+     for(let i=0;i<4;i++)stamp(c,art[history==='Siege'?'stain_misc_5':'paper_3'],x+(r.x+r.w/2-x)*i/5,y+dir*(24+i*9),11+i*2,11+i,i*.7,.7)
+    }else if(history==='Abandoned')stamp(c,art.branch_ground_3,x,y+dir*22,28,14,.55,.54)
    }
   }
   details(c,art,false)
