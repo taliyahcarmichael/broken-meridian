@@ -559,7 +559,7 @@ power('vardessia','The Order of the Black Eagle','Vardess','152 A.S.','Chapter o
 ],['shellback','survivors','quarry-flight','republic','present','industrial']);
 power('industrial','The Volkov Federation','Rodina · mobile capital','161 A.S.','Circuit council','Chair Oleg Drennov','Est. 4,500','Korelic, Trade','First Light','The Iron Wolf','“The next shift will find the fires lit.”','If the kitchen windows are dark, the train is passing through.',[
 "#The Motherland\nA letter for a citizen of the Federation usually gives a carriage number, a berth and the name of the nearest kitchen. A letter for the government goes to the same address every year. Where the postman catches up with it is another matter.",
-"Rodina carries 2,400 of the Federation’s 4,500 people. The rest keep the railway open. Korel can replace a wheel taller than a man. Novograd can fill the tanks. Neither could get through a winter without the other, and the train is the only thing big enough to carry what they owe each other.",
+"Rodina carries 2,400 of the Federation’s 4,500 people. The rest keep the Great Railway open. Korel can replace a wheel taller than a man. Novograd can fill the tanks. Neither could get through a winter without the other, and the train is the only thing big enough to carry what they owe each other.",
 "#The first winter below\nWhen fallout drove the railway families underground, dispatcher Yelena Volkova kept a service train moving between sealed platforms. Three blasts meant she had arrived. Three knocks meant somebody inside was still alive. Children use the same signal when the lights go out.",
 "The first door crews stitched white wolves onto their coats so a scout could follow the animal ahead through driving snow. The Iron Wolves now carry a silver wolf on a red star. A Pack goes ahead of Rodina in a little armoured engine, sounding bridges and listening at tunnel mouths.",
 "#A country in motion\nIn 161 A.S. the families aboard Rodina signed a compact with the towns and scattered crews along the line. The towns agreed to maintain the track. In return every inhabited stop gained a place on the timetable, even if all that waited there was a single household.",
@@ -974,10 +974,11 @@ add('rodina','Vehicles','Rodina','The Motherland · Aboard the mobile capital ·
 "The school moves into the market car on wash days. Beyond the infirmary come the growing beds, workshops, vehicle flats and armoured guard cars. The hospital has its own kitchen so a broken coupling cannot cost a patient a meal.",
 "#A permanent address\nFamilies pass down their compartments. When the shell of a car finally wears through, Korel transfers the doors, the brass numbers and the strips of wood on which parents marked their children’s height.",
 ">Korel yard office · Transfer receipt\nCar 86. One door, two bunks, one kitchen window. Left jamb to be fitted at its original height. The children have been measured on it since 137 A.S."],['industrial','circuit','prizrak','loc-28','loc-138','loc-134'])
-add('circuit','History','The Great Circuit','Volkov route book · 200 A.S.',null,[
-'The surviving loop joins Vostara, Gherazan and Arkhavia through the submerged bores of the Old World. The coloured lines show the working timetable. No station can give a reliable daily position for Rodina.',
+add('circuit','History','The Great Railway','Volkov route book · 200 A.S.',null,[
+'Ask for the Great Railway at a ticket window and the clerk will ask which way you are going. Ask for the Great Circuit and she knows you mean a full turn aboard Rodina, from Korel back to Korel. Some children make that journey before they ever see the sky.',
+'The line joins Vostara, Gherazan and Arkhavia through the submerged bores of the Old World. On the travel survey, amber marks the surface runs and blue dashes mark the tunnels. Short pale dashes lead to the branch stations. The chart shows the track. Only a station with a fresh dispatch can tell you where Rodina is today.',
 'From Korel the train climbs to Severny, then runs beneath the western sea through Bereza to Novograd. At Iskra the conductor takes clearance for the eastern crossing. The shutters open at Kamenny Most. Merchants meet the train at Zarya.',
-'The long southern bore passes Post 63. A mill shuttle runs north from the junction to Sosny. Rodina surfaces at Ugol, crosses the coal country to Home Signal and descends into Korel for overhaul.',
+'Beyond Volnograd the southern bore passes Post 63. A mill shuttle runs from South Junction to Sosny. Rodina surfaces at Ugol, crosses the coal country to Home Signal and descends into Korel for overhaul.',
 'In an ordinary year the train spends eight months underground, three on the surface and the remaining weeks in the yard. It moves most days, slowing for patrols and stopping for water, freight and exchanges. A washed-out section can cost an entire summer above ground.',
 'The fixed register counts Korel 650, Novograd 480, Severny 320 and Zarya 190. Six villages account for 310. Signal and inspection crews number 150, including relief crews and families at small posts omitted from the chart. The satellite works at Korel are counted with the town.'],['industrial','rodina',...greatCircuit.stops.map(loc)])
 add('prizrak','Vehicles','Prizrak','Missing train · 163 A.S.',null,[
@@ -985,6 +986,7 @@ add('prizrak','Vehicles','Prizrak','Missing train · 163 A.S.',null,[
 'Post 41 has recorded the same request three times this winter. The voice gives the correct train number and waits for the signal. The line beyond the door has been closed for decades. The duty officer has ordered the lamp kept red.'],['industrial','circuit','loc-142'])
 for(const i of greatCircuit.stops){
  const r=records.find(r=>r.id===loc(i));
+ r.railKey=Object.keys(greatCircuit.ids).find(k=>greatCircuit.ids[k]===i);
  const adjacent=new Set();
  for(const {points} of greatCircuit.legs){
   const ids=points.filter(Number.isInteger),j=ids.indexOf(i);
@@ -1359,8 +1361,8 @@ function read(){
  let photo=r.art==null?'':'<div role="img" aria-label="'+captions[r.art]+'" class="photo" style="background-position:50% '+r.art*100/3+'%"></div><div class="caption">Plate 0'+(r.art+1)+' · '+captions[r.art]+'</div>';
  $('#tab').textContent=code(r);
  leaves.innerHTML='<div class="meta"><span>'+r.dept+' &nbsp; / &nbsp; '+code(r)+'</span><span class="stamp">'+(r.status||(['operator','nineteen'].includes(r.id)?'SANITIZED COPY':'PUBLIC COPY'))+'</span></div>'+seal+'<h1>'+r.title+'</h1><div class="subtitle">'+r.source+'</div>'+form(r,photo)+
- (['industrial','rodina','circuit','prizrak'].includes(r.id)?'<div class="links"><a href="/chart#circuit">Trace the Great Circuit ↗</a></div>':'')+
- (r.near?'<div class="links"><a href="/chart#'+r.id+'">Locate on chart ↗</a></div>'+plan(r):'')+
+ (['industrial','rodina','circuit','prizrak'].includes(r.id)?'<div class="links"><a href="/chart#circuit">Trace the Great Railway ↗</a></div>':'')+
+ (r.near?'<div class="links"><a href="/chart#'+(r.railKey?'rail-'+r.railKey:r.id)+'">Locate on chart ↗</a></div>'+plan(r):'')+
  (r.id==='timeline'?chronology():'<div class="scribble">'+(r.note||hand[r.id]||'Filed with the central survey.')+'</div>'+r.body.map((p,i)=>r.id==='rodina'?rodinaPart(p):r.near?.length&&i===1?'<div class="subtitle">'+p+'</div>':(r.fields||r.profile||r.person)?dossierText(p):'<p>'+p+'</p>').join('')+(r.quote?'<blockquote>'+r.quote+'</blockquote>':''));
  referenceProse(r);
  indexDossier();

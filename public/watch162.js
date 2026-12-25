@@ -62,7 +62,7 @@ editor.innerHTML=`<style>
 <form id="sitesForm"><div><b>FIELD OFFICE / SCENES</b><button type="button" id="closeSite">Close ×</button></div>
 <section><b>NEW SCENE</b>
 <label>Name<input name="title" maxlength="48" placeholder="Use type and seed"></label>
-<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Warehouse</option><option>Roadside store</option></select></label>
+<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Roadside diner</option><option>Warehouse</option><option>Roadside store</option></select></label>
 <label>Seed<div><input name="seed" type="number" min="0" max="4294967295" placeholder="Random"><button type="button" id="rollSeed">Auto seed</button></div></label>
 <label>History<select name="history"><option>Abandoned</option><option>Ransacked</option><option>Occupied</option><option>Siege</option></select></label>
 <label>Encounter<select name="encounter"><option>Empty</option><option>By history</option><option>Survivors</option><option>Raiders</option><option>Infected</option></select></label>

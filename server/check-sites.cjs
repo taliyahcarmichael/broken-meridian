@@ -5,7 +5,7 @@ const q=(sql,...params)=>{const s=sqlite.prepare(sql);return{run:()=>({meta:s.ru
 const db={prepare:sql=>({...q(sql),bind:(...args)=>q(sql,...args)})}
 const call=(body,gm=true,crew='a')=>manageSites(db,q,body,crew,gm,a=>a,(msg,status)=>status)
 ;(async()=>{
-for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store','Motel']){
+for(const type of ['Farmhouse','Warehouse','Petrol station','Roadside store','Motel','Roadside diner']){
 for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
  for(const clutter of [0,100]){
   const options={type,history,clutter,wear:clutter,seed:824+clutter,supplies:'Scarce'}
@@ -21,7 +21,12 @@ for(const history of ['Occupied','Abandoned','Siege','Ransacked']){
    assert.equal(sample.bays.length,4)
    assert(sample.rooms.filter(r=>r.kind==='Bedroom').every(r=>r.props.some(a=>a.role==='bed')))
   }
-  const commercial=type==='Petrol station'||type==='Roadside store'
+  const commercial=type==='Petrol station'||type==='Roadside store'||type==='Roadside diner'
+  if(type==='Roadside diner'){
+   assert.equal(sample.rooms.find(r=>r.name==='Dining room').props.filter(a=>a.role==='table').length>=2,true)
+   assert(sample.rooms.some(r=>r.name==='Pantry'))
+   assert(sample.rooms.find(r=>r.name==='Lunch counter').props.some(a=>a.role==='cold'))
+  }
   if(type==='Petrol station')assert(sample.rooms.some(r=>r.name==='Stockroom'))
   const view=makeGenerated(sample)
   if(type==='Motel'){

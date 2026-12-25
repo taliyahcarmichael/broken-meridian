@@ -1,4 +1,4 @@
-importScripts('/leteria-source.js','/leteria-terrain.js','/leteria-survey.js?v=polar-basins');
+importScripts('/leteria-source.js','/leteria-terrain.js','/leteria-survey.js?v=rail20');
 const renderTile=prepareLeteria(true);
 self.onmessage=({data:{i,j,level}})=>{
  const tile=renderTile(i,j,level).transferToImageBitmap();

@@ -1,5 +1,5 @@
 const g=require('./rooms'),assert=require('node:assert/strict'),r=g.registry(require(require('node:path').resolve(process.argv[2]||'registry.json')))
-for(const [type,feature] of Object.entries({'Petrol station':'Pump',Farmhouse:'Tractor',Warehouse:'Freight','Roadside store':'Seating'})){
+for(const [type,feature] of Object.entries({'Petrol station':'Pump',Farmhouse:'Tractor',Warehouse:'Freight','Roadside store':'Seating','Roadside diner':'Seating'})){
  for(let i=0;i<250;i++){
   const args=[r,i,[.5,.75,1][i%3],['linear','cross','offset','auto'][i%4],type,[0,.6,1,2][i%4]]
   const p=g.site(...args)

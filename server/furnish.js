@@ -56,6 +56,19 @@ function installFurniture(reg,history){
     put('desk',W-53,H-30,180);put('seat',W-55,H-64,180+lean())
     put('cabinet',46,H-27,180);put('heater',99,H-25,180)
     put('plant',29,92);seat(68,95,70);break
+   case 'Dining room':
+    // Booths face one another along the window wall. Keep the middle aisle open.
+    for(const y of [48,H-48]){
+     put('table',76,y,lean()/4);seat(33,y,90);seat(119,y,-90)
+    }
+    put('plant',33,H/2);put('cabinet',W-48,26);put('heater',W-34,H-27)
+    if(W>=288){put('coffee',W-94,H-39);seat(W-139,H-40,90)}
+    break
+   case 'Lunch counter':
+    put('bottles',52,27);put('fridge',121,28);put('food',174,26)
+    put('counter',51,H-35,180);put('kitchen',122,H-35,180)
+    for(const x of [35,77,119])seat(x,H-75,0)
+    put('produce',W-37,H-32);put('plant',W-32,28);break
    case 'Kitchen':case 'Breakroom':
     put('kitchen',49,30);put('fridge',115,28);put('cabinet',183,26)
     dining(75+Math.round(random()*32),H-68-Math.round(random()*(H-192)*.45));put('food',W-67,H-29,lean());put('drum',W-27,H-28)
@@ -119,13 +132,13 @@ function installFurniture(reg,history){
 // Extend only live plans. Keep static geometry, interaction rectangles and art together.
 function extendProperty(p,reg,reserved,seed,type){
  const x=32,y=80+16*((seed>>>3)%5),w=144,h=160
- const name=type==='Farmhouse'?'Woodshed':type==='Warehouse'?'Gatehouse':'Stores'
+ const name=type==='Farmhouse'?'Woodshed':type==='Warehouse'?'Gatehouse':type==='Roadside diner'?'Pantry':'Stores'
  const room={name,x,y,w,h,door:y+80,floor:[type==='Farmhouse'?'wood_1':'concrete'],props:[]}
  reserved.push([x,y,w+32,h])
  p.rooms.push(room)
  p.walls.push([x,y,w,8],[x,y+h-8,w,8],[x,y+8,8,h-16],[x+w-8,y+8,8,48],[x+w-8,y+104,8,48])
  p.openings.push([x+w-8,y+56,8,48])
- const stock=type==='Warehouse'?['desk','radio','box','chair','aid','gas']:['shelf','gas','crate','drum','toolbox','tyre']
+ const stock=type==='Roadside diner'?['shelf','food','box','drum','produce','gas']:type==='Warehouse'?['desk','radio','box','chair','aid','gas']:['shelf','gas','crate','drum','toolbox','tyre']
  for(const [i,kind] of stock.entries()){
   const [key,sw,sh,role]=fieldFurniture[kind],id='field/'+key
   const [u,v]=[[13,12],[99,12],[13,116],[61,117],[98,119],[14,58]][i]

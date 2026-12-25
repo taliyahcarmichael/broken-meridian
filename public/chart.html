@@ -219,7 +219,9 @@ footer{font-size:11px}
 #logbook #legs li{display:flex}
 #orders label:last-child{grid-column:1/-1}
 @media(max-width:760px){#logbook{max-height:calc(100% - 58px)}}
-.orbital-view #travelLegend{display:none}
+.orbital-view #travelLegend>span{display:none}
+#railGuide{background:#202728;color:#ffe0a4;padding:4px 8px;font:12px Arial}
+#railGuide span:first-of-type{color:#ffb76f}#railGuide span:nth-of-type(2){color:#8ce3e2}#railGuide span:last-of-type{color:#ebd6ae}
 body:has(#travelLegend):not(.night) #window:after{background:none;box-shadow:inset 0 0 7px #44362538}
 body:has(#travelLegend) #bay:not(.unlit) #pool{opacity:.22}
 </style><link rel="stylesheet" href="/chart155.css"><style>#keyRows .primarySeal a{background:#24201e;box-shadow:inset 0 0 0 2px var(--dye)}#keyRows .primarySeal canvas{width:32px;height:32px}#crest{object-fit:contain}</style><style>
@@ -300,12 +302,12 @@ const fieldDevices={
  mira:['The Chain Heron','The ferrymen watch the heron’s feet. When the chain slips below the water, the lower gates have opened.']
 };
 for(const id of Object.keys(fieldDevices))insignia[id]='/devices/'+id+'.webp';
-</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=littoral1"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
+</script><script src="/leteria-source.js"></script><script src="/leteria-terrain.js"></script><script src="/leteria-survey.js?v=rail20"></script><script src="/survey.js?v=field201"></script><script src="/regions.js?v=field201"></script><script src="/chart155.js?v=204"></script>
 <script>
 const fieldChart=window.bmChart155||{active:false,terrain:source=>source};
 const $=s=>document.querySelector(s),map=$('#map'),ctx=map.getContext('2d'),file=$('#file'),note=$('#note'),layers=[...document.querySelectorAll('#layers button')];
 // Stable survey coordinates. New sheets can extend the bounds without moving any fix.
-const newSurvey=!location.search.includes("edition=previous")&&!/^#(region-|loc-|circuit)/.test(location.hash);
+const newSurvey=!location.search.includes("edition=previous")&&!/^#(region-|loc-)/.test(location.hash);
 const survey=newSurvey?prepareLeteria():null;
 const bounds=newSurvey?[-4320,-2042,5920,3042]:[-15200,-9500,16800,10500], [L,T,R,B]=bounds;
 const sectors=[
@@ -1193,7 +1195,7 @@ function draw(){
 function scale(z,p=[W/2,H/2]){
  let [x,y]=world(p);zoom=Math.max(1,Math.min(200,z));s=chartBaseScale(zoom)*zoom;X=x-(p[0]-W/2)/s;Y=y-(p[1]-H/2)/s;fit(true);dial()
 }
-function closeFile(){file.hidden=true;selected=-1;$('#index').value='';draw()}
+function closeFile(){if($('#railRecord'))$('#railRecord').hidden=true;file.hidden=true;selected=-1;$('#index').value='';draw()}
 // All coordinates are chart kilometres. Last instrument touched draws on top.
 const kit=new Map(),inkKey='eshara.chart.lines.1';
 const pigments={Red:'#d14832',Blue:'#3685ba',Green:'#529561',Gold:'#e9b344',Ivory:'#f2e3be',Violet:'#a77fbe'};
@@ -2034,23 +2036,50 @@ function hitSector(p){if(newSurvey)return -1;
  return found
 }
 $('#focusTag').onclick=()=>chooseParty(focusKey);
-function surveyTown(p){if(!on(layers[8]))return null;return leteria.towns.find(([x,y,,pop])=>{if(pop<45/zoom)return false;const [u,v]=screen([x,y]);return Math.hypot(u-p[0],v-p[1])<=10})}
-function selectTown(t){jump(t[0],t[1],Math.max(zoom,12));$('#status').textContent=t[2];$('#index').value=String(leteria.towns.indexOf(t))}
+function surveyTown(p){const stop=volkovLine.hit(p);if(stop)return stop;if(zoom<=3.5||!on(layers[8]))return null;return leteria.towns.find(([x,y,,pop])=>{if(pop<45/zoom)return false;const [u,v]=screen([x,y]);return Math.hypot(u-p[0],v-p[1])<=10})}
+function selectTown(t){
+ const key=Object.keys(volkovLine.stops).find(k=>volkovLine.stops[k]===t)
+ const rail=!!key
+ if(rail)railLayer.setAttribute('aria-pressed','true')
+ else layers[8].setAttribute('aria-pressed','true')
+ jump(t[0],t[1],Math.min(200,Math.max(zoom,12,rail?0:Math.ceil(45/t[3]))));
+ const link=$('#railRecord')
+ link.hidden=!rail
+ if(rail){link.href='/archives#loc-'+greatCircuit.ids[key];link.textContent=t[2]+' · station file ↗'}
+ $('#status').textContent=t[2]+(rail?' · Great Railway':'');$('#index').value=String(leteria.towns.indexOf(t))}
 if(newSurvey){
  document.documentElement.classList.add('leteria');
  for(const b of [political,$('#brief'),regionMenu,$('#sector'),ledger,$('#rest'),railKey,$('label[for="region"]'),$('label[for="sector"]'),...layers.filter((_,i)=>![1,6,8,9,10,11].includes(i))])b.style.setProperty('display','none','important');
- railLayer.textContent='Railways';railLayer.title='Show surveyed railway alignments';
+ railLayer.textContent='Great Railway';railLayer.title='Volkov main line, underground bores and branch lines';
  layers[9].textContent='Hex grid';layers[9].setAttribute('aria-pressed','true');
  layers[6].textContent='Roads';layers[6].setAttribute('aria-pressed','true');layers[8].textContent='Ruins';layers[1].textContent='Rivers';layers[1].title='Show watercourses';terrainButton.title='Inspect terrain at the pointer';
- $('#index').replaceChildren(new Option('Find ruins',''));leteria.towns.map((t,i)=>[t[2],i]).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,i])=>$('#index').add(new Option(name,i)));
- $('#index').onchange=e=>{if(e.target.value!=='')selectTown(leteria.towns[+e.target.value])};
+ const record=document.createElement('a');record.id='railRecord';record.hidden=true;record.style.cssText='color:inherit;font:inherit;font-size:13px'
+ $('#index').after(record)
+ $('#index').replaceChildren(new Option('Find a place',''))
+ for(const [label,list] of [['Great Railway',volkovLine.fixes],['Ruins',leteria.towns.filter(t=>!volkovLine.fixes.includes(t))]]){
+  const group=document.createElement('optgroup');group.label=label
+  for(const t of list.slice().sort((a,b)=>a[2].localeCompare(b[2])))group.append(new Option(t[2],leteria.towns.indexOf(t)))
+  $('#index').append(group)
+ }
+ $('#index').onchange=e=>{if(e.target.value!=='')selectTown(leteria.towns[+e.target.value]);else record.hidden=true};
  $('#reset').onclick=()=>{rule(false);jump(800,500,1)};$('#plate span').textContent='LETERIA';$('#plate small').textContent='10 KM HEXES';$('#edition').textContent='TRAVEL SURVEY';
  const legend=document.createElement('details');legend.id='travelLegend';legend.innerHTML='<summary>Map legend</summary>';legend.open=innerWidth>760;
  for(const [i,label] of ['Open','Woods','Hills','Mountain','Lake / sea','Marsh','Ruins'].entries()){const item=document.createElement('span');item.append(survey.stamps[i].cloneNode(),label);const canvas=item.firstChild;canvas.getContext('2d').drawImage(survey.stamps[i],0,0);legend.append(item)}
- for(const [mark,label] of [['━','Road'],['┄','Trail'],['┅','Railway'],['∿','River'],['≍','Crossing · check on site']]){const item=document.createElement('span');if(label==='Railway'){const dash=document.createElement('i');dash.style.cssText='width:16px;height:0;border-top:3px dashed #822d28';item.append(dash,label)}else item.textContent=mark+' '+label;legend.append(item)}
- $('#window').append(legend)
+ for(const [mark,label] of [['━','Road'],['┄','Trail'],['┅','Local rail'],['∿','River'],['≍','Crossing · check on site']]){const item=document.createElement('span');if(label==='Local rail'){const dash=document.createElement('i');dash.style.cssText='width:16px;height:0;border-top:3px dashed #822d28';item.append(dash,label)}else item.textContent=mark+' '+label;legend.append(item)}
+ const guide=document.createElement('div');guide.id='railGuide'
+ guide.innerHTML='<b>Great Railway</b> <span>━ Surface</span> <span>┅ Underground</span> <span>┈ Branch</span>'
+ legend.append(guide);$('#window').append(legend)
+ const syncGuide=()=>guide.hidden=!on(railLayer)
+ new MutationObserver(syncGuide).observe(railLayer,{attributes:true,attributeFilter:['aria-pressed']});syncGuide()
 }
-dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
+dial();new ResizeObserver(resize).observe(map);resize();routeUI();tune();function visit(){
+ if(!newSurvey&&(/^#rail-/.test(location.hash)||location.hash==='#circuit')&&!location.search.includes('edition=previous')){location.reload();return}
+ if(newSurvey&&/^#(region-|loc-)/.test(location.hash)){location.reload();return}
+ if(newSurvey&&location.hash.startsWith('#rail-')){
+ const town=volkovLine.stops[location.hash.slice(6)]
+ if(Array.isArray(town))selectTown(town)
+ return
+}if(location.hash==='#circuit'){railLayer.setAttribute('aria-pressed','true');layers[8].setAttribute('aria-pressed','true');political.setAttribute('aria-pressed','false');rule(false);jump(800,500,1);return}const d=districts.find(a=>'#region-'+a[0]===location.hash);if(d)return fieldVisit(d);let match=location.hash.match(/^#loc-([0-9]+)$/);if(match&&nodes[+match[1]])station(+match[1])}visit();buildKey();addEventListener("hashchange",visit);
 // Stable paint grain and edge wear, generated once per panel size.
 function finish(panel){
  const canvas=document.createElement('canvas');

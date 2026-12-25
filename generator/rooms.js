@@ -201,6 +201,7 @@ const MeridianRooms=(()=>{
     'Petrol station':['Office','Washroom','Workshop','Grocery'],
     'Farmhouse':['Bedroom','Washroom','Kitchen','Lounge'],
     'Warehouse':['Office','Washroom','Stockroom','Workshop','Freight','Dispatch'],
+    'Roadside diner':['Kitchen','Washroom','Dining room','Lunch counter'],
     'Roadside store':['Stockroom','Office','Breakroom','Washroom','Grocery','Checkout']
   }
   Object.assign(recipes,{
@@ -210,6 +211,8 @@ const MeridianRooms=(()=>{
     Stockroom:['concrete','shelf','crate','shelf','crate','crate'],
     Freight:['concrete','crate','crate','shelf','tools','crate'],
     Dispatch:['concrete','desk','seat','locker','crate','tools'],
+    'Dining room':['wood_1','desk','seat','desk','seat'],
+    'Lunch counter':['tile_1','counter','cold','chair','shelf'],
     Checkout:['tile_1','counter','shelf','cold','crate']
   })
   function site(reg,seed,density=1,style='auto',type='Petrol station',growth=1,motion=1){
@@ -339,7 +342,7 @@ const MeridianRooms=(()=>{
       const rand=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s*n/4294967296)}
       const pick=a=>a[rand(a.length)]
       const tilt=degrees=>(rand(201)-100)*degrees*p.motion*Math.PI/18000
-      const pool=({Washroom:bath,Kitchen:kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.kind||r.name]||office
+      const pool=({Washroom:bath,Kitchen:kitchen,'Dining room':kitchen,'Lunch counter':kitchen,Grocery:kitchen,Checkout:kitchen,Breakroom:kitchen,Workshop:shop,Freight:shop,Stockroom:shop,Lounge:home,Bedroom:home})[r.kind||r.name]||office
       const blocked=r.props.map(a=>[a.x,a.y,a.w,a.h])
       if(r.name==='Washroom'&&reg.furnish)blocked.push(...p.walls)
       const opening=p.openings[index]

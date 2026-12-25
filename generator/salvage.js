@@ -8,7 +8,7 @@ const Salvage=(()=>{
   if(role==='tools')return ['parts','parts','parts','cell']
   if(role==='counter'||role==='desk'||role==='books')return ['cell','cell','food','med']
   if(room==='Washroom')return ['med','med','cell']
-  if(['Grocery','Kitchen','Stockroom','Checkout'].includes(room))return ['food','food','cell','food','med']
+  if(['Grocery','Kitchen','Stockroom','Checkout','Lunch counter','Pantry'].includes(room))return ['food','food','cell','food','med']
   if(['Freight','Dispatch','Workshop'].includes(room))return ['parts','parts','flare','cell','helmet','parts']
   return ['cell','med','food','food']
  }
