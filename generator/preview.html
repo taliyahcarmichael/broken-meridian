@@ -2,17 +2,24 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1490px;background:#141816;color:#dfd8ba;font:14px monospace;padding:2vw}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{border-bottom:2px solid #857955;padding:12px 0;letter-spacing:2px}b,h2{color:#efbd68}main{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:18px}aside{background:#202624;padding:16px}button,input,select{font:inherit;color:inherit;background:#2d3430;border:1px solid #706c54;padding:9px}button{cursor:pointer}button:hover,.on{background:#e3b56f;color:#161915}nav{margin:16px 0}canvas{display:block;margin:auto;width:100%;max-width:100%;image-rendering:pixelated;background:#101412}p{line-height:1.5}small{color:#b1baa8}#list button{display:block;width:100%;text-align:left;margin:5px 0}#list{overflow:auto;max-height:240px}#info{overflow-wrap:anywhere}#find{width:100%}@media(max-width:800px){main{display:block}}
 #viewport{overflow:auto;max-height:81vh}#viewport:not(.zoom) canvas{max-width:calc(80vh * var(--ratio,1))}#viewport.zoom canvas{width:160%;max-width:none} canvas{image-rendering:pixelated} nav{justify-content:flex-start} #type{color:#f1c780;font-weight:bold} #dressing{border-block:1px solid #5c604c;margin:0 0 15px;padding:8px 0;gap:18px}#dressing label{display:flex;align-items:center;gap:6px}input[type=range]{padding:0;accent-color:#e7b467;width:clamp(95px,13vw,220px)}output{color:#e7b467;min-width:4ch}#schedule button{margin:3px 0;width:100%;text-align:left}#schedule .selected{border-color:#fac377;color:#fac377}
+#salvage{border-bottom:1px solid #786845;margin-bottom:16px;padding-bottom:12px}#bins{max-height:135px;overflow:auto}#bins button,#stock button{margin:2px 0;text-align:left;width:100%}#stock button:first-of-type{color:#171b18;background:#dcb66d}#stock{background:#151917;padding:8px;margin:8px 0}#stock p{margin:4px 0}#bag{color:#c2d2aa}#supply{margin:6px 0}#disk{display:block;margin:5px 0} #salvage summary{cursor:pointer;padding:6px 0}
 </style>
-<header><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 05 &nbsp; · &nbsp; OFFLINE</small></header>
+<header><b>◈ &nbsp; BROKEN MERIDIAN &nbsp; / &nbsp; SITE PLANNER</b><small>FIELD ENGINE &nbsp; 06 &nbsp; · &nbsp; OFFLINE</small></header>
 <nav><select aria-label="Location" id=type><option>Petrol station</option><option>Farmhouse</option><option>Warehouse</option><option>Roadside store</option></select><select id=growth aria-label="Vegetation"><option value="1">Wooded</option><option value=".35">Sparse trees</option><option value="2">Overgrown</option><option value="0">Cleared</option></select><label>Seed <input type=number min=0 max=4294967295 id=seed value=47 style="width:130px"></label><select id=shape aria-label="Corridor geometry"><option value="auto">Mixed layouts</option><option value="linear">Straight hall</option><option value="cross">Cross hall</option><option value="offset">Offset hall</option></select><select id=density><option value="1">Fully furnished</option><option value=".75">Standard</option><option value=".5">Sparse</option></select><button id=build>Rebuild</button><button id=next class=on>New layout</button><label><input type=checkbox id=overlay> Bounds</label><button id=zoom>Zoom in</button><button id=save>Export JSON</button></nav>
 <nav id=dressing>
 <label>Rotation <select id=motion><option value="0">Aligned</option><option value=".45">Subtle</option><option value="1" selected>Natural</option><option value="1.5">Scattered</option></select></label>
 <label>Clutter <input id=clutter type=range min=0 max=100 value=70><output id=clut>70%</output></label>
 <label>Deterioration <input id=wear type=range min=0 max=100 value=40><output id=decay>40%</output></label>
 <label>History <select id=story><option>Abandoned</option><option>Occupied</option><option>Ransacked</option><option>Siege</option></select></label>
-<button id=wide>Full site</button><small id=totals></small></nav><main><section><div id=viewport><canvas width=1152 height=960></canvas></div><p id=status>Reading catalogue…</p></section><aside><b>ROOMS · CLICK TO FOCUS</b><div id=schedule></div><p id=info>Select a room or prop on the plan to inspect it.</p><hr><h2>Asset registry</h2><input id=find placeholder="Find name, category or ID"><p id=count></p><div id=list></div><p><small>Review entries stay out of automatic placement. Green bands mark openings. Gold marks the main entrance.</small></p></aside></main>
+<button id=wide>Full site</button><small id=totals></small></nav><main><section><div id=viewport><canvas width=1152 height=960></canvas></div><p id=status>Reading catalogue…</p></section><aside><section id=salvage><b>SCAVENGE</b><br>
+<label>Supplies <select id=supply><option>Scarce</option><option>Standard</option><option>Abundant</option></select></label>
+<label><input type=checkbox id=markers checked> Show markers</label>
+<div id=stock></div><small id=progress></small>
+<details><summary>Container list</summary><div id=bins></div></details>
+<b>TEST PACK</b><p id=bag></p><small id=disk></small></section><b>ROOMS · CLICK TO FOCUS</b><div id=schedule></div><p id=info>Select a room or prop on the plan to inspect it.</p><hr><h2>Asset registry</h2><input id=find placeholder="Find name, category or ID"><p id=count></p><div id=list></div><p><small>Review entries stay out of automatic placement. Green bands mark openings. Gold marks the main entrance.</small></p></aside></main>
 <script src="data.js"></script>
 <script src="rooms.js"></script>
+<script src="salvage.js"></script>
 <script>
 const $=s=>document.querySelector(s),reg=MeridianRooms.registry(DB),c=$('canvas'),ctx=c.getContext('2d'),art={}
 
@@ -33,6 +40,52 @@ function sprite(id,rect,angle,shadow=0){
  ctx.restore()
 }
 function box(b,color){ctx.fillStyle=color;ctx.fillRect(...b.slice(0,4))}
+let ledger,selected,stored={},session=new Map(),persistent=true
+function prepare(){
+ const level=$('#supply').value,key=Salvage.open(plan,level).key
+ selected=null;stored=session.get(key)||{}
+ try{if(!session.has(key))stored=JSON.parse(localStorage.getItem(key)||'{}')}catch{persistent=false}
+ ledger=Salvage.open(plan,level,stored)
+ panel()
+}
+function saveProgress(){
+ stored={...stored,...ledger.state};session.set(ledger.key,stored)
+ try{localStorage.setItem(ledger.key,JSON.stringify(stored))}catch{persistent=false}
+ panel();draw()
+}
+function choose(e){
+ selected=e
+ focus=plan.rooms.find(r=>r.name===e.room)
+ panel();draw()
+}
+function panel(){
+ const pane=$('#stock'),list=$('#bins'),e=selected
+ pane.replaceChildren();list.replaceChildren()
+ const btn=(parent,label,fn)=>{
+  const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b)
+ }
+ const line=text=>{const d=document.createElement('p');d.textContent=text;pane.append(d)}
+ if(!e)line('Select a numbered marker or a container below.')
+ else{
+  line(e.room+' / '+e.name+'  ·  '+(ledger.entries.indexOf(e)+1))
+  if(!ledger.state[e.id].searched)btn(pane,'Search',()=>{ledger.search(e.id);saveProgress()})
+  else if(!Object.keys(e.items).length)line('Empty')
+  else{
+   for(const [item,n] of Object.entries(e.items))btn(pane,'Take 1  ·  '+Salvage.labels[item]+' × '+n,()=>{ledger.take(e.id,item);saveProgress()})
+   btn(pane,'Take all',()=>{for(const [k,n] of Object.entries(e.items))ledger.take(e.id,k,n);saveProgress()})
+  }
+  btn(pane,'Close',()=>{selected=null;panel();draw()})
+ }
+ const seen=ledger.entries.filter(a=>ledger.state[a.id].searched).length
+ $('#progress').textContent=seen+' / '+ledger.entries.length+' searched'
+ $('#bag').textContent=Object.entries(ledger.bag).map(([k,v])=>Salvage.labels[k]+' × '+v).join('  ·  ')||'No supplies collected'
+ $('#disk').textContent=persistent?'Local save · separate per supply setting':'Session only · local storage unavailable'
+ ledger.entries.forEach((a,i)=>{
+  const tag=!ledger.state[a.id].searched?'?':Object.keys(a.items).length?'+':'–'
+  btn(list,(i+1)+'  '+a.room+' / '+a.name+'  '+tag,()=>choose(a))
+ })
+}
+function marker(e){const [x,y,w,h]=e.rect;return [Math.round(x+w/2),Math.round(y+h/2)]}
 function draw(){
  const p=plan
  view=focus||{x:0,y:0,w:p.width,h:p.height}
@@ -92,36 +145,51 @@ function draw(){
   const x=Math.min(p.width-19,Math.max(19,e.point[0])),y=e.point[1]
   box([x-16,y-7,32,14],'#151a18');ctx.fillStyle=main?'#efbd68':'#b2daca';ctx.fillText(main?'IN':'OUT',x,y+3)
  }
+ if($('#markers').checked)ledger.entries.forEach((e,i)=>{
+  if(focus&&focus.name!==e.room)return
+  const [x,y]=marker(e),seen=ledger.state[e.id].searched
+  const col=e===selected?'#fff4cc':!seen?'#f1bb58':Object.keys(e.items).length?'#aadaab':'#747d78'
+  box([x-10,y-9,20,18],'#111815');box([x-9,y-8,18,16],col)
+  ctx.fillStyle='#101815';ctx.font='bold 10px monospace';ctx.fillText(String(i+1),x,y+3)
+ })
 }
 function refresh(){
  const clutter=Number($('#clutter').value),wear=Number($('#wear').value)
  MeridianRooms.dress(reg,plan,{clutter,wear,history:$('#story').value})
+ ledger.sync()
  $('#clut').textContent=clutter+'%';$('#decay').textContent=wear+'%'
  $('#totals').textContent=plan.details.length+' details'
  draw()
 }
 function run(){
  const p=plan=MeridianRooms.site(reg,Number($('#seed').value),Number($('#density').value),$('#shape').value,$('#type').value,Number($('#growth').value),Number($('#motion').value));focus=null
+ prepare()
  $('#status').textContent=p.type.toUpperCase()+' · '+p.shape+'  /  '+p.width+' × '+p.height+' px · '+p.exits.length+' exits and '+(p.props.length-p.outside.length)+' interior props reachable · 16 × 16 actor · Layout '+p.requestedSeed
  $('#schedule').replaceChildren();$('#info').textContent='Select a room for a close-up. Click an item to inspect it.'
- for(const r of p.rooms){const t=document.createElement('button');t.dataset.room=r.name;t.textContent=r.name+' '+r.w+'×'+r.h;t.onclick=()=>{focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')};$('#schedule').append(t)}refresh()
+ for(const r of p.rooms){const t=document.createElement('button');t.dataset.room=r.name;t.textContent=r.name+' '+r.w+'×'+r.h;t.onclick=()=>{selected=null;panel();focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')};$('#schedule').append(t)}refresh()
 }
 c.onclick=e=>{
  const x=view.x+e.offsetX*view.w/c.clientWidth,y=view.y+e.offsetY*view.h/c.clientHeight
  const hit=([u,v,w,h])=>x>=u&&x<u+w&&y>=v&&y<v+h
  const r=plan.rooms.find(a=>hit([a.x,a.y,a.w,a.h]))
  const onSprite=a=>MeridianRooms.contains(a.rect||[a.x,a.y,a.w,a.h],a.angle,x,y,...reg.ids.get(a.id).rect.slice(2))
+ if($('#markers').checked){
+  const e=ledger.entries.find(e=>{const [u,v]=marker(e);return Math.abs(x-u)<=10&&Math.abs(y-v)<=9})||ledger.entries.find(e=>r?.props.some(a=>a.slot===e.slot&&onSprite(a)))
+  if(e){choose(e);return}
+ }
  const detail=plan.details.find(d=>d.layer!=='under'&&onSprite(d))
  if(detail){inspect(reg.ids.get(detail.id));return}
  if(!r){const o=plan.outside.find(onSprite);if(o)inspect(reg.ids.get(o.id));return}
  const a=r.props.find(onSprite)
  if(a)inspect(reg.ids.get(plan.damage[a.slot]||a.id))
- else {focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')}
+ else {selected=null;panel();focus=r;draw();$('#info').textContent=r.props.map(a=>a.key).join(' · ')}
 }
 function search(){const q=$('#find').value.toLowerCase(),a=DB.assets.filter(a=>[a.key,a.id,a.category,a.role,...a.aliases].some(s=>s.toLowerCase().includes(q)));$('#count').textContent=a.length+' matches · first 50';$('#list').replaceChildren();for(const r of a.slice(0,50)){let t=document.createElement('button');t.textContent=r.key;t.onclick=()=>inspect(r);$('#list').append(t)}}
 $('#find').oninput=search;search()
 Promise.all(Object.entries(ATLAS).map(async ([k,url])=>{const img=art[k]=new Image();img.src=url;await img.decode()})).then(()=>{
- $('#wide').onclick=()=>{focus=null;draw()}
+ $('#supply').onchange=()=>{prepare();draw()}
+ $('#markers').onchange=draw
+ $('#wide').onclick=()=>{focus=null;selected=null;panel();draw()}
  $('#clutter').oninput=$('#wear').oninput=$('#story').onchange=refresh
  $('#zoom').onclick=()=>{const v=$('#viewport');const active=v.classList.toggle('zoom');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;v.scrollTop=0;$('#zoom').textContent=active?'Fit site':'Zoom in'}
  $('#motion').onchange=$('#type').onchange=$('#growth').onchange=$('#build').onclick=$('#shape').onchange=$('#density').onchange=$('#seed').onchange=run;$('#next').onclick=()=>{$('#seed').value=crypto.getRandomValues(new Uint32Array(1))[0];run()};$('#overlay').onchange=draw
