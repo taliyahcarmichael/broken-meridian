@@ -325,6 +325,13 @@ async function openField(restartDrill,requested){
   if(typeof e.data?.fieldStartupError==='string')return finish('Could not open the field. '+e.data.fieldStartupError)
   if(e.data!=='orsa-ready'||!e.ports[0])return
   removeEventListener('message',ready)
+  // The verified field pack supplies the original light indicators.
+  const doc=frame.contentDocument
+  for(const el of Array.from(doc.querySelectorAll('body *')).reverse()){
+   if(el.matches('script,style')||el.childElementCount>2)continue
+   const label=el.textContent.trim().toUpperCase().replace(/[^A-Z]/g,'')
+   if(!el.querySelector('[data-field-light]')&&(label==='FLIGHT'||label==='VNV'))el.dataset.fieldLight=label==='FLIGHT'?'lamp':'nv'
+  }
   port=e.ports[0]
   if(drill){
    try{
@@ -527,7 +534,7 @@ async function openField(restartDrill,requested){
    html=html.replace(tag,()=>'<script src="'+location.origin+'/generated.js?v=motel19"></script><script>globalThis.generatedField=makeGenerated('+JSON.stringify(plan).replaceAll('<','\\u003c')+')</script>'+tag.replace('natasha-s27','field23'))
   }
   html=html.replace('<script src="'+location.origin+'/client127.js?v=pack27">','<script charset="utf-8" src="'+location.origin+'/field-pack.js?v=8"></script><script src="'+location.origin+'/client127.js?v=pack27">')
-  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=7">'
+  html+='<link rel="stylesheet" href="'+location.origin+'/field-hud.css?v=8">'
   status.textContent=scene.startsWith('gen-')?'Opening generated site…':scene==='highway-stop'?'Opening Mile 47…':'Opening Last Service…'
   // The GM desk is modal. Body-level z-index cannot rise above it.
   // Mount once, so opening the stage preserves the engine and its MessagePort.
@@ -546,7 +553,7 @@ async function openField(restartDrill,requested){
   dock=document.createElement('aside')
   dock.id='fieldTools'
   dock.innerHTML=`<style>
-  #fieldTools{position:absolute;z-index:2147483647;right:12px;top:clamp(122px,16vh,190px);display:grid;justify-items:end;gap:6px;max-height:calc(100% - 300px);overflow:auto;pointer-events:none}
+  #fieldTools{position:absolute;z-index:2147483647;right:12px;top:clamp(66px,9vh,100px);display:grid;grid-auto-rows:max-content;overscroll-behavior:contain;justify-items:end;gap:6px;max-height:calc(49vh - clamp(66px,9vh,100px) - 10px);overflow:auto;pointer-events:none}
   #fieldTools>*{pointer-events:auto}
   #fieldTools>button,#fieldTools>details,#fieldTools>#vehicleDesk200{position:static;box-sizing:border-box;max-width:min(360px,86vw);max-height:none;border-radius:0;border:1px solid #514d3d;border-top:2px solid #b58f58;background:#191914f7;color:#eee8d4;font:600 clamp(14px,.8vw,17px)/1.4 monospace;letter-spacing:0;text-align:left;text-transform:none;padding:0}
   #fieldTools>button,#fieldTools>details>summary,#fieldTools>#vehicleDesk200>summary{padding:8px 11px;cursor:pointer;color:#efce91;letter-spacing:0}
@@ -557,7 +564,7 @@ async function openField(restartDrill,requested){
   #fieldTools details small,#fieldTools #vehicleDesk200 small{font:13px/1.45 monospace;color:#d7ceb6}
   #fieldTools details:not([open]) meter{display:none}
   #fieldTools summary b{color:#f0ddaf}
-  @media(max-height:560px){#fieldTools{top:96px;max-height:calc(100% - 160px)}}
+  @media(max-width:990px){#fieldTools{top:135px;max-height:max(48px,calc(49vh - 145px))}}
   </style>`
   dock.addEventListener('toggle',e=>{
    if(e.target.parentNode===dock&&e.target.open)

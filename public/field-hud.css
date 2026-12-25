@@ -47,3 +47,23 @@ html body #kit.pinned{width:auto;height:auto;max-width:none;background:transpare
 html body #kit.pinned>button{display:none!important}
 #quick26{display:block;pointer-events:auto}
 @media(max-width:860px){html body #kit.pinned{left:auto;right:10px;transform:none}html body #info{bottom:82px}}
+
+/* The parent fieldTools dock ends above 49vh. Leave room below chat for status. */
+html body #comms{
+ position:fixed;inset:49vh 12px 162px auto;width:min(396px,46vw);
+ box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;
+ max-height:none;height:auto;gap:5px;transform:none}
+html body #comms[hidden]{display:none}
+html body #comms #lines{flex:0 1 auto;min-height:0;height:auto;max-height:100%;overflow-y:auto;overflow-wrap:anywhere}
+html body #comms #say{flex:none;box-sizing:border-box;max-width:100%}
+html body #info{bottom:90px}
+html body [data-field-light]{
+ background:var(--panel)!important;color:var(--paper)!important;border:1px solid var(--edge)!important;
+ border-radius:0!important;font:600 var(--field-size)/1.4 var(--field-face)!important;
+ padding:6px 9px!important;opacity:1!important;text-shadow:none!important}
+html body.lamp [data-field-light=lamp],html body.nv [data-field-light=nv]{
+ background:var(--brass)!important;color:#171711!important;border-color:#ffda99!important}
+@media(max-height:530px){
+ html body #comms{top:max(49vh,194px);bottom:80px}
+ html body:has(#comms:is(.editing,.awake,:focus-within,:hover)) #info{visibility:hidden}
+}
