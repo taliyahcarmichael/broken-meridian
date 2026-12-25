@@ -1521,7 +1521,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <label>Quantity <input id="supplyQty" type="number" min="1" max="99" value="1"></label><button data-do="dropSupply">Place on map</button><small>Click clear ground to drop supplies. Right-click to stop.</small></details>
  <details><summary>Scene manager</summary>
  <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
- <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Spitter</option><option>Cinderback</option><option>Zombie</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
+ <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Spitter</option><option>Cinderback</option><option>Lurker</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
  <div class="row tokenActions"><button data-do="place">Place token</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove token</button></div>
  <details><summary>Groups and staging</summary><small>Shift-click tokens or Shift-drag empty ground to select a group. Drag a selected token to move the group.</small>
@@ -1766,9 +1766,9 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       group.clear();$(actor.id);
       const rows = [];
       if(actor.npc)rows.push(["Start dialogue",()=>begin139(actor.id),"Pause the field and speak as this character"])
-      if (!["Zombie","Cinderback","Spitter"].includes(actor.type) && (actor.npc || actor.id === 0))
+      if (!["Lurker","Cinderback","Spitter"].includes(actor.type) && (actor.npc || actor.id === 0))
         rows.push(["Possess", () => Y("take"), tips.take]);
-      if(!["Zombie","Cinderback","Spitter"].includes(actor.type))rows.push(["View perspective", () => Y("view"), tips.view]);
+      if(!["Lurker","Cinderback","Spitter"].includes(actor.type))rows.push(["View perspective", () => Y("view"), tips.view]);
       if (m.turn >= 0)
         rows.push(["Move up initiative", () => Y("earlier"), tips.earlier]);
       if (actor.npc)
@@ -1819,7 +1819,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     for(const id of group)if(!m.desk.units.some(q=>q.id===id))group.delete(id);
     const names=[actor?.dead?'Dead':actor?.health===0?'Down':'',actor?.prone?'Prone':'',actor?.bleed?'Bleeding':'',actor?.suppressed?'Suppressed':'',actor?.forcedSleep?'Asleep':''].filter(Boolean);
     s('#tokenSummary').textContent=actor?[m.calls[actor.id],actor.health+'/4 HP',actor.npc?actor.mode:'Player',...names,group.size>1?group.size+' selected':''].filter(Boolean).join(' · '):'Select a token';
-    const monster=['Zombie','Cinderback','Spitter'].includes(actor?.type);
+    const monster=['Lurker','Cinderback','Spitter'].includes(actor?.type);
     for(const [key,disabled] of Object.entries({actorSheet:!actor?.file,reviveToken:!actor||actor.health!==0||actor.dead||monster,downToken:!actor?.health,deadToken:!actor?.npc||!!actor?.file||actor.dead,restoreTokens:!m.desk.removedCount,revealToken:!m.desk.staged?.length})){
       s('[data-do='+key+']').disabled=!!disabled;
     }
@@ -1830,7 +1830,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     if(actor&&hp.dataset.snapshot!==actor.id+'/'+actor.health){hp.value=actor.health;hp.dataset.snapshot=actor.id+'/'+actor.health}
     const starts=Object.keys(m.desk.playerStarts||{}).map(id=>m.desk.campaignActors?.find(a=>a.id===id)?.name||'Player')
     s('#playerStarts').textContent=starts.length?'Awaiting entry: '+starts.join(', '):'';
-    s("[data-do=view]").disabled=["Zombie","Cinderback","Spitter"].includes(actor?.type);s("[data-do=take]").disabled = ["Zombie","Cinderback","Spitter"].includes(actor?.type)||!!actor && !actor.npc && actor.id !== 0;
+    s("[data-do=view]").disabled=["Lurker","Cinderback","Spitter"].includes(actor?.type);s("[data-do=take]").disabled = ["Lurker","Cinderback","Spitter"].includes(actor?.type)||!!actor && !actor.npc && actor.id !== 0;
     for (const key of ["settings", "remove", "point", "clear"])
       s("[data-do=" + key + "]").disabled = !actor?.npc;
     const options = m.desk.circuits;
@@ -1952,7 +1952,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     (s("#kind127").onchange = (w) => {
       ((f.value = ""),
         (p.value = w.target.value === "Civilian" ? "Neutral" : "Enemy"),
-        (x.value = ["Zombie","Cinderback","Spitter"].includes(w.target.value)?"Hostile":w.target.value === "Civilian" ? "Civilian" : "Manual"));
+        (x.value = ["Lurker","Cinderback","Spitter"].includes(w.target.value)?"Hostile":w.target.value === "Civilian" ? "Civilian" : "Manual"));
     }));
   let ut = (w) => ({
     x: P + (w.clientX - innerWidth / 2) / k,
@@ -2175,7 +2175,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
           ["merc", "motor", "bodyg", "police", "truck"][w.id % 5] +
             "_ak_idle_breathe_1"
         ] || re.merc_ak_idle_breathe_1;
-      (w.type==="Spitter"?d.drawImage(spitterArt.pose(w),-32,-32,64,64):w.type==="Zombie"?d.drawImage(zombieArt.pose(w,art175,poses175),-32,-32,64,64):w.type==="Cinderback"?d.drawImage(cinder140.pose(w),-31,-31,62,62):Bt && d.drawImage(Bt, -Bt.width / 2, -Bt.height / 2),
+      (w.type==="Spitter"?d.drawImage(spitterArt.pose(w),-32,-32,64,64):w.type==="Lurker"?d.drawImage(zombieArt.pose(w,art175,poses175),-32,-32,64,64):w.type==="Cinderback"?d.drawImage(cinder140.pose(w),-31,-31,62,62):Bt && d.drawImage(Bt, -Bt.width / 2, -Bt.height / 2),
         d.restore(),
         d.save(),
         d.translate(ct.x, ct.y - 22),
@@ -2225,7 +2225,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
           " \xB7 " +
           At.health +
           " HP \xB7 " +
-          (At.type==="Spitter"?"Spit / swipe":At.type==="Zombie"?"Swipe":At.type==="Cinderback"?"Claws":jt[At.slot].name +
+          (At.type==="Spitter"?"Spit / swipe":At.type==="Lurker"?"Swipe":At.type==="Cinderback"?"Claws":jt[At.slot].name +
           " / " +
           At.ammo) +
           (At.mode ? " \xB7 " + At.mode : "")),
@@ -3078,7 +3078,7 @@ const visor181=(()=>{
  document.body.append(host)
  const nav=panel.querySelector('nav'),bar=panel.querySelector('aside'),tip=panel.querySelector('output')
  const [edit,exit]=bar.querySelectorAll('button')
- const available=()=>F&&T&&!F.desk?.overview&&!F.desk?.preview&&!['Zombie','Cinderback','Spitter'].includes(T.type)&&!Ai.active&&!me&&!fi&&Y.hidden&&!document.querySelector('#fit178')&&!document.body.classList.contains('talk139')
+ const available=()=>F&&T&&!F.desk?.overview&&!F.desk?.preview&&!['Lurker','Cinderback','Spitter'].includes(T.type)&&!Ai.active&&!me&&!fi&&Y.hidden&&!document.querySelector('#fit178')&&!document.body.classList.contains('talk139')
  const fitting=()=>truck173&&!T.drag&&T.carrying<0&&rig173.options(truck173,T).find(o=>o.key==='outfit')
  const open=()=>{if(fitting())editEquipment181()}
  const toggle=()=>{engineering181=!engineering181;nav.hidden=tip.hidden=true;Lr=-1;pick138=''}
@@ -3203,7 +3203,7 @@ const visor181=(()=>{
  clinic.querySelector('button').onclick=()=>clinic.close()
  for(const ev of ['mousedown','pointerdown','keydown','contextmenu','wheel'])clinic.addEventListener(ev,e=>e.stopPropagation())
  let lastClinic='',patientId=null
- const patients=()=>F.players.filter(t=>t.id!==F.id&&!t.dead&&!['Cinderback','Zombie','Spitter'].includes(t.type)&&!(t.rider>=0)&&(t.deck||0)===(T.deck||0)&&!rig173.seated(truck173,t.id)&&Math.hypot(T.x-t.x,T.y-t.y)<=46)
+ const patients=()=>F.players.filter(t=>t.id!==F.id&&!t.dead&&!['Cinderback','Lurker','Spitter'].includes(t.type)&&!(t.rider>=0)&&(t.deck||0)===(T.deck||0)&&!rig173.seated(truck173,t.id)&&Math.hypot(T.x-t.x,T.y-t.y)<=46)
  function showMedical(){
   nav.hidden=true;Ce.clear();Lr=-1
   patientId=patients()[0]?.id??F.id;lastClinic=''
@@ -3639,7 +3639,7 @@ function fieldWheel(event){
  In();Er.send({cmd:'wheelStance',crouch:gait===0,epoch:F.epoch})
  ki=gaitNames[gait];pi=now+900
 };let F,Fc=0,Ps=[],Cs=[],As=0,fi="",ki="",pi=0,qi=T.x,Zi=T.y,Ff=document.querySelector("#info"),Gf=document.querySelector("#help"),Ri=new Map;function beast140(X,t){
- const img=t.type==="Spitter"?spitterArt.pose(t):t.type==="Zombie"?zombieArt.pose(t,art175,poses175):cinder140.pose(t)
+ const img=t.type==="Spitter"?spitterArt.pose(t):t.type==="Lurker"?zombieArt.pose(t,art175,poses175):cinder140.pose(t)
  if(!X.beast){X.beast=a(img);X.record=o[o.length-1]}
  else if(X.record.img!==img){
    const tex=lt.from(img);tex.source.scaleMode="nearest";X.beast.texture=tex;X.record.img=img
@@ -3911,6 +3911,16 @@ if(y>=5&&C.hp===0){let kt="patrol"+y+ +!!C.ko+ +!!C.marked;return Rs.has(kt)||Rs
  }
 
  if(!document.hidden&&O?.state==='running')for(const cue of y.footsteps||[]){
+  if(cue.scream){
+    const voice=O.createOscillator(),gain=O.createGain(),pan=O.createStereoPanner(),at=O.currentTime
+    voice.type='sawtooth';pan.pan.value=cue.side
+    voice.frequency.setValueAtTime(680,at);voice.frequency.exponentialRampToValueAtTime(1480,at+.14)
+    voice.frequency.exponentialRampToValueAtTime(430,at+.68)
+    gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(Math.max(.002,cue.level*.23),at+.05)
+    gain.gain.exponentialRampToValueAtTime(.001,at+.7)
+    voice.connect(pan).connect(gain).connect(O.destination);voice.start(at);voice.stop(at+.71)
+    continue
+  }
   const buffer=Uf.get('step_crawl'+(1+Math.floor(Math.random()*3)))||Uf.get('step_crawl1')
   if(!buffer)continue
   const sound=O.createBufferSource(),gain=O.createGain(),filter=O.createBiquadFilter(),pan=O.createPanner()
@@ -3940,7 +3950,7 @@ if(!(!F||fi||me)&&!(y==="fire"&&(T.drag||T.carrying>=0||!T.health))){if(y==="fir
  if(X.deck!==tt.deck||!X.local)X.local=q
  else{X.local.x+=(q.x-X.local.x)*dt;X.local.y+=(q.y-X.local.y)*dt}
  const pos=rig173.transform(rig173.deckBody(view179,tt),X.local.x,X.local.y);X.x=pos.x;X.y=pos.y
-}else{(X.x===null||Math.hypot(tt.x-X.x,tt.y-X.y)>70)&&(X.x=tt.x,X.y=tt.y),X.x+=(tt.x-X.x)*dt,X.y+=(tt.y-X.y)*dt;}X.deck=tt.deck;let kt=y+(T.drag?.id===tt.id?T.drag.x:X.x)*I,Ie=C+(T.drag?.id===tt.id?T.drag.y:X.y)*I,fe=Math.hypot(tt.vx,tt.vy)>2,Qe=Math.floor((tt.distance||0)*7/17)%14,Me=["Zombie","Cinderback","Spitter"].includes(tt.type)?beast140(X,tt):Dc(tt.id,tt.health===0?{...tt,hp:0,prone:!0,distance:0,marked:at===tt}:tt.hp===0?{...tt,prone:!0,distance:0,marked:!T.drag&&Ve()&&It()?.body===tt.id}:tt,fe,W)??(fe?X.run[Qe]:X.idle[Math.floor(B)%12]),qr=X.legs[fe?Qe:0];dress186(Me,tt);dress186(qr,tt,true);Me.tint=P.get(tt.id)>W?16734266:16777215,Me.position.set(kt,Ie),Me.rotation=((tt.job175?tt.workAngle175:bodyFacing(tt,tt.a))??(tt.id===5?Math.PI:0))+Math.PI/2,Me.scale.set(I*1.32),Me.alpha=1,tt.hp===0&&(Me.rotation=T.drag?.id===tt.id?T.drag.a:tt.downAngle??1.1,Me.scale.set(I*1.05,I*(tt.ko?1+.014*Math.sin(W/410):1))),tt.health===0&&(Me.rotation=tt.rider>=0?tt.a:1.05,Me.alpha=tt.dead?.45:1),qr.position.set(kt,Ie),qr.rotation=fe?Math.atan2(tt.vy,tt.vx)+Math.PI/2:Me.rotation,qr.scale.set(I*(tt.crouch?1.18:1.42)),tt.crouch&&!tt.prone&&Me.scale.set(I*1.16),X.tag.position.set(kt,Ie-19*I-7),X.bar.position.set(kt-34,Ie-19*I+1),X.bar.scale.set(17*(tt.hp??tt.health??0),2),tt.type==="Cinderback"&&(Me.scale.set(I*62/144),Me.rotation=tt.a+Math.PI/2),["Spitter","Zombie"].includes(tt.type)&&(Me.scale.set(I),Me.rotation=tt.a+Math.PI/2),X.show=["Zombie","Cinderback","Spitter"].includes(tt.type)?(tt.health?[Me,X.tag,X.bar]:[Me]):tt.hp===0||tt.rider>=0?[Me]:Me.fullBody||tt.prone||tt.action?.name==="vault"?[Me,X.tag,X.bar]:[qr,Me,X.tag,X.bar];if(tt.peripheral){
+}else{(X.x===null||Math.hypot(tt.x-X.x,tt.y-X.y)>70)&&(X.x=tt.x,X.y=tt.y),X.x+=(tt.x-X.x)*dt,X.y+=(tt.y-X.y)*dt;}X.deck=tt.deck;let kt=y+(T.drag?.id===tt.id?T.drag.x:X.x)*I,Ie=C+(T.drag?.id===tt.id?T.drag.y:X.y)*I,fe=Math.hypot(tt.vx,tt.vy)>2,Qe=Math.floor((tt.distance||0)*7/17)%14,Me=["Lurker","Cinderback","Spitter"].includes(tt.type)?beast140(X,tt):Dc(tt.id,tt.health===0?{...tt,hp:0,prone:!0,distance:0,marked:at===tt}:tt.hp===0?{...tt,prone:!0,distance:0,marked:!T.drag&&Ve()&&It()?.body===tt.id}:tt,fe,W)??(fe?X.run[Qe]:X.idle[Math.floor(B)%12]),qr=X.legs[fe?Qe:0];dress186(Me,tt);dress186(qr,tt,true);Me.tint=P.get(tt.id)>W?16734266:16777215,Me.position.set(kt,Ie),Me.rotation=((tt.job175?tt.workAngle175:bodyFacing(tt,tt.a))??(tt.id===5?Math.PI:0))+Math.PI/2,Me.scale.set(I*1.32),Me.alpha=1,tt.hp===0&&(Me.rotation=T.drag?.id===tt.id?T.drag.a:tt.downAngle??1.1,Me.scale.set(I*1.05,I*(tt.ko?1+.014*Math.sin(W/410):1))),tt.health===0&&(Me.rotation=tt.rider>=0?tt.a:1.05,Me.alpha=tt.dead?.45:1),qr.position.set(kt,Ie),qr.rotation=fe?Math.atan2(tt.vy,tt.vx)+Math.PI/2:Me.rotation,qr.scale.set(I*(tt.crouch?1.18:1.42)),tt.crouch&&!tt.prone&&Me.scale.set(I*1.16),X.tag.position.set(kt,Ie-19*I-7),X.bar.position.set(kt-34,Ie-19*I+1),X.bar.scale.set(17*(tt.hp??tt.health??0),2),tt.type==="Cinderback"&&(Me.scale.set(I*62/144),Me.rotation=tt.a+Math.PI/2),["Spitter","Lurker"].includes(tt.type)&&(Me.scale.set(I),Me.rotation=tt.a+Math.PI/2),X.show=["Lurker","Cinderback","Spitter"].includes(tt.type)?(tt.health?[Me,X.tag,X.bar]:[Me]):tt.hp===0||tt.rider>=0?[Me]:Me.fullBody||tt.prone||tt.action?.name==="vault"?[Me,X.tag,X.bar]:[qr,Me,X.tag,X.bar];if(tt.peripheral){
  const dx=tt.x-ft.x,dy=tt.y-ft.y,d=Math.hypot(dx,dy)||1
  const facing=(dx*Math.cos(ft.a)+dy*Math.sin(ft.a))/d
  const opacity=.43+.38*Math.max(0,Math.min(1,(facing+1)/1.4))

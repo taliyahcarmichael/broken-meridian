@@ -1,38 +1,29 @@
-// Render infected from the same north-facing, unarmed field animation as the crew.
+// Overhead Lurker frames, facing north. Shadows are drawn by the field renderer.
 globalThis.zombieArt=(()=>{
- const cache=new Map(),empty=document.createElement('canvas')
- empty.width=empty.height=64
- return {pose(actor,atlas,poses){
-  if(!atlas?.naturalWidth)return empty
-  const skin=Math.abs(actor.id||0)%5, speed=Math.hypot(actor.vx||0,actor.vy||0)
-  const dead=actor.dead||actor.health===0||actor.hp===0, claw=actor.action?.name==='claw'
-  const motion=dead?'idle':claw?'interact':speed>65?'run':speed>2?'walk':'idle'
-  const row=poses.poses[skin][motion]
-  const index=claw?Math.min(row.length-1,Math.floor((actor.action.progress||0)*row.length)):Math.floor((actor.distance||0)/(speed>65?4:3))%row.length
-  const [x,y,w,h]=row[index],key=[skin,x,y,dead,claw].join('/')
-  if(!cache.has(key)){
-   const canvas=empty.cloneNode(),ctx=canvas.getContext('2d')
-   ctx.imageSmoothingEnabled=false
-   ctx.translate(32,32)
-   if(dead&&globalThis.natashaPoses){ctx.rotate(.55);ctx.drawImage(globalThis.natashaPoses.frame("death",0),-32,-32)}
-   else ctx.drawImage(atlas,x,y,w,h,-Math.round(w/2),7-h,w,h)
-   const pixels=ctx.getImageData(0,0,64,64)
-   for(let i=0;i<pixels.data.length;i+=4){
-    const p=pixels.data,r=p[i],g=p[i+1],b=p[i+2]
-    if(!p[i+3])continue
-    const l=.32*r+.51*g+.17*b
-    p[i]=l*.82+8;p[i+1]=l*.86+7;p[i+2]=l*.70+6
-   }
-   ctx.putImageData(pixels,0,0)
-   if(!dead){
-   ctx.fillStyle='#404337';ctx.fillRect(-4,-7,8,8)
-   ctx.fillStyle='#868570';ctx.fillRect(-3,-7,6,6)
-   ctx.fillStyle='#aaa38a';ctx.fillRect(-2,-7,3,2)
-   ctx.fillStyle='#593b34';ctx.fillRect(1,-4,2,3);ctx.fillRect(7,-1,2,3)
-   }
-   cache.set(key,canvas)
+ const cache=new Map()
+ return {pose(actor){
+  const fallen=actor.dead||actor.health===0, running=Math.hypot(actor.vx||0,actor.vy||0)>75
+  const claw=actor.action?.name==='claw'
+  const frame=claw?Math.min(7,Math.floor(actor.action.progress*8)):Math.floor((actor.distance||0)/3)%8
+  const key=[fallen,running,claw,frame].join('/')
+  if(cache.has(key))return cache.get(key)
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64
+  const c=canvas.getContext('2d');c.translate(32,32)
+  if(fallen){c.rotate(.8);c.scale(1.2,.7)}
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const step=Math.round(Math.sin(frame*Math.PI/4)*2)
+  for(const side of [-1,1]){
+   rect(side*5-2,3+side*step,4,6,'#554e43')
+   rect(side*7-1,-5-side*step-(claw?2:0),3,8,'#796e60')
   }
-  return cache.get(key)
+  rect(-4,-5,9,13,'#514a40');rect(-5,-4,11,7,'#74695a')
+  rect(-2,-2,3,10,'#897a64');rect(-4,-9,8,7,'#9d8e77')
+  for(const side of [-1,1]){
+   rect(side*5-1,running?-5:-10,3,5,'#65594f')
+   rect(side*5,running?-4:-9,2,3,'#d0bba0')
+  }
+  rect(-2,-11,4,3,'#847560')
+  cache.set(key,canvas);return canvas
  }}
 })()
 

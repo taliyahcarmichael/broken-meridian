@@ -487,7 +487,7 @@ function check(p, label, modifier = 0) {
   return hits;
 }
 function rescueAlly(medic,patient){
-  return !!patient&&!patient.dead&&!['Zombie','Cinderback','Spitter'].includes(patient.type)&&(medic.side||'Crew')===(patient.side||'Crew');
+  return !!patient&&!patient.dead&&!['Lurker','Cinderback','Spitter'].includes(patient.type)&&(medic.side||'Crew')===(patient.side||'Crew');
 }
 function trauma(seats,onDamage) {
   const get = (id) => seats.get(id)?.p;
@@ -1314,11 +1314,12 @@ function room(storage = null, all = false, directory = []) {
   const roster = () => [...seats.values()].map((v) => v.p);
   const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .’'-]/gu, "").slice(0, 20);
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
-  const presets = { Spitter:[0,0,0], Zombie:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
+  const presets = { Spitter:[0,0,0], Lurker:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
     return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
   function deploy(m, restore = false) {
+    if(m.type==='Zombie')m={...m,type:'Lurker',name:m.name?.replace(/^Zombie/, 'Lurker')}
     const { x, y, type } = m;
     const sheet=m.sourceFile&&directory.find(a=>a.id===m.sourceFile);
     if(!restore&&m.sourceFile&&[...seats.values()].some(s=>s.file===m.sourceFile)){
@@ -1339,7 +1340,7 @@ function room(storage = null, all = false, directory = []) {
   }
   function setControl(n, watch = false, top = false) {
     const t = seats.get(n)?.p;
-    if (["Zombie","Cinderback","Spitter"].includes(t?.type) || !t || n !== 0 && !t.npc && !watch) return;
+    if (["Lurker","Cinderback","Spitter"].includes(t?.type) || !t || n !== 0 && !t.npc && !watch) return;
     control = n;
     preview = watch;
     overview = top;
@@ -1673,7 +1674,7 @@ function room(storage = null, all = false, directory = []) {
       if(t.dead||t.forcedSleep)return feedback('This actor is dead or under forced sleep.')
       if(m.step===1||m.step===-1)m.hp=Math.max(0,Math.min(4,t.health+m.step));
       if(m.hp>t.health&&t.noDamageHealing)return feedback('Food and water are required before healing.');
-      if(m.revive&&(t.health!==0||['Zombie','Spitter','Cinderback'].includes(t.type)))return;
+      if(m.revive&&(t.health!==0||['Lurker','Spitter','Cinderback'].includes(t.type)))return;
       if(!Number.isInteger(m.hp)||m.hp<0||m.hp>4)return
       if(t.health>m.hp){
         const damage=t.health-m.hp;
@@ -1826,12 +1827,16 @@ function room(storage = null, all = false, directory = []) {
     for(const z of roster()){
       if(!z.npc||!z.health||side(z)===side(source)||side(source)==='Neutral'||(z.deck||0)!==(source.deck||0)||
          (!overview&&!preview&&control===z.id))continue
-      const infected=['Zombie','Spitter','Cinderback'].includes(z.type)
+      const infected=['Lurker','Spitter','Cinderback'].includes(z.type)
       if(!infected&&!armedAI(z))continue
       const d=gapAI(z,source),range=radius*(infected?1.3:z.type==='Scout'?1.12:1)
       if(d>range||d>range*(visible137(z,source)?1:.42))continue
       const pos={x:source.x,y:source.y,until:now+4000}
-      if(infected){z.heard=pos;continue}
+      if(infected){
+        z.heard=pos
+        if(z.type==='Lurker'&&['gun','suppressed'].includes(kind))z.fright={...pos,until:now+4500}
+        continue
+      }
       const faint=kind==='step'&&d>range*.45&&!(z.suspectUntil>now)
       z.suspectUntil=now+2500
       z.reportSound={...pos,faint}
@@ -1943,7 +1948,7 @@ function room(storage = null, all = false, directory = []) {
       if(armedAI(t)){
         t.suspectUntil=now+15000
         if(!(t.contact?.id!=null&&t.contact.until>now))t.reportSound={x:pos.x,y:pos.y,until:now+4000}
-      }else if(['Zombie','Cinderback','Spitter'].includes(t.type)&&gapAI(t,street141.security)<520)
+      }else if(['Lurker','Cinderback','Spitter'].includes(t.type)&&gapAI(t,street141.security)<520)
         t.heard={...street141.security,until:now+9000}
     }
   }
@@ -1954,7 +1959,7 @@ function room(storage = null, all = false, directory = []) {
   }
   // Short local manoeuvres only. Never path to a live, unseen actor.
   const armedAI=t=>t.npc && ["Hostile","Patrol","Guard"].includes(t.mode) &&
-    !["Zombie","Cinderback","Spitter"].includes(t.type) && side(t)!=="Neutral" &&
+    !["Lurker","Cinderback","Spitter"].includes(t.type) && side(t)!=="Neutral" &&
     t.owned[t.slot] && !gadgetSlot(t.slot)
   const gapAI=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
   function laneAI(t,a,b){
@@ -2036,6 +2041,70 @@ function room(storage = null, all = false, directory = []) {
     for(let i=0;i<elapsed*.12;i++)move(t,input,-1)
     return true
   }
+  // Search walkable ground, including sideways exits from recesses.
+  function lurkerRoute(t, threat, destination){
+    const size=16,queue=[{x:t.x,y:t.y}],seen=new Set(['0,0'])
+    const startGap=gapAI(t,threat)
+    let best=null,bestGap=destination?gapAI(t,destination):startGap
+    for(let i=0;i<queue.length&&i<450;i++){
+      const p=queue[i]
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const x=p.x+dx*size,y=p.y+dy*size,key=Math.round((x-t.x)/size)+','+Math.round((y-t.y)/size)
+        if(seen.has(key))continue
+        seen.add(key)
+        if(!clearSpot(x,y,8)||!clearSpot((x+p.x)/2,(y+p.y)/2,8))continue
+        const next={x,y},gap=gapAI(next,threat)
+        if(!destination&&gap<Math.min(34,startGap))continue
+        next.first=p.first||{x,y}
+        const score=destination?gapAI(next,destination):gap
+        if(destination?score<bestGap:score>bestGap+2){best=next.first;bestGap=score}
+        if(destination?score<18:gap>startGap+70)return next.first
+        queue.push(next)
+      }
+    }
+    return best
+  }
+  function lurkerMove(t,point,speed,elapsed){
+    if(!point){t.vx=t.vy=0;return}
+    t.a=Math.atan2(point.y-t.y,point.x-t.x)
+    for(let i=0;i<elapsed*.12;i++)move(t,[Math.cos(t.a),Math.sin(t.a),speed],turn)
+  }
+  function lurkerThinks(t,enemy,now,elapsed){
+    if(t.packUntil>now&&roster().some(q=>q!==t&&q.health&&q.packUntil>now&&q.packId===t.packId&&gapAI(q,t)<240))return false
+    const call=t.answer
+    if(call&&call.until>now){
+      const caller=roster().find(q=>q.id===call.id&&q.health)
+      if(caller){
+        if(gapAI(t,caller)<78&&visible137(t,caller)){
+          for(const q of [t,caller]){q.packUntil=now+14000;q.packId=caller.id}
+          delete t.answer
+          return false
+        }
+        lurkerMove(t,lurkerRoute(t,caller,caller),102,elapsed)
+        return true
+      }
+    }
+    const fright=t.fright?.until>now?t.fright:null
+    if(enemy)t.watchPoint={x:enemy.x,y:enemy.y,until:now+3500}
+    const target=fright||enemy||(t.watchPoint?.until>now?t.watchPoint:null)
+    if(!target){t.vx=t.vy=0;return true}
+    const gap=gapAI(t,target)
+    if(fright||gap<112){
+      const exit=lurkerRoute(t,target,null)
+      lurkerMove(t,exit,126,elapsed)
+      if(!exit&&gap<112&&!t.called){
+        t.called=true
+        zombieSteps.push({x:t.x,y:t.y,deck:t.deck||0,scream:true})
+        for(const q of roster())if(q!==t&&q.type==='Lurker'&&q.health&&(q.deck||0)===(t.deck||0)&&gapAI(q,t)<(visible137(q,t)?540:290))
+          q.answer={id:t.id,until:now+16000}
+      }
+    }else{
+      t.called=false
+      t.a=Math.atan2(target.y-t.y,target.x-t.x)
+      lurkerMove(t,gap>228?lurkerRoute(t,target,target):null,48,elapsed)
+    }
+    return true
+  }
   const zombieSteps=[]
   function think(now) {
     if (now - clockAI < 48) return;
@@ -2058,6 +2127,7 @@ function room(storage = null, all = false, directory = []) {
           }
       }
       const enemy = roster().filter((q) => q.health && side(q) !== side(t) && side(q) !== "Neutral" && sees(t, q, roster(), fields) && noticeEnemy(t,q,now,elapsed)).sort((a, b) => d(a) - d(b))[0];
+      if(t.type==='Lurker'&&lurkerThinks(t,enemy,now,elapsed))continue
       if(turn<0&&armedAI(t)){
         if(enemy){
           if(side(t)==='Enemy'&&!enemy.npc&&t.mode==='Guard')triggerAlarm(enemy,'Guard report',now)
@@ -2069,19 +2139,19 @@ function room(storage = null, all = false, directory = []) {
       }
       let goal = t.mode === "Patrol" ? t.route[t.way || 0] : null;
       let speed=t.type==="Cinderback"?86:42
-      if(["Zombie","Spitter","Cinderback"].includes(t.type)){
+      if(["Lurker","Spitter","Cinderback"].includes(t.type)){
         if(enemy){
           t.lastSight={x:enemy.x,y:enemy.y,until:now+2800}
           t.chaseMs=Math.min(5500,(t.chaseMs||0)+elapsed)
         }else t.chaseMs=Math.max(0,(t.chaseMs||0)-elapsed)
-        if(t.type==="Zombie")speed=22+90*t.chaseMs/5500
+        if(t.type==="Lurker")speed=22+90*t.chaseMs/5500
         if(!enemy)goal=t.heard?.until>now?t.heard:t.lastSight?.until>now?t.lastSight:goal
         if(!goal&&!enemy)t.vx=t.vy=0
       }
       if (enemy && t.mode === "Civilian") goal = { x: 2 * t.x - enemy.x, y: 2 * t.y - enemy.y };
       else if (enemy && side(t) !== "Neutral") {
         t.a = Math.atan2(enemy.y - t.y, enemy.x - t.x);
-        if(["Cinderback","Zombie","Spitter"].includes(t.type)){
+        if(["Cinderback","Lurker","Spitter"].includes(t.type)){
           if(t.type==="Spitter" && d(enemy)>29 && d(enemy)<=175 && now>=(t.fireAt||0) && (turn<0||t.slow) && (enemy.deck||0)===(t.deck||0)){
             t.vx=t.vy=0;t.fireAt=now+4200;
             if(turn>=0)t.slow=false;
@@ -2119,7 +2189,7 @@ function room(storage = null, all = false, directory = []) {
         t.a = Math.atan2(goal.y - t.y, goal.x - t.x);
         const startDistance=t.distance||0
         for (let i = 0; i < elapsed * 0.12; i++) move(t, [Math.cos(t.a), Math.sin(t.a), speed], turn);
-        if(t.type==='Zombie'&&t.distance>startDistance){
+        if(t.type==='Lurker'&&t.distance>startDistance){
           t.stride=(t.stride||0)+t.distance-startDistance
           const running=speed>65, length=running?25:15
           if(t.stride>=length){t.stride%=length;zombieSteps.push({x:t.x,y:t.y,deck:t.deck||0,running})}
@@ -2513,16 +2583,16 @@ function room(storage = null, all = false, directory = []) {
         playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(directorItem):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
-        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ compatible:canFit(t.slot)&&!!t.owned[t.slot],weapon:kit[t.slot]?.name,life:t.cans?.[t.slot]?.life,awareness:awareness(t,now),intent:t.tactic?.kind,noise:t.sound?.at>now-1100?t.sound.r:0,id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Zombie","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
+        circuits:panels.map(({bit,label})=>({bit,label,on:!(grid.off&bit)})), units: players.map((t) => ({ compatible:canFit(t.slot)&&!!t.owned[t.slot],weapon:kit[t.slot]?.name,life:t.cans?.[t.slot]?.life,awareness:awareness(t,now),intent:t.tactic?.kind,noise:t.sound?.at>now-1100?t.sound.r:0,id: t.id, x: t.x, y: t.y, a: t.a, health: t.health,file:t.file200,dead:t.dead,bleed:t.bleed,suppressed:t.suppressed,prone:t.prone,forcedSleep:t.forcedSleep, side: side(t), mode: t.mode, type: t.type,...(["Lurker","Cinderback","Spitter"].includes(t.type)?{vx:t.vx,vy:t.vy,distance:t.distance,action:t.action&&{name:t.action.name,progress:t.action.progress}}:{}), slot: t.slot, ammo: t.ammo, route: t.route, npc: t.npc, watch: t.watch, slow: t.slow, left: t.left, fast: t.fast, stress: t.stress })) } : null;
       const footsteps=[]
       for(const z of zombieSteps){
-        const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.running?225:145
+        const dx=z.x-s.p.x,dy=z.y-s.p.y,d=Math.hypot(dx,dy),reach=z.scream?540:z.running?225:145
         if(d>=reach||!s.p.health)continue
         const muffled=(s.p.deck||0)!==z.deck||!visible137(s.p,z)
         const level=(1-d/reach)*(z.running?.65:.42)*(muffled?.28:1)
         if(level<.025)continue
         const bearing=Math.atan2(dy,dx)-s.p.a
-        footsteps.push({side:Math.sin(bearing),front:Math.cos(bearing),level,running:z.running,muffled})
+        footsteps.push({scream:z.scream,side:Math.sin(bearing),front:Math.cos(bearing),level,running:z.running,muffled})
       }
       ensureMags(s.p)
       client.send({ packing:packing(s.p),stealth:stealthState(s.p,now),footsteps,tractor:truck173&&{...truck173,log200:client.gm?truck173.log200:undefined,
@@ -2581,7 +2651,7 @@ function room(storage = null, all = false, directory = []) {
     player = Object.assign(soldier(id, all || !!npc), { fast: true, health: 4 - Math.max(0, Math.min(4, Number(actor?.damage) || 0)), stress: Math.max(0, Math.min(6, Number(actor?.stress) || 0)) }, profiles.get(key) || {}, npc || {});
     if (npc) {
       if(!npc.sourceFile||!npc.owned)player.owned = kit.map((_, i) => i === player.slot || i === 1);
-      if(["Zombie","Cinderback","Spitter"].includes(player.type)){
+      if(["Lurker","Cinderback","Spitter"].includes(player.type)){
         player.owned.fill(false);player.reserve.fill(0);player.loaded.fill(0);player.ammo=0;
       }
       calls[id] = npc.name;
@@ -2682,7 +2752,7 @@ function room(storage = null, all = false, directory = []) {
       }
     }
     // Legacy index zero supplied starter clothes. Only migrate that convention once.
-    if(rig173?.garments&&!player.clothing27&&!['Zombie','Spitter','Cinderback'].includes(player.type)){
+    if(rig173?.garments&&!player.clothing27&&!['Lurker','Spitter','Cinderback'].includes(player.type)){
       player.outfit={...player.outfit}
       for(const slot of ['torso','legs','feet'])if(!player.outfit[slot])player.outfit[slot]=3
       player.clothing27=true
@@ -3232,7 +3302,7 @@ function room(storage = null, all = false, directory = []) {
       if(storage?.drill&&!savedNPC){
         for(const [x,y] of [[720,619],[680,620],[644,680],[693,700]]){
           const id=uid
-          deploy({x,y,type:"Zombie",mode:"Hostile",side:"Enemy"})
+          deploy({x,y,type:"Lurker",mode:"Hostile",side:"Enemy"})
           if(seats.has(id))seats.get(id).p.a=Math.PI/2
         }
       }
