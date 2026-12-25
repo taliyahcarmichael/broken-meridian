@@ -1230,6 +1230,15 @@ function room(storage = null, all = false, directory = []) {
     }
   }
   function referee(m) {
+    if(m.op==='testLamp'&&storage?.generated&&!overview&&!preview&&m.n===control&&m.epoch===epoch){
+      const actor=seats.get(control)?.p
+      if(actor&&actor.health>0&&actor.power===0){
+        actor.power=50
+        note(actor,'GM test · Battery restored to 50%')
+        persist()
+      }
+      return
+    }
     if(m.op==='fleet200')return fleet200(m)
     const { x, y, op, n } = m, t = seats.get(n)?.p;
     if (op === "select") setControl(n, !!m.watch, !!m.top);
@@ -2164,7 +2173,11 @@ function room(storage = null, all = false, directory = []) {
         if (!p.health || p.suppressed) return;
         if (p.action?.name !== "vault" && Number.isFinite(m.a)) p.a = m.a;
         if (m.cmd === "lamp" || m.cmd === "nv") {
-          if (!p.power) return;
+          if (!p.power) {
+            note(p,p.bag?.cell?'Battery empty · Use a dry cell in inventory':'Battery empty · Dry cell required')
+            broadcast()
+            return
+          }
           if (m.cmd === "lamp") p.light = !p.light;
           else p.nv = !p.nv;
           broadcast();
