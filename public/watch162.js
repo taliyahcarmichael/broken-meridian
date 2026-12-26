@@ -24,11 +24,133 @@ function send(action){
  if(action==='open-field')action='combat'
  if(controls.open)controls.close()
  if(action==='garage')return openMotorPool({world,send,seat,conditions:()=>world})
- if(action==='diary'){
-  open('Player journal')
-  node('p','The pages are blank. Journal writing is coming in a future update.')
-  return
+ if(action==='diary')return fieldJournal()
+function fieldJournal(){
+ if(document.getElementById('logbook'))return
+ const d=document.createElement('dialog')
+ d.id='logbook';d.setAttribute('aria-label','Field journal')
+ d.innerHTML=`<style>
+@font-face{font-family:handBM;src:url(/caveat.woff)}
+#logbook{position:fixed;inset:0;margin:auto;padding:1.2%;width:min(94vw,102vh,920px);height: min(90vh,86vw,810px);max-height:95vh;box-sizing:border-box;color:#ecd095;background:repeating-linear-gradient(45deg,#130b0612 0 2px,transparent 2px 4px),linear-gradient(125deg,#835131,#381f13 48%,#64371c);border:5px ridge #8c5934;outline:1px dashed #bd8957;outline-offset:-10px;box-shadow:0 20px 60px #080503, inset 0 0 25px #160e08;font:14px monospace;container-type:inline-size}
+#logbook::backdrop{background:#0b0806bc}
+#logbook[open]{display:grid;grid-template-columns:24% 1fr;gap:2%}
+#logbook *{box-sizing:border-box;min-width:0}
+#logbook [hidden]{display:none!important}
+#logbook aside{display:flex;flex-direction:column;justify-content:space-evenly;padding:5%;background:linear-gradient(110deg,#454337,#22241d 60%,#39382d);border:4px ridge #67533a;box-shadow:3px 4px 5px #160b05;min-height:0;text-align:center}
+#logbook button,#logbook select{position:static;font:inherit;cursor:pointer;text-transform:uppercase;color:#efd59d;background:#302e22;border:2px outset #87724d;padding:.65cqw;box-shadow:0 2px #160f09;border-radius:0;letter-spacing:0}
+#logbook button:hover,#logbook button[aria-pressed=true]{color:#20180e;background:#d4a960}
+#logbook button:disabled{opacity:.48;cursor:default}
+#logbook aside,#logbook footer{font:clamp(9px,1.85cqw,17px) monospace}
+#logbook select{width:100%;background:#14180e;color:#ffce71}
+#logbook #dialJ{align-self:center;width:10cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#413929 48%,transparent 50%),repeating-conic-gradient(#18150e 0deg 6deg,#6b5840 6deg 10deg);box-shadow:0 0 0 .6cqw #16140f,0 0 0 .9cqw #9c7846,0 1.2cqw 1cqw #110d08;transition:transform .2s}
+#dialJ:before{content:'';display:block;margin:-55% auto 0;width:7%;height:42%;background:#ffda89}
+#logbook main{display:grid;place-items:stretch;container-type:normal;grid-template-rows:minmax(0,1fr) auto;gap:1.5cqw;height:100%;min-height:0;background:none;padding:0}
+#logbook section{position:relative;display:flex;flex-direction:column;background:linear-gradient(105deg,#d1ae75aa,#f6e2b7cc 32%,#ebd09a99),url(/stock.webp) center/cover,#dfc38c;box-shadow:inset 0 0 4cqw #77401570,2px 3px #896439,4px 6px #c6a770,6px 9px #3d2112;padding:4cqw 4cqw 2cqw;color:#362819;min-height:0}
+#logbook section:before{content:'';position:absolute;top:-.7cqw;left:6%;width:88%;height:3cqw;background:repeating-linear-gradient(90deg,transparent 0 9%,#301e0f 9% 9.6%,#ba995b 9.6% 10.4%,#38250e 10.4% 11%)}
+#logbook input,#logbook textarea{display:block;border:0;outline:none;color:#32271e;background:none;resize:none;width:100%;padding:0;box-shadow:none;text-transform:none;font: 3.7cqw/1.2 handBM,cursive;user-select:text}
+#logbook input{border-bottom:1px solid #78553588;font-weight:bold}
+#logbook .meta{display:flex;justify-content:space-between;font:1.65cqw monospace;color:#68482d;overflow-wrap:anywhere}
+#logbook .sheet{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#967751 transparent}
+#logbook textarea{font:3.05cqw/3.9cqw handBM,cursive;background:repeating-linear-gradient(transparent 0 calc(3.9cqw - 1px),#7f654337 calc(3.9cqw - 1px) 3.9cqw);overflow:hidden;height:100%;min-height:62cqw}
+#logbook canvas{position:absolute;top:0;left:0;width:100%;height:62cqw;pointer-events:none;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath fill='%23b95031' stroke='%23332418' d='M1 29L4 20 22 2 28 8 10 26Z'/%3E%3Cpath fill='%23edca88' d='M2 28L5 21 9 25Z'/%3E%3C/svg%3E") 1 29,crosshair}
+#logbook footer{display:flex;gap:.7cqw;align-items:center;justify-content:center;background:#321b10;padding:1cqw}
+#logbook footer button{flex:1}
+#logbook #penJ{background:linear-gradient(#df7551,#922d1e 48%,#602416);color:#ffe5ac;clip-path:polygon(0 50%,12% 0,100% 0,100% 100%,12% 100%)}
+#logbook footer button[aria-pressed=true]{box-shadow:0 0 0 2px #ffdb80;transform:translateY(-4px)}
+#logbook #listJ{overflow:auto;height:100%}
+#logbook #listJ button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #63462255;color:#402a19;box-shadow:none;background:none;text-transform:none;font:3cqw handBM,cursive;overflow-wrap:anywhere}
+#logbook #listJ button:hover{background:#82522325}
+#logbook output{font:1.8cqw monospace;color:#693619;overflow-wrap:anywhere}
+</style><aside><b>FIELD LOG</b><button id="dialJ" aria-label="Next journal" title="Turn to switch journals"></button><select aria-label="Journal"></select><button id="addJ">+ Entry</button><button id="idxJ">Index</button><button id="prevJ">‹ Back</button><button id="nextJ">Next ›</button><button id="starJ">Bookmark</button><button id="saveJ">Save</button><button id="endJ">Stow</button></aside>
+<main><section><div class="meta"><span id="dateJ"></span><span id="numJ"></span></div><input maxlength="80" aria-label="Entry title" placeholder="Untitled"><div class="sheet"><textarea aria-label="Journal notes" maxlength="4000" placeholder="Write here…" spellcheck="false"></textarea><canvas width="1000" height="1000" aria-label="Sketch"></canvas></div><div id="listJ" hidden></div><output role="status"></output></section><footer><button id="writeJ">Write</button><button id="penJ">Pencil</button><button id="eraseJ">Eraser</button><button id="undoJ">Undo</button><button id="soundJ">SFX</button></footer></main>`
+ document.body.append(d);d.showModal()
+ const el=s=>d.querySelector(s),btn=k=>el('#'+k+'J'),menu=el('select'),title=el('input'),note=el('textarea'),sheet=el('.sheet'),canvas=el('canvas'),g=canvas.getContext('2d'),status=el('output'),list=btn('list')
+ let books=[],book,pages=[],page,pos=-1,dirty=false,busy=false,mode='write',stroke,timer,fx=true,ac,last=0
+ function noise(turn=false){
+  if(!fx||!window.AudioContext||(!turn&&performance.now()-last<70))return
+  last=performance.now();ac??=new AudioContext();ac.resume()
+  const n=ac.createBuffer(1,Math.floor(ac.sampleRate*(turn?.28:.09)),ac.sampleRate),v=n.getChannelData(0)
+  for(let i=0;i<v.length;i++)v[i]=(Math.random()-.5)*Math.sin(Math.PI*i/v.length)*(turn?.18:.09)
+  const a=ac.createBufferSource(),f=ac.createBiquadFilter();a.buffer=n;f.type='bandpass';f.frequency.value=(turn?850:3700)+Math.random()*700;a.connect(f).connect(ac.destination);a.start()
  }
+ async function api(fields={}){
+  const r=await fetch('/api/dispatch',{method:'POST',headers:{Authorization:'Bearer '+seat,'Content-Type':'application/json'},body:JSON.stringify({op:'journal',...fields}),signal:AbortSignal.timeout(12000)})
+  const j=await r.json();if(!r.ok)throw Error(j.error||'Journal unavailable');return j
+ }
+ function controls(){
+  const edit=!!book?.edit&&!!page&&list.hidden
+  title.readOnly=note.readOnly=!edit
+  for(const k of ['write','pen','erase','undo','star','save'])btn(k).disabled=!edit
+  btn('add').disabled=!book?.edit;btn('prev').disabled=pos<=0;btn('next').disabled=pos>=pages.length-1
+  btn('star').textContent=page?.star?'★ Marked':'Bookmark'
+  btn('dial').style.transform='rotate('+menu.selectedIndex*42+'deg)'
+  btn('sound').setAttribute('aria-pressed',fx)
+  for(const k of ['write','pen','erase'])btn(k).setAttribute('aria-pressed',mode===k)
+  canvas.style.cursor=mode==='erase'?'cell':'';canvas.style.pointerEvents=edit&&mode!=='write'?'auto':'none'
+ }
+ function draw(l){
+  g.globalCompositeOperation=l[0]?'destination-out':'source-over';g.strokeStyle='#393025';g.lineWidth=l[0]?32:3;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(l[1],l[2]);g.lineTo(l[1]+.1,l[2]);for(let i=3;i<l.length;i+=2)g.lineTo(l[i],l[i+1]);g.stroke()
+ }
+ function paint(){g.clearRect(0,0,1000,1000);page.lines.forEach(draw)}
+ function fit(){note.style.height='auto';note.style.height=Math.max(sheet.clientHeight,note.scrollHeight)+'px'}
+ function show(p,i){
+  page=p;pos=i;mode='write';list.hidden=true;sheet.hidden=title.hidden=false
+  title.value=p?.title||'';note.value=p?.note||'';btn('date').textContent=p?[p.stamp,p.author].filter(Boolean).join(' · '):'Empty journal'
+  btn('num').textContent=p?'P. '+(i+1):'';status.textContent=book.edit?p?'':'Press + Entry to begin':'Read only'
+  g.clearRect(0,0,1000,1000);if(p)paint();fit();sheet.scrollTop=0;controls()
+ }
+ function change(){dirty=true;status.textContent='Unsaved';clearTimeout(timer);timer=setTimeout(()=>run(()=>{}),1200)}
+ async function save(){
+  if(!dirty)return
+  const result=await api({book:book.id,save:page})
+  page.rev=result.rev;page.author||=result.author;pages[pos]={...page,lines:undefined,note:undefined};dirty=false;status.textContent='Saved'
+ }
+ async function run(action){
+  if(busy||stroke)return
+  busy=true;clearTimeout(timer)
+  const focus=document.activeElement;d.querySelectorAll('button,input,textarea,select,canvas').forEach(x=>x.inert=true)
+  try{await save();await action()}catch(e){status.textContent=e.message;menu.value=book?.id||''}
+  finally{busy=false;d.querySelectorAll('button,input,textarea,select,canvas').forEach(x=>x.inert=false);if(d.open&&d.contains(focus))focus.focus({preventScroll:true});controls()}
+ }
+ async function loadBook(b){
+  const {pages:rows}=await api({book:b.id}),i=rows.length-1,p=i<0?null:await api({book:b.id,page:rows[i].page})
+  book=b;pages=rows;menu.value=b.id;show(p,i)
+ }
+ async function go(i){if(pages[i]){const p=await api({book:book.id,page:pages[i].page});show(p,i);noise(true)}}
+ menu.onchange=()=>run(()=>loadBook(books[menu.selectedIndex]))
+ btn('dial').onclick=()=>run(()=>loadBook(books[(menu.selectedIndex+1)%books.length]))
+ btn('add').onclick=()=>run(()=>{show({page:crypto.randomUUID(),rev:0,title:'',note:'',lines:[],star:false,stamp:[world?.date,world?.time].filter(Boolean).join(' ')},pages.length);noise(true);setTimeout(()=>title.focus(),0)})
+ btn('prev').onclick=()=>run(()=>go(pos-1));btn('next').onclick=()=>run(()=>go(pos+1))
+ btn('idx').onclick=()=>run(async()=>{
+  if(!book)return
+  if(!list.hidden)return loadBook(book)
+  pages=(await api({book:book.id})).pages
+  list.hidden=false;sheet.hidden=title.hidden=true;list.textContent=pages.length?'':'No entries yet'
+  btn('date').textContent='Index';btn('num').textContent='';status.textContent=''
+  pages.forEach((p,i)=>{const b=document.createElement('button');b.textContent=(p.star?'★ ':'')+(i+1)+'   '+p.stamp+'   '+(p.title||'Untitled')+'   '+(p.author||'');b.onclick=()=>run(()=>go(i));list.append(b)})
+ })
+ btn('star').onclick=()=>{page.star=!page.star;controls();change()}
+ btn('save').onclick=()=>{if(page&&!page.rev)dirty=true;run(()=>{})}
+ btn('end').onclick=()=>run(()=>d.close())
+ d.oncancel=e=>{e.preventDefault();btn('end').click()}
+ d.onclose=()=>{ac?.close();observer.disconnect();d.remove()}
+ d.onkeydown=e=>e.stopPropagation();d.oncontextmenu=e=>e.preventDefault()
+ btn('sound').onclick=()=>{fx=!fx;controls();noise()}
+ for(const k of ['write','pen','erase'])btn(k).onclick=()=>{mode=k;controls();if(k==='write')note.focus();else sheet.scrollTop=0}
+ btn('undo').onclick=()=>{if(page.lines.length){page.lines.pop();paint();change()}}
+ title.oninput=note.oninput=()=>{page.title=title.value;page.note=note.value;fit();noise();change()}
+ function point(e){
+  const r=canvas.getBoundingClientRect(),coord=x=>Math.max(0,Math.min(1000,Math.round(x*1000)))
+  stroke.push(coord((e.clientX-r.left)/r.width),coord((e.clientY-r.top)/r.height));draw(stroke.slice(0,1).concat(stroke.slice(stroke.length>3?-4:-2)));noise()
+ }
+ canvas.onpointerdown=e=>{if(stroke||e.button!==0)return;canvas.setPointerCapture(e.pointerId);stroke=[Number(mode==='erase')];point(e)}
+ canvas.onpointermove=e=>{if(stroke&&canvas.hasPointerCapture(e.pointerId))point(e)}
+ canvas.onlostpointercapture=()=>{if(stroke){page.lines.push(stroke);stroke=null;change()}}
+ const observer=new ResizeObserver(fit);observer.observe(sheet)
+ controls();status.textContent='Opening…'
+ run(async()=>{books=(await api()).books;books.forEach(b=>menu.add(new Option(b.name,b.id)));await loadBook(books.find(b=>b.edit&&b.id!=='crew')||books[0])})
+}
+
  if(action==='honours')return honours()
  if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()
