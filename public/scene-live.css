@@ -78,3 +78,11 @@ aside button img{flex-shrink:0}
 #cast::after{content:"";position:absolute;inset:auto 0 0;height:min(10%,72px);background:linear-gradient(transparent,#141611);pointer-events:none}
 #speech .row>div{display:flex;align-items:stretch;gap:3px;flex-wrap:wrap}
 #speech .row button{min-height:32px;line-height:1;align-items:center}
+
+/* One stationary radio signal across the backdrop and the whole cast. */
+#stage.radio .actor::after{content:none}
+#stage.radio::after{
+ content:"";position:absolute;inset:5px;z-index:1;pointer-events:none;
+ background:repeating-linear-gradient(transparent 0 3px,rgba(8,12,4,.16) 3px 4px)
+}
+#stage.radio #caption{z-index:2}
