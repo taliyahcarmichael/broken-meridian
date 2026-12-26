@@ -1314,20 +1314,30 @@ function room(storage = null, all = false, directory = []) {
   const roster = () => [...seats.values()].map((v) => v.p);
   const clean = (text) => String(text || "").replace(/[^\p{L}\p{N} .’'-]/gu, "").slice(0, 20);
   const modes = ["Manual", "Guard", "Patrol", "Hostile", "Civilian", "Passive"];
+  const npcLimit=40;
   const presets = { Ravager:[0,0,0], Spitter:[0,0,0], Lurker:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
     return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
+  function placementError(m, restore=false) {
+    const type=m.type==='Zombie'?'Lurker':m.type;
+    if(!Object.hasOwn(presets,type))return 'Unknown NPC template. Choose a creature or NPC from the list.';
+    if(roster().filter(t=>t.npc).length>=npcLimit)return 'Field limit reached ('+npcLimit+' NPCs). Stage or remove an NPC first.';
+    if(restore)return '';
+    if(m.sourceFile&&[...seats.values()].some(s=>s.file===m.sourceFile))return 'This actor is already in the field. Select the existing unit, or choose Generic NPC template.';
+    if(m.sourceFile&&!directory.some(a=>a.id===m.sourceFile))return 'Campaign actor unavailable. Reopen the field to refresh the roster.';
+    if(!clearSpot(m.x,m.y,type==='Ravager'?14:10))return 'Placement blocked by terrain, a vehicle or the map boundary. Choose open ground.';
+    if(roster().some(t=>Math.hypot(t.x-m.x,t.y-m.y)<(type==='Ravager'||t.type==='Ravager'?28:21)))return 'Too close to another token. Leave more room.';
+    return '';
+  }
   function deploy(m, restore = false) {
     if(m.type==='Zombie')m={...m,type:'Lurker',name:m.name?.replace(/^Zombie/, 'Lurker')}
-    const { x, y, type } = m;
+    const {x,y,type}=m;
     const sheet=m.sourceFile&&directory.find(a=>a.id===m.sourceFile);
-    if(!restore&&m.sourceFile&&[...seats.values()].some(s=>s.file===m.sourceFile)){
-      seats.get(0)?.send({report:'This actor is already in the field. Select the existing unit.'});return false
-    }
-    if(m.sourceFile&&!sheet&&!restore){seats.get(0)?.send({report:"Campaign actor unavailable. Reopen the workshop to refresh the roster."});return false}
-    if (!Object.hasOwn(presets, type) || !restore && (!clearSpot(x,y,type==="Ravager"?14:10) || roster().some(t=>Math.hypot(t.x-x,t.y-y)<(type==="Ravager"||t.type==="Ravager"?28:21))) || roster().filter((t) => t.npc).length >= 24) return;
-    if(!restore)while(stagedTokens.some(q=>q.id===uid)||removedTokens.some(q=>q.id===uid))uid++;
+    const error=placementError(m,restore);
+    if(error)return {error};
+    if(!restore)while(seats.has(uid)||stagedTokens.some(q=>q.id===uid)||removedTokens.some(q=>q.id===uid))uid++;
+    else if(!Number.isSafeInteger(m.id)||m.id<8||seats.has(m.id))return {error:'Token ID already in use.'};
     const [slot, vest, helmet] = presets[type], id = restore ? m.id : uid++;
     uid = Math.max(uid, id + 1);
     const entry = { id, x, y, type, bag: type === "Medic" ? { med: 4 } : {}, name: clean(m.name) || type + " " + (id - 7), side: ["Crew", "Neutral", "Enemy"].includes(m.side) ? m.side : "Enemy", mode: modes.includes(m.mode) ? m.mode : "Manual", slot, vest, helmet, route: [], npc: true };
@@ -1336,7 +1346,9 @@ function room(storage = null, all = false, directory = []) {
     if (agent) {
       seats.get(id).agent = agent;
       if (turn >= 0) order.push(id);
+      return {id,name:calls[id]};
     }
+    return {error:"NPC could not be created. Reopen the field and try again."};
   }
   function setControl(n, watch = false, top = false) {
     const t = seats.get(n)?.p;
@@ -1583,21 +1595,22 @@ function room(storage = null, all = false, directory = []) {
     }
     const feedback=message=>seats.get(0)?.send({report:message})
     const selected=Array.isArray(m.ids)?[...new Set(m.ids.slice(0,32))].map(id=>seats.get(id)?.p).filter(Boolean):t?[t]:[];
+    const placementFeedback=(message,placed=0)=>seats.get(0)?.send({report:message,placement:{ok:placed>0,placed,sourceFile:m.sourceFile||''}});
     if(op==='placeGroup'){
-      if(m.sourceFile||!Number.isInteger(m.count)||m.count<1||m.count>6||!Object.hasOwn(presets,m.type))return;
-      let placed=0;
+      if(m.sourceFile||!Number.isInteger(m.count)||m.count<1||m.count>6)return placementFeedback('Choose a generic NPC and a count from 1 to 6.');
+      let placed=0,reason='';
       for(let i=0;i<m.count;i++){
-        const before=seats.size;
-        deploy({...m,x:x+(i%3)*32,y:y+Math.floor(i/3)*32});
-        placed+=seats.size-before;
+        const result=deploy({...m,x:x+(i%3)*32,y:y+Math.floor(i/3)*32});
+        if(result.error)reason=result.error;
+        else placed++;
       }
-      return feedback(placed+' of '+m.count+' tokens placed.');
+      return placementFeedback(placed+' of '+m.count+' tokens placed.'+(reason?' '+reason:''),placed);
     }
     if(['hideTokens','remove','removeGroup'].includes(op)){
       const batch=[];
       for(const unit of selected){
         if(!unit.npc||unit.rider>=0||unit.carrying>=0||unit.drag||rig173?.seated(truck173,unit.id)||rig173?.held(truck173,unit.id))continue;
-        if(op==='hideTokens'&&(unit.sourceFile||stagedTokens.length>=24))continue;
+        if(op==='hideTokens'&&(unit.sourceFile||stagedTokens.length>=npcLimit))continue;
         if(control===unit.id)setControl(0,false,true);
         care.release(unit);unit.action=unit.watch=unit.push=null;unit.vx=unit.vy=0;
         batch.push(structuredClone(unit));seats.delete(unit.id);
@@ -1697,8 +1710,8 @@ function room(storage = null, all = false, directory = []) {
       else if(m.pose==='standing')t.prone=false
     }
     if (op === "place") {
-      const count=seats.size;if(deploy(m)===false)return;
-      if(count===seats.size)seats.get(0)?.send({report:roster().filter(p=>p.npc).length>=24?"Field limit reached (24 NPCs).":"Choose unoccupied open ground for this NPC."});
+      const result=deploy(m);
+      return placementFeedback(result.error||result.name+' placed.',result.error?0:1);
     }
     if (op === "move" && t && clearSpot(x,y,t.type==="Ravager"?14:10) && !t.action && t.rider < 0 && t.carrying < 0 && !t.drag) {
       if(t.hiddenIn!=null)revealBody(t)
@@ -1750,7 +1763,7 @@ function room(storage = null, all = false, directory = []) {
         const [w, h] = shapes[o.type];
         referee({ op: "paint", type: o.type,height:o.height,base:o.base, x: o.x + w / 2, y: o.y + h / 2 });
       }
-      for (const u of m.data.units.slice(0, 24)) {
+      for (const u of m.data.units.slice(0, npcLimit)) {
         const n2 = uid;
         deploy(u);
         if (seats.has(n2) && Array.isArray(u.route)) seats.get(n2).p.route = u.route.filter((q) => clearSpot(q.x, q.y)).slice(0, 12);
@@ -2676,7 +2689,7 @@ function room(storage = null, all = false, directory = []) {
       });
       const visibleIds = new Set(filtered.map((t) => t.id));
       const names = calls.map((name, n) => client.gm || visibleIds.has(n) ? name : "Unknown");
-      const desk = client.gm ? { overview, preview, control,removedCount:removedTokens.length,staged:stagedTokens.map(q=>({id:q.id,name:q.name})),hasCheckpoint:!!checkpoint,
+      const desk = client.gm ? { overview, preview, control,npcLimit,removedCount:removedTokens.length,staged:stagedTokens.map(q=>({id:q.id,name:q.name})),hasCheckpoint:!!checkpoint,
         playerStarts:grid.playerStarts||{},items:overview?loot.list.filter(t=>t.kind!=='ground'||Object.keys(t.stock).length||Object.keys(t.arms).length).map(directorItem):undefined,
         gates:gates.map((g,i)=>({id:g.id,name:g.name,x:g.x,y:g.y,w:g.w,h:g.h,
           open:!!(doors & (1<<i)),locked:!!(g.lock&&grid.locked),blocked:obstructed(i,doors,players)})),
@@ -2878,7 +2891,10 @@ function room(storage = null, all = false, directory = []) {
       receive(m) {
         if (!m || seats.get(id) !== s) return;
         if(m.cmd==="dialogue139"&&!npc)return dialogueCommand(s,m)
-        if(talk)return
+        if(talk){
+          if(gm&&m.cmd==='desk'&&['place','placeGroup'].includes(m.op))s.send({report:'End the active dialogue before placing NPCs.',placement:{ok:false,placed:0,sourceFile:m.sourceFile||''}});
+          return;
+        }
         if (gm && m.cmd === "desk") {
           referee(m);
           broadcast();
