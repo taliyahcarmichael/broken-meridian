@@ -101,12 +101,49 @@ function pulse(hz,duration,volume){
 }
 function stopKeys(){if(bus){bus.disconnect();bus=null}
 for(const key of keys)key.pause()}
+// Apply acting cues locally, retaining the original text in the shared log.
+function dialogueParts(line,raw){
+ const parts=[]
+ function add(text,action){
+  if(!text)return
+  const start=parts.at(-1)?.end||0
+  parts.push({text,start,end:start+text.length,action})
+ }
+ if(/^\/me\s+\S/i.test(raw))add(raw.replace(/^\/me\s+/i,''),true)
+ else{
+  let pos=0
+  for(const match of raw.matchAll(/(?<!\*)\*([^*\n]+)\*(?!\*)/g)){
+   if(!match[1].trim())continue
+   add(raw.slice(pos,match.index),false)
+   add(match[1],true)
+   pos=match.index+match[0].length
+  }
+  add(raw.slice(pos),false)
+ }
+ line.parts=parts
+ paintParts(line,parts,0,Infinity)
+ return line.textContent
+}
+function paintParts(target,parts,start,end){
+ const nodes=[]
+ for(const part of parts){
+  if(part.end<=start||part.start>=end)continue
+  const text=part.text.slice(Math.max(0,start-part.start),end-part.start)
+  if(part.action){
+   const em=document.createElement('em')
+   em.textContent=text
+   nodes.push(em)
+  }else nodes.push(document.createTextNode(text))
+ }
+ target.replaceChildren(...nodes)
+}
 function finishTyping(){
  clearTimeout(typingTimer)
  stopKeys()
  const line=caption.querySelector('.revealing')
  if(!line)return
- line.textContent=line.getAttribute('aria-label')
+ if(line.parts)paintParts(line,line.parts,0,Infinity)
+ else line.textContent=line.getAttribute('aria-label')
  line.classList.remove('revealing')
  line.removeAttribute('title')
  line.onclick=line.onkeydown=null
@@ -117,7 +154,7 @@ function reveal(line,text,delay=0){
  if(reduced.matches||document.hidden||window.frameElement?.hidden||!text)return
  const chars=Array.from(text)
  // Reserve the whole line so the ink and portrait stay still during typing.
- const shown=document.createTextNode(''),tail=document.createElement('span')
+ const shown=line.parts?document.createElement('span'):document.createTextNode(''),tail=document.createElement('span')
  tail.style.visibility='hidden'
  const cursor=document.createElement('i')
  cursor.className='caret'
@@ -139,8 +176,13 @@ function reveal(line,text,delay=0){
   if(document.hidden||window.frameElement?.hidden||reduced.matches)return finishTyping()
   const end=Math.min(chars.length,i+step)
   while(i<end)offset+=chars[i++].length
-  shown.data=text.slice(0,offset)
-  tail.textContent=text.slice(offset)
+  if(line.parts){
+   paintParts(shown,line.parts,0,offset)
+   paintParts(tail,line.parts,offset,Infinity)
+  }else{
+   shown.data=text.slice(0,offset)
+   tail.textContent=text.slice(offset)
+  }
   if(terminal){
    if(cursor.offsetTop+cursor.offsetHeight>line.scrollTop+line.clientHeight)line.scrollTop=cursor.offsetTop
    if(tick%2===1&&chars[i-1].trim())pulse(660+Math.random()*180,.043,.125)
@@ -182,11 +224,28 @@ function slideOut(){
 function floatLine(msg){
  const narrating=latest.theatre.delivery==='Narrate'
  const terminal=narrating&&$('#stage').matches('.cinematic,.conversation')
- const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating,terminal])
+ const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating,terminal,room.cue?.mode])
+ const changed=key!==lineStamp
  const conversation=$('#stage').matches('.conversation')
  if(!conversation||terminal)clearExit()
  const exiting=conversation&&!narrating&&!caption.hidden&&caption.matches('.terminal')&&!reduced.matches&&!document.hidden
  if(exiting)slideOut()
+ const ink=$('#speakerInk')
+ if(changed){
+  const previous=$('#stage .ink-trace')
+  previous?.remove()
+  if(conversation&&!narrating&&caption.matches('.anchored')&&!reduced.matches&&!document.hidden){
+   const trace=ink.cloneNode(false)
+   trace.removeAttribute('id')
+   trace.classList.add('ink-trace')
+   ink.before(trace)
+   const out=trace.animate([{opacity:.9},{opacity:0,transform:'scale(.92,.82)'}],{duration:155,fill:'forwards'})
+   out.onfinish=out.oncancel=()=>trace.remove()
+  }
+  for(const target of [ink,caption,...document.querySelectorAll('#cast img')])
+   for(const animation of target.getAnimations())if(animation.id==='ink-in')animation.cancel()
+  ink.style.removeProperty('--ink-art')
+ }
  caption.hidden=false
  const cls=terminal?'narration terminal':narrating?'narration':'bubble'
  if(key!==lineStamp){
@@ -206,9 +265,21 @@ function floatLine(msg){
   if(terminal)caption.style.removeProperty('--ink-art')
   else caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
   caption.innerHTML=(terminal?'<button class="transmitter" popovertarget="reader" title="Narration speed and volume">▸ NARRATOR ▾</button>':'<b>'+esc(msg.who.toUpperCase())+'</b>')+'<div tabindex="0">'+esc(msg.line)+'</div>'
-  if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,msg.line,exiting?330:0)
+  const text=conversation&&!narrating?dialogueParts(caption.lastChild,msg.line):msg.line
+  if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,text,exiting?330:0)
  }
  positionCaption()
+ if(changed&&conversation&&!narrating&&!reduced.matches&&!document.hidden){
+  const delay=exiting?270:0
+  const dir=caption.classList.contains('from-right')?-1:1
+  const move=(target,frames,duration)=>target?.animate(frames,{id:'ink-in',duration,delay,fill:'backwards',easing:'cubic-bezier(.2,.75,.3,1)'})
+  if(caption.matches('.anchored'))move(ink,[
+   {opacity:0,transform:'translateX('+(-dir*32)+'px) scale(.77,.72)'},
+   {opacity:1,transform:'scale(1.035,1.06)',offset:.68},
+   {opacity:1,transform:'none'}],390)
+  if(!exiting)move(caption,[{opacity:0,marginLeft:(-dir*16)+'px'},{opacity:1,marginLeft:'0px'}],240)
+  move($('#cast .voicing img'),[{translate:'0 0'},{translate:'0 -5px'},{translate:'0 0'}],480)
+ }
 }
 function positionCaption(){
  if(caption.hidden)return
@@ -221,6 +292,8 @@ function positionCaption(){
  // A pinned GM focus is independent of who delivered this line.
  const index=narration?-1:cast.findIndex(a=>a.key===latest.theatre.key)
  const actor=$('#cast').children[index]
+ const anchored=!!actor&&!narration&&stage.width>700&&cast.length<=2&&$('#stage').matches('.conversation')
+ caption.classList.toggle('anchored',anchored)
  const free=Math.max(0,space-caption.offsetHeight)
  let x=stage.width/2,y=free*(narration ? .66 : .23)
  if(actor){
@@ -238,12 +311,25 @@ function positionCaption(){
   }else{
    x=clamp(centre+side*(rect.width*.33+half))
    y=free*.16
+   if(anchored){
+    const img=actor.querySelector('img')
+    const height=img.naturalWidth?Math.min(rect.height,rect.width*img.naturalHeight/img.naturalWidth):rect.height
+    const width=img.naturalHeight?height*img.naturalWidth/img.naturalHeight:rect.width
+    x=clamp(centre+side*(width*.43+half))
+    y=Math.min(free*.72,Math.max(free*.12,rect.bottom-stage.top-top-height*.82-caption.offsetHeight*.4))
+   }
   }
   caption.classList.toggle('from-right',side<0)
  }else caption.classList.remove('from-right')
  if(caption.matches('.terminal')){
   y=free*.46
   if($('#stage').matches('.conversation'))x=Math.round(stage.width*.055)
+ }
+ if(anchored){
+  const ink=$('#speakerInk')
+  ink.classList.toggle('right',caption.matches('.from-right'))
+  if(!ink.style.getPropertyValue('--ink-art'))ink.style.setProperty('--ink-art',caption.style.getPropertyValue('--ink-art'))
+  Object.assign(ink.style,{left:(x-caption.offsetWidth/2)+'px',top:(top+y)+'px',width:caption.offsetWidth+'px',height:caption.offsetHeight+'px'})
  }
  caption.style.left=x+'px'
  caption.style.top=top+y+'px'
@@ -313,7 +399,7 @@ function render(){
    (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
   const src=preset?'/tom-'+preset+'.webp':picture(a)||'/scene-silhouette.svg'
   const flip=preset&&right===(preset==='natalia')
-  const classes=['actor',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'?'cutout':'soft']
+  const classes=['actor',mode==='Conversation'&&latest?.theatre.delivery!=='Narrate'&&latest?.theatre.key===a.key?'voicing':'',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'?'cutout':'soft']
   return '<button draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span></button>'
  }).join('')
  // Retain the portrait nodes across speaker changes so width transitions can reverse.
@@ -336,7 +422,7 @@ function speech(){
  const label=i>=0?name(i):latest?.speaker||'Narrator'
  if(!cast.some(a=>a.key===voice))voice=''
  const select=gm?'<select aria-label="Speaker"><option value="">Narrator</option>'+cast.map((a,j)=>'<option value="'+j+'" '+(voice===a.key?'selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select>':''
- $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
+ $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak… or *describe an action*')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
  if(active)$('#say input')?.focus()
  if(latest)floatLine({who:label,line:latest.text})
  else {clearExit();finishTyping();$('#reader').hidePopover?.();caption.hidden=true;lineStamp=''}

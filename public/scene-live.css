@@ -139,3 +139,20 @@ aside button img{flex-shrink:0}
 @media(prefers-reduced-motion:no-preference){
  :is(#caption,.departing).terminal div{animation:receive .22s ease-out}
 }
+
+/* The splash sits below the cutouts. Its lettering stays above them. */
+#speakerInk,.ink-trace{position:absolute;pointer-events:none;z-index:0}
+#speakerInk{display:none}
+#stage.conversation:has(#caption.anchored:not([hidden])) #speakerInk{display:block}
+#speakerInk::before,.ink-trace::before{content:'';position:absolute;inset:-79% -39% -79% -58%;background:var(--ink-art) center/100% 100% no-repeat}
+#speakerInk.right::before,.ink-trace.right::before{inset-inline:-39% -58%;transform:scaleX(-1)}
+#stage.conversation #caption.anchored::before{content:none}
+#stage.conversation #caption.bubble{z-index:2}
+#stage.conversation:has(#caption.anchored) #cast{z-index:1}
+#stage.conversation #caption.bubble em{color:#ebc48a;font-style:italic;font-family:Georgia,serif;letter-spacing:.015em}
+#stage.conversation #caption.bubble b{overflow-wrap:anywhere}
+#stage.conversation #cast .actor.voicing{filter:none}
+#stage.conversation #cast .actor.voicing img{filter:drop-shadow(0 0 5px #eeb56140)}
+@media(prefers-reduced-motion:no-preference){
+ #stage.conversation #cast .actor img{transition:filter .3s ease}
+}
