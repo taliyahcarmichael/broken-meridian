@@ -48,6 +48,9 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
  .spot[data-act=calendar] span{left:42%}
  .spot[data-act=road] span{left:65%}
  dialog{width:min(660px,94vw);max-height:92dvh;background:#191a14;color:#eddfc2;padding:18px;border:1px solid #d2ac6d;box-shadow:inset 0 0 0 4px #15150f,inset 0 0 0 5px #5a513b;overscroll-behavior:contain}
+ dialog.drafting{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0}
+ .drafting>.row{display:none}
+ .drafting .sheet,.drafting iframe{display:block;padding:0;width:100%;height:100%;border:0}
  dialog::backdrop{background:#060804cb}
  h2,h3{margin:6px 0;color:#edc888;text-transform:uppercase;letter-spacing:1px}
  h2{font-size:20px;margin-right:auto}
@@ -180,16 +183,38 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
   reset.onclick=()=>{for(const job of jobs)local(key+job,'');service()}
   sheet.append(reset,hint)
  }
- function plans(){
+ function notes(){
   page('plans')
   sheet.innerHTML='<div class="plan"></div><div class="row"></div>'
   for(const name of ['Vehicles','Weapons','Tools']){
    const tab=document.createElement('button');tab.textContent=name;tab.setAttribute('aria-pressed',String(name===project))
-   tab.onclick=()=>{project=name;plans()};sheet.firstElementChild.nextElementSibling.append(tab)
+   tab.onclick=()=>{project=name;notes()};sheet.firstElementChild.nextElementSibling.append(tab)
   }
   sheet.insertAdjacentHTML('beforeend','<p>Design notes only · No parts consumed or equipment changed.</p>')
   note('plan.'+project,project+' — design, parts and measurements')
  }
+ function plans(){
+  page('plans')
+  pane.classList.add('drafting')
+  const frame=document.createElement('iframe')
+  frame.title='Tinkering'
+  frame.src='/tinkering.html#'+prefix
+  sheet.append(frame)
+  frame.onload=()=>{
+   if(!frame.isConnected)return
+   frame.contentWindow.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();pane.close()}
+   })
+   frame.contentDocument.getElementById('exitDesk')?.addEventListener('click',()=>pane.close())
+   frame.contentDocument.getElementById('notes')?.addEventListener('click',()=>{
+    pane.classList.remove('drafting');notes()
+   })
+   frame.focus()
+  }
+ }
+ pane.addEventListener('close',()=>{
+  if(pane.classList.contains('drafting')){pane.classList.remove('drafting');sheet.replaceChildren()}
+ })
  function labels(){
   clearTimeout(intro)
   const on=$('.bay').classList.toggle('hints')
