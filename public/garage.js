@@ -29,7 +29,7 @@ window.openMotorPool=function({world,send,seat}){
  .bay{container-type:inline-size}
  .bay:after{content:'';position:absolute;pointer-events:none;left:82.53%;top:5.87%;width:12.12%;height:31.53%;
   transform-origin:0 0;transform:perspective(104cqw) rotateY(-45deg) scaleX(1.4142) skewY(-7.65deg);
-  background:linear-gradient(100deg,#daa45344,#ffba5020),url(/zarya.webp?v=2) center/100% 100%;
+  background:linear-gradient(100deg,#daa45344,#ffba5020),url(/zarya.webp?v=3) center/100% 100%;
   background-blend-mode:multiply;filter:sepia(.19) brightness(.87);box-shadow:inset 0 0 6px #432711aa}
  .bay:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 76% 77%,#080e18c9,transparent 43%);opacity:0;transition:opacity .25s}
  .bay.dim:before{opacity:1}
@@ -102,7 +102,7 @@ window.openMotorPool=function({world,send,seat}){
  function calendar(){
   page('calendar')
   const d=valid?new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+month,1)):null
-  sheet.innerHTML='<div class="calendar"><button class="print" data-act="zoom" aria-label="Toggle enlarged calendar artwork"><img src="/zarya.webp?v=2" alt="Zarya motor pool pinup"></button><div class="paper"><div>PORT SAVA • ЗАРЯ</div><strong></strong><div class="dates"></div><div class="row"><button data-act="prev" aria-label="Previous month">‹</button><button data-act="today">Today</button><button data-act="next" aria-label="Next month">›</button></div></div></div>'
+  sheet.innerHTML='<div class="calendar"><button class="print" data-act="zoom" aria-label="Toggle enlarged calendar artwork"><img src="/zarya.webp?v=3" alt="Zarya motor pool pinup"></button><div class="paper"><strong></strong><div class="dates"></div><div class="row"><button data-act="prev" aria-label="Previous month">‹</button><button data-act="today">Today</button><button data-act="next" aria-label="Next month">›</button></div></div></div>'
   if(!d){$('.paper').textContent='Campaign date unavailable';return}
   $('.paper strong').textContent=d.toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})
   const days=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
