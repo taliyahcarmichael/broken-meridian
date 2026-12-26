@@ -1698,6 +1698,28 @@ async function radioArchive(req,db,origin){
   return {file:a.id,name:a.name,int:f.INT,tech:f.Tech,books:books.filter(k=>Array.isArray(f.gear)&&f.gear.some(r=>Array.isArray(r)&&r[0]===k&&+r[1]>0&&r[3]!=='Stored'))}
  })
  const actor=roster.find(r=>r.file===b.file)
+ if(b.op==='journal'){
+  const shelf=has('bm_links')&&has('files')?(await q('SELECT DISTINCT f.id,f.name FROM files f JOIN bm_links l ON l.file=f.id WHERE l.crew=? ORDER BY f.name',crew).all()).results:[]
+  const books=[{id:'crew',name:'Expedition',edit:true},...shelf.map(a=>({...a,edit:actors.some(x=>x.id===a.id)}))]
+  await db.prepare('CREATE TABLE IF NOT EXISTS desk_pages(crew TEXT,book TEXT,page TEXT,rev INTEGER,data TEXT,author TEXT,PRIMARY KEY(crew,book,page))').run()
+  if(!b.book)return $({books})
+  const book=books.find(a=>a.id===b.book)
+  if(!book)return fail('Unknown journal',404)
+  if(b.save){
+   if(!book.edit)return fail('Read only',403)
+   const {page,rev,title,stamp,note,lines,star}=b.save
+   const data=JSON.stringify({title,stamp,note,lines,star:!!star})
+   if(typeof page!=='string'||!/^[-a-f0-9]{36}$/.test(page)||!Number.isSafeInteger(rev)||rev<0||typeof title!=='string'||title.length>80||typeof stamp!=='string'||stamp.length>64||typeof note!=='string'||note.length>4000||data.length>180000||!Array.isArray(lines)||lines.some(l=>!Array.isArray(l)||l.length<3||l.length%2!==1||![0,1].includes(l[0])||!l.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)))return fail('Page full. Undo a stroke or shorten the entry.')
+   const result=rev?await q('UPDATE desk_pages SET data=?,rev=rev+1 WHERE crew=? AND book=? AND page=? AND rev=?',data,crew,b.book,page,rev).run():await q('INSERT OR IGNORE INTO desk_pages VALUES(?,?,?,1,?,?)',crew,b.book,page,data,user.name).run()
+   if(!result.meta.changes)return fail('Page changed elsewhere. Copy your notes before reloading.',409)
+   return $({rev:rev+1,author:user.name})
+  }
+  if(b.page){
+   const row=await q('SELECT data,rev,author FROM desk_pages WHERE crew=? AND book=? AND page=?',crew,b.book,b.page).first()
+   return row?$({...JSON.parse(row.data),rev:row.rev,author:row.author,page:b.page}):fail('Page unavailable')
+  }
+  return $({pages:(await q("SELECT page,author,json_extract(data,'$.title') title,json_extract(data,'$.star') star,json_extract(data,'$.stamp') stamp FROM desk_pages WHERE crew=? AND book=? ORDER BY rowid",crew,b.book).all()).results})
+ }
  if(b.op==='issue'){
   if(!actor||!books.includes(b.book)||actor.books.includes(b.book))return fail('Select a new codebook and a linked character.')
   const a=actors.find(r=>r.id===b.file),f=JSON.parse(a.data)
