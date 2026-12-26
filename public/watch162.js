@@ -31,38 +31,103 @@ function fieldJournal(){
  d.id='logbook';d.setAttribute('aria-label','Field journal')
  d.innerHTML=`<style>
 @font-face{font-family:handBM;src:url(/caveat.woff)}
-#logbook{position:fixed;inset:0;margin:auto;padding:1.2%;width:min(94vw,102vh,920px);height: min(90vh,86vw,810px);max-height:95vh;box-sizing:border-box;color:#ecd095;background:repeating-linear-gradient(45deg,#130b0612 0 2px,transparent 2px 4px),linear-gradient(125deg,#835131,#381f13 48%,#64371c);border:5px ridge #8c5934;outline:1px dashed #bd8957;outline-offset:-10px;box-shadow:0 20px 60px #080503, inset 0 0 25px #160e08;font:14px monospace;container-type:inline-size}
-#logbook::backdrop{background:#0b0806bc}
-#logbook[open]{display:grid;grid-template-columns:24% 1fr;gap:2%}
-#logbook *{box-sizing:border-box;min-width:0}
+#logbook{position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(97vw,114dvh,1180px);height:auto;aspect-ratio:400/330;max-width:none;max-height:none;background:transparent center/100% 100% no-repeat;image-rendering:pixelated;container-type:inline-size;filter:drop-shadow(5px 12px 18px #080503ce);overflow:hidden}
+#logbook::backdrop{background:#090804ae;backdrop-filter:blur(3px)}
+#logbook *{box-sizing:border-box}
 #logbook [hidden]{display:none!important}
-#logbook aside{display:flex;flex-direction:column;justify-content:space-evenly;padding:5%;background:linear-gradient(110deg,#454337,#22241d 60%,#39382d);border:4px ridge #67533a;box-shadow:3px 4px 5px #160b05;min-height:0;text-align:center}
-#logbook button,#logbook select{position:static;font:inherit;cursor:pointer;text-transform:uppercase;color:#efd59d;background:#302e22;border:2px outset #87724d;padding:.65cqw;box-shadow:0 2px #160f09;border-radius:0;letter-spacing:0}
-#logbook button:hover,#logbook button[aria-pressed=true]{color:#20180e;background:#d4a960}
-#logbook button:disabled{opacity:.48;cursor:default}
-#logbook aside,#logbook footer{font:clamp(9px,1.85cqw,17px) monospace}
-#logbook select{width:100%;background:#14180e;color:#ffce71}
-#logbook #dialJ{align-self:center;width:10cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#413929 48%,transparent 50%),repeating-conic-gradient(#18150e 0deg 6deg,#6b5840 6deg 10deg);box-shadow:0 0 0 .6cqw #16140f,0 0 0 .9cqw #9c7846,0 1.2cqw 1cqw #110d08;transition:transform .2s}
-#dialJ:before{content:'';display:block;margin:-55% auto 0;width:7%;height:42%;background:#ffda89}
-#logbook main{display:grid;place-items:stretch;container-type:normal;grid-template-rows:minmax(0,1fr) auto;gap:1.5cqw;height:100%;min-height:0;background:none;padding:0}
-#logbook section{position:relative;display:flex;flex-direction:column;background:linear-gradient(105deg,#d1ae75aa,#f6e2b7cc 32%,#ebd09a99),url(/stock.webp) center/cover,#dfc38c;box-shadow:inset 0 0 4cqw #77401570,2px 3px #896439,4px 6px #c6a770,6px 9px #3d2112;padding:4cqw 4cqw 2cqw;color:#362819;min-height:0}
-#logbook section:before{content:'';position:absolute;top:-.7cqw;left:6%;width:88%;height:3cqw;background:repeating-linear-gradient(90deg,transparent 0 9%,#301e0f 9% 9.6%,#ba995b 9.6% 10.4%,#38250e 10.4% 11%)}
-#logbook input,#logbook textarea{display:block;border:0;outline:none;color:#32271e;background:none;resize:none;width:100%;padding:0;box-shadow:none;text-transform:none;font: 3.7cqw/1.2 handBM,cursive;user-select:text}
-#logbook input{border-bottom:1px solid #78553588;font-weight:bold}
-#logbook .meta{display:flex;justify-content:space-between;font:1.65cqw monospace;color:#68482d;overflow-wrap:anywhere}
+#logbook :is(aside,main,footer){display:contents}
+#logbook button,#logbook select{position:absolute;font:1.85cqw OrsaGrid,monospace;cursor:pointer;border:0;border-radius:0;padding:0;color:#f1d298;background:transparent;text-transform:uppercase;box-shadow:none;letter-spacing:0}
+#logbook button:hover,#logbook button:focus-visible{background:#ffce7229;color:#fff2b4;outline:1px solid #ffda8c}
+#logbook button:active{translate:0 .4cqw}
+#logbook button:disabled{opacity:.48;cursor:default;outline:none}
+#logbook aside b{position:absolute;left:6%;top:20%;width:14%;text-align:center;font:1.7cqw OrsaGrid;color:#eab970}
+#logbook #dialJ{left:7.5%;top:30.5cqw;width:10.7cqw;height:10.7cqw;border-radius:50%;background:radial-gradient(circle,#42392a 35%,#191611 39% 50%,transparent 52%),repeating-conic-gradient(#18150e 0deg 6deg,#6b5840 6deg 10deg);box-shadow:0 0 0 .5cqw #16140f,0 0 0 .75cqw #9c7846,0 1.2cqw 1cqw #110d08;transition:transform .2s}
+#dialJ:before{content:'';position:absolute;left:46%;top:9%;width:8%;height:35%;background:#ffda89}
+#logbook select{left:4%;top:44.5cqw;width:18%;height:3.5cqw;color:#ffce71;text-shadow:0 0 .5cqw #fd9734;background:#191d11;text-align:center;appearance:none}
+#logbook :is(#addJ,#idxJ,#prevJ,#nextJ){width:8.5%;height:5.5cqw;left:3.75%;top:50.25cqw}
+#logbook :is(#idxJ,#nextJ){left:13.25%}
+#logbook :is(#prevJ,#nextJ){top:57cqw}
+#logbook :is(#starJ,#endJ,#saveJ,#soundJ,#undoJ){background:#35281b;border:.45cqw outset #825e38;box-shadow:.35cqw .55cqw #190f0a;padding:.65cqw}
+#logbook #starJ{right:2%;top:19%;writing-mode:vertical-rl;background:#882f1b;height:19%;width:6%;text-align:center}
+#logbook #starJ[aria-pressed=true]{background:#bc5629}
+#logbook #endJ{right:2%;top:8%}
+#logbook #soundJ{left:5%;top:64cqw}
+#logbook #saveJ{left:13%;top:64cqw}
+#logbook #undoJ{left:85%;top:72.5cqw}
+#logbook section{position:absolute;left:31.5%;top:9cqw;width:56%;height:58cqw;display:flex;flex-direction:column;color:#412b18;min-height:0}
+#logbook .meta{display:flex;justify-content:space-between;font:1.65cqw OrsaGrid;height:2.5cqw;flex:none;overflow:hidden;text-transform:uppercase;color:#795032}
+#logbook input,#logbook textarea{display:block;border:0;outline:none;color:#32271e;background:none;resize:none;width:100%;padding:0;box-shadow:none;text-transform:none;font:bold 3.6cqw/4cqw handBM,cursive;user-select:text}
+#logbook input{height:5.5cqw;flex:none}
+#logbook :is(input,textarea)::placeholder{color:#73533899}
 #logbook .sheet{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#967751 transparent}
-#logbook textarea{font:3.05cqw/3.9cqw handBM,cursive;background:repeating-linear-gradient(transparent 0 calc(3.9cqw - 1px),#7f654337 calc(3.9cqw - 1px) 3.9cqw);overflow:hidden;height:100%;min-height:62cqw}
+#logbook textarea{font:3.12cqw/3.5cqw handBM,cursive;overflow:hidden;min-height:62cqw}
 #logbook canvas{position:absolute;top:0;left:0;width:100%;height:62cqw;pointer-events:none;touch-action:none;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath fill='%23b95031' stroke='%23332418' d='M1 29L4 20 22 2 28 8 10 26Z'/%3E%3Cpath fill='%23edca88' d='M2 28L5 21 9 25Z'/%3E%3C/svg%3E") 1 29,crosshair}
-#logbook footer{display:flex;gap:.7cqw;align-items:center;justify-content:center;background:#321b10;padding:1cqw}
-#logbook footer button{flex:1}
-#logbook #penJ{background:linear-gradient(#df7551,#922d1e 48%,#602416);color:#ffe5ac;clip-path:polygon(0 50%,12% 0,100% 0,100% 100%,12% 100%)}
-#logbook footer button[aria-pressed=true]{box-shadow:0 0 0 2px #ffdb80;transform:translateY(-4px)}
+#logbook footer :is(#penJ,#writeJ,#eraseJ){font-size:0;left:32%;width:41%;height:3.5cqw;top:70.5cqw}
+#logbook footer #penJ{top:74cqw}
+#logbook footer #eraseJ{left:75%;width:8%;top:71.5cqw;height:5cqw}
+#logbook footer button[aria-pressed=true]{outline:1px solid #ffcf79;background-color:#ffbf5329}
+#logbook #soundJ[aria-pressed=false]{text-decoration:line-through}
+#logbook output{font:1.55cqw OrsaGrid;color:#693619;overflow-wrap:anywhere;padding-top:.6cqw}
 #logbook #listJ{overflow:auto;height:100%}
 #logbook #listJ button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #63462255;color:#402a19;box-shadow:none;background:none;text-transform:none;font:3cqw handBM,cursive;overflow-wrap:anywhere}
 #logbook #listJ button:hover{background:#82522325}
-#logbook output{font:1.8cqw monospace;color:#693619;overflow-wrap:anywhere}
-</style><aside><b>FIELD LOG</b><button id="dialJ" aria-label="Next journal" title="Turn to switch journals"></button><select aria-label="Journal"></select><button id="addJ">+ Entry</button><button id="idxJ">Index</button><button id="prevJ">‹ Back</button><button id="nextJ">Next ›</button><button id="starJ">Bookmark</button><button id="saveJ">Save</button><button id="endJ">Stow</button></aside>
+
+</style><aside><b>FIELD LOG</b><button id="dialJ" aria-label="Next journal" title="Turn to switch journals"></button><select aria-label="Journal"></select><button id="addJ">+ Add</button><button id="idxJ">Index</button><button id="prevJ">Back</button><button id="nextJ">Next</button><button id="starJ">Bookmark</button><button id="saveJ">Save</button><button id="endJ">Stow</button></aside>
 <main><section><div class="meta"><span id="dateJ"></span><span id="numJ"></span></div><input maxlength="80" aria-label="Entry title" placeholder="Untitled"><div class="sheet"><textarea aria-label="Journal notes" maxlength="4000" placeholder="Write here…" spellcheck="false"></textarea><canvas width="1000" height="1000" aria-label="Sketch"></canvas></div><div id="listJ" hidden></div><output role="status"></output></section><footer><button id="writeJ">Write</button><button id="penJ">Pencil</button><button id="eraseJ">Eraser</button><button id="undoJ">Undo</button><button id="soundJ">SFX</button></footer></main>`
+ function folio(c){
+ c.width=400;c.height=330
+ const p=c.getContext('2d'),r=(x,y,w,h,a)=>{p.fillStyle='#'+a;p.fillRect(x,y,w,h)}
+ let s=378
+ const rnd=n=>Math.floor(((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)*n)
+ function plate(x,y,w,h,a,b,t){
+ r(x+2,y+3,w,h,'160e09');r(x,y,w,h,'21150e');r(x+1,y+1,w-2,h-2,b);r(x+2,y+2,w-4,h-5,t);r(x+3,y+4,w-6,h-9,a)
+ }
+ function bolt(x,y){r(x-3,y-2,7,6,'140e09');r(x-2,y-3,5,6,'ab804c');r(x-2,y-1,5,4,'604327');r(x-2,y-1,5,1,'251911')}
+ plate(19,11,369,310,'69361e','3c1f12','a66032')
+ for(let i=27;i<380;i+=5)for(let y of [17,314])r(i,y,3,1,'be8750')
+ for(let i=21;i<314;i+=5)for(let x of [25,381])r(x,i,1,3,'bd814a')
+ for(let x of [29,376])for(let y of [22,311])bolt(x,y)
+ for(let i=0;i<2;i++)plate(106+i*2,28-i*2,255,262,'b89964','674329','ebcd94')
+ r(113,23,251,259,'e1c48e')
+ for(let i=0;i<850;i++){
+ let x=rnd(251),y=rnd(259),edge=Math.min(x,y,250-x,258-y)
+ if(edge<rnd(19))r(113+x,23+y,1+rnd(4),1+rnd(3),'86512a30')
+ }
+ for(let y=69;y<269;y+=14)r(126,y,224,1,'785c3c36')
+ r(126,54,224,1,'78492996')
+ for(let x=137;x<360;x+=39){
+ r(x-3,30,7,4,'614126');r(x-2,9,4,23,'271a11');r(x-1,10,2,21,'bc9054');r(x-1,16,2,6,'fce1a2')
+ }
+ for(let x of [7,81]){plate(x+7,6,7,47,'4e4331','2f2418','918060');for(let j=0;j<9;j++)r(x+7,9+j*3,7,1,'191510')}
+ plate(3,42,97,242,'332e24','14120e','836443')
+ plate(8,47,87,231,'39392c','141511','625b40')
+ for(let x of [14,89])for(let y of [53,271])bolt(x,y)
+ plate(22,51,59,31,'1c1b13','14120d','756045')
+ for(let x=26;x<78;x+=3)r(x,57,1,x%2?4:7,'c49452')
+ r(57,55,2,10,'ec6536')
+ for(let y=88;y<111;y+=4)r(23,y,57,2,'161611')
+ for(let i=0;i<36;i++){let a=i*Math.PI/18;r(Math.round(51+26*Math.sin(a)),Math.round(143+26*Math.cos(a)),2,2,'bb945e')}
+ for(let j=0;j<4;j++)plate(15+j%2*38,201+Math.floor(j/2)*27,34,22,'33291d','100f0b','856749')
+ plate(12,174,79,22,'1c2115','12110c','846540')
+ for(let y of [104,273]){plate(0,y,103,16,'804526','402214','ad6437');for(let x=4;x<100;x+=5)r(x,y+5,3,1,'d79451')}
+ plate(109,277,262,41,'713d24','351c0f','ae683a')
+ for(let x=118;x<366;x+=5)r(x,312,3,1,'cf9356')
+ for(let j=0;j<2;j++){
+ let y=285+j*14
+ r(140,y+2,147,7,'30190f');r(143,y,142,7,j?'8b2414':'191917');r(145,y+1,137,2,j?'e25b2b':'5f5b49');r(272,y,8,7,'bf9253');r(281,y,7,7,j?'cb9671':'392812')
+ for(let i=0;i<10;i++)r(133+i,y+3-Math.floor(i/3),1,1+2*Math.floor(i/3),i<4?'241a10':'e4b875')
+ }
+ for(let x of [169,251])plate(x,279,10,30,'522d1b','291609','95512a')
+ plate(302,288,27,15,'b58969','653722','e2b88c');r(317,291,10,8,'753323')
+ for(let i=0;i<3500;i++){let x=rnd(380),y=rnd(303)+13;if(x>110&&x<364&&y<277||x<22&&(y<44||y>289))continue;r(x,y,rnd(4)+1,1,rnd(2)?'efb46b27':'08040239')}
+ const im=p.getImageData(0,0,400,330),v=im.data
+ for(let i=0;i<v.length;i+=4){let x=i/4%400,y=i/1600|0,k=(rnd(15)-7)+(Math.sin(x*.15+y*.05)+Math.sin(y*.18)) *3
+ if(x>112&&x<364&&y>22&&y<277)k-=Math.max(0,15-Math.min(x-113,364-x,y-23,277-y))*2
+ for(let z=0;z<3;z++)v[i+z]+=k}
+ p.putImageData(im,0,0)
+}
+
+ const backing=document.createElement('canvas');folio(backing);d.style.backgroundImage='url('+backing.toDataURL()+')'
  document.body.append(d);d.showModal()
  const el=s=>d.querySelector(s),btn=k=>el('#'+k+'J'),menu=el('select'),title=el('input'),note=el('textarea'),sheet=el('.sheet'),canvas=el('canvas'),g=canvas.getContext('2d'),status=el('output'),list=btn('list')
  let books=[],book,pages=[],page,pos=-1,dirty=false,busy=false,mode='write',stroke,timer,fx=true,ac,last=0
@@ -78,11 +143,12 @@ function fieldJournal(){
   const j=await r.json();if(!r.ok)throw Error(j.error||'Journal unavailable');return j
  }
  function controls(){
+  btn('star').setAttribute('aria-pressed',!!page?.star)
   const edit=!!book?.edit&&!!page&&list.hidden
   title.readOnly=note.readOnly=!edit
   for(const k of ['write','pen','erase','undo','star','save'])btn(k).disabled=!edit
   btn('add').disabled=!book?.edit;btn('prev').disabled=pos<=0;btn('next').disabled=pos>=pages.length-1
-  btn('star').textContent=page?.star?'★ Marked':'Bookmark'
+  btn('star').textContent=page?.star?'Marked':'Bookmark'
   btn('dial').style.transform='rotate('+menu.selectedIndex*42+'deg)'
   btn('sound').setAttribute('aria-pressed',fx)
   for(const k of ['write','pen','erase'])btn(k).setAttribute('aria-pressed',mode===k)
@@ -94,9 +160,10 @@ function fieldJournal(){
  function paint(){g.clearRect(0,0,1000,1000);page.lines.forEach(draw)}
  function fit(){note.style.height='auto';note.style.height=Math.max(sheet.clientHeight,note.scrollHeight)+'px'}
  function show(p,i){
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el('section').animate([{opacity:.3,transform:'translateY(-1cqw)'},{opacity:1,transform:'none'}],{duration:180})
   page=p;pos=i;mode='write';list.hidden=true;sheet.hidden=title.hidden=false
   title.value=p?.title||'';note.value=p?.note||'';btn('date').textContent=p?[p.stamp,p.author].filter(Boolean).join(' · '):'Empty journal'
-  btn('num').textContent=p?'P. '+(i+1):'';status.textContent=book.edit?p?'':'Press + Entry to begin':'Read only'
+  btn('num').textContent=p?'P. '+(i+1):'';status.textContent=book.edit?p?'':'Press + Add to begin':'Read only'
   g.clearRect(0,0,1000,1000);if(p)paint();fit();sheet.scrollTop=0;controls()
  }
  function change(){dirty=true;status.textContent='Unsaved';clearTimeout(timer);timer=setTimeout(()=>run(()=>{}),1200)}
@@ -147,6 +214,8 @@ function fieldJournal(){
  canvas.onpointermove=e=>{if(stroke&&canvas.hasPointerCapture(e.pointerId))point(e)}
  canvas.onlostpointercapture=()=>{if(stroke){page.lines.push(stroke);stroke=null;change()}}
  const observer=new ResizeObserver(fit);observer.observe(sheet)
+ for(const k of ['write','pen','erase'])btn(k).title=btn(k).textContent
+ btn('dial').onwheel=e=>{e.preventDefault();if(books.length)run(()=>loadBook(books[(menu.selectedIndex+Math.sign(e.deltaY)+books.length)%books.length]))}
  controls();status.textContent='Opening…'
  run(async()=>{books=(await api()).books;books.forEach(b=>menu.add(new Option(b.name,b.id)));await loadBook(books.find(b=>b.edit&&b.id!=='crew')||books[0])})
 }
