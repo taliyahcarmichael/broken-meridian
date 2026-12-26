@@ -33,7 +33,7 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
   background:linear-gradient(100deg,#daa45344,#ffba5020),var(--poster) center/100% 100%;
   background-blend-mode:multiply;filter:sepia(.19) brightness(.87);box-shadow:inset 0 0 6px #432711aa}
  .drawing,canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
- .spot{z-index:1;position:absolute;padding:0;border:0}
+ canvas{z-index:1}.spot{z-index:2;position:absolute;padding:0;border:0}
  .spot,.spot:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent}
  .spot span{position:absolute;left:50%;top:50%;translate:-50% -50%;color:#ffe2a5;background:#10120ef5;border:1px solid #deac62;padding:7px;font-size:clamp(10px,1.18cqw,17px);white-space:nowrap;opacity:0;pointer-events:none}
  .spot:is(:hover,:focus-visible) span,.hints span{opacity:1;z-index:5}
@@ -222,7 +222,46 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
  const lights={lamp:local('lamp')!=='off',strip:local('strip')!=='off'}
  let running=0,visible=false,previous=-100,clock=0,lastSky='',lastFrame=0
  const windows=new Path2D('M0 0H60L172 54V190L151 250H133L120 231L105 240L104 254H0Z M246 48L325 77V112L246 125Z M327 0H518L408 65Z')
- const pools=new Path2D('M0 591L90 586L119 577L213 582L171 591L254 607L130 639L83 651L96 675L48 706L0 688Z M502 511L571 486L615 516L550 571L510 554Z M365 609L452 599L440 655L355 678Z')
+ // Keep the ambient pass separate from moving particles.
+ const shade=document.createElement('canvas')
+ shade.width=650;shade.height=366
+ const light=shade.getContext('2d')
+ let lightKey=''
+ function exposure(night,overcast){
+  const key=[night,overcast,lights.lamp,lights.strip].join()
+  if(key!==lightKey){
+   lightKey=key
+   light.setTransform(.5,0,0,.5,0,0)
+   light.clearRect(0,0,1300,732)
+   light.fillStyle=night?'#040813c8':overcast?'#060b159e':'#080b1185'
+   light.fillRect(0,0,1300,732)
+   function reveal(x,y,w,h,strength){
+    light.save()
+    light.globalCompositeOperation='destination-out'
+    light.translate(x,y);light.scale(w,h)
+    const fade=light.createRadialGradient(0,0,0,0,0,1)
+    fade.addColorStop(0,'rgba(0,0,0,'+strength+')')
+    fade.addColorStop(.45,'rgba(0,0,0,'+strength*.53+')')
+    fade.addColorStop(1,'rgba(0,0,0,0)')
+    light.fillStyle=fade;light.fillRect(-1,-1,2,2)
+    light.restore()
+   }
+   if(lights.lamp){
+    reveal(975,510,426,302,.87)
+    reveal(989,394,119,78,.98)
+    reveal(1150,255,185,260,.38)
+   }
+   if(lights.strip){
+    reveal(709,228,320,270,.91)
+    reveal(715,186,156,47,.98)
+    reveal(591,451,240,167,.28)
+   }
+   for(const x of [27,245])reveal(x,339,92,77,.97)
+   reveal(88,119,379,401,night ? .26:.68)
+   reveal(119,605,280,130,night ? .16:.44)
+  }
+  ctx.drawImage(shade,0,0,1300,732)
+ }
  const panes=new Path2D('M30 0V253 M117 29V246 M176 53V193 M0 23L174 86 M0 84L174 134 M0 142L174 178 M0 209L155 227 M0 0L178 58')
  ctx.setTransform(fx.width/1300,0,0,fx.height/732,0,0)
  function glow(x,y,w,h,color){
@@ -257,15 +296,15 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
    }
   }
   ctx.lineWidth=5;ctx.strokeStyle='#150f10a0';ctx.stroke(panes);ctx.restore()
-  ctx.save();ctx.clip(pools)
-  if(night||rain||snow){ctx.fillStyle=night?'#101628aa':'#293b565e';ctx.fillRect(0,470,650,262)}
+  // Glints follow the painted window reflection. Never fill or clip a floor polygon.
+  ctx.save()
   ctx.globalCompositeOperation='lighter'
-  for(let i=0;i<85;i++){
-   const x=[55,142,565,403][i%4]+Math.sin(i*33)*29+Math.sin(t*2+i)*4
-   const y=[637,619,530,626][i%4]+Math.sin(i*18)*34
-   ctx.globalAlpha=(.12+.11*Math.sin(i+t*(rain?4:1.6)))*(x>480&&!lights.strip ? .2 : 1)
-   ctx.fillStyle=x>480?'#cefbb0':night||rain?'#86b8e5':'#ffb959'
-   ctx.fillRect(x,y,5+10*(1+Math.sin(t+i)),1+i%3)
+  for(let i=0;i<36;i++){
+   const right=i%3===0
+   const x=(right?136:53)+Math.sin(i*14)*18+Math.sin(t*1.4+i)*2
+   const y=(right?622:636)+Math.cos(i*21)*(right?11:17)
+   ctx.globalAlpha=(.095+.085*Math.sin(t*(rain?3:1.15)+i))*(night ? .45:1)
+   glow(x,y,8+4*Math.cos(t+i),1.6,night||rain?'#86b8e5':'#ffd88f')
   }
   ctx.restore()
   if(!lights.lamp){
@@ -279,7 +318,7 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
    ctx.fillStyle='#38413b';ctx.fill(new Path2D('M643 183L776 177L783 188L648 194Z'))
    glow(554,524,135,79,'#080f18ac')
   }else glow(710,190,152,39,'#dbffbf26')
-  if(!lights.lamp&&!lights.strip){ctx.fillStyle='#060d1c42';ctx.fillRect(0,0,1300,732)}
+  exposure(night,rain||snow||dust||sky==='Cloudy')
   if(reduced.matches)return
   for(let i=0;i<8;i++){
    const desk=i<4
