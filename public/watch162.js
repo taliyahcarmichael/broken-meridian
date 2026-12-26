@@ -66,6 +66,7 @@ editor.innerHTML=`<style>
 #sitesForm{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #sitesForm section{display:grid;gap:10px;align-content:start;background:#19272b;padding:15px;min-width:0;border-top:2px solid #77a7a7}
 #sitesForm b{color:#edc689;letter-spacing:1px}
+#sitesForm [hidden]{display:none!important}
 #sitesForm label{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center}
 #sitesForm :is(input,select,button){box-sizing:border-box;min-width:0;width:100%;background:#0f191e;color:#f1e5d1;border:1px solid #455a60;padding:9px;font:inherit;accent-color:#d9aa64}
 #sitesForm button{background:#273d43;cursor:pointer}
@@ -84,7 +85,9 @@ editor.innerHTML=`<style>
 <form id="sitesForm"><div><b>FIELD OFFICE / SCENES</b><button type="button" id="closeSite">Close ×</button></div>
 <section><b>NEW SCENE</b>
 <label>Name<input name="title" maxlength="48" placeholder="Use type and seed"></label>
-<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Roadside diner</option><option>Warehouse</option><option>Roadside store</option></select></label>
+<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Roadside diner</option><option>Warehouse</option><option>Roadside store</option><option>Forest</option></select></label>
+<label id="forestSize" hidden>Map size<select name="mapSize"><option value="256">256 × 256 tiles</option><option value="512" selected>512 × 512 tiles</option><option value="1024">1024 × 1024 tiles</option><option value="2048">2048 × 2048 tiles</option></select></label>
+<small id="forestHint" hidden>Streamed wilderness · 32 × 32 tile chunks. Ground and trees regenerate from the seed. Clutter controls vegetation density.</small>
 <label>Seed<div><input name="seed" type="number" min="0" max="4294967295" placeholder="Random"><button type="button" id="rollSeed">Auto seed</button></div></label>
 <label>History<select name="history"><option>Abandoned</option><option>Ransacked</option><option>Occupied</option><option>Siege</option></select></label>
 <label>Encounter<select name="encounter"><option>Empty</option><option>By history</option><option>Survivors</option><option>Raiders</option><option>Infected</option></select></label>
@@ -96,6 +99,15 @@ editor.innerHTML=`<style>
 document.body.append(editor)
 const form=$('#sitesForm'),saved=form.elements.saved,notice=form.querySelector('output'),removeSite=$('#removeSite')
 let siteList=[],activeSite,armed
+function forestSettings(){
+ const isForest=form.elements.type.value==='Forest'
+ for(const id of ['forestSize','forestHint'])document.getElementById(id).hidden=!isForest
+ for(const name of ['history','encounter','supplies','wear']){
+  const el=form.elements[name];el.closest('label').hidden=isForest;el.disabled=isForest
+ }
+}
+form.elements.type.onchange=forestSettings;forestSettings()
+
 const randomSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 $('#rollSeed').onclick=()=>{form.elements.seed.value=randomSeed();resetDelete();notice.textContent='New seed selected.'}
 for(const range of form.querySelectorAll('[type=range]')){

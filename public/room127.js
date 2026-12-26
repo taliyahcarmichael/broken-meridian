@@ -16,6 +16,13 @@ function wall(x, y, w, h) {
 }
 const street141=globalThis.activeMarket141;
 width=street141?.width||width;height=street141?.height||height;
+function nearBlocks(x,y,r=32){
+ return street141?.streamed?blocks.concat(street141.nearby(x-r,y-r,x+r,y+r)):blocks
+}
+function rayBlocks(x,y,dx,dy,len){
+ return street141?.streamed?blocks.concat(street141.rayNearby(x,y,dx,dy,len)):blocks
+}
+
 const rig173=street141?.tractor;let truck173
 if(street141)street141.build(wall,prop);else{
 wall(256, 48, 720, 16);
@@ -94,7 +101,7 @@ function step(p, dx, dy, speed) {
   for (const axis of ["x", "y"]) {
     const v = axis === "x" ? "vx" : "vy";
     p[axis] += p[v] * dt;
-    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.line===p.id&&Math.hypot(p.x-886,p.y-738)>570||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || blocks.some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
+    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.line===p.id&&Math.hypot(p.x-886,p.y-738)>570||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || nearBlocks(p.x,p.y).some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
       p[axis] = axis === "x" ? x : y;
       p[v] = 0;
     }
@@ -129,8 +136,9 @@ function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0){
  if(typeof z==='boolean'){z=z?160:0;to=z}
  const dx=Math.cos(a)||1e-10,dy=Math.sin(a)||1e-10,slope=(to-z)/Math.max(.001,max)
  let end=Math.min(max,((dx>0?width-14:14)-x)/dx,((dy>0?height-14:14)-y)/dy),face=0
- for(let i=0;i<blocks.length;i++){
-  const b=blocks[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
+ const candidates=rayBlocks(x,y,dx,dy,Math.max(0,end))
+ for(let i=0;i<candidates.length;i++){
+  const b=candidates[i],x1=(b[0]-x)/dx,x2=x1+b[2]/dx,y1=(b[1]-y)/dy,y2=y1+b[3]/dy
   let lo=Math.max(Math.min(x1,x2),Math.min(y1,y2)),hi=Math.min(Math.max(x1,x2),Math.max(y1,y2))
   if(hi<lo||hi<=0||lo>end)continue
   const top=top137(b),base=b[6]||0
@@ -173,7 +181,7 @@ function obstructs137(b,x,y,z){
 }
 function canPose137(p,cmd){
  const z=cmd==='prone'&&!p.prone?40:cmd==='crouch'&&(!p.crouch||p.prone)?112:190
- return !blocks.some(b=>b[6]>0&&obstructs137(b,p.x,p.y,z))
+ return !nearBlocks(p.x,p.y).some(b=>b[6]>0&&obstructs137(b,p.x,p.y,z))
 }
 function ray(...args){return trace137(...args)}
 var lights = street141?street141.lights.slice():[[534, 302, 168, 0], [692, 301, 161, 1], [812, 303, 125, 0], [901, 137, 106, 1], [782, 132, 99, 1], [461, 71, 183, 1], [282, 256, 130, 0], [684, 73, 154, 0], [502, 543, 163, 1], [632, 542, 140, 0], [801, 802, 184, 0], [402, 801, 174, 1], [568, 650, 136, 1], [180, 393, 165, 1], [217, 525, 164, 0], [1e3, 383, 157, 0], [1050, 523, 188, 1], [1051, 164, 153, 1], [1024, 811, 174, 0], [112, 78, 156, 0], [251, 768, 150, 1], [616, 374, 156, 1], [920, 459, 134, 1], [1163, 401, 186, 0], [1140, 737, 146, 0], [974, 629, 123, 0], [108, 580, 121, 1]];
@@ -212,7 +220,7 @@ function peripheralActor(observer,target,fields){
 function vaultRoute(p) {
   if (p.prone || p.action || p.drag || p.carrying>=0) return;
   const u = Math.cos(p.a), v = Math.sin(p.a);
-  for(const b of blocks){
+  for(const b of nearBlocks(p.x,p.y,80)){
     if(!vaultable137(b))continue;const [x,y,w,h]=b;
     const vertical = w > h || w === h && Math.abs(v) > Math.abs(u);
     const dir = vertical ? v : u;
@@ -223,7 +231,7 @@ function vaultRoute(p) {
     if (along < 1 || along > (vertical ? w : h) - 1 || gap2 < 8.99 || gap2 > 34) continue;
     const length = gap2 + (vertical ? h : w) + 13;
     const dx = vertical ? 0 : length * sign, dy = vertical ? length * sign : 0;
-    const clear2 = blocks.every(([a, b, c, d]) => x === a && y === b && c === w && h === d || Math.max(p.x, p.x + dx) <= a - 9 || Math.min(p.x, p.x + dx) >= a + c + 9 || Math.max(p.y, p.y + dy) <= b - 9 || Math.min(p.y, p.y + dy) >= b + d + 9);
+    const clear2 = nearBlocks(p.x,p.y,length+20).every(([a, b, c, d]) => x === a && y === b && c === w && h === d || Math.max(p.x, p.x + dx) <= a - 9 || Math.min(p.x, p.x + dx) >= a + c + 9 || Math.max(p.y, p.y + dy) <= b - 9 || Math.min(p.y, p.y + dy) >= b + d + 9);
     if(clear2&&p.x+dx>=24&&p.x+dx<=width-24&&p.y+dy>=24&&p.y+dy<=height-24) return { rise:top137(b), obstacle: { x, y, w, h }, x: p.x, y: p.y, dx, dy, length, angle: Math.atan2(dy, dx) };
   }
 }
@@ -324,7 +332,7 @@ function placement(p, a) {
   }
   for (; reach >= 18; reach -= 1) {
     const x = p.x + dx * reach, y = p.y + dy * reach;
-    if (!blocks.some(([u, v, w, h]) => x > u - 9 && x < u + w + 9 && y > v - 9 && y < v + h + 9)) return reach;
+    if (!nearBlocks(x,y).some(([u, v, w, h]) => x > u - 9 && x < u + w + 9 && y > v - 9 && y < v + h + 9)) return reach;
   }
   return 0;
 }
@@ -456,7 +464,7 @@ function pull(p) {
   if (d < 31) return true;
   const u = Math.min(d - 31, 1.25);
   const x = t.x + dx * u / d, y = t.y + dy * u / d;
-  if (!within(p, t, 40) || blocks.some(([a, b, w, h]) => x > a - 8 && x < a + w + 8 && y > b - 8 && y < b + h + 8)) return d < 37;
+  if (!within(p, t, 40) || nearBlocks(x,y).some(([a, b, w, h]) => x > a - 8 && x < a + w + 8 && y > b - 8 && y < b + h + 8)) return d < 37;
   t.x = x;
   t.y = y;
   t.a = Math.atan2(dy, dx) + Math.PI / 2;
@@ -1212,7 +1220,7 @@ function worldLoot(saved = null) {
 var calls = ["Iris", "Finch", "Ash", "Pike", "Wren"];
 var allowance = 400;
 function soldier(id, all = false) {
-  return { ...spawn(), ...fresh(), drag: null, stress: 0, suppressed: false, skip: false, bag: {}, helmet: 0, plate: false, vest: 0, health: 4, energy: 60, power: 55, owned: kit.map((_, i) => i < 5 || all), search: -1, id, x:street141?145-id*27:640-id*37, y:street141?468+id%2*32:448+id%2*26, a: 0, prone: false, action: null, nv: false, light: false, left: allowance, slow: true, slot: 0, loaded: kit.map((k, i) => i < 5 || all ? k.cap : 0), reserve: kit.map((k, i) => i < 5 || all ? k.reserve : 0), ammo: 30, ack: 0 };
+  return { ...spawn(), ...fresh(), drag: null, stress: 0, suppressed: false, skip: false, bag: {}, helmet: 0, plate: false, vest: 0, health: 4, energy: 60, power: 55, owned: kit.map((_, i) => i < 5 || all), search: -1, id, x:street141?.streamed?street141.crewStarts[id%10][0]:street141?145-id*27:640-id*37, y:street141?.streamed?street141.crewStarts[id%10][1]:street141?468+id%2*32:448+id%2*26, a: 0, prone: false, action: null, nv: false, light: false, left: allowance, slow: true, slot: 0, loaded: kit.map((k, i) => i < 5 || all ? k.cap : 0), reserve: kit.map((k, i) => i < 5 || all ? k.reserve : 0), ammo: 30, ack: 0 };
 }
 function targets() {
   return [[843, 448], [345, 429], [608, 281]].map(([x, y], i) => ({ x, y, hp: 4, helmet: i ? 1 : 0, vest: i === 2 ? 2 : 0, id: 5 + i }));
@@ -1317,7 +1325,7 @@ function room(storage = null, all = false, directory = []) {
   const npcLimit=40;
   const presets = { Ravager:[0,0,0], Spitter:[0,0,0], Lurker:[0,0,0], Cinderback:[0,0,0], Rifle: [0, 1, 1], Scout: [7, 0, 0], Breacher: [2, 2, 1], Medic: [1, 1, 0], Civilian: [1, 0, 0] };
   function clearSpot(x, y, r = 10) {
-    return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
+    return !(truck173&&rig173.inside(truck173,{x,y},r)) && Number.isFinite(x) && Number.isFinite(y) && x > 24 && y > 24 && x < width-24 && y < height-24 && !nearBlocks(x,y,r+20).some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
   }
   function placementError(m, restore=false) {
     const type=m.type==='Zombie'?'Lurker':m.type;
@@ -1782,7 +1790,7 @@ function room(storage = null, all = false, directory = []) {
     if (op === "paint" && layout.length < 64 && Object.hasOwn(shapes, m.type) && Number.isFinite(x) && Number.isFinite(y)) {
       const [w, h, k] = shapes[m.type], a = Math.round(x - w / 2), b = Math.round(y - h / 2);
       if (a < 12 || b < 12 || a + w >= width-12 || b + h >= height-12) return;
-      if (k >= 0 && (roster().some((t2) => t2.x > a - 12 && t2.x < a + w + 12 && t2.y > b - 12 && t2.y < b + h + 12) || blocks.some(([u, v, l, d]) => a < u + l && a + w > u && b < v + d && b + h > v))) return;
+      if (k >= 0 && (roster().some((t2) => t2.x > a - 12 && t2.x < a + w + 12 && t2.y > b - 12 && t2.y < b + h + 12) || nearBlocks(a+w/2,b+h/2,Math.max(w,h)+20).some(([u, v, l, d]) => a < u + l && a + w > u && b < v + d && b + h > v))) return;
       installLayout([...layout, { type:m.type,x:a,y:b,...(k>=0?{height:dim137(m.height,k===6?120:300),base:dim137(m.base,0,0)}:{}) }]);
     }
   }
@@ -2995,7 +3003,7 @@ function room(storage = null, all = false, directory = []) {
             note(p,check.text);broadcast();return
           }
           const previousLitres=p.canteen||0
-          const result=rig173.use(truck173,p,m.key,roster(),clearSpot,blocks)
+          const result=rig173.use(truck173,p,m.key,roster(),clearSpot,nearBlocks(p.x,p.y,400))
           if(choice?.key==='swiftHorn'&&result===choice.label)hearNoise(p,500)
           if(choice&&result?.includes('booked ·'))work175(p,true,choice.obj)
           if(!p.action&&choice&&result===choice.label&&!rig173.seated(truck173,id)&&!rig173.held(truck173,id))
@@ -3020,7 +3028,7 @@ function room(storage = null, all = false, directory = []) {
             if (!Array.isArray(u) || ![-1, 0, 1].includes(u[0]) || ![-1, 0, 1].includes(u[1]) || ![42, 88, 112, 148].includes(u[2]) || u[3] !== p.ack + 1) break;
             p.ack++;
             if (s.credit >= 1) {
-              const moved = seated173?rig173.drive(truck173,p,u,roster(),blocks,turn,(npc,damage)=>{
+              const moved = seated173?rig173.drive(truck173,p,u,roster(),nearBlocks(p.x,p.y,450),turn,(npc,damage)=>{
                 npc.prone=true;npc.watch=null
                 care.hit(npc,damage,damage>=3,'Torso')
                 mark(npc,truck173.a,'blood',damage)

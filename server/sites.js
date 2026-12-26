@@ -1,4 +1,5 @@
-function createSite({seed,type,clutter,wear,history,supplies,encounter='Empty'}){
+function createSite({seed,type,clutter,wear,history,supplies,encounter='Empty',mapSize}){
+ if(type==='Forest')return forestPlan({seed,clutter,mapSize})
  if((type!=='Motel'&&!Object.hasOwn(MeridianRooms.types,type))||!Number.isSafeInteger(seed)||seed<0||seed>4294967295||!['Scarce','Standard','Abundant'].includes(supplies))throw Error('Invalid settings')
  const assets=siteData.map(([key,role,w,h,samples,f])=>({key,id:key,role,rect:[0,0,w,h],samples,sheet:f?'bs_floors_walls':'objects',aliases:[]}))
  const reg=MeridianRooms.registry({assets,sheets:{objects:true,bs_floors_walls:true},spacing:{'desk-seat':[423,28],'sink-wc':[46,37],'tools-crate':[17,62],'bed-locker':[3,64]}})
