@@ -21,7 +21,7 @@ function send(action){
  if(action==='combat'){if(!controls.open)controls.showModal();return}
  if(action==='open-field')action='combat'
  if(controls.open)controls.close()
- if(action==='garage')return openMotorPool({world,send,seat})
+ if(action==='garage')return openMotorPool({world,send,seat,conditions:()=>world})
  if(action==='honours')return honours()
  if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()

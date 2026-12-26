@@ -1,4 +1,4 @@
-window.openMotorPool=function({world,send,seat}){
+window.openMotorPool=function({world,send,seat,conditions=()=>world}){
  if(document.getElementById('motorPool'))return
  const shell=document.createElement('dialog')
  shell.id='motorPool';shell.setAttribute('aria-label','Port Sava garage')
@@ -14,6 +14,7 @@ window.openMotorPool=function({world,send,seat}){
  ['journal','Workshop journal',83,76,16,19],
  ['calendar','Pinup calendar',82,1,15,49],
  ['lamp','Work light',72,40,10,17],
+ ['strip','Bench light',47,19,16,10],
  ['road','The Long Road',0,0,14,15]]
  ui.innerHTML=`<style>
  *{box-sizing:border-box}
@@ -31,8 +32,7 @@ window.openMotorPool=function({world,send,seat}){
   transform-origin:0 0;transform:perspective(104cqw) rotateY(-45deg) scaleX(1.4142) skewY(-7.65deg);
   background:linear-gradient(100deg,#daa45344,#ffba5020),var(--poster) center/100% 100%;
   background-blend-mode:multiply;filter:sepia(.19) brightness(.87);box-shadow:inset 0 0 6px #432711aa}
- .bay:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 76% 77%,#080e18c9,transparent 43%);opacity:0;transition:opacity .25s}
- .bay.dim:before{opacity:1}
+ .drawing,canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
  .spot{z-index:1;position:absolute;padding:0;border:0}
  .spot,.spot:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent}
  .spot span{position:absolute;left:50%;top:50%;translate:-50% -50%;color:#ffe2a5;background:#10120ef5;border:1px solid #deac62;padding:7px;font-size:clamp(10px,1.18cqw,17px);white-space:nowrap;opacity:0;pointer-events:none}
@@ -54,7 +54,8 @@ window.openMotorPool=function({world,send,seat}){
  article{border-top:1px solid #665439;padding:12px 0}
  textarea{display:block;width:100%;height:24vh;padding:14px;margin-block:12px;background:repeating-linear-gradient(#dfc392 0 26px,#c4a472 26px 27px);font:16px/27px monospace;color:#231d14;resize:vertical;user-select:text}
  label{display:block;padding:7px 0;cursor:pointer}input{accent-color:#d9ad69;width:18px;height:18px;vertical-align:middle}
- .plan{height:19vh;background:url(/motorpool.webp) 80% 96%/210% auto;border:1px solid #706043;margin-bottom:12px}
+ .plan{height:19vh;position:relative;background-color:#204b48;background-image:linear-gradient(#b1e6c221 1px,transparent 1px),linear-gradient(90deg,#b1e6c221 1px,transparent 1px);background-size:18px 18px;border:1px solid #b7cda8;outline:1px solid #bacab29e;outline-offset:-9px;margin-bottom:12px}
+ .plan:after{content:"NEW DESIGN";position:absolute;right:8px;bottom:8px;padding:6px 14px;color:#d4e6bd;border:1px solid #bacab29e;letter-spacing:2px;font:12px monospace}
  .calendar{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
  .calendar img{width:100%;display:block;cursor:zoom-in}
  .calendar.zoom{display:block}
@@ -70,7 +71,15 @@ window.openMotorPool=function({world,send,seat}){
  @media(max-width:849px),(max-height:520px){[data-act=hints]{display:none}header,footer{padding:5px;gap:4px}button,select{font-size:12px;padding:7px}header small{display:none}header strong{font-size:14px}.hints .spot span{display:none}}
  @media(max-width:580px){.calendar{grid-template-columns:1fr}.calendar img{height:42vh;object-fit:contain}.hub{grid-template-rows:auto 1fr auto}footer{padding-bottom:30px}}
  </style><div class="hub"><header><button data-act="home">← Home</button><strong>GARAGE</strong><small></small><button data-act="hints" aria-pressed="true">H · Labels</button></header>
- <div class="space"><div class="bay hints">${objects.map(([key,title,x,y,w,h])=>'<button class="spot" data-act="'+key+'" aria-label="'+title+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+title+'</span></button>').join('')}</div></div>
+ <div class="space"><div class="bay hints"><svg class="drawing" viewBox="0 0 1300 732" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+ <linearGradient id="cyan" x2="95%" y2="38%"><stop stop-color="#1b403e"/><stop offset=".6" stop-color="#32615b"/><stop offset="1" stop-color="#708273"/></linearGradient>
+ <pattern id="grid" width="20" height="14" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .085 -.64 .94 0 0)"><path d="M20 0H0V14" fill="none" stroke="#dce7bc" stroke-opacity=".32"/></pattern>
+ <path id="leaf" fill-rule="evenodd" d="M727 477L1048 502L1035 567L929 635L955 650L998 624L992 652L644 612Z M856 638L920 593L935 588L938 593L895 652L889 652L916 609Z"/>
+ </defs>
+ <use href="#leaf" fill="url(#cyan)"/><use href="#leaf" fill="url(#grid)"/>
+ <path d="M744 486L1036 510L1026 566 M671 606L850 626M685 607L706 577L808 588L789 620M696 591L797 602M751 583L730 613" stroke="#c7d3a8" fill="none" opacity=".68"/>
+ </svg><canvas width="1040" height="586" aria-hidden="true"></canvas>${objects.map(([key,title,x,y,w,h])=>'<button class="spot" data-act="'+key+'" aria-label="'+title+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"><span>'+title+'</span></button>').join('')}</div></div>
  <footer>${objects.map(([key,title])=>'<button data-act="'+key+'">'+title+'</button>').join('')}</footer>
  <dialog><div class="row"><h2></h2><button data-act="close">Close ×</button></div><div class="sheet"></div></dialog></div>`
  const pane=$('dialog'),sheet=$('.sheet')
@@ -85,6 +94,7 @@ window.openMotorPool=function({world,send,seat}){
   }catch{return value===undefined?'':false}
  }
  function page(key){
+  cancelAnimationFrame(running)
   active=key
   $('h2').textContent=objects.find(o=>o[0]===key)[1]
   sheet.replaceChildren()
@@ -199,11 +209,7 @@ window.openMotorPool=function({world,send,seat}){
    case 'prev':month--;calendar();break
    case 'next':month++;calendar();break
    case 'calendar':case 'today':month=0;calendar();break
-   case 'lamp':{
-    const dim=$('.bay').classList.toggle('dim')
-    ui.querySelectorAll('[data-act=lamp]').forEach(b=>b.setAttribute('aria-pressed',String(!dim)))
-    break
-   }
+   case 'lamp':case 'strip':switchLight(key,true);break
    case 'hints':labels();break
    case 'kit':case 'road':shell.close();send(key);break
   }
@@ -211,7 +217,110 @@ window.openMotorPool=function({world,send,seat}){
  ui.addEventListener('keydown',e=>{
   if(!pane.open&&!e.repeat&&e.key.toLowerCase()==='h'){e.preventDefault();labels()}
  })
- shell.onclose=()=>shell.remove()
+  const bay=$('.bay'),fx=$('canvas'),ctx=fx.getContext('2d')
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const lights={lamp:local('lamp')!=='off',strip:local('strip')!=='off'}
+ let running=0,visible=false,previous=-100,clock=0,lastSky='',lastFrame=0
+ const windows=new Path2D('M0 0H60L172 54V190L151 250H133L120 231L105 240L104 254H0Z M246 48L325 77V112L246 125Z M327 0H518L408 65Z')
+ const pools=new Path2D('M0 591L90 586L119 577L213 582L171 591L254 607L130 639L83 651L96 675L48 706L0 688Z M502 511L571 486L615 516L550 571L510 554Z M365 609L452 599L440 655L355 678Z')
+ const panes=new Path2D('M30 0V253 M117 29V246 M176 53V193 M0 23L174 86 M0 84L174 134 M0 142L174 178 M0 209L155 227 M0 0L178 58')
+ ctx.setTransform(fx.width/1300,0,0,fx.height/732,0,0)
+ function glow(x,y,w,h,color){
+  ctx.save();ctx.translate(x,y);ctx.scale(w,h)
+  const grad=ctx.createRadialGradient(0,0,0,0,0,1)
+  grad.addColorStop(0,color);grad.addColorStop(1,'transparent')
+  ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
+ }
+ function draw(t){
+  const data=conditions()||world||{},sky=data.weather||'Clear'
+  const hour=parseInt(data.time||'17',10),night=hour<5||hour>=20
+  const rain=/rain|thunder|drizzle/i.test(sky),snow=/snow|blizzard/i.test(sky),dust=/dust|sand/i.test(sky)
+  const status=[data.date,data.time,data.weather].filter(Boolean).join('  /  ')
+  if(status!==lastSky){$('header small').textContent=status;lastSky=status}
+  ctx.clearRect(0,0,1300,732)
+  ctx.save();ctx.clip(windows)
+  ctx.fillStyle=night?'#051123ce':rain?'#213246ac':snow?'#95bbc5a1':dust?'#ae692dbb':sky==='Cloudy'?'#56576f77':'#ffe7a61a'
+  ctx.fillRect(0,0,540,260)
+  for(let i=0;i<4;i++)glow((t*7+i*187)%820-150,42+35*i,180,47,night?'#5c839824':'#ffebcc36')
+  if(rain||snow||dust){
+   ctx.fillStyle=rain?'#d9f6ff93':snow?'#f7fffee0':'#f9bf68ab'
+   for(let i=0;i<340;i++){
+    const v=i%7,x=(i*113.67+(dust?260:rain?50:13)*t+Math.sin(t+i)*7)%565-20
+    const y=(i*71.23+t*(rain?325+v*32:snow?28+v*6:8))%290-20
+    if(rain){ctx.fillRect(x,y,1.5,6);ctx.fillRect(x+1,y+6,1.5,6)}
+    else ctx.fillRect(x,y,dust?6+v:1.4+v*.35,dust?1.5:1.4+v*.35)
+   }
+  }else if(!night){
+   for(let i=0;i<3;i++){
+    const x=(t*23+i*20)%420-100,y=75+i*8+5*Math.sin(t+i),flap=Math.sin(t*6+i)*3
+    ctx.beginPath();ctx.moveTo(x-4,y+flap);ctx.lineTo(x,y);ctx.lineTo(x+4,y+flap);ctx.strokeStyle='#251d19bc';ctx.lineWidth=1.6;ctx.stroke()
+   }
+  }
+  ctx.lineWidth=5;ctx.strokeStyle='#150f10a0';ctx.stroke(panes);ctx.restore()
+  ctx.save();ctx.clip(pools)
+  if(night||rain||snow){ctx.fillStyle=night?'#101628aa':'#293b565e';ctx.fillRect(0,470,650,262)}
+  ctx.globalCompositeOperation='lighter'
+  for(let i=0;i<85;i++){
+   const x=[55,142,565,403][i%4]+Math.sin(i*33)*29+Math.sin(t*2+i)*4
+   const y=[637,619,530,626][i%4]+Math.sin(i*18)*34
+   ctx.globalAlpha=(.12+.11*Math.sin(i+t*(rain?4:1.6)))*(x>480&&!lights.strip ? .2 : 1)
+   ctx.fillStyle=x>480?'#cefbb0':night||rain?'#86b8e5':'#ffb959'
+   ctx.fillRect(x,y,5+10*(1+Math.sin(t+i)),1+i%3)
+  }
+  ctx.restore()
+  if(!lights.lamp){
+   glow(965,540,460,305,'#040918df');glow(992,412,174,135,'#0b1016d9')
+   ctx.beginPath();ctx.ellipse(989,391,57,13,.205,0,Math.PI*2);ctx.fillStyle='#2a211b';ctx.fill()
+  }else{
+   glow(988,397,115,56,'#ffb43842');glow(960,490,216,134,'#ffd76b22')
+  }
+  if(!lights.strip){
+   glow(712,240,330,256,'#050d12ed');glow(710,211,177,110,'#030909dd')
+   ctx.fillStyle='#38413b';ctx.fill(new Path2D('M643 183L776 177L783 188L648 194Z'))
+   glow(554,524,135,79,'#080f18ac')
+  }else glow(710,190,152,39,'#dbffbf26')
+  if(!lights.lamp&&!lights.strip){ctx.fillStyle='#060d1c42';ctx.fillRect(0,0,1300,732)}
+  if(reduced.matches)return
+  for(let i=0;i<8;i++){
+   const desk=i<4
+   if(!lights[desk?'lamp':'strip'])continue
+   const u=t*(1.7+i*.17)+i*11
+   const x=(desk?989:710)+Math.cos(u)*(desk?43:70)+13*Math.sin(u*2.3)
+   const y=(desk?422:214)+Math.sin(u*1.7)*16+Math.cos(u*.43)*12
+   ctx.fillStyle='#2d231c';ctx.fillRect(x,y,3,2)
+   ctx.fillStyle=desk?'#fff1b6cc':'#ebffd9bb';ctx.fillRect(x-1,y-2,Math.sin(32*t+i)>0?5:2,2)
+  }
+ }
+ function frame(ms){
+  if(ms-previous>=45){
+   clock+=Math.min(70,ms-lastFrame)/1000;previous=lastFrame=ms
+   draw(clock)
+  }
+  running=requestAnimationFrame(frame)
+ }
+ function run(){
+  cancelAnimationFrame(running)
+  if(!visible||document.hidden||!shell.open||pane.open)return
+  draw(clock)
+  if(!reduced.matches)running=requestAnimationFrame(frame)
+ }
+ const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;run()})
+ observer.observe(shell)
+ const frozen=setInterval(()=>{if(reduced.matches)run()},5000)
+ document.addEventListener('visibilitychange',run)
+ reduced.addEventListener('change',run)
+ pane.addEventListener('close',run)
+ function switchLight(key,toggle){
+  if(toggle){lights[key]=!lights[key];local(key,lights[key]?'on':'off')}
+  ui.querySelectorAll('[data-act='+key+']').forEach(b=>b.setAttribute('aria-pressed',String(lights[key])))
+  draw(clock)
+ }
+ switchLight('lamp');switchLight('strip')
+ shell.onclose=()=>{
+  observer.disconnect();cancelAnimationFrame(running);clearInterval(frozen)
+  document.removeEventListener('visibilitychange',run)
+  reduced.removeEventListener('change',run);shell.remove()
+ }
  shell.showModal()
  const intro=setTimeout(()=>{if($('.bay').classList.contains('hints'))labels()},4000)
  shell.addEventListener('close',()=>clearTimeout(intro))
