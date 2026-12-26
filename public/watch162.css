@@ -63,16 +63,4 @@ footer button{font-size:inherit;padding:4px 6px;background:none;box-shadow:none;
 @media(max-width:700px){footer{flex-wrap:wrap;gap:3px}footer i{display:none}#place{width:100%}}
 @media(max-width:520px){footer #place{display:block}}
 
-.prop{position:absolute;pointer-events:none;background:center/contain no-repeat;filter:brightness(.93) sepia(.14) drop-shadow(2px 5px 3px #090300ce);transition:filter .32s,transform .25s}
-.dark .prop{filter:brightness(.72) saturate(.83) drop-shadow(2px 4px 3px #000c)}
-.dark.late .prop{filter:brightness(.46) saturate(.69) drop-shadow(2px 4px 3px #000c)}
-#diary{left:19%;top:60%;width:12%;height:28%;background-image:url(/field-journal.webp);transform:rotate(-11deg) scaleY(.88)}
-#ignition{left:50%;top:73%;width:12.5%;height:19%;background-image:url(/ignition.webp);transform-origin:50% 22%;transform:rotate(9deg) scaleY(.87)}
-#room:has([data-go=garage]:is(:hover,:focus-visible)) #ignition,#room:has([data-go=diary]:is(:hover,:focus-visible)) #diary{filter:brightness(1.14) drop-shadow(2px 6px 4px #000e)}
-#room:has([data-go=diary]:is(:hover,:focus-visible)) #diary{transform:translateY(-3%) rotate(-8deg) scaleY(.88)}
-@media(prefers-reduced-motion:no-preference){
- #room:has([data-go=garage]:is(:hover,:focus-visible)) #ignition{animation:keyshake .56s ease-out}
-}
-@keyframes keyshake{25%{transform:rotate(3deg) scaleY(.87)}52%{transform:rotate(13deg) scaleY(.87)}76%{transform:rotate(7deg) scaleY(.87)}}
-@media(prefers-reduced-motion:reduce){.prop{transition:none}}
 @media(max-aspect-ratio:1/1){nav{overflow-y:auto;max-height:40dvh}}
