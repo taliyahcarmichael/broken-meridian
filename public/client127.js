@@ -1523,6 +1523,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
  <div class="row"><select id="campaignActor" aria-label="Campaign actor"><option value="">Generic NPC template</option></select></div>
  <div class="row"><input placeholder="Callsign" maxlength="20"><select id="kind127"><option>Rifle</option><option>Spitter</option><option>Cinderback</option><option>Lurker</option><option>Ravager</option><option>Scout</option><option>Breacher</option><option>Medic</option><option>Civilian</option></select></div>
  <div class="row"><select id="side127"><option>Enemy</option><option>Crew</option><option>Neutral</option></select><select id="mind127"><option>Manual</option><option>Passive</option><option>Patrol</option><option>Guard</option><option>Hostile</option><option>Civilian</option></select></div>
+ <small id="npcCapacity"></small><small id="placementStatus" role="status" aria-live="polite">Choose a template, then place it on open ground.</small>
  <div class="row tokenActions"><button data-do="place">Place token</button><button data-do="playerStart">Place player</button><button data-do="settings">Apply</button><button data-do="remove">Remove token</button></div>
  <details><summary>Groups and staging</summary><small>Shift-click tokens or Shift-drag empty ground to select a group. Drag a selected token to move the group.</small>
  <label>Template count <input id="tokenCount" type="number" min="1" max="6" value="1"></label>
@@ -1580,7 +1581,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     mt = !1,
     V = "",
     N,
-    pointerWorld=null,group=new Set(),
+    pointerWorld=null,group=new Set(),placementTimer=null,
     j = () => m.desk?.units.find((w) => w.id === _),
     nt = (w, ct = {}) => t({ cmd: "desk", op: w, n: _, ...ct }),
     ht = (w) => {
@@ -1803,6 +1804,9 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     return false;
   }
   function refreshDesk() {
+    const npcCount=m.desk.units.filter(q=>q.npc).length,limit=m.desk.npcLimit||24;
+    s('#npcCapacity').textContent=npcCount+' / '+limit+' NPCs in scene';
+    s('#npcCapacity').style.color=npcCount>=limit?'#ff936d':'#a8bcbe';
     const active = m.turn >= 0;
     s("#phase128").textContent = m.paused
       ? "Paused"
@@ -1873,17 +1877,30 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       list.append(button)
     }
     campaignActor.value=actors.some(a=>a.id===selected)?selected:"";
+    if(campaignActor.value!==selected)campaignActor.onchange();
   }
   campaignActor.onchange=()=>{
     s("#kind127").disabled=f.disabled=Boolean(campaignActor.value);
     if(campaignActor.value){s("#kind127").value="Rifle";p.value="Crew";x.value="Manual"}
   };
+  function placementStatus(message,state='ready'){
+    const status=s('#placementStatus');
+    status.textContent=message;
+    status.style.color=state==='error'?'#ff936d':state==='ok'?'#86cdbc':'#f4d3a1';
+  }
+  function awaitingPlacement(){
+    placementStatus('Placing NPC… waiting for field confirmation.');
+    clearTimeout(placementTimer);
+    placementTimer=setTimeout(()=>placementStatus('No confirmation received. Check the roster and connection before retrying.','error'),6000);
+  }
   function xt(w = "") {
     closePopup();
     v = v === w ? "" : w;
     for (let ct of o.querySelectorAll("button"))
       ct.classList.toggle("on", ct.dataset.do === v);
-    s('[data-do=dropSupply]').textContent=v==='dropSupply'?'Stop placing':'Place on map'
+    s('[data-do=dropSupply]').textContent=v==='dropSupply'?'Stop placing':'Place on map';
+    s('[data-do=place]').textContent=v==='place'?'Stop placing':'Place token';
+    if(v==='place')placementStatus('Click open ground to place. Right-click to finish.');
     ;((n.style.cursor = v ? "crosshair" : "grab"),
       v &&
         ht(
@@ -1968,6 +1985,7 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     if(!m?.gm||!m.desk?.overview||!m.desk.campaignActors?.some(actor=>actor.id===id))return
     event.preventDefault()
     if(v)xt()
+    awaitingPlacement();
     nt('place',{...ut(event),sourceFile:id,type:'Rifle',side:'Crew',mode:'Manual'})
   }
   ;((n.onpointerdown = (w) => {
@@ -1980,7 +1998,8 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
     if (!v && interact(w, ct)) return;
     if (w.button) return;
     if (v) {
-      const count=Math.max(1,Math.min(6,s("#tokenCount").valueAsNumber||1));
+      if(v==='place')awaitingPlacement();
+      const count=Math.max(1,Math.min(6,Math.floor(s("#tokenCount").valueAsNumber||1)));
       nt(v==="place"&&!campaignActor.value&&count>1?"placeGroup":v, {count,
         ...ct,
         ...(v==="paint"?dims137():{}),type: v === "paint" ? s("#shape127").value : s("#kind127").value,
@@ -2132,10 +2151,15 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
       d.restore();
     }
     if(M?.box){d.save();d.strokeStyle='#90d2cd';d.lineWidth=1/k;d.strokeRect(M.start.x,M.start.y,M.q.x-M.start.x,M.q.y-M.start.y);d.restore()}
-    if(v==='place'&&pointerWorld&&!campaignActor.value){
-      const count=Math.min(6,Math.max(1,s('#tokenCount').valueAsNumber||1));
-      d.save();d.strokeStyle='#90d2cd';d.lineWidth=1/k;
-      for(let i=0;i<count;i++){d.beginPath();d.arc(pointerWorld.x+i%3*32,pointerWorld.y+Math.floor(i/3)*32,10,0,Math.PI*2);d.stroke()}
+    if(v==='place'&&pointerWorld){
+      const count=campaignActor.value?1:Math.min(6,Math.max(1,Math.floor(s('#tokenCount').valueAsNumber||1)));
+      const large=s('#kind127').value==='Ravager';
+      d.save();d.lineWidth=1.5/k;
+      for(let i=0;i<count;i++){
+        const x=pointerWorld.x+i%3*32,y=pointerWorld.y+Math.floor(i/3)*32;
+        const blocked=m.desk.units.some(q=>Math.hypot(q.x-x,q.y-y)<(large||q.type==='Ravager'?28:21));
+        d.strokeStyle=blocked?'#ff936d':'#90d2cd';d.beginPath();d.arc(x,y,large?14:10,0,Math.PI*2);d.stroke();
+      }
       d.restore();
     }
     for (let w of m.desk.units) {
@@ -2196,6 +2220,14 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
   }
   return (w) => {
     if (w.report) {
+      if(w.placement){
+        clearTimeout(placementTimer);
+        if(w.placement.ok&&w.placement.sourceFile&&campaignActor.value===w.placement.sourceFile){
+          campaignActor.value='';campaignActor.onchange();
+          if(v==='place')xt();
+        }
+        placementStatus(w.report,w.placement.ok?'ok':'error');
+      }
       ht(w.report);
       return;
     }
