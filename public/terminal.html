@@ -570,7 +570,7 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <div><span>200 A.S. / 03.24</span><span id="progress"></span></div>
 </div></div></div>
 <div id="cone"></div><div id="controls"><button id="batt" title="Hold to test battery charge" aria-pressed="false">BATT TEST</button><div class="meter"><svg viewBox="0 0 160 124" preserveAspectRatio="none" aria-hidden="true"><g stroke="#674322" fill="none"><path d="M40.16 70 A46 46 0 0 1 119.84 70"/><path stroke="#9b2916" stroke-width="4" d="M40.16 70 A46 46 0 0 1 53 55.8"/><path d="M39.30 69.50L45.36 73.00"/><path d="M45.07 61.55L48.04 64.23"/><path d="M52.37 54.98L54.73 58.21"/><path d="M60.88 50.06L62.51 53.72"/><path d="M70.23 47.03L71.06 50.94"/><path d="M80.00 46.00L80.00 53.00"/><path d="M89.77 47.03L88.94 50.94"/><path d="M99.12 50.06L97.49 53.72"/><path d="M107.63 54.98L105.27 58.21"/><path d="M114.93 61.55L111.96 64.23"/><path d="M120.70 69.50L114.64 73.00"/></g><g font-family="serif" font-weight="bold" fill="#402710" font-size="11" text-anchor="middle"><text x="51" y="81">0</text><text x="80" y="65">50</text><text x="108" y="81">100</text></g><path id="hand" d="M77 93L80 19 83 93Z" fill="#7e1f12"/><circle cx="80" cy="93" r="7" fill="#251706"/></svg></div>
-<div class="switches"><button id="power">Power</button><button id="cipher" disabled title="Encryption and decryption · planned" aria-label="Cipher mode, coming later">Cipher</button></div>
+<div class="switches"><button id="power">Power</button><button id="cipher" disabled title="Crew cipher archive" aria-label="Cipher archive">Cipher</button></div>
 <div class="switches"><button id="up">Back</button><button id="down">Next</button></div></div>
 </div></div>
 </div><div id="pivot"><div id="rod" tabindex="0" role="slider" aria-label="Antenna" aria-valuemax="9"><svg viewBox="0 0 36 400" preserveAspectRatio="none" aria-hidden="true">
@@ -585,8 +585,87 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 </div></div></div></div>
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="toggle">Open case</button></footer>
 </main>
-<dialog id="card" aria-label="Station card"><h2>FIELD FREQUENCIES · 0378</h2><small>Bell Rock signal office · Receiver copy</small><ul></ul><p>1. Power up. Flip LISTEN, choose the band, then turn TUNE for tenths and FINE for hundredths of a MHz.</p><p>2. Swing the aerial sideways. Pull its tip to extend it. Watch the needle and listen for the static to fade.</p><p>3. Match the other operator’s exact frequency. Flip BROADCAST, type, then press Send or Ctrl + Enter. Leave LISTEN on for replies.</p><p>All channels are public. Hold BATT TEST to read the inner scale.</p><button id="shut48">Return</button></dialog><script>
+<dialog id="card" aria-label="Station card"><h2>FIELD FREQUENCIES · 0378</h2><small>Bell Rock signal office · Receiver copy</small><ul></ul><p>1. Power up. Flip LISTEN, choose the band, then turn TUNE for tenths and FINE for hundredths of a MHz.</p><p>2. Swing the aerial sideways. Pull its tip to extend it. Watch the needle and listen for the static to fade.</p><p>3. Match the other operator’s exact frequency. Flip BROADCAST, type, then press Send or Ctrl + Enter. Leave LISTEN on for replies.</p><p>Voice and ordinary messages are public. Cipher intercepts are crew only. Hold BATT TEST to read the inner scale.</p><button id="shut48">Return</button></dialog><style>
+#archiveRX button{width:auto;height:auto}#archiveRX{height:auto;width:min(650px,95vw);max-height:90dvh;overflow:auto;background:repeating-linear-gradient(#171910 0 2px,#10120c 2px 4px);border:2px solid #8a7045;box-shadow:0 0 0 6px #29291f;padding:20px;color:#f0ca81;font:16px/1.45 OrsaGrid,monospace}
+#archiveRX::backdrop{background:#050502bb}
+#archiveRX :is(button,select){position:static;font:inherit;cursor:pointer;color:#fae3ae;background:#292a1f;padding:6px 10px;border:1px solid #846b41;max-width:100%;margin:4px 0}
+#archiveRX button:hover,#archiveRX button:focus{color:#1c180d;background:#f5c270}
+#archiveRX button:disabled{opacity:.55;cursor:default}
+#archiveRX hr{border:0;border-bottom:1px solid #635132}
+#archiveRX pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#ffe5aa;user-select:text}
+#cipher.ready{outline:2px solid #fed28c;box-shadow:0 0 14px #ee9b34}
+@media(prefers-reduced-motion:no-preference){#archiveRX pre{animation:rxSweep .6s ease-out}@keyframes rxSweep{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}}
+</style>
+<dialog id="archiveRX" aria-label="Cipher archive"><button style="float:right" id="leaveRX">Return ×</button><strong>0378 / CIPHER</strong>
+<p id="signalRX"></p><div id="liveRX"></div><hr>CREW ARCHIVE <button id="syncRX">Refresh</button><div id="filesRX"></div><div id="outRX" role="status"></div></dialog>
+<script>
 const $=q=>document.querySelector(q),main=$('main'),display=$('#display'),article=$('article');
+async function dispatchCall(op,fields={}){
+ const r=await fetch('/api/dispatch',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op,...fields})})
+ if(!r.ok)throw Error((await r.json()).error||'Terminal unavailable')
+ return r.json()
+}
+const signalEscape=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const rx=$('#archiveRX'),cx=$('#cipher')
+let intercepts=[],interceptId='',readerId='',rxBusy=false,rxData,signalSeq=0
+function detected(){
+ return online&&listening&&intercepts.find(r=>r.f===coarse+fine)
+}
+async function checkAir(){
+ const seq=++signalSeq
+ if(!online||!listening||!localStorage.getItem('bm.seat.v1'))return
+ try{const rows=await dispatchCall('scan');if(seq===signalSeq)intercepts=rows}catch{intercepts=[]}
+ if(listening)refresh(range49());else rxLabel()
+}
+function rxLabel(){
+ const hit=detected()
+ cx.classList.toggle('ready',!!hit)
+ cx.title=hit?'Coded signal • '+hit.source:'Crew cipher archive'
+ if(!rx.open)return
+ $('#signalRX').textContent=hit?hit.source+' / '+hz(hit.f)+' / '+strength+'%':'Switch Listen on and tune to the exact carrier to capture a signal.'
+ $('#liveRX').replaceChildren()
+ if(hit){
+  const capture=document.createElement('button')
+  capture.textContent=strength>=65?'Capture intercept':'Adjust aerial to 65% or higher'
+  capture.disabled=strength<65
+  capture.onclick=()=>{if(detected()===hit&&strength>=65){interceptId=hit.id;runRX('capture',{id:hit.id,f:hit.f})}}
+  $('#liveRX').append(capture)
+ }
+}
+function fileRX(){
+ const esc=signalEscape,box=$('#filesRX'),{rows,roster}=rxData
+ if(!rows.length){box.textContent='No intercepts filed.';return}
+ const r=rows.find(s=>s.id===interceptId)||rows[0];interceptId=r.id
+ const who=roster.find(a=>a.file===readerId)||roster.find(a=>a.books.includes(r.book))||roster[0]
+ const has=who?.books.includes(r.book)
+ const wait=Math.ceil((r.retry-Date.now())/1000)
+ box.innerHTML='<select aria-label="Intercept" id="chooseRX"></select><p>'+esc(r.source)+' / '+hz(r.f)+' · '+new Date(r.captured).toLocaleString()+'</p>'+
+ '<p>'+esc(r.book)+' · '+(r.score>=2?'DECODED':has?'INSTALLED':'MISSING')+'</p>'+
+ (r.score<2?'<select id="readerRX" aria-label="Operator"></select> <button id="rollRX" '+(!has||wait>0?'disabled':'')+'>Tech test '+(r.mod>=0?'+':'')+r.mod+'</button><div>'+(wait>0?'Retry in '+wait+'s · refresh when ready':!who?'No linked operator.':!has?'Carry the matching item to read this dispatch.':'One success reveals a fragment, two reveal the message, three unlock extra intelligence.')+'</div>':'')+
+ '<p>'+esc(r.attempt)+'</p><pre>'+esc(r.text||'▪ ▪ ▪   SIGNAL LOCKED   ▪ ▪ ▪')+(r.extra?'\n\nINTEL / '+esc(r.extra):'')+'</pre>'
+ const pick=$('#chooseRX')
+ rows.forEach(s=>pick.add(new Option((s.score>=2?'Read':s.score===1?'Partial':'Locked')+' / '+s.source+' / '+hz(s.f)+' / '+new Date(s.captured).toLocaleTimeString(),s.id)))
+ pick.value=r.id;pick.onchange=()=>{interceptId=pick.value;readerId='';fileRX()}
+ if(r.score>=2)return
+ const menu=$('#readerRX')
+ roster.forEach(a=>menu.add(new Option(a.name+' · INT '+(a.int||'-')+' / Tech '+(a.tech||'-'),a.file)))
+ menu.value=who?.file||'';menu.onchange=()=>{readerId=menu.value;fileRX()}
+ $('#rollRX').onclick=()=>runRX('roll',{id:r.id,file:menu.value})
+}
+async function runRX(op='list',fields={}){
+ if(rxBusy)return
+ rxBusy=true;$('#outRX').textContent='Receiving…'
+ try{
+  rxData=await dispatchCall(op,fields)
+  if(op==='capture'){intercepts=intercepts.filter(r=>r.id!==fields.id);refresh(range49())}
+  rxLabel();fileRX();clickSound('key1');$('#outRX').textContent=''
+ }catch(e){$('#outRX').textContent=e.message}finally{rxBusy=false}
+}
+cx.onclick=()=>{if(!online)return;clickSound('key2');rx.showModal();rxLabel();runRX();checkAir()}
+$('#leaveRX').onclick=()=>rx.close()
+$('#syncRX').onclick=()=>{checkAir();runRX()}
+rx.addEventListener('keydown',e=>e.stopPropagation())
+
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
  const c=document.createElement('canvas'),g=c.getContext('2d')
@@ -698,10 +777,10 @@ article.onscroll=()=>{
  },140)
 };
 new ResizeObserver(wholeRows).observe(display);document.fonts.ready.then(wholeRows)
-function power(on){
+function power(on){$('#cipher').disabled=!on;
  main.classList.toggle('on',on);document.body.classList.toggle('on',on);
  $('#power').setAttribute('aria-pressed',on);display.inert=!on;
- for(const id of ['up','down'])$('#'+id).disabled=!on;
+ for(const id of ['up','down','cipher'])$('#'+id).disabled=!on;
  $('#state').textContent=on?'RECEIVING · BELL ROCK':opened?'STANDBY':'CASE SECURED · 0378'
 }
 function scrollByPage(sign){clickSound('key1');article.scrollBy({top:sign*(article.clientHeight-parseFloat(getComputedStyle(article).lineHeight)),behavior:reduced.matches?'instant':'smooth'})}
@@ -840,7 +919,7 @@ function mixer(){
 function mix(){
  if(listening&&enabled)mixer();if(!bus)return;
  const live=listening&&!sending&&enabled&&!document.hidden&&volume>0;
- if(live)bus.animate();const id=live&&distance<65?(station.clip||station.id):0;
+ if(live)bus.animate();const id=live&&!station.secret&&distance<65?(station.clip||station.id):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
  if(id){
@@ -926,6 +1005,7 @@ function turn(i,n){
 }
 let broadcasts=[],scanTimer,scanRequest=0;
 async function scanAir(){
+ checkAir();
  const seq=++scanRequest;
  try{
   const r=await fetch('/api/studio/live',{cache:'no-store'});
@@ -945,11 +1025,18 @@ function refresh(max){
  for(const tx of broadcasts){
   if(tx.id===bandIndex+1&&Math.abs(f-tx.f)<=Math.abs(f-station.f))station=tx
  }
+
+ for(const signal of intercepts){
+  const [lo,hi]=bands[bandIndex]
+  if(listening&&signal.f>=lo&&signal.f<=hi&&Math.abs(signal.f-f)<=Math.abs(station.f-f)){
+   station={id:bandIndex+1,f:signal.f,name:'CIPHER / '+signal.source,secret:true,target:.52,body:'Coded carrier. Fine tune, then adjust aerial to 65% and press CIPHER.'}
+  }
+ }
  distance=Math.abs(station.f-f);
  const alignment=(1-Math.min(1,Math.abs(-angle/max-station.target)*1.35))*(1-Math.abs(length49-[42,48,44,39,34,27][station.id])*.023);
  const quality=Math.max(0,1-distance/65)**1.6;
  strength=listening?Math.round(quality*(.38+.62*alignment)*100):0;
- rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
+ rxLabel();rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
  drawMeter();
  canRX=listening&&station===pub&&strength>=65;
  if(listening&&rxFreq!==f){

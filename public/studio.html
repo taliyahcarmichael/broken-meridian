@@ -57,7 +57,17 @@ footer{padding:12px 0}
 </style>
 <main><header><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 5Q-3 15 5 24M10 9Q5 15 10 20M27 5Q35 15 27 24M22 9Q27 15 22 20M11 30L16 16L21 30M12 26H20"/><circle cx="16" cy="14" r="2" fill="currentColor"/></svg><h1>Broadcast Studio</h1><a href="/">Return home</a></header>
 <output id="status" role="status">Checking GM session…</output>
-<div id="controls" hidden>
+<div id="controls" hidden><details class="live" id="dispatch"><summary style="cursor:pointer;color:#efc279;padding:8px">CIPHER • Crew intercepts and codebooks</summary>
+<p>Private text only. Use the frequency and duration below. The public audio deck is separate. Captured messages stay in the crew archive.</p>
+<div class="row"><div><label>Origin<input id="originName" maxlength="50" placeholder="Volkov dispatch"></label></div><div><label>MHz<input id="carrier" type="number" min="1" max="100" step=".01" value="24.76"></label></div><div><label>On air<select id="life"><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 hour</option><option value="1440">24 hours</option></select></label></div></div>
+<div class="row"><div><label>Required item<select id="book"></select></label></div><div><label>Tech modifier<select id="modifier"><option>-2</option><option>-1</option><option selected>0</option><option>+1</option><option>+2</option></select></label></div></div>
+<label>One success · fragment<textarea id="fragment" maxlength="350" rows="2"></textarea></label>
+<label>Two successes · full message<textarea id="plaintext" maxlength="900" rows="3"></textarea></label>
+<label>Three or more · extra intelligence or map reference<input id="intel" maxlength="300"></label>
+<button id="publishSecret">Transmit coded message</button>
+<h3>Issue selected item to dossier</h3><div class="row"><select aria-label="Character" id="recipient"></select><button id="issueBook">Issue item</button></div>
+<p id="gmResult" role="status"></p><button id="refreshDesk">Refresh</button><div id="secrets"></div></details>
+
 <section><article><h2>Message</h2>
 <div class="row"><div><label for="npc">Broadcaster</label><select id="npc"><option value="unknown">Unknown transmission</option><option value="custom">Custom callsign</option><optgroup label="Campaign actors" id="actors"></optgroup><optgroup label="Voice presets" id="legacy"></optgroup></select></div>
 <div><label for="name">Name on air</label><input id="name" maxlength="50" placeholder="Enter a callsign"></div></div>
@@ -266,4 +276,33 @@ async function list(){
 }
 connect().catch(e=>{lock();say(e.message)})
 setInterval(()=>{if(linked)list()},8000)
+async function dispatchCall(op,fields={}){
+ const r=await fetch('/api/dispatch',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('bm.seat.v1'),'Content-Type':'application/json'},body:JSON.stringify({op,...fields})})
+ if(!r.ok)throw Error((await r.json()).error||'Terminal unavailable')
+ return r.json()
+}
+const signalEscape=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+async function manageSignals(op='desk',fields={}){
+ const box=$('dispatch'),msg=$('gmResult')
+ if(box.inert)return
+ box.inert=true
+ try{
+  const a=await dispatchCall(op,fields)
+  for(const [k,list] of [['book',a.books.map(s=>[s,s])],['recipient',a.roster.map(p=>[p.name,p.file])]]){
+   const old=$(k).value
+   $(k).replaceChildren(...list.map(([label,value])=>new Option(label,value)))
+   if(list.some(r=>r[1]===old))$(k).value=old
+  }
+  $('secrets').replaceChildren(...a.rows.map(r=>{
+   const line=document.createElement('p'),btn=document.createElement('button')
+   line.textContent=r.source+' · '+(r.f/100).toFixed(2)+' MHz · '+(r.captured?'Filed':'On air')+' until '+new Date(r.expires).toLocaleString()+' '
+   btn.textContent='Stop';btn.onclick=()=>manageSignals('stop',{id:r.id});line.append(btn);return line
+  }))
+  msg.textContent=({publish:'On air for this crew.',issue:'Item issued. Refresh the character dossier.',stop:'Transmission stopped.'})[op]||a.rows.length+' active signals'
+ }catch(e){msg.textContent=e.message}finally{box.inert=false}
+}
+$('dispatch').ontoggle=()=>{if($('dispatch').open)manageSignals()}
+$('refreshDesk').onclick=()=>manageSignals()
+$('publishSecret').onclick=()=>manageSignals('publish',{source:$('originName').value,book:$('book').value,mod:+$('modifier').value,minutes:+$('life').value,f:Math.round(100*+$('carrier').value),partial:$('fragment').value,body:$('plaintext').value,bonus:$('intel').value})
+$('issueBook').onclick=()=>manageSignals('issue',{file:$('recipient').value,book:$('book').value})
 </script></html>
