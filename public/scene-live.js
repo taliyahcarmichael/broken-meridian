@@ -67,7 +67,40 @@ const keys=[2,1].map(n=>{
 })
 let quiet=false,typingTimer,highWater=null
 try{quiet=localStorage.getItem('meridian.theatre.quiet')==='1'}catch{}
-function stopKeys(){for(const key of keys)key.pause()}
+const pace=$('#pace'),level=$('#level')
+for(const control of [pace,level]){
+ const key='meridian.theatre.'+control.id
+ try{const v=localStorage.getItem(key);if(v!==null)control.value=v}catch{}
+ control.oninput=()=>{
+  try{localStorage.setItem(key,control.value)}catch{}
+  if(control===pace&&+pace.value===0&&caption.matches('.terminal'))finishTyping()
+  if(control===level&&bus)bus.gain.value=+level.value/100
+ }
+}
+let audio,bus
+function unlock(){
+ if(!window.AudioContext||quiet||audio?.state==='running')return
+ try{
+  if(!audio)audio=new AudioContext()
+  if(audio.state==='suspended')audio.resume().catch(()=>{})
+ }catch{}
+}
+for(const event of ['pointerdown','keydown'])document.addEventListener(event,unlock,{capture:true})
+function pulse(hz,duration,volume){
+ if(quiet||!+level.value||audio?.state!=='running')return
+ if(!bus){bus=audio.createGain();bus.gain.value=+level.value/100;bus.connect(audio.destination)}
+ const osc=audio.createOscillator(),env=audio.createGain(),t=audio.currentTime
+ osc.type='triangle'
+ osc.frequency.setValueAtTime(hz,t)
+ osc.frequency.exponentialRampToValueAtTime(hz*.65,t+duration)
+ env.gain.setValueAtTime(.0001,t)
+ env.gain.exponentialRampToValueAtTime(volume,t+.003)
+ env.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ osc.connect(env).connect(bus)
+ osc.start(t);osc.stop(t+duration)
+}
+function stopKeys(){if(bus){bus.disconnect();bus=null}
+for(const key of keys)key.pause()}
 function finishTyping(){
  clearTimeout(typingTimer)
  stopKeys()
@@ -79,18 +112,26 @@ function finishTyping(){
  line.onclick=line.onkeydown=null
 }
 function reveal(line,text){
+ const terminal=caption.matches('.terminal')
+ if(terminal&&!+pace.value)return
  if(reduced.matches||document.hidden||window.frameElement?.hidden||!text)return
  const chars=Array.from(text)
  // Reserve the whole line so the ink and portrait stay still during typing.
  const shown=document.createTextNode(''),tail=document.createElement('span')
  tail.style.visibility='hidden'
- line.replaceChildren(shown,tail)
+ const cursor=document.createElement('i')
+ cursor.className='caret'
+ cursor.setAttribute('aria-hidden','true')
+ if(terminal){
+  line.replaceChildren(shown,cursor,tail)
+  pulse(1050,.13,.085)
+ }else line.replaceChildren(shown,tail)
  line.classList.add('revealing')
  line.setAttribute('aria-label',text)
  line.title='Click to finish typing'
- line.onclick=finishTyping
+ line.onclick=()=>{finishTyping();if(terminal)line.scrollTop=0}
  line.onkeydown=e=>{
-  if(e.key==='Enter'||e.key===' '){e.preventDefault();finishTyping()}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();line.click()}
  }
  let i=0,offset=0,tick=0
  const step=Math.max(1,Math.ceil(chars.length/400))
@@ -100,25 +141,35 @@ function reveal(line,text){
   while(i<end)offset+=chars[i++].length
   shown.data=text.slice(0,offset)
   tail.textContent=text.slice(offset)
-  if(!quiet&&tick%9===0){
+  if(terminal){
+   if(cursor.offsetTop+cursor.offsetHeight>line.scrollTop+line.clientHeight)line.scrollTop=cursor.offsetTop
+   if(tick%2===1&&chars[i-1].trim())pulse(660+Math.random()*180,.032,.058)
+  }else if(!quiet&&tick%9===0){
    const key=keys[tick/9%2]
    key.currentTime=0
    key.play().catch(()=>{})
   }
   tick++
-  if(i<chars.length)typingTimer=setTimeout(type,24)
-  else finishTyping()
+  const pause=/[.!?…\n]/.test(chars[i-1])?170:/[,;:]/.test(chars[i-1])?80:0
+  if(i<chars.length)typingTimer=setTimeout(type,terminal?(24+Math.random()*16+pause)/+pace.value:24)
+  else {finishTyping();if(terminal)pulse(540,.105,.07)}
  }
- type()
+ if(terminal)typingTimer=setTimeout(type,260)
+ else type()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishTyping()})
 reduced.addEventListener('change',()=>{if(reduced.matches)finishTyping()})
 let lineStamp='',lastSpeech='',splash=0
 function floatLine(msg){
  const narrating=latest.theatre.delivery==='Narrate'
- const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating])
+ const terminal=narrating&&$('#stage').matches('.cinematic,.conversation')
+ const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating,terminal])
  caption.hidden=false
- caption.className=narrating?'narration':'bubble'
+ const cls=terminal?'narration terminal':narrating?'narration':'bubble'
+ if(key!==lineStamp){
+  caption.className=cls
+  if(!terminal)$('#reader').hidePopover?.()
+ }
  if(key!==lineStamp){
   finishTyping()
   lineStamp=key
@@ -127,8 +178,9 @@ function floatLine(msg){
    lastSpeech=speechId
    splash=splash%4+1
   }
-  caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
-  caption.innerHTML='<b>'+esc(msg.who.toUpperCase())+'</b><div tabindex="0">'+esc(msg.line)+'</div>'
+  if(terminal)caption.style.removeProperty('--ink-art')
+  else caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
+  caption.innerHTML=(terminal?'<button class="transmitter" popovertarget="reader" title="Narration speed and volume">▸ NARRATOR ▾</button>':'<b>'+esc(msg.who.toUpperCase())+'</b>')+'<div tabindex="0">'+esc(msg.line)+'</div>'
   if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,msg.line)
  }
  positionCaption()
@@ -164,6 +216,10 @@ function positionCaption(){
   }
   caption.classList.toggle('from-right',side<0)
  }else caption.classList.remove('from-right')
+ if(caption.matches('.terminal')){
+  y=free*.46
+  if($('#stage').matches('.conversation'))x=Math.round(stage.width*.055)
+ }
  caption.style.left=x+'px'
  caption.style.top=top+y+'px'
 }
@@ -248,7 +304,7 @@ function speech(){
  $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
  if(active)$('#say input')?.focus()
  if(latest)floatLine({who:label,line:latest.text})
- else {finishTyping();caption.hidden=true;lineStamp=''}
+ else {finishTyping();$('#reader').hidePopover?.();caption.hidden=true;lineStamp=''}
 }
 function panel(){
  const side=$('aside')
@@ -332,7 +388,7 @@ document.onclick=async e=>{
  switch(cmd){
  case 'keys':
   quiet=!quiet
-  if(quiet)stopKeys()
+  if(quiet)stopKeys();else unlock()
   try{localStorage.setItem('meridian.theatre.quiet',quiet?'1':'0')}catch{}
   e.target.closest('button').textContent=quiet?'Keys ×':'Keys ♪'
   return
