@@ -87,42 +87,55 @@ aside button img{flex-shrink:0}
 }
 #stage.radio #caption{z-index:2}
 
-/* Narration is projected over the scene. */
-#stage #caption.terminal{
+/* Narrator terminal and its inert outgoing copy. */
+#stage :is(#caption,.departing).terminal{
  width:min(70%,880px);text-align:left;font:500 clamp(17px,1.75cqw,26px)/1.55 "DM Mono",Consolas,monospace;
  color:#ffda94;text-shadow:0 1px 3px #000,0 0 9px #fbae453d;isolation:isolate;
  animation:receive .32s ease-out
 }
-#stage #caption.terminal::before{
- inset:-70px -12cqw;animation:none;background:linear-gradient(#090a08ec,#090a08ea);
- mask-image:linear-gradient(90deg,transparent,#000 19%,#000 81%,transparent),linear-gradient(transparent,#000 66px,#000 calc(100% - 66px),transparent);
- mask-composite:intersect
+#stage :is(#caption,.departing).terminal{
+ padding:clamp(14px,1.7cqw,26px);background:linear-gradient(112deg,#202119fa,#10120ffa);
+ border:1px solid #987743;box-shadow:inset 0 0 0 4px #10110e,inset 0 0 0 5px #504630,0 4px 0 #09090566
 }
-#caption.terminal div{position:relative;padding-right:12px;scrollbar-width:thin}
-#caption.terminal .transmitter{pointer-events:auto;padding:3px 0;margin-bottom:7px;background:none;border:0;box-shadow:none;font:700 14px monospace;color:#eab666;letter-spacing:.14em}
-#caption.terminal .transmitter:hover{color:#fff0bd}
+#stage :is(#caption,.departing).terminal::before{
+ content:'';position:absolute;inset:-1px;animation:none;pointer-events:none;z-index:0;
+ border:3px solid #edc17b;background:none;
+ mask:linear-gradient(black,black) top left,linear-gradient(black,black) top right,linear-gradient(black,black) bottom left,linear-gradient(black,black) bottom right;
+ mask-size:18px 18px;mask-repeat:no-repeat
+}
+#stage .departing{position:absolute;z-index:1;pointer-events:none;overflow-wrap:anywhere;animation:none!important}
+#stage .departing div{overflow:hidden;white-space:pre-wrap;animation:none!important}
+#stage .departing *{pointer-events:none!important}
+#stage :is(#caption,.departing).terminal .transmitter{display:block;width:100%;text-align:left;border-bottom:1px solid #675537;padding:0 0 9px;margin-bottom:12px}
+@media(prefers-reduced-motion:no-preference){
+ #stage.conversation #cast{transition:margin-left .4s cubic-bezier(.25,.8,.25,1),opacity .32s}
+ #stage.conversation #cast.duet .actor{transition:width .4s cubic-bezier(.25,.8,.25,1),left .4s ease,filter .24s}
+}
+:is(#caption,.departing).terminal div{position:relative;padding-right:12px;scrollbar-width:thin}
+:is(#caption,.departing).terminal .transmitter{pointer-events:auto;padding:3px 0;margin-bottom:7px;background:none;border:0;box-shadow:none;font:700 14px monospace;color:#eab666;letter-spacing:.14em}
+:is(#caption,.departing).terminal .transmitter:hover{color:#fff0bd}
 #reader{margin:auto;padding:20px;background:#191a15;color:var(--bone);border:1px solid var(--gold);font:15px monospace}
 #reader label{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
 #reader input{accent-color:var(--gold);width:120px}
-#stage.conversation #caption.terminal{width:42%;translate:none;animation-name:receiveLeft;font-size:clamp(16px,1.45cqw,23px)}
-#stage.conversation #caption.terminal:not([hidden]) ~ #cast{margin-left:51%;transition:margin-left .32s ease-out}
+#stage.conversation :is(#caption,.departing).terminal{width:42%;translate:none;animation-name:receiveLeft;font-size:clamp(16px,1.45cqw,23px)}
+#stage.conversation #caption.terminal:not([hidden]) ~ #cast{margin-left:51%}
 #stage.conversation #caption.terminal:not([hidden]) ~ #cast.duet .actor{width:52%}
 #stage.conversation #caption.terminal:not([hidden]) ~ #cast.duet .actor:only-child{width:95%;left:0}
 .caret{display:inline-block;width:0;height:1em;vertical-align:text-bottom}
 .caret::after{content:"";display:block;background:#ffd387;width:.52em;height:1em;box-shadow:0 0 7px #ffb45580;animation:blinkTerm .78s steps(1) infinite}
 @keyframes blinkTerm{50%{opacity:.35}}
 @keyframes receive{from{opacity:0}}
-@keyframes receiveLeft{from{clip-path:inset(-100px 110% -100px -100px);opacity:0}to{clip-path:inset(-100px -100% -100px -100px)}}
+@keyframes receiveLeft{from{transform:translateX(calc(-100% - 7cqw));opacity:0}}
 @container(max-width:700px){
- #stage.conversation #caption.terminal{width:89%}
+ #stage.conversation :is(#caption,.departing).terminal{width:89%}
  #stage.conversation #caption.terminal:not([hidden]) ~ #cast{margin-left:0;opacity:.32}
- #stage.cinematic #caption.terminal{width:86%}
+ #stage.cinematic :is(#caption,.departing).terminal{width:86%}
 }
 @media(prefers-reduced-motion:reduce){
- #stage #caption.terminal,#stage.conversation #caption.terminal,#stage.conversation #caption.terminal:not([hidden]) ~ #cast{animation:none;transition:none}
+ #stage :is(#caption,.departing).terminal,#stage.conversation :is(#caption,.departing).terminal,#stage.conversation #caption.terminal:not([hidden]) ~ #cast{animation:none;transition:none}
 }
 
-#caption.terminal div{mask-image:repeating-linear-gradient(#000 0 3px,rgba(0,0,0,.89) 3px 4px)}
+:is(#caption,.departing).terminal div{mask-image:repeating-linear-gradient(#000 0 3px,rgba(0,0,0,.89) 3px 4px)}
 @media(prefers-reduced-motion:no-preference){
- #caption.terminal div{animation:receive .22s ease-out}
+ :is(#caption,.departing).terminal div{animation:receive .22s ease-out}
 }

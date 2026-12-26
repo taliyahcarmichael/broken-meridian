@@ -62,7 +62,7 @@ function inkMatte(variant){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const keys=[2,1].map(n=>{
  const a=new Audio('/key'+n+'.mp3')
- a.volume=.034
+ a.volume=.062
  return a
 })
 let quiet=false,typingTimer,highWater=null
@@ -111,7 +111,7 @@ function finishTyping(){
  line.removeAttribute('title')
  line.onclick=line.onkeydown=null
 }
-function reveal(line,text){
+function reveal(line,text,delay=0){
  const terminal=caption.matches('.terminal')
  if(terminal&&!+pace.value)return
  if(reduced.matches||document.hidden||window.frameElement?.hidden||!text)return
@@ -143,7 +143,7 @@ function reveal(line,text){
   tail.textContent=text.slice(offset)
   if(terminal){
    if(cursor.offsetTop+cursor.offsetHeight>line.scrollTop+line.clientHeight)line.scrollTop=cursor.offsetTop
-   if(tick%2===1&&chars[i-1].trim())pulse(660+Math.random()*180,.032,.058)
+   if(tick%2===1&&chars[i-1].trim())pulse(660+Math.random()*180,.043,.125)
   }else if(!quiet&&tick%9===0){
    const key=keys[tick/9%2]
    key.currentTime=0
@@ -154,20 +154,45 @@ function reveal(line,text){
   if(i<chars.length)typingTimer=setTimeout(type,terminal?(24+Math.random()*16+pause)/+pace.value:24)
   else {finishTyping();if(terminal)pulse(540,.105,.07)}
  }
- if(terminal)typingTimer=setTimeout(type,260)
+ if(terminal||delay)typingTimer=setTimeout(type,terminal?260:delay)
  else type()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishTyping()})
 reduced.addEventListener('change',()=>{if(reduced.matches)finishTyping()})
 let lineStamp='',lastSpeech='',splash=0
+function clearExit(){
+ $('#stage .departing')?.remove()
+}
+function slideOut(){
+ // Keep the outgoing panel visual-only while the live caption takes the next line.
+ const copy=caption.cloneNode(true)
+ copy.removeAttribute('id')
+ copy.removeAttribute('aria-live')
+ copy.inert=true
+ copy.classList.add('departing')
+ copy.querySelector('.caret')?.remove()
+ caption.before(copy)
+ copy.lastChild.scrollTop=caption.lastChild.scrollTop
+ const exit=copy.animate([
+  {transform:getComputedStyle(caption).transform,opacity:getComputedStyle(caption).opacity},
+  {transform:'translateX(calc(-100% - 7cqw))',opacity:0}
+ ],{duration:340,easing:'cubic-bezier(.5,0,.65,1)',fill:'forwards'})
+ exit.onfinish=exit.oncancel=()=>copy.remove()
+}
 function floatLine(msg){
  const narrating=latest.theatre.delivery==='Narrate'
  const terminal=narrating&&$('#stage').matches('.cinematic,.conversation')
  const key=JSON.stringify([room.id,latest.id,msg.who,msg.line,narrating,terminal])
+ const conversation=$('#stage').matches('.conversation')
+ if(!conversation||terminal)clearExit()
+ const exiting=conversation&&!narrating&&!caption.hidden&&caption.matches('.terminal')&&!reduced.matches&&!document.hidden
+ if(exiting)slideOut()
  caption.hidden=false
  const cls=terminal?'narration terminal':narrating?'narration':'bubble'
  if(key!==lineStamp){
   caption.className=cls
+  if(exiting)caption.animate([{opacity:0},{opacity:1}],{duration:150,delay:290,fill:'backwards',id:'dialogue-in'})
+  else caption.getAnimations().filter(a=>a.id==='dialogue-in').forEach(a=>a.cancel())
   if(!terminal)$('#reader').hidePopover?.()
  }
  if(key!==lineStamp){
@@ -181,7 +206,7 @@ function floatLine(msg){
   if(terminal)caption.style.removeProperty('--ink-art')
   else caption.style.setProperty('--ink-art',inkMatte(narrating?0:splash))
   caption.innerHTML=(terminal?'<button class="transmitter" popovertarget="reader" title="Narration speed and volume">▸ NARRATOR ▾</button>':'<b>'+esc(msg.who.toUpperCase())+'</b>')+'<div tabindex="0">'+esc(msg.line)+'</div>'
-  if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,msg.line)
+  if(highWater!==null&&Number(latest.id)>highWater)reveal(caption.lastChild,msg.line,exiting?330:0)
  }
  positionCaption()
 }
@@ -192,7 +217,7 @@ function positionCaption(){
  const end=($('#speech').offsetHeight?$('#speech').getBoundingClientRect().top:stage.bottom)-stage.top
  const space=Math.max(0,end-top)
  const narration=caption.classList.contains('narration')
- caption.lastChild.style.maxHeight=Math.max(24,Math.min(space-42,space*(narration ? .65 : .48)))+'px'
+ caption.lastChild.style.maxHeight=Math.max(24,Math.min(space-(caption.matches(".terminal")?92:42),space*(narration ? .65 : .48)))+'px'
  // A pinned GM focus is independent of who delivered this line.
  const index=narration?-1:cast.findIndex(a=>a.key===latest.theatre.key)
  const actor=$('#cast').children[index]
@@ -282,7 +307,7 @@ function render(){
  const current=cast.findIndex(a=>a.key===(room.focus||latest?.theatre.key))
  stage.className=cast.length>2?'ensemble':'duet'
  stage.style.setProperty('--cols',cast.length>6?Math.ceil(cast.length/2):cast.length)
- stage.innerHTML=mode==='Cinematic'?'':cast.map((a,i)=>{
+ const portraits=mode==='Cinematic'?'':cast.map((a,i)=>{
   const right=cast.length===2?i===1:cast.length>2&&i>=cast.length/2
   const preset=!a.masked&&a.source!=='custom'&&a.source!=='art'&&hero(a)&&
    (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
@@ -291,6 +316,16 @@ function render(){
   const classes=['actor',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'?'cutout':'soft']
   return '<button draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span></button>'
  }).join('')
+ // Retain the portrait nodes across speaker changes so width transitions can reverse.
+ const template=document.createElement('template')
+ template.innerHTML=portraits
+ const next=template.content.children
+ if(next.length!==stage.children.length)stage.replaceChildren(template.content)
+ else Array.from(next).forEach((actor,i)=>{
+  const prior=stage.children[i]
+  prior.className=actor.className
+  if(!prior.isEqualNode(actor))prior.replaceWith(actor)
+ })
  speech()
  panel()
 }
@@ -304,7 +339,7 @@ function speech(){
  $('#speech').innerHTML='<div class="row"><b>'+esc(label)+'</b><div>'+btn('history','Log')+btn('roll','Skills',false,'dice')+btn('whisper','Whisper')+btn('fold',fold?'Show':'Hide')+'</div></div>'+(fold?'':(gm||mine?'<form id="say">'+select+'<input aria-label="Dialogue" required maxlength="'+(gm&&!voice?12000:1500)+'" placeholder="'+(gm&&!voice?'Narrate…':'Speak…')+'" value="'+esc(draft)+'"><button class="chosen">Send</button></form>':observer?'Observer':/^hero:[a-f0-9-]{36}$/.test(performer)?btn('enter','Enter scene'):btn('roll','Link Personnel sheet')))
  if(active)$('#say input')?.focus()
  if(latest)floatLine({who:label,line:latest.text})
- else {finishTyping();$('#reader').hidePopover?.();caption.hidden=true;lineStamp=''}
+ else {clearExit();finishTyping();$('#reader').hidePopover?.();caption.hidden=true;lineStamp=''}
 }
 function panel(){
  const side=$('aside')
