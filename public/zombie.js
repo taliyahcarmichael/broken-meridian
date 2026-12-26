@@ -1,10 +1,17 @@
 // Overhead Lurker frames, facing north. Shadows are drawn by the field renderer.
 globalThis.zombieArt=(()=>{
  const cache=new Map()
+ const runSheet = new Image(), deathSprite = new Image();
+ const base = new URL('assets/', document.currentScript?.src || location.href);
+ runSheet.onload = deathSprite.onload = () => cache.clear();
+ runSheet.src = new URL('Lurker_Run_Sheet.png', base).href;
+ deathSprite.src = new URL('Lurker_Death.png', base).href;
  return {pose(actor){
   const fallen=actor.dead||actor.health===0, running=Math.hypot(actor.vx||0,actor.vy||0)>75
   const claw=actor.action?.name==='claw'
   const frame=claw?Math.min(7,Math.floor(actor.action.progress*8)):Math.floor((actor.distance||0)/3)%8
+  const image = fallen ? deathSprite : runSheet;
+  if (image.complete && image.naturalWidth) { const index = Math.floor(frame / 2), spriteKey = fallen ? 'sprite:dead' : 'sprite:' + index; if (cache.has(spriteKey)) return cache.get(spriteKey); const sprite = document.createElement('canvas'); sprite.width = sprite.height = 64; const ctx = sprite.getContext('2d'); if (fallen) ctx.drawImage(image, 32 - 17 * image.naturalWidth / image.naturalHeight, 15, 34 * image.naturalWidth / image.naturalHeight, 34); else { const w = image.naturalWidth / 2, h = image.naturalHeight / 2; ctx.drawImage(image, (index % 2) * w, Math.floor(index / 2) * h, w, h, 15, 15, 34, 34); } cache.set(spriteKey, sprite); return sprite; }
   const key=[fallen,running,claw,frame].join('/')
   if(cache.has(key))return cache.get(key)
   const canvas=document.createElement('canvas');canvas.width=canvas.height=64
