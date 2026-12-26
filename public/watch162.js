@@ -14,7 +14,9 @@ const items=[
  ['combat','Exploration & Combat',784,355,'681,282 865,328 881,426 821,429 796,467 719,469 704,379 753,368 747,337 680,315'],
  ['kit','Inventory',793,186,'714,160 732,103 755,87 860,96 884,175 870,271 709,272'],
  ['office','Personal Files',449,223,'387,197 447,186 514,198 501,260 397,261'],
- ['lamp','Lamp',284,112,'252,53 271,21 298,22 313,65 334,183 326,237 248,242 230,172 237,85']
+ ['lamp','Lamp',284,112,'252,53 271,21 298,22 313,65 334,183 326,237 248,242 230,172 237,85'],
+ ['diary','Player journal',218,298,'157,317 265,297 288,433 187,450'],
+ ['garage','Garage',506,367,'447,446 461,400 490,376 537,377 563,412 560,470 455,465']
 ]
 function send(action){
  const controls=$('#deskActions')
@@ -22,6 +24,11 @@ function send(action){
  if(action==='open-field')action='combat'
  if(controls.open)controls.close()
  if(action==='garage')return openMotorPool({world,send,seat,conditions:()=>world})
+ if(action==='diary'){
+  open('Player journal')
+  node('p','The pages are blank. Journal writing is coming in a future update.')
+  return
+ }
  if(action==='honours')return honours()
  if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()
@@ -33,8 +40,20 @@ for(const [id,label,x,y,points] of items){
  svg.insertAdjacentHTML('beforeend','<polygon role="button" tabindex="0" aria-label="'+label+'" data-go="'+id+'" points="'+points+'"/><g><rect x="'+(x-w/2)+'" y="'+(y-12)+'" width="'+w+'" height="24"/><text x="'+x+'" y="'+(y+4)+'">'+label.toUpperCase()+'</text></g>')
  const btn=document.createElement('button');btn.textContent=label;btn.dataset.go=id;$('nav').append(btn)
 }
-const garageButton=document.createElement('button')
-garageButton.textContent='Garage';garageButton.dataset.go='garage';$('nav').append(garageButton)
+let lastJingle=-1000
+function jingle(){
+ if(!enabled||!audio||performance.now()-lastJingle<750)return
+ lastJingle=performance.now()
+ for(const [delay,freq] of [[0,2450],[.032,3760],[.083,1920],[.102,2840],[.16,3450]]){
+  const osc=audio.createOscillator(),env=audio.createGain(),at=audio.currentTime+delay
+  osc.frequency.value=freq
+  env.gain.setValueAtTime(.018,at);env.gain.exponentialRampToValueAtTime(.0001,at+.115)
+  osc.connect(env).connect(audio.destination);osc.start(at);osc.stop(at+.12)
+ }
+}
+const keys=$('polygon[data-go=garage]')
+keys.addEventListener('pointerenter',jingle)
+keys.addEventListener('focus',jingle)
 const stageNames={theatre:'Theatre of Mind',arrival:'Last Service Workshop','highway-stop':'Mile 47'}
 const selectStage=$('#campaignStage'),joinStage=$('#joinCampaign')
 const manage=document.createElement('button'),editor=document.createElement('dialog')
@@ -363,6 +382,7 @@ window.addEventListener('storage',e=>{if(e.key==='road.changed')sync()})
 function scene(t){
  const hour=world?+world.time.slice(0,2):0,sky=world?.weather||'Cloudy'
  const night=hour<5||hour>=20,twilight=hour<8||hour>=17,rain=sky==='Rain',dust=sky==='Dust storm',snow=sky==='Snow',clear=sky==='Clear'
+ room.classList.toggle('late',night)
  const tint=night?'#081323':dust?'#d68b44':!clear?'#8fa9bd':twilight?'#ffc571':'#ffebc3'
  ctx.save()
  if(!night&&natural.width>300){
@@ -650,7 +670,18 @@ function draw(){
  const now=performance.now();elapsed+=Math.min(80,now-last);last=now
  const t=elapsed/1000
  ctx.clearRect(0,0,900,507)
- scene(t);steam(t);instruments();glint(t);if(!world||+world.time.slice(0,2)>=20||+world.time.slice(0,2)<5)wind(t)
+ scene(t)
+ if(world?.weather==='Rain'){
+  ctx.save()
+  for(let i=0;i<22;i++){
+   const y=(i*33+t*(5+i%6))%110+31,x=294+i%4*115+(i*23%74)+Math.sin(y*.2+i)
+   if(x>549&&y>116||x<319&&y>62)continue
+   ctx.fillStyle='#bbd6ec40';ctx.fillRect(x,y,1.2,2.6)
+   ctx.fillStyle='#c0deff17';ctx.fillRect(x,y-9,1,9)
+  }
+  ctx.restore()
+ }
+ steam(t);instruments();glint(t);if(!world||+world.time.slice(0,2)>=20||+world.time.slice(0,2)<5)wind(t)
  if(!lit)return
  const glow=ctx.createRadialGradient(278,160,3,278,160,85)
  glow.addColorStop(0,'rgba(255,202,89,'+(.067+.016*Math.sin(11*t)+.012*Math.sin(17*t))+')')
