@@ -172,3 +172,7 @@ aside button img{flex-shrink:0}
 #cast [data-pose="Amused"]:not(.illustrated) img{rotate:-3deg;translate:0 -1%}
 #cast [data-pose="Sad"]:not(.illustrated) img{translate:0 4%;scale:.94}
 #cast [data-pose="Determined"]:not(.illustrated) img{scale:1.04}
+
+/* Drag cast members without selecting labels across the stage. */
+body,button,button *,[draggable=true],summary,select,label{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable=true],dialog article{-webkit-user-select:text;user-select:text}
