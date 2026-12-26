@@ -47,6 +47,18 @@ footer i{clip-path:inset(2px 6px 2px 6px)}header .rail button.on,footer .rail bu
 .ink #model:before,.ink #model:after{content:"";position:absolute;inset:-4% -1%;border-inline:1px solid #523a2480;pointer-events:none}
 .ink #model:after{inset:-1% -3%;border:0;border-block:1px solid #523a2480}
 .ink .pin{background:#392f1e;color:#ffda91}.ink .pin.selected,.ink .pin:hover{background:#ffcb72;color:#171711;box-shadow:0 0 0 2px #332619}
+
+#art.ink{background:#f3efe2;color:#1e211d;box-shadow:inset 0 0 12px #6e53221a}
+.plate{position:absolute;width:98%;height:97%;inset:1.5% 1%;stroke:#1f211f;stroke-width:1.55;fill:none;stroke-linejoin:round}
+.plate text{font:600 13px monospace;fill:#222;stroke:none;letter-spacing:.7px}
+.plate rect,.plate circle,.plate [data-part]>path{fill:#f3efe2}
+.plate .fine{pointer-events:none;stroke-width:.72;stroke:#575a56}
+.plate .dash rect{fill:transparent;stroke-dasharray:5 3;stroke-width:1}
+.plate [data-part]{cursor:pointer}
+.plate [data-part]:is(:hover,:focus,.chosen) :is(rect,circle,path){stroke:#883908;fill:#efbd6d}
+.plate [data-part]:is(:hover,:focus,.chosen) .fine path{fill:none}
+.plate [data-part]:is(:hover,:focus,.chosen) .dash rect{fill:#ffb54855}
+@media(max-width:600px){#sheet{display:none}}
 </style>
 <header><div><small>GARAGE / PORT SAVA</small><h1>Tinkering</h1></div><select id=type aria-label="Project type"><option>All projects</option><option>Vehicles</option><option>Weapons</option><option>Tools</option><option>Bases</option></select><button onclick="move('projects',-1)" aria-label="Previous projects">&lt;</button><div class=rail id=projects></div><button onclick="move('projects',1)" aria-label="Next projects">&gt;</button><div><button id=notes>Notes</button><button id=exitDesk>Garage</button></div></header>
 <main><aside id=spec></aside><section><div class=line><small id=sheet></small><div id=views></div></div><figure id=art></figure><article id=info></article></section></main>
@@ -80,36 +92,55 @@ let overhead=0,zone=''
 const maps={
  Tyres:[13,1,6],Lights:[3,8],Body:[0,7],Power:[14,5,4,9],Bumper:[2,0],Interior:[15,16,17]
 }
-const pins=[
- [[11,87],[4,63],[67,58],[37,17],[4,84]],
- [[15,85],[7,66],[78,45],[59,10],[5,84]],
- [[14,92],[4,23],[64,55],[43,24],[4,50]],
- [[17,92],[6,23],[36,48],[69,46],[5,51]],
- [[11,87],[4,63],[78,38],[35,17],[4,84],[57,61]],
- [[14,87],[7,66],[84,43],[59,11],[5,84],[54,66]]
-]
+function drawing(){
+ const van=n===1,L=van?342:548,W=106,H=144
+ const rect=(x,y,w,h,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'"/>'
+ const path=d=>'<path d="'+d+'"/>'
+ const circle=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>'
+ const part=(name,content)=>'<g role="button" tabindex="0" aria-label="'+name+'" data-part="'+name+'" class="'+(zone===name?'chosen':'')+'"><title>'+name+'</title>'+content+'</g>'
+ const group=(x,y,s)=>'<g transform="translate('+x+' '+y+')">'+s+'</g>'
+ const text=(x,y,s)=>'<text x="'+x+'" y="'+y+'">'+s+'</text>'
+ const fine=s=>'<g class="fine">'+s+'</g>'
+ const dash=s=>'<g class="dash">'+s+'</g>'
+ const ax=van?[55,274]:[54,171,221,490]
+ const wheels=part('Tyres',ax.map(x=>group(x,120,circle(0,0,24)+circle(0,0,15)+circle(0,0,6)+fine(path('M-30 0H30M0 -30V30')))).join(''))
+ const panel=(x,y,w,h)=>rect(x,y,w,h)+fine([1,2,3,4,5].map(k=>path('M'+(x+w*k/6)+' '+y+'v'+h)).join('')+path('M'+x+' '+(y+h/2)+'h'+w))
+ const body=van?path('M6 115V82L15 72L49 63L87 21Q92 16 102 16H325Q338 16 338 33V115Z')+path('M51 68L91 25H121V65Z M125 23V108H87L77 85V68 M137 20V107H243V20M141 78H328')+rect(143,29,93,34,3)+rect(253,29,72,34,3)+rect(108,72,11,3):rect(6,25,112,88,5)+rect(12,33,69,33,3)+rect(86,33,25,33,2)+path('M19 70H83V104H81L73 89H29V70 M88 75H105 M14 25V18H106V25')+rect(132,31,410,68,23)+[168,237,355,461,509].map(x=>rect(x,31,5,68)).join('')+rect(266,49,40,35,5)+circle(286,65,10)+path('M136 82H540M132 53H542')
+ let side=part('Body',body+rect(9,108,L-17,9)+rect(L-10,93,9,19))
+ side+=part('Power',van?rect(104,7,210,9)+path('M128 7V1H297V7'):rect(138,4,379,5)+path('M150 9V31M330 9V31M505 9V31')+rect(140,10,40,21,4)+rect(300,100,105,8))
+ side+=part('Lights',rect(5,82,18,13,2)+rect(L-10,75,9,16))
+ side+=part('Bumper',rect(0,102,27,17,2))+wheels
+ const top=part('Body',van?rect(5,0,L-7,W,15)+path('M51 4L85 9V97L51 102Z M89 6H320V100H89Z'):rect(5,0,113,W,7)+rect(13,7,21,92,3)+rect(132,2,411,102,31)+path('M118 26H132V80H118Z'))
+ +part('Power',van?panel(128,12,169,82):panel(138,9,379,88))
+ +part('Lights',rect(4,5,14,17)+rect(4,84,14,17))
+ +part('Bumper',rect(0,23,7,60))
+ +part('Tyres',dash(ax.map(x=>rect(x-23,1,46,14)+rect(x-23,91,46,14)).join('')))
+ +fine(path('M-9 53H'+(L+9)))
+ const front=part('Body',rect(0,van?16:25,W,88,7)+rect(7,32,92,35,3)+path('M53 32V67')+rect(26,77,54,20)+fine(path('M26 82H80M26 87H80M26 92H80')))
+ +part('Power',rect(8,van?7:4,90,6)+path(van?'M12 13V16M94 13V16':'M12 10V25M94 10V25'))
+ +part('Tyres',rect(5,115,18,29,3)+rect(83,115,18,29,3))
+ +part('Lights',rect(4,80,18,14,3)+rect(84,80,18,14,3))+part('Bumper',rect(0,103,106,15,3))
+ const cut=side+part('Interior',van?rect(133,24,197,72)+rect(141,60,52,5)+rect(148,65,5,31)+rect(214,72,110,19,4)+rect(282,62,39,10,4)+rect(200,30,120,18):rect(160,39,346,55)+rect(172,71,111,16,4)+rect(175,61,33,10,4)+rect(312,61,83,32)+rect(418,42,79,49,9)+path('M422 65H493M312 70H395M352 70V93'))
+ const all=overhead===0
+ const X=176,Y=159
+ const contents=all?fine(path('M151 10V337 M12 145H'+(X+L+16)))+group(X,14,top+text(0,125,'TOP VIEW'))+group(20,Y,front+text(0,168,'FRONT VIEW'))+group(X,Y,side+text(0,168,'SIDE ELEVATION'))+group(19,43,circle(26,21,18)+circle(26,21,10)+path('M60 11L102 3V39L60 31Z')+fine(path('M0 21H114M26 -3V45'))+text(0,67,'THIRD ANGLE')):[null,side,top,cut][overhead]
+ $('art').innerHTML='<svg class="plate" viewBox="'+(all?'0 0 '+(X+L+24)+' 346':'-16 -12 '+(L+32)+' '+(overhead===2?130:172))+'">'+contents+'</svg>'
+ for(const el of $('art').querySelectorAll('[data-part]')){
+  let name=el.dataset.part
+  el.onclick=()=>choose(zone===name?'':name)
+  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.onclick()}}
+ }
+}
+
 function draw(){
- const vehicle=n<2
- $('art').classList.toggle('ink',vehicle&&ink)
- const src=images[vehicle&&overhead?n+5+2*overhead:n]
- $('views').hidden=!vehicle
- $('views').innerHTML=['Side','Top','Cutaway'].map((s,i)=>'<button class="'+(i==+overhead?'on':'')+'" onclick="overhead='+i+';switchView()">'+s+'</button>').join('')
- $('art').innerHTML='<div id="model"><img alt="'+projects[n][0]+'" src="'+src+'"></div>'
- const styleButton=document.createElement('button');styleButton.textContent=ink?'Colour':'Sketch';styleButton.onclick=()=>{ink=!ink;draw()};$('views').append(styleButton)
- const img=$('model').firstChild
- if(n===0&&overhead!==1)img.style.transform='scaleX(-1)'
- img.onload=()=>{fit();renderPlate(img)}
- if(img.complete&&img.naturalWidth)img.onload()
- if(!vehicle)return
- Object.keys(maps).slice(0,overhead===2?6:5).forEach((name,i)=>{
-  const [x,y]=pins[n+2*overhead][i]
-  const b=document.createElement('button')
-  b.className='pin'+(zone===name?' selected':'')
-  b.style.left=x+'%';b.style.top=y+'%'
-  b.title=name;b.setAttribute('aria-label',name);b.textContent='+'
-  b.onclick=()=>choose(zone===name?'':name)
-  $('model').append(b)
- })
+ $('views').hidden=n>=2
+ $('art').classList.toggle('ink',n<2)
+ if(n>=2){
+  $('art').innerHTML='<div id="model"><img alt="'+projects[n][0]+'" src="'+images[n]+'"></div>'
+  $('model').firstChild.onload=fit;fit();return
+ }
+ $('views').innerHTML=['Sheet','Side','Top','Cutaway'].map((s,i)=>'<button class="'+(i===overhead?'on':'')+'" onclick="overhead='+i+';switchView()">'+s+'</button>').join('')
+ drawing()
 }
 function fit(){
  const m=$('model'),a=$('art')
@@ -143,6 +174,7 @@ function chart(ids,pr,labels){
  })
  return '<div class="stat head"><span>Estimate</span><span>Before</span><span>After</span></div>'+rows.join('')
 }
+function switchView(){if(zone==='Interior'&&overhead!==3)choose('');else draw()}
 function switchView(){if(zone==='Interior'&&overhead!==2)choose('');else draw()}
 let ink=true
 const plates=new Map()
@@ -222,5 +254,5 @@ async function cut(src){
  out.getContext('2d').drawImage(c,-x0,-y0)
  return out.toDataURL()
 }
-Promise.all(images.map((s,i)=>i===6?s:cut(s))).then(a=>images.splice(0,images.length,...a)).finally(()=>init(0))
+Promise.all(images.slice(0,7).map((s,i)=>i===6?s:cut(s))).then(a=>images.splice(0,images.length,...a)).finally(()=>init(0))
 </script>
