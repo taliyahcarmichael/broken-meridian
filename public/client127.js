@@ -1276,7 +1276,7 @@ function label175(m,q){
  return ''
 }
 
-if(street141)street141.build(ur,Yt);else{ur(256,48,720,16);ur(256,64,16,125);ur(256,246,16,82);ur(272,312,280,16);ur(676,312,156,16);ur(888,312,88,16);ur(960,64,16,248);ur(720,64,16,115);ur(720,232,16,80);for(let i=0;i<4;i++)Yt(290+i*102,69,93,43,"warehouse_shelves_"+(3+i)),Yt(300+i*93,164,42,87,"warehouse_shelves_"+(10+i),1);Yt(276,278,71,31,"generator_medium_1");Yt(454,274,64,33,"shelves_2_2");Yt(682,271,34,34,"pallet_5");Yt(535,385,60,22,"locker_series");Yt(688,468,35,28,"field_crate");Yt(387,259,35,28,"field_crate");Yt(756,67,96,25,"locker_series");Yt(870,68,86,25,"locker_series");for(let i of[759,864])Yt(i,143,79,40,"table_office_1"),Yt(i+28,188,25,23,"office_chair_1");Yt(744,276,73,30,"shelves_2_2");Yt(920,253,36,53,"toolbox_1");Yt(650,388,68,18,"sandbags_3_6");Yt(457,494,68,18,"sandbags_3_6");Yt(960,388,68,18,"sandbags_3_6");Yt(362,335,68,21,"sandbags_3_6");Yt(725,334,55,37,"trash_can_10");Yt(783,345,21,18,"trash_bag_2");Yt(525,341,20,20,"barrel_top_1");Yt(503,354,20,20,"barrel_top_2");ur(340,572,16,254);ur(356,810,545,16);ur(340,556,168,16);ur(621,556,280,16);ur(885,572,16,82);ur(885,730,16,80);Yt(359,576,115,49,"generator_1");Yt(636,576,100,43,"warehouse_shelves_8");Yt(744,576,101,43,"warehouse_shelves_15");Yt(392,680,65,121,"car_1");Yt(519,685,65,121,"car_1",2);Yt(678,687,60,114,"forklift_1_body");Yt(780,764,94,42,"warehouse_shelves_11");Yt(475,748,27,26,"toolbox_1");Yt(372,519,34,34,"pallet_3");Yt(408,519,34,34,"pallet_9");Yt(665,495,155,56,"truck_cab_trailer1",1);for(let i=0;i<3;i++)Yt(844+i*22,531,20,20,"barrel_top_1");Yt(1132,25,92,370,"train_car_1");Yt(1132,500,92,370,"train_car_1",2);for(let i=0;i<3;i++)Gn(948,532+i*97,143,64,i);Yt(1e3,217,51,97,"forklift_1_body");Yt(1038,345,36,52,"dumpster_opened");for(let i=0;i<2;i++)Gn(65,84+i*102,145,64,2-i);Gn(180,532,64,156,0);Yt(243,330,38,49,"dumpster_opened");for(let[i,t]of[[75,326],[72,577],[101,741],[216,777],[72,815],[295,725]])Yt(i-30,t-30,60,60,"tree_3_1");}function Ba(){return{x:640,y:448,vx:0,vy:0,distance:0}}function Kf(i,t,e,r){let s=Math.hypot(t,e)||1,n=t/s*r-i.vx,o=e/s*r-i.vy,a=Math.min(1,(t||e?950:1450)*ts/(Math.hypot(n,o)||1));i.vx+=n*a,i.vy+=o*a;let l=i.x,h=i.y,c=9;for(let u of["x","y"]){let d=u==="x"?"vx":"vy";i[u]+=i[d]*ts,(i[u]<24||i[u]>(u==="x"?mapWidth187:mapHeight187)-24||truck173&&(rig173.inside(truck173,i)||truck173.line===i.id&&Math.hypot(i.x-886,i.y-738)>570||truck173.hose===i.id&&Math.hypot(i.x-560,i.y-752)>420)||nearForestBlocks(i.x,i.y).some(b=>obstructs137(b,i.x,i.y,eye137(i))))&&(i[u]=u==="x"?l:h,i[d]=0)}return Math.hypot(i.x-l,i.y-h)}// Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
+if(street141)street141.build(ur,Yt);else{ur(256,48,720,16);ur(256,64,16,125);ur(256,246,16,82);ur(272,312,280,16);ur(676,312,156,16);ur(888,312,88,16);ur(960,64,16,248);ur(720,64,16,115);ur(720,232,16,80);for(let i=0;i<4;i++)Yt(290+i*102,69,93,43,"warehouse_shelves_"+(3+i)),Yt(300+i*93,164,42,87,"warehouse_shelves_"+(10+i),1);Yt(276,278,71,31,"generator_medium_1");Yt(454,274,64,33,"shelves_2_2");Yt(682,271,34,34,"pallet_5");Yt(535,385,60,22,"locker_series");Yt(688,468,35,28,"field_crate");Yt(387,259,35,28,"field_crate");Yt(756,67,96,25,"locker_series");Yt(870,68,86,25,"locker_series");for(let i of[759,864])Yt(i,143,79,40,"table_office_1"),Yt(i+28,188,25,23,"office_chair_1");Yt(744,276,73,30,"shelves_2_2");Yt(920,253,36,53,"toolbox_1");Yt(650,388,68,18,"sandbags_3_6");Yt(457,494,68,18,"sandbags_3_6");Yt(960,388,68,18,"sandbags_3_6");Yt(362,335,68,21,"sandbags_3_6");Yt(725,334,55,37,"trash_can_10");Yt(783,345,21,18,"trash_bag_2");Yt(525,341,20,20,"barrel_top_1");Yt(503,354,20,20,"barrel_top_2");ur(340,572,16,254);ur(356,810,545,16);ur(340,556,168,16);ur(621,556,280,16);ur(885,572,16,82);ur(885,730,16,80);Yt(359,576,115,49,"generator_1");Yt(636,576,100,43,"warehouse_shelves_8");Yt(744,576,101,43,"warehouse_shelves_15");Yt(392,680,65,121,"car_1");Yt(519,685,65,121,"car_1",2);Yt(678,687,60,114,"forklift_1_body");Yt(780,764,94,42,"warehouse_shelves_11");Yt(475,748,27,26,"toolbox_1");Yt(372,519,34,34,"pallet_3");Yt(408,519,34,34,"pallet_9");Yt(665,495,155,56,"truck_cab_trailer1",1);for(let i=0;i<3;i++)Yt(844+i*22,531,20,20,"barrel_top_1");Yt(1132,25,92,370,"train_car_1");Yt(1132,500,92,370,"train_car_1",2);for(let i=0;i<3;i++)Gn(948,532+i*97,143,64,i);Yt(1e3,217,51,97,"forklift_1_body");Yt(1038,345,36,52,"dumpster_opened");for(let i=0;i<2;i++)Gn(65,84+i*102,145,64,2-i);Gn(180,532,64,156,0);Yt(243,330,38,49,"dumpster_opened");for(let[i,t]of[[75,326],[72,577],[101,741],[216,777],[72,815],[295,725]])Yt(i-30,t-30,60,60,"tree_3_1");}function Ba(){return{x:640,y:448,vx:0,vy:0,distance:0}}function Kf(i,t,e,r){let s=Math.hypot(t,e)||1,n=t/s*r-i.vx,o=e/s*r-i.vy,a=Math.min(1,(t||e?950:1450)*ts/(Math.hypot(n,o)||1));i.vx+=n*a,i.vy+=o*a;let l=i.x,h=i.y,c=9;for(let u of["x","y"]){let d=u==="x"?"vx":"vy";i[u]+=i[d]*ts,(i[u]<24||i[u]>(u==="x"?mapWidth187:mapHeight187)-24||truck173&&(rig173.inside(truck173,i)||truck173.line===i.id&&Math.hypot(i.x-886,i.y-738)>570||truck173.hose===i.id&&Math.hypot(i.x-(rig173.pump?.x??560),i.y-(rig173.pump?.y??752))>420)||nearForestBlocks(i.x,i.y).some(b=>obstructs137(b,i.x,i.y,eye137(i))))&&(i[u]=u==="x"?l:h,i[d]=0)}return Math.hypot(i.x-l,i.y-h)}// Vertical units are independent of map pixels. Layout blocks store height and bottom Z.
 function propZ137(name){
  if(name.startsWith('site_window_site'))return 88
  if(name.includes('_site')&&/^(site_basin|kit_(double|single|toilet|radio|heat|aid|kitchen|drum|boiler|gas|gen)|chair_|table_round|basket_|plant_|tire_|pallet_jack_|toolbox_|cash_desk)/.test(name))return 95
@@ -1299,7 +1299,7 @@ function top137(b){return (b[6]||0)+(b[5]??(b[4]===6?120:300))}
 function rise137(p){return p.action?.name==='vault'?(p.action.rise||0)*Math.sin(Math.PI*p.action.progress):0}
 function eye137(p){return rise137(p)+(p.prone||p.dead||p.ko||p.health===0?40:p.crouch?112:190)}
 function gun137(p){return rise137(p)+(p.prone?40:p.crouch?96:160)}
-function vaultable137(b){return !b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
+function vaultable137(b){return !b.regionWater&&!b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
 // Only visual rays use sprite coverage. Movement and combat stay server-authoritative.
 const lightMasks137=new WeakMap()
 function lightMask137(b){
@@ -1478,6 +1478,29 @@ function forestBounds(x,y,q){return [-x/q,-y/q,(innerWidth-x)/q,(innerHeight-y)/
 function forestTerrain(ctx,x,y,q){
  const bounds=forestBounds(x,y,q)
  forestStream.paint(ctx,...bounds,q)
+ if(forestStream.points&&!forestStream.stats().overview){
+  const [x0,y0,x1,y1]=bounds,visible=(x,y,w,h)=>x<=x1&&y<=y1&&x+w>=x0&&y+h>=y0
+  // Dynamic state (destroyed objects, doors and circuits) stays out of the
+  // immutable terrain cache. Only draw sprites in the current viewport.
+  for(const [x,y,w,h] of forestStream.walls)if(visible(x,y,w,h)){
+   ctx.fillStyle='#10151b';ctx.fillRect(x-1,y-1,w+2,h+2)
+   ctx.fillStyle='#4d4546';ctx.fillRect(x,y,w,h)
+   ctx.fillStyle='#29292a';ctx.fillRect(x+2,y+2,Math.max(0,w-4),Math.max(0,h-4))
+  }
+  for(const [x,y,w,h,key,turn] of es)if(visible(x,y,w,h)&&!Zc(x,y)){
+   const im=re[key];if(!im)continue
+   ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(turn*Math.PI/2)
+   const dw=turn%2?h:w,dh=turn%2?w:h;ctx.drawImage(im,-dw/2,-dh/2,dw,dh);ctx.restore()
+  }
+  for(const lamp of Qr){const [x,y]=lamp;if(!visible(x-10,y-5,20,10))continue
+   ctx.fillStyle='#11131d';ctx.fillRect(x-10,y-5,20,10)
+   ctx.fillStyle=Wr.includes(lamp)?'#cad9c5':'#353e40';ctx.fillRect(x-7,y-2,14,4)
+  }
+  for(const p of is)if(visible(p.x-6,p.y-9,12,18)){
+   ctx.fillStyle='#111820';ctx.fillRect(p.x-6,p.y-9,12,18)
+   ctx.fillStyle=Ia&p.bit?'#a56451':'#83c6a9';ctx.fillRect(p.x-3,p.y-6,6,10)
+  }
+ }
  // Hand-painted GM layout is persistent and overlays deterministic terrain.
  for(const item of Jr){const [w,h,k]=zr[item.type];ctx.fillStyle=k<0?'#655e418c':k===6?'#81715a':'#5a5449';ctx.fillRect(item.x,item.y,w,h);if(k>=0){ctx.strokeStyle='#252922';ctx.lineWidth=2;ctx.strokeRect(item.x,item.y,w,h)}}
 }
@@ -1507,6 +1530,9 @@ function forestLightSystem(){
    const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,range);gr.addColorStop(0,'rgba(0,0,0,'+power+')');gr.addColorStop(.64,'rgba(0,0,0,'+power*.8+')');gr.addColorStop(1,'transparent');ctx.fillStyle=gr;ctx.fillRect(p.x-range,p.y-range,range*2,range*2);ctx.restore()
   }
   reveal(observer,observer.nv?390:75,Math.PI,observer.nv?.94:.72)
+  if(forestStream.points){const [l,t,r,b]=forestBounds(x,y,q)
+   for(const [lx,ly,range] of Wr)if(lx+range>=l&&lx-range<=r&&ly+range>=t&&ly-range<=b)reveal({x:lx,y:ly},range,Math.PI,.88)
+  }
   for(const p of emitters.filter(p=>p.light&&Math.hypot(p.x-observer.x,p.y-observer.y)<900))reveal(p,300,.45,.98)
   ctx.setTransform(1,0,0,1,0,0)
  }}
@@ -1658,6 +1684,13 @@ if(i){let l=e.drawImage.bind(e),h=new Map(Object.entries(re).filter(([c])=>!c.st
         (p.value = ct?.npc ? ct.side : "Enemy"),
         (x.value = ct?.mode || "Manual"));
     };
+  if(forestStream?.points){
+   const picker=document.createElement('select');picker.setAttribute('aria-label','Browse regional points of interest')
+   picker.add(new Option('Jump camera to location…',''))
+   forestStream.points.forEach((p,i)=>picker.add(new Option(p.label,String(i))))
+   picker.onchange=()=>{if(picker.value==='')return;const point=forestStream.points[+picker.value];P=point.x;z=point.y;k=1.1;picker.value='';picker.blur()}
+   const stat=s('#forestStats');stat.after(picker)
+  }
   const popup = s(".menu128"),
     fold = s("[data-do=fold]"),
     circuit = s("#circuit");

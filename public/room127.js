@@ -101,7 +101,7 @@ function step(p, dx, dy, speed) {
   for (const axis of ["x", "y"]) {
     const v = axis === "x" ? "vx" : "vy";
     p[axis] += p[v] * dt;
-    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.line===p.id&&Math.hypot(p.x-886,p.y-738)>570||truck173.hose===p.id&&Math.hypot(p.x-560,p.y-752)>420) || nearBlocks(p.x,p.y).some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
+    if (p[axis] < 24 || p[axis] > (axis === "x" ? width : height) - 24 || truck173&&(rig173.inside(truck173,p)||truck173.line===p.id&&Math.hypot(p.x-886,p.y-738)>570||truck173.hose===p.id&&Math.hypot(p.x-(rig173.pump?.x??560),p.y-(rig173.pump?.y??752))>420) || nearBlocks(p.x,p.y).some(b=>obstructs137(b,p.x,p.y,eye137(p)))) {
       p[axis] = axis === "x" ? x : y;
       p[v] = 0;
     }
@@ -131,7 +131,7 @@ function top137(b){return (b[6]||0)+(b[5]??(b[4]===6?120:300))}
 function rise137(p){return p.action?.name==='vault'?(p.action.rise||0)*Math.sin(Math.PI*p.action.progress):0}
 function eye137(p){return rise137(p)+(p.prone||p.dead||p.ko||p.health===0?40:p.crouch?112:190)}
 function gun137(p){return rise137(p)+(p.prone?40:p.crouch?96:160)}
-function vaultable137(b){return !b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
+function vaultable137(b){return !b.regionWater&&!b[6]&&top137(b)<=125&&Math.min(b[2],b[3])<=44}
 function trace137(x,y,a,max=300,z=false,to=z,fan=null,index=0){
  if(typeof z==='boolean'){z=z?160:0;to=z}
  const dx=Math.cos(a)||1e-10,dy=Math.sin(a)||1e-10,slope=(to-z)/Math.max(.001,max)

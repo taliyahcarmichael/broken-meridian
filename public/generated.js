@@ -1,4 +1,5 @@
 function makeGenerated(plan){
+ if(plan.streamVersion===1&&plan.type==='Region')return makeRegion(plan)
  if(plan.streamVersion===1&&plan.type==='Forest')return makeForest(plan)
  const {width,height,walls,props,utilities,loot}=plan
  const doors=utilities.doors.map(({id,rect:[x,y,w,h]})=>({id,name:id+' door',x,y,w,h,lock:!!plan.windows&&plan.dressing.history==='Siege'&&id===plan.rooms.at(-1).name}))
@@ -340,4 +341,108 @@ function makeGenerated(plan){
   }
  }
  }
+}
+
+// A region composes bounded, existing furnished sites into the streamed terrain.
+// Their records use global coordinates and unique stable indexes for inventory and doors.
+function makeRegion(plan){
+ const world=makeForest(plan),paintTerrain=world.paint
+ const sites=plan.sites.map(l=>({...l,world:makeGenerated(l.plan)}))
+ const wall=[],props=[],doors=[],roofs=[],loot=[],lights=[],panels=[],fridgeBits=new Map()
+ let initialDoors=0,nextCircuit=0
+ const rect=(r,l)=>[r[0]+l.x,r[1]+l.y,...r.slice(2)]
+ const point=(p,l)=>({...p,x:p.x+l.x,y:p.y+l.y})
+ const cp=plan.checkpoint
+ // Two lanes remain clear through sandbagged checkpoint.
+ const checkpointProps=[
+  [cp.x-100,cp.y-108,68,21,'sandbags_3_6',0],
+  [cp.x+32,cp.y-108,68,21,'sandbags_3_6',0],
+  [cp.x-100,cp.y+87,68,21,'sandbags_3_6',0],
+  [cp.x+32,cp.y+87,68,21,'sandbags_3_6',0],
+  [cp.x+112,cp.y-155,35,28,'field_crate',0]
+ ]
+ let diesel,stock=0,siteLitres=0
+ for(const l of sites){
+  const w=l.world;l.offset=props.length
+  const remap=new Map()
+  for(const k of new Set(w.lights.map(a=>a[4]))){
+   if(nextCircuit===4)nextCircuit++
+   remap.set(k,nextCircuit++)
+  }
+  const mask=old=>old===16?16:1<<remap.get(Math.log2(old))
+  for(const a of w.walls)wall.push(rect(a,l))
+  for(const a of w.props)props.push(rect(a,l))
+  for(const a of w.roofs)roofs.push(rect(a,l))
+  for(const [i,d] of w.doors.entries()){
+   if(w.initialDoors&(1<<i))initialDoors|=1<<doors.length
+   doors.push({...point(d,l),id:l.label+' / '+d.id,name:l.label+' / '+d.name,swing:d.swing&&point(d.swing,l)})
+  }
+  for(const [kind,x,y,b,h,name,items] of w.loot)loot.push([kind,x+l.x,y+l.y,b,h,l.label+' · '+name,items])
+  // Retain one lamp per independent room/circuit; supplementary lamps share
+  // the original scene's finite 32-bit damage state and are omitted in V1.
+  const seenCircuits=new Set()
+  for(const a of w.lights)if(!seenCircuits.has(a[4])){seenCircuits.add(a[4]);lights.push([a[0]+l.x,a[1]+l.y,a[2],a[3],remap.get(a[4])])}
+  for(const p of w.panels)if(p.bit===16||remap.has(Math.log2(p.bit)))panels.push({...point(p,l),label:l.label+' / '+p.label,bit:mask(p.bit)})
+  for(const [key,bit] of w.fridgeBits){const [x,y]=key.split(',').map(Number);fridgeBits.set((x+l.x)+','+(y+l.y),mask(bit))}
+  siteLitres+=w.vehicleStart.siteLitres||0
+  if(w.diesel){diesel=point(w.diesel,l);stock=w.vehicleStart.stock}
+ }
+ if(doors.length>31||lights.length>31||nextCircuit>31)throw Error('Region exceeds field interaction budget')
+ const startX=Math.round(plan.width*.49)-400,startY=world.road(startX)
+ const crewStarts=Array.from({length:10},(_,i)=>[startX-68+i%5*32,startY-50+Math.floor(i/5)*30])
+ const vehicleStart={...world.vehicleStart,x:startX-95,y:startY+38,swift:{...world.vehicleStart.swift,x:startX+140,y:startY+38},stock,siteLitres}
+ const points=[...sites.map(l=>({label:l.label,x:l.x+l.plan.width/2,y:l.y+l.plan.height*.4,w:l.plan.width,h:l.plan.height,lot:l})),{label:'Road checkpoint',x:cp.x,y:cp.y,w:300,h:220},{label:'River crossing',x:world.river(plan.height/2),y:plan.height/2,w:190,h:145}]
+ let art,canvases=new Map()
+ function lotCanvas(l){
+  if(canvases.has(l)){const c=canvases.get(l);canvases.delete(l);canvases.set(l,c);return c}
+  const c=document.createElement('canvas');c.width=l.plan.width;c.height=l.plan.height
+  const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false
+  // The existing site renderer uses the original asset catalogue and dressing.
+  // The local canvas is bounded to one building plot, never the world dimensions.
+  ctx.fillStyle='#414d35';ctx.fillRect(0,0,c.width,c.height)
+  let state=l.plan.seed>>>0
+  const rand=n=>Math.floor(((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)*n)
+  const t=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+  const draw=ctx.drawImage.bind(ctx);ctx.drawImage=(image,...args)=>{if(image)draw(image,...args)}
+  l.world.paint(ctx,t,art,rand,()=>{},false,()=>false)
+  l.world.signs(ctx,t,art)
+  // Blend the plot perimeter into surrounding streamed terrain rather than a hard rectangle.
+  ctx.globalCompositeOperation='destination-in'
+  for(const [x,y,w,h,ex,ey] of [[0,0,48,c.height,48,0],[c.width-48,0,48,c.height,-48,0],[0,0,c.width,48,0,48],[0,c.height-48,c.width,48,0,-48]]){
+   const sx=ex<0?x+w:x,sy=ey<0?y+h:y
+   const g=ctx.createLinearGradient(sx,sy,sx+ex,sy+ey);g.addColorStop(0,'transparent');g.addColorStop(1,'black')
+   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.restore()
+  }
+  ctx.globalCompositeOperation='source-over'
+  canvases.set(l,c);while(canvases.size>2)canvases.delete(canvases.keys().next().value)
+  return c
+ }
+ return Object.assign(world,{title:'Regional wilderness',layoutKey:world.layoutKey+'-region-v1',walls:wall,props,doors,roofs,loot,lights,panels,fridgeBits,initialDoors,crewStarts,vehicleStart,diesel,points,
+  build(w,p){wall.forEach(a=>w(...a));props.forEach(([x,y,b,h,k],i)=>p(x,y,b,h,k+'_site'+i));checkpointProps.forEach(a=>p(...a))},
+  fixtureNear(actor){
+   for(const l of sites){if(actor.x<l.x||actor.x>l.x+l.plan.width||actor.y<l.y||actor.y>l.y+l.plan.height)continue
+    const f=l.world.fixtureNear({...actor,x:actor.x-l.x,y:actor.y-l.y});if(f)return point(f,l)
+   }
+  },
+  furniture(canvas,images){
+   art=images
+   for(const l of sites){
+    const local=Object.create(images);l.world.tractor=this.tractor;l.world.furniture(canvas,local)
+    for(const [i,p] of l.world.props.entries()){const k=p[4];images[k+'_site'+(l.offset+i)]=local[k+'_site'+i]}
+   }
+  },
+  paint(ctx,x0,y0,x1,y1,scale){
+   paintTerrain(ctx,x0,y0,x1,y1,scale)
+   if(world.stats().overview){
+    for(const p of points){
+     ctx.fillStyle=p.lot?'#9b8f76':'#b2a582'
+     ctx.fillRect(p.x-p.w*.32,p.y-p.h*.22,p.w*.64,p.h*.44)
+     if(scale>.06||p.label!=='Village trading post'){ctx.save();ctx.font='bold '+Math.max(10,12/scale)+'px monospace';ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle='#101820';ctx.lineWidth=3/scale;const label=scale<=.06&&p.label==='Village farmhouse'?'Village':p.label;ctx.strokeText(label,p.x,p.y-p.h*.3);ctx.fillStyle='#e6d6b8';ctx.fillText(label,p.x,p.y-p.h*.3);ctx.restore()}
+    }
+    return
+   }
+   if(!art)return
+   for(const l of sites)if(l.x<x1&&l.y<y1&&l.x+l.plan.width>x0&&l.y+l.plan.height>y0)ctx.drawImage(lotCanvas(l),l.x,l.y)
+  }
+ })
 }
