@@ -491,10 +491,10 @@ function mountWatch(doc){
  doc.head.append(style)
  watch=doc.createElement('iframe')
  watch.title='Campaign room · Port Sava'
- watch.id='watch162';watch.src='/watch162?v=field16'
+ watch.id='watch162';watch.src='/watch162?v=garage1'
  watch.onload=()=>{
   watch.contentDocument.addEventListener('keydown',e=>{
-   if(e.key!=='F8'||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
+   if(watch.contentDocument.querySelector('#motorPool[open]')||e.key!=='F8'||e.defaultPrevented||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.closest?.('input,textarea,select,[contenteditable=true]'))return
    const field=doc.querySelector('[data-field163]')
    if(field?.textContent.startsWith('Resume field')){e.preventDefault();field.click()}
   })

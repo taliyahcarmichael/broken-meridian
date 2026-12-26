@@ -8,5 +8,10 @@
 <canvas id="equipment" width="1800" height="1014"></canvas><svg id="objects" viewBox="0 0 900 507" aria-label="Campaign desk">
 </svg></div></main>
 <nav aria-label="Desk objects"></nav>
-<dialog id="register"></dialog><dialog id="deskActions" aria-label="Campaign desk controls"><form method="dialog"><button aria-label="Close">×</button></form><button data-go="open-field">Exploration &amp; Combat</button><button class="road211" data-go="road">The Long Road</button><button id="place" data-go="road">PORT SAVA</button><button id="sound" aria-pressed="false">Sound off</button><select id="campaignStage" aria-label="Set current campaign scene" hidden><option value="theatre">Theatre of Mind</option><option value="arrival">Last Service Workshop</option><option value="highway-stop">Mile 47</option></select><button id="joinCampaign" disabled>Loading scene…</button><button data-go="table">Theatre of Mind</button><button id="hint" data-go="seat" title="Account">Account</button></dialog>
-<script src="/watch162.js?v=diner20"></script></html>
+<dialog id="register"></dialog><dialog id="deskActions" aria-label="Campaign desk controls"><form method="dialog"><button aria-label="Close">×</button></form><button data-go="garage">Garage</button><button data-go="open-field">Exploration &amp; Combat</button><button class="road211" data-go="road">The Long Road</button><button id="place" data-go="road">PORT SAVA</button><button id="sound" aria-pressed="false">Sound off</button><select id="campaignStage" aria-label="Set current campaign scene" hidden><option value="theatre">Theatre of Mind</option><option value="arrival">Last Service Workshop</option><option value="highway-stop">Mile 47</option></select><button id="joinCampaign" disabled>Loading scene…</button><button data-go="table">Theatre of Mind</button><button id="hint" data-go="seat" title="Account">Account</button></dialog>
+<button type="button" id="garageKey" data-go="garage" title="Enter the motor pool">⚒ Garage</button>
+<style>#garageKey{position:fixed;bottom:14px;left:14px;z-index:6;padding:10px 16px;border:1px solid #af884a;box-shadow:0 0 0 3px #161711,inset 0 0 0 2px #373426,2px 5px 10px #0009;letter-spacing:1px;user-select:none}
+@media(max-aspect-ratio:1/1){#garageKey{display:none}}
+#motorPool{margin:0;inset:0;background:#10110f;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden}
+</style>
+<script src="/garage.js?v=1"></script><script src="/watch162.js?v=garage1"></script></html>

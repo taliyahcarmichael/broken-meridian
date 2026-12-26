@@ -21,6 +21,7 @@ function send(action){
  if(action==='combat'){if(!controls.open)controls.showModal();return}
  if(action==='open-field')action='combat'
  if(controls.open)controls.close()
+ if(action==='garage')return openMotorPool({world,send,seat})
  if(action==='honours')return honours()
  if(['clock','therm','calendar'].includes(action))return inspect(action)
  if(action==='road')return road()
@@ -32,6 +33,8 @@ for(const [id,label,x,y,points] of items){
  svg.insertAdjacentHTML('beforeend','<polygon role="button" tabindex="0" aria-label="'+label+'" data-go="'+id+'" points="'+points+'"/><g><rect x="'+(x-w/2)+'" y="'+(y-12)+'" width="'+w+'" height="24"/><text x="'+x+'" y="'+(y+4)+'">'+label.toUpperCase()+'</text></g>')
  const btn=document.createElement('button');btn.textContent=label;btn.dataset.go=id;$('nav').append(btn)
 }
+const garageButton=document.createElement('button')
+garageButton.textContent='Garage';garageButton.dataset.go='garage';$('nav').append(garageButton)
 const stageNames={theatre:'Theatre of Mind',arrival:'Last Service Workshop','highway-stop':'Mile 47'}
 const selectStage=$('#campaignStage'),joinStage=$('#joinCampaign')
 const manage=document.createElement('button'),editor=document.createElement('dialog')
@@ -184,6 +187,7 @@ document.addEventListener('contextmenu',e=>{
 document.addEventListener('click',e=>{if(e.target.dataset.go)send(e.target.dataset.go)})
 document.addEventListener('keydown',e=>{
  if(e.repeat)return
+ if($('#motorPool')?.open)return
  if(e.key.toLowerCase()==='h')hints()
  if(e.target.matches('polygon')&&['Enter',' '].includes(e.key)){e.preventDefault();send(e.target.dataset.go)}
 })
@@ -668,6 +672,5 @@ function animate(){
 new IntersectionObserver(([e])=>{showing=e.isIntersecting;animate()}).observe(room)
 motion.addEventListener('change',animate);document.addEventListener('visibilitychange',animate)
 window.addEventListener('message',e=>{if(e.source===top&&e.origin===location.origin&&e.data?.watchStatus)$('#hint').textContent=e.data.watchStatus})
-})()
-
 window.addEventListener('meridian-clock',sync)
+})()
