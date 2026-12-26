@@ -37,7 +37,8 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
  .spot,.spot:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent}
  .spot span{position:absolute;left:50%;top:50%;translate:-50% -50%;color:#ffe2a5;background:#10120ef5;border:1px solid #deac62;padding:7px;font-size:clamp(10px,1.18cqw,17px);white-space:nowrap;opacity:0;pointer-events:none}
  .spot:is(:hover,:focus-visible) span,.hints span{opacity:1;z-index:5}
- .spot:is(:hover,:focus-visible){outline:1px dashed #ffe3a877;outline-offset:-4px}
+ .spot{outline:none}
+ .spot:focus-visible span{display:block!important;background:#e4bb77;color:#171711}
  .spot[data-act=lamp] span{top:15%;left:32%}
  .spot[data-act=tools] span{top:76%}
  .spot[data-act=journal] span{left:34%}
