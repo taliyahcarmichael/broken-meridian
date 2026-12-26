@@ -7,6 +7,7 @@ const testDossier=Object.fromEntries(["name","sprite","arms","gear","STR","AGL",
 const field=readFileSync('server/field.js','utf8')
 // Each invocation gets fresh map globals, including collision and lighting state.
 writeFileSync(process.argv[2]||'public/_worker.js',worker+`// Bundled field runtime
+${read('forest-stream.js')}
 ${read('generated.js')}
 ${readFileSync('server/read-site.js','utf8')}
 ${read('stores196.js')}

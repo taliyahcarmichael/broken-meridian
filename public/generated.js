@@ -1,4 +1,5 @@
 function makeGenerated(plan){
+ if(plan.streamVersion===1&&plan.type==='Forest')return makeForest(plan)
  const {width,height,walls,props,utilities,loot}=plan
  const doors=utilities.doors.map(({id,rect:[x,y,w,h]})=>({id,name:id+' door',x,y,w,h,lock:!!plan.windows&&plan.dressing.history==='Siege'&&id===plan.rooms.at(-1).name}))
  const y=plan.road[1]+72
