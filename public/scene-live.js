@@ -395,12 +395,14 @@ function render(){
  stage.style.setProperty('--cols',cast.length>6?Math.ceil(cast.length/2):cast.length)
  const portraits=mode==='Cinematic'?'':cast.map((a,i)=>{
   const right=cast.length===2?i===1:cast.length>2&&i>=cast.length/2
+  const expression=a.masked?'Neutral':a.expression||'Neutral'
+  const poseId=a.masked?'':a.poses?.find(p=>p.name===expression)?.id||''
   const preset=!a.masked&&a.source!=='custom'&&a.source!=='art'&&hero(a)&&
    (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
   const src=preset?'/tom-'+preset+'.webp':picture(a)||'/scene-silhouette.svg'
   const flip=preset&&right===(preset==='natalia')
   const classes=['actor',mode==='Conversation'&&latest?.theatre.delivery!=='Narrate'&&latest?.theatre.key===a.key?'voicing':'',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'?'cutout':'soft']
-  return '<button draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span></button>'
+  return '<button data-pose="'+esc(expression)+'" draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img data-pose-id="'+esc(poseId)+'" draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span>'+(expression==='Neutral'?'':'<small class="poseName">'+esc(expression)+'</small>')+'</button>'
  }).join('')
  // Retain the portrait nodes across speaker changes so width transitions can reverse.
  const template=document.createElement('template')
@@ -412,6 +414,7 @@ function render(){
   prior.className=actor.className
   if(!prior.isEqualNode(actor))prior.replaceWith(actor)
  })
+ Array.from(stage.children).forEach((el,i)=>loadPose(cast[i],el.querySelector('img')))
  speech()
  panel()
 }
@@ -462,7 +465,8 @@ function reserve(){
  $('#count').textContent=entries.length+' / '+all.length
  $('#results').innerHTML=entries.map(a=>btn('add'+a.i,pic(a)+'<div>+ '+esc(a.name)+'<small>'+(hero(a)?'Player':'NPC')+'</small></div>').replace('class="','draggable="true" class="')).join('')||'<small>No matching characters</small>'
 }
-function upload(id){
+function upload(id,pose){
+ const roomAt=room.id
  const picker=document.createElement('input')
  picker.type='file';picker.accept='image/png,image/jpeg,image/webp'
  picker.onchange=async()=>{
@@ -479,7 +483,9 @@ function upload(id){
     src=c.toDataURL('image/webp',q)
     if(src.length<=1250000)break
    }
-   if(at===room.id)await save('gallery',{task:id?'replace':'add',id,src,value:file.name})
+   if(at!==room.id||roomAt!==room.id)return
+   if(pose)await save('expression',{...pose,task:'art',src})
+   else await save('gallery',{task:id?'replace':'add',id,src,value:file.name})
   }catch{note('Choose a smaller PNG, JPEG or WebP image')}
  }
  picker.click()
@@ -492,13 +498,47 @@ function dismiss(actorKey){
  query='';kind=0
  return save('leave',{actorKey})
 }
+const expressions=['Neutral','Pondering','Angry','Uneasy','Surprised','Amused','Sad','Determined']
+let choices=[]
+const images=new Map()
+function poseMenu(i){
+ const actor=cast[i]
+ if(!actor)return
+ context=actor.key
+ choices=[...new Set([...expressions,...(actor.poses||[]).map(p=>p.name)])]
+ const selected=actor.expression||'Neutral'
+ show(name(i)+' · Poses','<div class="poseList">'+choices.map((label,j)=>{
+  const saved=actor.poses?.some(p=>p.name===label)
+  return '<div>'+btn('pose'+j,esc(label),label===selected)+btn('draw'+j,saved?'Replace art':'Add art')+(saved?btn('forget'+j,'Remove'):'')+'</div>'
+ }).join('')+'</div><form id="newpose"><input required maxlength="32" placeholder="New pose name" aria-label="New pose name">'+
+ '<button>Add with art</button></form><small>Transparent PNG or WebP recommended. Poses without art use the current portrait.</small><div class="row">'+btn('moreactions','More actions')+btn('speak','Speak as')+'</div>')
+}
+function loadPose(actor,img){
+ if(actor.masked)return
+ const id=actor.poses?.find(p=>p.name===actor.expression)?.id
+ if(!id)return
+ const apply=src=>{
+  if(!img.isConnected||img.dataset.poseId!==id)return
+  img.src=src
+  img.parentElement.classList.remove('flip','soft')
+  img.parentElement.classList.add('illustrated')
+ }
+ if(images.has(id))return apply(images.get(id))
+ const at=room.id
+ send('photo',{id,poseKey:actor.key}).then(result=>{
+  if(at!==room.id||!result?.src)return
+  if(images.size>=24)images.delete(images.keys().next().value)
+  images.set(id,result.src)
+  apply(result.src)
+ }).catch(()=>{})
+}
 function interact(i){
  context=cast[i].key
  show(name(i),'<div class="wheel">'+pic(cast[i])+['talk','whisper','roll','trade','give','medical','persuade','combat'].map((v,j)=>btn(v,['Talk','Whisper','Skills','Trade','Give item','Medical','Persuade','Combat'][j])).join('')+'</div>')
 }
 document.oncontextmenu=e=>{
  const a=e.target.closest('.actor')
- if(a){e.preventDefault();interact(+a.dataset.a.slice(5))}
+ if(a){e.preventDefault();(gm?poseMenu:interact)(+a.dataset.a.slice(5))}
 }
 document.onclick=async e=>{
  const a=e.target.closest('[data-a]')?.dataset.a
@@ -532,7 +572,19 @@ document.onclick=async e=>{
  case 'combat':case 'chat':case 'yt':return tool(cmd)
  case 'end':return show('End scene?',btn('finish','End for everyone'))
  case 'finish':return tool('end')
- case 'actor':return interact(i)
+ case 'actor':
+  if(!gm)return interact(i)
+  voice=actorKey
+  break
+ case 'moreactions':{
+  const j=cast.findIndex(actor=>actor.key===context)
+  if(j>=0)interact(j)
+  return
+ }
+ case 'pose':return save('expression',{actorKey:context,value:choices[i]})
+ case 'draw':return upload(null,{actorKey:context,value:choices[i]})
+ case 'forget':return show('Remove '+esc(choices[i])+' artwork?',btn('forgetok'+i,'Remove art'))
+ case 'forgetok':return save('expression',{actorKey:context,value:choices[i],task:'remove'})
  case 'focus':voice=actorKey;return save('focus',{actorKey})
  case 'mask':return save('mask',{actorKey})
  case 'enter':return enter(performer)
@@ -570,6 +622,11 @@ document.onsubmit=async e=>{
  e.preventDefault()
  const f=e.target,v=f.querySelector('input').value.trim()
  if(!v)return
+ if(f.id==='newpose'){
+  if(choices.some(c=>c.toLowerCase()===v.toLowerCase()))return note('Use Add art or Replace art beside the existing pose.')
+  modal.close()
+  return upload(null,{actorKey:context,value:v})
+ }
  if(f.id==='whisper'){
   if(await save('post',{text:v,recipient:f.querySelector('select').value,channel:'whisper',theatre:undefined})){modal.close();note('Whisper sent')}
   return
@@ -624,6 +681,7 @@ window.connectScene=(action,tools)=>{
  send=action;tool=tools
  return data=>{
   if(room?.id!==data.room.id){
+   images.clear()
    highWater=null
    open=data.gm&&innerWidth>1050
    voice=query=lastPanel=''
