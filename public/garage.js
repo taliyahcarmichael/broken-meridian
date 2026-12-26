@@ -26,9 +26,14 @@ window.openMotorPool=function({world,send,seat}){
  button:is(:hover,:focus-visible,[aria-pressed=true]){color:#171711;background:#e4bb77}
  .space{display:grid;place-items:center;container-type:size;overflow:hidden}
  .bay{width:min(100cqw,177.61cqh);aspect-ratio:1920/1081;position:relative;background:url(/motorpool.webp) center/100% 100%}
+ .bay{container-type:inline-size}
+ .bay:after{content:'';position:absolute;pointer-events:none;left:82.53%;top:5.87%;width:12.12%;height:31.53%;
+  transform-origin:0 0;transform:perspective(104cqw) rotateY(-45deg) scaleX(1.4142) skewY(-7.65deg);
+  background:linear-gradient(100deg,#daa45344,#ffba5020),url(/zarya.webp?v=2) center/100% 100%;
+  background-blend-mode:multiply;filter:sepia(.19) brightness(.87);box-shadow:inset 0 0 6px #432711aa}
  .bay:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 76% 77%,#080e18c9,transparent 43%);opacity:0;transition:opacity .25s}
  .bay.dim:before{opacity:1}
- .spot{position:absolute;padding:0;border:0}
+ .spot{z-index:1;position:absolute;padding:0;border:0}
  .spot,.spot:is(:hover,:focus-visible,[aria-pressed=true]){background:transparent}
  .spot span{position:absolute;left:50%;top:50%;translate:-50% -50%;color:#ffe2a5;background:#10120ef5;border:1px solid #deac62;padding:7px;font-size:clamp(10px,1.18cqw,17px);white-space:nowrap;opacity:0;pointer-events:none}
  .spot:is(:hover,:focus-visible) span,.hints span{opacity:1;z-index:5}
@@ -97,7 +102,7 @@ window.openMotorPool=function({world,send,seat}){
  function calendar(){
   page('calendar')
   const d=valid?new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+month,1)):null
-  sheet.innerHTML='<div class="calendar"><button class="print" data-act="zoom" aria-label="Toggle enlarged calendar artwork"><img src="/zarya.webp" alt="Zarya motor pool pinup"></button><div class="paper"><div>PORT SAVA • ЗАРЯ</div><strong></strong><div class="dates"></div><div class="row"><button data-act="prev" aria-label="Previous month">‹</button><button data-act="today">Today</button><button data-act="next" aria-label="Next month">›</button></div></div></div>'
+  sheet.innerHTML='<div class="calendar"><button class="print" data-act="zoom" aria-label="Toggle enlarged calendar artwork"><img src="/zarya.webp?v=2" alt="Zarya motor pool pinup"></button><div class="paper"><div>PORT SAVA • ЗАРЯ</div><strong></strong><div class="dates"></div><div class="row"><button data-act="prev" aria-label="Previous month">‹</button><button data-act="today">Today</button><button data-act="next" aria-label="Next month">›</button></div></div></div>'
   if(!d){$('.paper').textContent='Campaign date unavailable';return}
   $('.paper strong').textContent=d.toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})
   const days=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
