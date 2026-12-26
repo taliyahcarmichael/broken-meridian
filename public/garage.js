@@ -324,11 +324,12 @@ window.openMotorPool=function({world,send,seat,conditions=()=>world}){
   for(let i=0;i<8;i++){
    const desk=i<4
    if(!lights[desk?'lamp':'strip'])continue
-   const u=t*(1.7+i*.17)+i*11
-   const x=(desk?989:710)+Math.cos(u)*(desk?43:70)+13*Math.sin(u*2.3)
-   const y=(desk?422:214)+Math.sin(u*1.7)*16+Math.cos(u*.43)*12
-   ctx.fillStyle='#2d231c';ctx.fillRect(x,y,3,2)
-   ctx.fillStyle=desk?'#fff1b6cc':'#ebffd9bb';ctx.fillRect(x-1,y-2,Math.sin(32*t+i)>0?5:2,2)
+   const scale=desk?1:.45
+   const u=t*(1.7+i*.17)* (desk?1:.62)+i*11
+   const x=(desk?989:710)+Math.cos(u)*(desk?43:56)+13*scale*Math.sin(u*2.3)
+   const y=(desk?422:214)+scale*(Math.sin(u*1.7)*16+Math.cos(u*.43)*12)
+   ctx.fillStyle='#2d231c';ctx.fillRect(x,y,3*scale,2*scale)
+   ctx.fillStyle=desk?'#fff1b6cc':'#ebffd999';ctx.fillRect(x-scale,y-2*scale,(Math.sin(32*t+i)>0?5:2)*scale,2*scale)
   }
  }
  function frame(ms){
