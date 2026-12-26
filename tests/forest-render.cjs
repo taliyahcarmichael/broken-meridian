@@ -3,12 +3,13 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{createCanvas}=
 const document={createElement:()=>createCanvas(1,1)}
 const {makeForest,forestPlan}=Function('document',fs.readFileSync('public/forest-stream.js','utf8')+';return {makeForest,forestPlan}')(document)
 const c=createCanvas(1200,800),ctx=c.getContext('2d'),w=makeForest(forestPlan({seed:175,mapSize:2048,clutter:90}))
-function render(x,y,q){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(q,0,0,q,600-x*q,400-y*q);w.paint(ctx,x-600/q,y-400/q,x+600/q,y+400/q,q);ctx.setTransform(1,0,0,1,0,0)}
+function render(x,y,q){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(q,0,0,q,600-x*q+.37,400-y*q+.63);w.paint(ctx,x-(600+.37)/q,y-(400+.63)/q,x+(600-.37)/q,y+(400-.63)/q,q);ctx.setTransform(1,0,0,1,0,0)}
 const start=performance.now()
 for(let i=0;i<12;i++)render(w.width/2,w.road(w.width/2)-110,1.3)
 const loaded=w.stats()
 const near=ctx.getImageData(300,300,1,1).data
 const deterministic=Buffer.from(ctx.getImageData(0,0,1200,800).data)
+for(let i=3;i<deterministic.length;i+=4)assert.equal(deterministic[i],255,'No transparent seam under fractional camera transform')
 for(let i=0;i<35;i++)for(let j=0;j<3;j++)render(1000+i*750,1000+i*750,1.3)
 const far=w.stats()
 for(let i=0;i<12;i++)render(w.width/2,w.road(w.width/2)-110,1.3)

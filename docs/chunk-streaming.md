@@ -13,3 +13,13 @@ Geometry is held in a 96-entry LRU and client color textures in a 32-entry LRU (
 - `node tests/npc-placement.cjs && node tests/field127.cjs`: existing GM placement and field interactions.
 
 The private production field media pack is not part of this repository; run live GM/player exploration after the deployment. In-game FPS depends on the device, view size, weather and entities. The size selector is a supported experimental range, not a proven absolute engine limit.
+
+## Regional wilderness (v1)
+
+GM **Scene manager → New scene → Regional wilderness**. Choose 512, 1024 or 2048 square terrain tiles. The regional recipe stores three deterministic furnished local sites (petrol station, farmhouse and trading post) embedded on one highway, separated by wilderness, meadow, a river bridge and a roadside checkpoint. It does not store a giant terrain image. Lot placement reserves clear ground and keeps the local driveways aligned with the highway. The river is currently impassable except at the bridge; swimming and dynamic water flow are not part of this version.
+
+Existing generated-site structures use their own art, props, fixtures, salvage, and door state. Global positions and IDs are translated consistently across client and server. The region reuses the existing 32-bit door, lamp and circuit protocol: three plots are supported, with one lamp per circuit, a shared main breaker and building water supply; the petrol station has the one fuel supply. NPCs are placed manually so a regional encounter cannot exceed the existing room cap. The GM can jump the camera (not actually teleport characters) to named POIs from the director. All original forest recipes remain readable.
+
+Terrain tiles align to device pixels, eliminating fractional-transform gaps between adjacent chunk images. A tiny continuous-noise overview raster replaces the old blocky overview. Only two local ground canvases are cached in addition to normal bounded chunk textures; dynamic walls, furnishings, doors, and panels are drawn from live state.
+
+Verification: `node tests/region-stream.cjs` exercises all three dimensions, stable recipes and site reachability, authoritative GM/player joining, loot and fuel setup, NPC placement, save/reload and bridge/river movement. The expanded `tests/forest-client-startup.cjs` renders regional sites, lights and the overview using synthetic test images (the private art pack is not available in the repository). Full live graphical exploration and performance remain player acceptance tests.

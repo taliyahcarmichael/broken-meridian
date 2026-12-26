@@ -1,4 +1,18 @@
 function createSite({seed,type,clutter,wear,history,supplies,encounter='Empty',mapSize}){
+ if(type==='Region'){
+  if(![512,1024,2048].includes(Number(mapSize)))throw Error('Invalid region size')
+  const base=forestPlan({seed,clutter,mapSize}),W=base.width,H=base.height
+  const sites=[]
+  // Bound the existing 32-bit door/light protocol to three furnished plots.
+  const list=[['Petrol station','Fuel station',W*.17],['Farmhouse','Village farmhouse',W*.65-650],['Roadside store','Village trading post',W*.65+650]]
+  for(const [i,[kind,label,cx]] of list.entries()){
+   const plan=createSite({type:kind,seed:(seed+Math.imul(i+1,0x9e3779b1))>>>0,clutter,wear,history,supplies,encounter:'Empty'})
+   sites.push({label,x:Math.round(cx-plan.width/2),y:H/2-plan.road[1]-plan.road[3]/2,plan})
+  }
+  const regional={...base,type:'Region',streamVersion:1,sites,checkpoint:{x:Math.round(W*.49),y:H/2},dressing:{history:history||'Abandoned'}}
+  makeRegion(regional)
+  return regional
+ }
  if(type==='Forest')return forestPlan({seed,clutter,mapSize})
  if((type!=='Motel'&&!Object.hasOwn(MeridianRooms.types,type))||!Number.isSafeInteger(seed)||seed<0||seed>4294967295||!['Scarce','Standard','Abundant'].includes(supplies))throw Error('Invalid settings')
  const assets=siteData.map(([key,role,w,h,samples,f])=>({key,id:key,role,rect:[0,0,w,h],samples,sheet:f?'bs_floors_walls':'objects',aliases:[]}))

@@ -85,9 +85,9 @@ editor.innerHTML=`<style>
 <form id="sitesForm"><div><b>FIELD OFFICE / SCENES</b><button type="button" id="closeSite">Close ×</button></div>
 <section><b>NEW SCENE</b>
 <label>Name<input name="title" maxlength="48" placeholder="Use type and seed"></label>
-<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Roadside diner</option><option>Warehouse</option><option>Roadside store</option><option>Forest</option></select></label>
+<label>Location<select name="type"><option>Petrol station</option><option>Farmhouse</option><option>Motel</option><option>Roadside diner</option><option>Warehouse</option><option>Roadside store</option><option>Forest</option><option value="Region">Regional wilderness</option></select></label>
 <label id="forestSize" hidden>Map size<select name="mapSize"><option value="256">256 × 256 tiles</option><option value="512" selected>512 × 512 tiles</option><option value="1024">1024 × 1024 tiles</option><option value="2048">2048 × 2048 tiles</option></select></label>
-<small id="forestHint" hidden>Streamed wilderness · 32 × 32 tile chunks. Ground and trees regenerate from the seed. Clutter controls vegetation density.</small>
+<small id="forestHint" hidden></small>
 <label>Seed<div><input name="seed" type="number" min="0" max="4294967295" placeholder="Random"><button type="button" id="rollSeed">Auto seed</button></div></label>
 <label>History<select name="history"><option>Abandoned</option><option>Ransacked</option><option>Occupied</option><option>Siege</option></select></label>
 <label>Encounter<select name="encounter"><option>Empty</option><option>By history</option><option>Survivors</option><option>Raiders</option><option>Infected</option></select></label>
@@ -100,10 +100,13 @@ document.body.append(editor)
 const form=$('#sitesForm'),saved=form.elements.saved,notice=form.querySelector('output'),removeSite=$('#removeSite')
 let siteList=[],activeSite,armed
 function forestSettings(){
- const isForest=form.elements.type.value==='Forest'
- for(const id of ['forestSize','forestHint'])document.getElementById(id).hidden=!isForest
+ const isForest=form.elements.type.value==='Forest',isRegion=form.elements.type.value==='Region'
+ for(const id of ['forestSize','forestHint'])document.getElementById(id).hidden=!(isForest||isRegion)
+ const size=form.elements.mapSize;size.options[0].disabled=isRegion
+ if(isRegion&&size.value==='256')size.value='512'
+ document.getElementById('forestHint').textContent=isRegion?'Connected highway, river crossing, checkpoint, petrol station, farmhouse and trading post. Clutter controls vegetation and furnishings. Place NPCs manually.':'Streamed wilderness · 32 × 32 tile chunks. Ground and trees regenerate from the seed. Clutter controls vegetation density.'
  for(const name of ['history','encounter','supplies','wear']){
-  const el=form.elements[name];el.closest('label').hidden=isForest;el.disabled=isForest
+  const el=form.elements[name],hidden=isForest||isRegion&&name==='encounter';el.closest('label').hidden=hidden;el.disabled=hidden
  }
 }
 form.elements.type.onchange=forestSettings;forestSettings()
@@ -154,7 +157,7 @@ form.onsubmit=e=>{
  e.preventDefault()
  const opts=Object.fromEntries(new FormData(form))
  const seed=opts.seed===''?randomSeed():Number(opts.seed)
- updateSite({create:{...opts,seed,name:opts.title.trim()||opts.type+' '+seed,clutter:+opts.clutter,wear:+opts.wear}})
+ updateSite({create:{...opts,seed,name:opts.title.trim()||(opts.type==='Region'?'Region':opts.type)+' '+seed,clutter:+opts.clutter,wear:+opts.wear}})
 }
 $('#activateSite').onclick=()=>updateSite({scene:saved.value})
 removeSite.onclick=()=>{
