@@ -556,7 +556,11 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <button data-build="58.0" class="panel" id="cover" aria-label="Open field terminal">
 </button>
 <div id="inside" class="panel" inert><button id="list48" aria-label="Station frequencies and field instructions" aria-haspopup="dialog">Frequencies<span>Public · 29.10</span></button>
-<div id="tube"><div id="glass"><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
+<div id="tube"><div id="glass"><section id="archiveRX" hidden aria-label="Cipher archive">
+<div class="rxHeader"><strong>0378 / CIPHER</strong><button id="syncRX">Refresh</button><button id="leaveRX">Return</button></div>
+<div class="rxTabs"><button id="signalTabRX" aria-pressed="true">Signal</button><button id="archiveTabRX" aria-pressed="false">Archive</button></div>
+<div id="bodyRX" class="rxBody" tabindex="0" aria-label="Cipher content"><div id="signalPaneRX"><p id="signalRX" class="rxReadout"></p><button id="captureRX" hidden>Capture intercept</button></div><div id="filesRX" hidden></div></div>
+<div id="outRX" role="status"></div></section><section id="writer" hidden aria-label="Message draft"><section>TX / DRAFT <span>029.10 MHz</span></section><textarea id="draft" maxlength="1200" aria-label="Message" placeholder="Type your message…" spellcheck="false"></textarea><div id="tx" role="status"></div><section><output id="count"></output><button id="done">Back</button><button id="send" title="Ctrl + Enter">Send</button></section></section><div id="boot" hidden></div><div id="display">
 <div><span>RX / BELL ROCK</span><span>029.10 MHz</span></div>
 <article tabindex="0" aria-label="Received dispatch">
 <h2>Last watch at Orsa</h2>
@@ -586,18 +590,26 @@ main:not(.air) #rig #pivot #rod{height:0;pointer-events:none}
 <footer><span id="state" role="status">CASE SECURED · 0378</span><i></i><span id="dialInfo"></span><a href="/studio" target="_blank" rel="noopener" style="color:inherit">GM Studio</a><button id="write" hidden>Compose</button><button id="toggle">Open case</button></footer>
 </main>
 <dialog id="card" aria-label="Station card"><h2>FIELD FREQUENCIES · 0378</h2><small>Bell Rock signal office · Receiver copy</small><ul></ul><p>1. Power up. Flip LISTEN, choose the band, then turn TUNE for tenths and FINE for hundredths of a MHz.</p><p>2. Swing the aerial sideways. Pull its tip to extend it. Watch the needle and listen for the static to fade.</p><p>3. Match the other operator’s exact frequency. Flip BROADCAST, type, then press Send or Ctrl + Enter. Leave LISTEN on for replies.</p><p>Voice and ordinary messages are public. Cipher intercepts are crew only. Hold BATT TEST to read the inner scale.</p><button id="shut48">Return</button></dialog><style>
-#archiveRX button{width:auto;height:auto}#archiveRX{height:auto;width:min(650px,95vw);max-height:90dvh;overflow:auto;background:repeating-linear-gradient(#171910 0 2px,#10120c 2px 4px);border:2px solid #8a7045;box-shadow:0 0 0 6px #29291f;padding:20px;color:#f0ca81;font:16px/1.45 OrsaGrid,monospace}
-#archiveRX::backdrop{background:#050502bb}
-#archiveRX :is(button,select){position:static;font:inherit;cursor:pointer;color:#fae3ae;background:#292a1f;padding:6px 10px;border:1px solid #846b41;max-width:100%;margin:4px 0}
-#archiveRX button:hover,#archiveRX button:focus{color:#1c180d;background:#f5c270}
-#archiveRX button:disabled{opacity:.55;cursor:default}
-#archiveRX hr{border:0;border-bottom:1px solid #635132}
-#archiveRX pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#ffe5aa;user-select:text}
+/* The cipher receiver is a page of the physical CRT, not a separate window. */
+#archiveRX{position:absolute;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6cqw;padding:3.6cqw 4.3cqw 2.6cqw;background:radial-gradient(ellipse,#83862a34,#66661826 63%,transparent 77%);color:#f0e599;font:max(10px,1.85cqw)/1.38 OrsaGrid,monospace;text-shadow:0 0 .35cqw #dab84b66;isolation:isolate;cursor:default}
+#archiveRX::before{content:'';position:absolute;inset:0;pointer-events:none;background:var(--static);opacity:.035;z-index:-1}
+#archiveRX :is(button,select){position:static;min-width:0;max-width:100%;font:inherit;letter-spacing:0;color:inherit;background:#25291a;border:1px solid #b0a75b;box-shadow:none;border-radius:0;padding:.43cqw .75cqw;cursor:pointer;text-shadow:inherit}
+#archiveRX button:hover:not(:disabled),#archiveRX button[aria-pressed=true],#archiveRX :is(button,select):focus-visible{color:#1c180d;background:#f0e599;outline:none}
+#archiveRX button:disabled{opacity:.5;cursor:default}
+#archiveRX .rxHeader,#archiveRX .rxTabs{display:flex;align-items:center;gap:.65cqw;min-width:0;justify-content:space-between}
+#archiveRX .rxHeader{border-bottom:1px solid #a89a5866;padding-bottom:.4cqw}
+#archiveRX .rxHeader strong{font-weight:400;color:#fffbb5;font-size:max(10px,1.9cqw);white-space:nowrap}
+#archiveRX .rxTabs button{flex:1}
+#archiveRX .rxBody{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a79a57 transparent;padding-right:.35cqw}
+#archiveRX .rxBody p{margin:.4cqw 0}
+#archiveRX .rxBody select{display:block;width:100%;margin:.35cqw 0 .6cqw}
+#archiveRX .rxBody small{display:block;color:#c5c373;font:inherit}
+#archiveRX .rxBody pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:.7cqw 0;color:#fff5ab;user-select:text;border-top:1px solid #a89a5866;padding-top:.7cqw}
+#archiveRX .rxReadout{white-space:pre-wrap;overflow-wrap:anywhere}
+#archiveRX #outRX{color:#c5c373;min-height:1.2em;font-size:max(9px,1.55cqw);overflow-wrap:anywhere;border-top:1px solid #a89a5866;padding-top:.35cqw}
 #cipher.ready{outline:2px solid #fed28c;box-shadow:0 0 14px #ee9b34}
-@media(prefers-reduced-motion:no-preference){#archiveRX pre{animation:rxSweep .6s ease-out}@keyframes rxSweep{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}}
+@media(prefers-reduced-motion:no-preference){#archiveRX pre{animation:rxSweep .35s ease-out}@keyframes rxSweep{from{opacity:.25}to{opacity:1}}}
 </style>
-<dialog id="archiveRX" aria-label="Cipher archive"><button style="float:right" id="leaveRX">Return ×</button><strong>0378 / CIPHER</strong>
-<p id="signalRX"></p><div id="liveRX"></div><hr>CREW ARCHIVE <button id="syncRX">Refresh</button><div id="filesRX"></div><div id="outRX" role="status"></div></dialog>
 <script>
 const $=q=>document.querySelector(q),main=$('main'),display=$('#display'),article=$('article');
 async function dispatchCall(op,fields={}){
@@ -607,7 +619,7 @@ async function dispatchCall(op,fields={}){
 }
 const signalEscape=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const rx=$('#archiveRX'),cx=$('#cipher')
-let intercepts=[],interceptId='',readerId='',rxBusy=false,rxData,signalSeq=0
+let intercepts=[],interceptId='',readerId='',rxBusy=false,rxData,signalSeq=0,rxView='signal'
 function detected(){
  return online&&listening&&intercepts.find(r=>r.f===coarse+fine)
 }
@@ -618,19 +630,41 @@ async function checkAir(){
  if(listening)refresh(range49());else rxLabel()
 }
 function rxLabel(){
- const hit=detected()
+ const hit=detected(),capture=$('#captureRX')
  cx.classList.toggle('ready',!!hit)
  cx.title=hit?'Coded signal • '+hit.source:'Crew cipher archive'
- if(!rx.open)return
- $('#signalRX').textContent=hit?hit.source+' / '+hz(hit.f)+' / '+strength+'%':'Switch Listen on and tune to the exact carrier to capture a signal.'
- $('#liveRX').replaceChildren()
- if(hit){
-  const capture=document.createElement('button')
-  capture.textContent=strength>=65?'Capture intercept':'Adjust aerial to 65% or higher'
-  capture.disabled=strength<65
-  capture.onclick=()=>{if(detected()===hit&&strength>=65){interceptId=hit.id;runRX('capture',{id:hit.id,f:hit.f})}}
-  $('#liveRX').append(capture)
- }
+ if(rx.hidden)return
+ $('#signalRX').textContent=hit?hit.source+' / '+hz(hit.f)+' / '+strength+'%':'Switch LISTEN on and tune to the exact carrier to capture a signal.'
+ capture.hidden=!hit
+ capture.disabled=rxBusy||!hit||strength<65
+ capture.textContent=hit&&strength<65?'Adjust aerial to 65% or higher':'Capture intercept'
+}
+function showRX(view){
+ rxView=view
+ $('#signalPaneRX').hidden=view!=='signal'
+ $('#filesRX').hidden=view!=='archive'
+ $('#signalTabRX').setAttribute('aria-pressed',view==='signal')
+ $('#archiveTabRX').setAttribute('aria-pressed',view==='archive')
+ $('#bodyRX').scrollTop=0
+ rxLabel()
+}
+function openRX(){
+ if(!online)return
+ if(!writer.hidden)leave()
+ rx.hidden=false;display.style.visibility='hidden';display.inert=true
+ cx.setAttribute('aria-pressed','true')
+ showRX(listening?'signal':'archive')
+ if(rxData)fileRX();else $('#filesRX').textContent='Reading crew archive…'
+ $('#outRX').textContent='Receiving…'
+ $('#leaveRX').focus({preventScroll:true})
+ runRX();checkAir()
+}
+function closeRX(restoreFocus=false){
+ if(rx.hidden)return
+ rx.hidden=true;cx.setAttribute('aria-pressed','false')
+ display.style.visibility='';display.inert=!online
+ if(restoreFocus)cx.focus({preventScroll:true})
+ wholeRows()
 }
 function fileRX(){
  const esc=signalEscape,box=$('#filesRX'),{rows,roster}=rxData
@@ -639,32 +673,66 @@ function fileRX(){
  const who=roster.find(a=>a.file===readerId)||roster.find(a=>a.books.includes(r.book))||roster[0]
  const has=who?.books.includes(r.book)
  const wait=Math.ceil((r.retry-Date.now())/1000)
- box.innerHTML='<select aria-label="Intercept" id="chooseRX"></select><p>'+esc(r.source)+' / '+hz(r.f)+' · '+new Date(r.captured).toLocaleString()+'</p>'+
+ box.innerHTML='<small>Intercept</small><select aria-label="Intercept" id="chooseRX"></select><p>'+esc(r.source)+' / '+hz(r.f)+' · '+new Date(r.captured).toLocaleString()+'</p>'+
  '<p>'+esc(r.book)+' · '+(r.score>=2?'DECODED':has?'INSTALLED':'MISSING')+'</p>'+
- (r.score<2?'<select id="readerRX" aria-label="Operator"></select> <button id="rollRX" '+(!has||wait>0?'disabled':'')+'>Tech test '+(r.mod>=0?'+':'')+r.mod+'</button><div>'+(wait>0?'Retry in '+wait+'s · refresh when ready':!who?'No linked operator.':!has?'Carry the matching item to read this dispatch.':'One success reveals a fragment, two reveal the message, three unlock extra intelligence.')+'</div>':'')+
+ (r.score<2?'<small>Operator</small><select id="readerRX" aria-label="Operator"></select> <button id="rollRX" '+(!has||wait>0||rxBusy?'disabled':'')+'>Tech test '+(r.mod>=0?'+':'')+r.mod+'</button><div>'+(wait>0?'Retry in '+wait+'s · refresh when ready':!who?'No linked operator.':!has?'Carry the matching item to read this dispatch.':'One success reveals a fragment, two reveal the message, three unlock extra intelligence.')+'</div>':'')+
  '<p>'+esc(r.attempt)+'</p><pre>'+esc(r.text||'▪ ▪ ▪   SIGNAL LOCKED   ▪ ▪ ▪')+(r.extra?'\n\nINTEL / '+esc(r.extra):'')+'</pre>'
  const pick=$('#chooseRX')
  rows.forEach(s=>pick.add(new Option((s.score>=2?'Read':s.score===1?'Partial':'Locked')+' / '+s.source+' / '+hz(s.f)+' / '+new Date(s.captured).toLocaleTimeString(),s.id)))
- pick.value=r.id;pick.onchange=()=>{interceptId=pick.value;readerId='';fileRX()}
+ pick.value=r.id;pick.disabled=rxBusy;pick.onchange=()=>{interceptId=pick.value;readerId='';fileRX()}
  if(r.score>=2)return
  const menu=$('#readerRX')
  roster.forEach(a=>menu.add(new Option(a.name+' · INT '+(a.int||'-')+' / Tech '+(a.tech||'-'),a.file)))
- menu.value=who?.file||'';menu.onchange=()=>{readerId=menu.value;fileRX()}
+ menu.value=who?.file||'';menu.disabled=rxBusy;menu.onchange=()=>{readerId=menu.value;fileRX()}
  $('#rollRX').onclick=()=>runRX('roll',{id:r.id,file:menu.value})
 }
 async function runRX(op='list',fields={}){
  if(rxBusy)return
- rxBusy=true;$('#outRX').textContent='Receiving…'
+ rxBusy=true;$('#outRX').textContent=op==='roll'?'Running Tech test…':'Receiving…'
+ $('#syncRX').disabled=true
+ for(const id of ['rollRX','readerRX','chooseRX']){const control=$('#'+id);if(control)control.disabled=true}
+ rxLabel()
+ let problem=''
  try{
   rxData=await dispatchCall(op,fields)
-  if(op==='capture'){intercepts=intercepts.filter(r=>r.id!==fields.id);refresh(range49())}
-  rxLabel();fileRX();clickSound('key1');$('#outRX').textContent=''
- }catch(e){$('#outRX').textContent=e.message}finally{rxBusy=false}
+  if(op==='capture'){
+   intercepts=intercepts.filter(r=>r.id!==fields.id)
+   if(online)refresh(range49())
+   if(!rx.hidden)showRX('archive')
+  }
+  if(!rx.hidden)clickSound('key1')
+ }catch(e){problem=e.message}
+ finally{
+  rxBusy=false;$('#syncRX').disabled=false
+  if(!rx.hidden){
+   const scroll=$('#bodyRX').scrollTop
+   if(rxData){
+    fileRX()
+    const body=$('#bodyRX'),message=$('#filesRX pre')
+    if(op==='list')body.scrollTop=scroll
+    if(op==='roll'&&!problem&&rxView==='archive'&&message)body.scrollTop=message.offsetTop
+   }
+   else $('#filesRX').textContent='Archive unavailable.'
+   rxLabel();$('#outRX').textContent=problem||(op==='capture'?'Intercept filed.':op==='roll'?'Tech test complete.':'Crew archive ready.')
+  }
+ }
 }
-cx.onclick=()=>{if(!online)return;clickSound('key2');rx.showModal();rxLabel();runRX();checkAir()}
-$('#leaveRX').onclick=()=>rx.close()
+cx.setAttribute('aria-pressed','false')
+cx.onclick=()=>{if(!online)return;clickSound('key2');if(rx.hidden)openRX();else closeRX(true)}
+$('#leaveRX').onclick=()=>{clickSound('key1');closeRX(true)}
 $('#syncRX').onclick=()=>{checkAir();runRX()}
-rx.addEventListener('keydown',e=>e.stopPropagation())
+$('#signalTabRX').onclick=()=>{clickSound('key1');showRX('signal')}
+$('#archiveTabRX').onclick=()=>{clickSound('key1');showRX('archive')}
+$('#captureRX').onclick=()=>{
+ const hit=detected()
+ if(!hit||strength<65||rxBusy)return
+ interceptId=hit.id;readerId='';runRX('capture',{id:hit.id,f:hit.f})
+}
+rx.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();closeRX(true)}
+ else if(['PageUp','PageDown'].includes(e.key)&&e.target.tagName!=='SELECT'){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
+ e.stopPropagation()
+})
 
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function buildBench(){
@@ -783,10 +851,11 @@ function power(on){$('#cipher').disabled=!on;
  for(const id of ['up','down','cipher'])$('#'+id).disabled=!on;
  $('#state').textContent=on?'RECEIVING · BELL ROCK':opened?'STANDBY':'CASE SECURED · 0378'
 }
-function scrollByPage(sign){clickSound('key1');article.scrollBy({top:sign*(article.clientHeight-parseFloat(getComputedStyle(article).lineHeight)),behavior:reduced.matches?'instant':'smooth'})}
+function scrollByPage(sign){clickSound('key1');if(!rx.hidden){const box=$('#bodyRX');box.scrollBy({top:sign*Math.max(1,box.clientHeight-20),behavior:reduced.matches?'instant':'smooth'});return}article.scrollBy({top:sign*(article.clientHeight-parseFloat(getComputedStyle(article).lineHeight)),behavior:reduced.matches?'instant':'smooth'})}
 $('#up').onclick=()=>scrollByPage(-1);$('#down').onclick=()=>scrollByPage(1);
 document.onkeydown=e=>{
  if($('#card').open||!writer.hidden||!opened)return;
+ if(!rx.hidden){if(e.key==='Escape'){e.preventDefault();closeRX(true)}else if(['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}return}
  if(e.key==='Escape')toggle();
  if(main.classList.contains('on')&&['PageUp','PageDown'].includes(e.key)){e.preventDefault();scrollByPage(e.key==='PageUp'?-1:1)}
 }
@@ -828,6 +897,7 @@ draft.oninput=e=>{
 };
 function compose(){
  if(!online)return;
+ if(!rx.hidden)closeRX();
  writer.hidden=false;display.style.visibility='hidden';display.inert=true;main.classList.add('writing');
  notice();countDraft();draft.focus({preventScroll:true})
 }
@@ -846,11 +916,11 @@ function typeKey(key){
  if(draft.selectionEnd===draft.value.length)draft.scrollTop=draft.scrollHeight
 }
 $('#keys').onpointerdown=e=>{if(!writer.hidden)e.preventDefault()};
-$('#keys').onclick=e=>{const key=e.target.dataset.key;key?typeKey(key):compose()};
+$('#keys').onclick=e=>{if(!rx.hidden)return;const key=e.target.dataset.key;key?typeKey(key):compose()};
 $('#write').onclick=compose;$('#done').onclick=leave;
-$('#glass').onclick=e=>{if(writer.hidden&&!writer.contains(e.target))compose()};
+$('#glass').onclick=e=>{if(rx.hidden&&!rx.contains(e.target)&&writer.hidden&&!writer.contains(e.target))compose()};
 document.addEventListener('keydown',e=>{
- if($('#card').open||!online||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
+ if($('#card').open||!rx.hidden||!online||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
  if(!writer.hidden&&e.key==='Escape'){e.preventDefault();leave();return}
  if(e.target===draft||e.key.length!==1||e.key===' '&&e.target.closest('button,a'))return;
  e.preventDefault();typeKey(e.key)
@@ -1165,7 +1235,7 @@ setInterval(()=>{
  charge=Math.max(0,charge-(1+Number(listening)+2*Number(transmitting))/144);
  if(testing)drawMeter()
 },1000);
-function shutdown(){releaseCell();leave();
+function shutdown(){releaseCell();closeRX();leave();
  clearTimeout(timer);boot.hidden=true;online=false;connect(false);power(false);
  broadcast.disabled=radio.disabled=true;$('#write').hidden=true;
  state.textContent=opened?'STANDBY · PRESS POWER':'CASE SECURED · 0378'
