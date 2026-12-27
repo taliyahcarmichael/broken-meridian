@@ -309,8 +309,12 @@ async function news(body){
  if(!response.ok)throw Error(result.error||'Edition unavailable')
  return result
 }
+// Older servers can return the original stock paper before the GM publishes.
+const stockCopy=["Harbour report","Lamps to burn until noon","Third morning of fog leaves just two berths open at Port Sava","Port Sava / The eastern quay before the fog rolled in.","Low Cairn — The keepers had their hands on the switches at first light when the order came through. For the third day running, the lamps are to stay lit until noon. We heard a ship’s bell a hundred yards from the harbour wall. We could see nothing of the ship. The harbour office is taking payment in clean water. Ask for the man in the yellow scarf.","Northern patrol","Convoy held at the quarry","Pike reports the bridge is down. The last truck across lost its rear axle on the far bank. Drivers have orders to hold at the quarry until the patrol finds a crossing.","Road notice","Leave the south approach clear for recovery vehicles.","From the wire","Leave your clocks on the platform","At Orsa, passengers boarding Train Seven have been asked to leave all clocks on the platform. One passenger counted forty watches on the bench beneath the timetable.","The station clock still reads midnight."]
 function edition(data){
  if(!data.fields||data.rev<revision)return
+ if(data.rev===1 && data.fields.length===stockCopy.length &&
+    data.fields.every((value,i)=>value.replace(/\s+/g,' ').trim()===stockCopy[i]))return
  revision=data.rev
  $('issueNo').textContent=String(revision).padStart(2,'0')
  fields.forEach((field,i)=>{
