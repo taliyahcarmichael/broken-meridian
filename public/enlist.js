@@ -10,7 +10,8 @@ const backgrounds={
  vardessia:['3,500 people · 41 sworn pilots','Who waited for a rescue you had to turn down?',[
  ['Hangar family','Vardess','Mooring shift','A winch cable snapped on your first watch. You still owe the apprentice who took the blame.'],
  ['Sky Knight ground crew','Return Post','Black Eagle recovery detail','The last escort gave its condenser to the hospital. Who are you counting on to cover the next flight?'],
- ['Foothill workshop','Trace End','Harness repair bench','You recognise your stitching on a pack recovered from a missing airship.']]],
+ ['Foothill workshop','Trace End','Harness repair bench','You recognise your stitching on a pack recovered from a missing airship.'],
+ ['Huntsman','Return Post','Black Eagle Huntsmen','You marked the pass green the day before a convoy disappeared. What did you leave out of the field book?']]],
  industrial:['4,500 people · 2,400 aboard Rodina','Whose berth are you keeping empty?',[
  ['Carriage household','Rodina','Car 86 · kitchen watch','A family due back at First Light never boarded. Their pot is still on the stove.'],
  ['Overhaul families','Korel','Korel overhaul yard','A familiar door came off a scrapped car. Nobody has claimed the height marks on its jamb.'],
