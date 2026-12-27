@@ -79,10 +79,13 @@ async function load(token,scope,stopped){
  return html.split('<script>')[0]+'<script>window.pack127='+JSON.stringify(assets)+'</script><script src="'+location.origin+'/cinderback140.js"></script><script src="'+location.origin+'/zombie.js?v=mutants2"></script><script src="'+location.origin+'/client127.js?v=region1"></script>'
 }
 button.onclick=()=>openField(false)
+let activeField
+window.closeMeridianField=()=>end?.()
 window.joinMeridianField=async scene=>{
  if(!['arrival','highway-stop','theatre'].includes(scene)&&!/^gen-[a-f0-9-]{36}$/.test(scene))throw Error('Unknown scene')
  // Reveal the mounted table even if the outer shell predates generated IDs.
  if(scene==='theatre')document.dispatchEvent(new Event('meridianSceneEnter'))
+ if(end&&!resume&&activeField===scene)return
  if(end&&!resume)end()
  await openField(false,scene)
 }
@@ -98,6 +101,7 @@ async function openField(restartDrill,requested){
  if(resume)end?.()
  if(requested==='theatre')return enterTheatre()
  if(end)return
+ activeField=requested
  document.documentElement.classList.add('fieldActive')
  dialog.showModal();status.textContent='Checking Personnel…'
  const token=localStorage.getItem('bm.seat.v1')
@@ -126,13 +130,15 @@ async function openField(restartDrill,requested){
   resume=()=>{
    if(token!==localStorage.getItem('bm.seat.v1'))return leave()
    document.documentElement.classList.add('fieldActive')
+   if(info.gm&&!drill)api('campaignScene',{scene}).catch(console.warn)
    resetNav();stage.showModal();document.dispatchEvent(new Event('meridianSceneEnter'));frame.contentWindow.focus();if(autoPause)seat.receive({cmd:'desk',op:'pause',paused:false})
   }
   returnHome()
  }
  function finish(message){
-  resetNav()
   if(closed)return
+  activeField=null
+  resetNav()
   closed=true;clearInterval(timer)
   removeEventListener('message',ready);removeEventListener('pagehide',leave)
   restPanel?.close();dialogue?.close();seat?.leave();port?.close();stage?.close();stage?.remove()
@@ -515,6 +521,7 @@ async function openField(restartDrill,requested){
    })
    drill=scene==='bay-drill'
    if(closed)return
+   activeField=scene
    if(info.gm&&!drill&&!requested)await api('campaignScene',{scene})
    if(scene==='theatre'){leave();enterTheatre();return}
   }
