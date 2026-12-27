@@ -223,7 +223,7 @@ function equipment220(){
 }
 function setup(){
  draft=structuredClone(s)
- $('#panel').innerHTML='<h3>DISPATCH &nbsp; / &nbsp; GAME MASTER</h3><h1>Request a roll</h1><label>Operation<input maxlength="74" id="title" value="'+esc(s.title)+'"></label><div class="grid"><label>Test<select id="skill">'+opt([...Object.values(skills).flat(),...Object.keys(skills),'CUF'],s.skill)+'</select></label><label>Resolution<select id="mode">'+opt(['Individual','Sequential','Assisted','Opposed','Challenge'],s.mode)+'</select></label><label>Difficulty · die steps<select id="mod">'+opt([-4,-3,-2,-1,0,1,2,3,4],s.mod)+'</select></label><label>Helpers · +1 each<select id="help">'+opt([0,1,2,3],s.help)+'</select></label><label>Push<select id="allow">'+opt(['Allow','Disable'],s.allow?'Allow':'Disable')+'</select></label><label>Challenge goal<select id="target">'+opt([1,2,3,4,5,6,7,8,9,10],s.target)+'</select></label></div><h3>PERSONNEL &nbsp; / &nbsp; SELECT IN ROLL ORDER</h3><div class="grid" id="cards"></div><div class="row"><small id="hint"></small>'+button('send','Send request','chosen')+'</div>'
+ $('#panel').innerHTML='<h3>DISPATCH &nbsp; / &nbsp; GAME MASTER</h3><h1>Request a roll</h1><label>Operation<input maxlength="74" id="title" value="'+esc(s.title)+'"></label><div class="grid"><label>Test<select id="skill">'+opt([...Object.values(skills).flat(),...Object.keys(skills),'CUF'],s.skill)+'</select></label><label>Resolution<select id="mode">'+opt(['Individual','Sequential','Assisted','Opposed','Challenge'],s.mode)+'</select></label><label>Difficulty · die steps<select id="mod">'+opt([-4,-3,-2,-1,0,1,2,3,4],s.mod)+'</select></label><label>Helpers · +1 each<select id="help">'+opt([0,1,2,3],s.help)+'</select></label><label>Push<select id="allow">'+opt(['Allow','Disable'],s.allow?'Allow':'Disable')+'</select></label><label>Challenge goal<select id="target">'+opt([1,2,3,4,5,6,7,8,9,10],s.target)+'</select></label></div><h3>PERSONNEL &nbsp; / &nbsp; SELECT IN ROLL ORDER</h3>'+(live?button('refreshCrew','Refresh crew'):'')+'<div class="grid" id="cards"></div><div class="row"><small id="hint"></small>'+button('send','Send request','chosen')+'</div>'
  if(live){
   $('#help').parentElement.insertAdjacentHTML('afterend','<label id="allyLabel">Friendly fighter in sight<select id="ally"><option>No</option><option>Yes</option></select></label>')
   $('#cards').insertAdjacentHTML('afterend','<div class="grid" id="equipment"></div><small>Each final 1 on a push costs one point of the selected equipment’s reliability, or personal damage or stress if no equipment is selected.</small>')
@@ -243,7 +243,7 @@ function cards(){
  if(mode==='Opposed')draft.party=draft.party.slice(0,2)
  $('#cards').innerHTML=crew.map((p,i)=>{
   const j=draft.party.indexOf(i)
-  return button('pick'+i,'<img src="'+p.photo+'" alt=""><div>'+(j<0?'':(j+1)+' · ')+esc(p.call)+'<small>'+pool(p,draft).map(n=>'D'+n).join(' + ')+'</small></div>','card '+(j>=0?'chosen':''))
+  return button('pick'+i,'<img src="'+p.photo+'" alt=""><div>'+(j<0?'':(j+1)+' · ')+esc(p.name||p.call)+(p.name&&p.call!==p.name?'<small>'+esc(p.call)+'</small>':'')+'<small>'+pool(p,draft).map(n=>'D'+n).join(' + ')+'</small></div>','card '+(j>=0?'chosen':''))
  }).join('')
  if(live)equipment220()
  $('#hint').textContent=cu?(draft.help?'CUF · Morale when rated':'CUF only · No friendly fighter in sight'):mode==='Opposed'?'Active first · Defender wins ties':mode==='Assisted'?'Select the lead roller':draft.party.length+' selected'
@@ -347,7 +347,7 @@ function applyLive(data,action){
  pending=!!latest.members&&!latest.cancelled&&latest.index<latest.party.length
  if(!changed&&action==='watch')return
  ready=true
- if((action==='new'&&!(latest.road&&!latest.settled&&!latest.cancelled))||(!latest.members||latest.cancelled)&&isGM){
+ if(((action==='new'||action==='open'&&isGM&&!pending)&&!(latest.road&&!latest.settled&&!latest.cancelled))||(!latest.members||latest.cancelled)&&isGM){
   crew.splice(0,crew.length,...roster)
   s={title:'',skill:'Driving',party:crew.length?[0]:[],allow:true,help:0,mode:'Individual',mod:0,target:3,serial:latest.serial+1}
   view='gm'
@@ -375,7 +375,22 @@ async function submitLive(action,fields={}){
  if(busy)return
  busy=true
  try{
-  const data=await apiLive(action==='new'?'open':action,fields)
+  const data=await apiLive(action==='new'||action==='refreshCrew'?'open':action,fields)
+  if(action==='refreshCrew'&&data.gm&&data.people&&view==='gm'&&data.rev===revision){
+   const selected=draft.party.map(i=>crew[i].file)
+   const gear=new Map([...$('#equipment').querySelectorAll('select')].map(el=>[crew[+el.dataset.member].file,el.value]))
+   roster=data.people.map(assignment)
+   crew.splice(0,crew.length,...roster)
+   draft.party=selected.map(file=>crew.findIndex(p=>p.file===file)).filter(i=>i>=0)
+   $('#equipment').replaceChildren()
+   cards()
+   for(const el of $('#equipment').querySelectorAll('select')){
+    const value=gear.get(crew[+el.dataset.member].file)
+    if(value&&[...el.options].some(o=>o.value===value&&!o.disabled))el.value=value
+   }
+   notice(crew.length+' personnel loaded')
+   return
+  }
   applyLive(data,action==='new'&&data.state.members&&!data.state.cancelled&&data.state.index<data.state.party.length?'open':action)
  }catch(err){notice(err.message);if(ready)draw()}
  finally{busy=false}
@@ -386,6 +401,7 @@ function liveClick(id){
  if(id==='turn'){view=mine?'player':'spectator';draw();return true}
  if(id==='cancel'){submitLive('cancel');return true}
  if(id==='settle'){submitLive('settle');return true}
+ if(id==='refreshCrew'){submitLive('refreshCrew');return true}
  if(id==='new'){submitLive('new');return true}
  if(id==='send'){
   cards()
