@@ -599,13 +599,12 @@ function pool(p,o){
  return dice
 }
  const roster=async()=>{
-  await db.prepare('CREATE TABLE IF NOT EXISTS bm_links(file TEXT PRIMARY KEY,crew TEXT,seat TEXT,controller TEXT UNIQUE)').run()
-  await q(aclSchema).run()
+  await ensurePersonnelRoster(db,q,crew)
   const motors=await fleet220(q,crew)
   const fields=ratings.map((key,i)=>"json_extract(f.data,'$.\""+key+"\"') AS r"+i)
   const rows=await q("SELECT l.file,COALESCE((SELECT p.seat FROM actor_permissions p JOIN seats s ON s.id=p.seat AND s.crew=l.crew WHERE p.file=l.file AND p.level='owner' ORDER BY p.seat LIMIT 1),l.seat) seat,f.name,json_extract(f.data,'$.arms') arms,json_extract(f.data,'$.call') callsign,json_extract(f.data,'$.role') role,"+fields.join(',')+" FROM bm_links l JOIN files f ON f.id=l.file WHERE l.crew=? ORDER BY f.name",crew).all()
   return rows.results.map(r=>{
-   const p={file:r.file,seat:r.seat,call:String(r.callsign||r.name||'Unnamed').slice(0,60),role:String(r.role||'Crew').slice(0,60)}
+   const p={file:r.file,seat:r.seat,name:String(r.name||'').trim().slice(0,80),call:String(r.callsign||'').trim().slice(0,60)||r.name||'Unnamed',role:String(r.role||'Crew').slice(0,60)}
    const arms=JSON.parse(r.arms||'[]')
    p.options=[...motors,...(Array.isArray(arms)?arms:[]).flatMap((a,i)=>Array.isArray(a)&&a[13]!=='Stored'&&Number.isInteger(+a[5])&&+a[5]>=0?[{key:'arm:'+i,name:String(a[0]),rel:+a[5]}]:[])]
    ratings.forEach((key,i)=>{if(['A','B','C','D'].includes(r['r'+i]))p[key]=r['r'+i]})
