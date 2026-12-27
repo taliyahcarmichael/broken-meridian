@@ -400,9 +400,11 @@ function render(){
   const preset=!a.masked&&a.source!=='custom'&&a.source!=='art'&&hero(a)&&
    (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
   const pc01=!a.masked&&hero(a)&&a.source!=='custom'&&a.source!=='art'&&(/^nikolai\s+morozov$/i.test(a.name.trim())||a.sprite==='pc01'||a.portrait==='/assets/pc01/portrait.webp')
-  const src=pc01?'/assets/pc01/rp.webp':preset?'/tom-'+preset+'.webp':picture(a)||'/scene-silhouette.svg'
-  const flip=preset&&right===(preset==='natalia')
-  const classes=['actor',mode==='Conversation'&&latest?.theatre.delivery!=='Narrate'&&latest?.theatre.key===a.key?'voicing':'',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'||src==='/assets/pc01/rp.webp'||src==='/assets/nadiya.webp'?'cutout':'soft']
+  const base=picture(a)
+  const front=pc01?'nik':preset==='natalia'?'natalia':base==='/assets/nadiya.webp'?'nadiya':''
+  const src=front?'/assets/tom-'+front+'-front.webp':preset?'/tom-'+preset+'.webp':base||'/scene-silhouette.svg'
+  const flip=!front&&preset==='tereza'&&!right
+  const classes=['actor',mode==='Conversation'&&latest?.theatre.delivery!=='Narrate'&&latest?.theatre.key===a.key?'voicing':'',right?'right':'left',current===i?'focus':'',flip?'flip':'',front||preset||a.source==='custom'?'cutout':'soft']
   return '<button data-pose="'+esc(expression)+'" draggable="'+gm+'" class="'+classes.join(' ')+'" data-a="actor'+i+'" aria-label="'+esc(name(i))+'"><img data-pose-id="'+esc(poseId)+'" draggable="false" alt="" src="'+esc(src)+'"><span>'+esc(name(i))+'</span>'+(expression==='Neutral'?'':'<small class="poseName">'+esc(expression)+'</small>')+'</button>'
  }).join('')
  // Retain the portrait nodes across speaker changes so width transitions can reverse.
