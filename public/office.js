@@ -519,7 +519,7 @@ $('#backup').onchange=async e=>{
  if(!Array.isArray(v)||v.some(row=>!Array.isArray(row)||!row.every(primitive)||fields[k].some((f,j)=>numeric.includes(f)&&(!Number.isFinite(+row[j])||+row[j]<0))))throw Error()
  }else if(!primitive(v)||['__proto__','constructor','prototype'].includes(k))throw Error()
  }
- if(r.photo&&r.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(r.photo))throw Error()
+ if(r.photo&&r.photo!=='/signal.webp'&&r.photo!=='/assets/pc01/portrait.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(r.photo))throw Error()
  if(![...Object.keys(attrs),'CUF'].every(a=>['A','B','C','D'].includes(r[a])))throw Error()
  if(await safeLeave())create({...blank(),...r})
  }catch{await ask('Invalid Personnel Office backup. Current records are unchanged.','OK')}

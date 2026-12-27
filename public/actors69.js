@@ -65,7 +65,7 @@ function render(){
   const cap=Math.ceil((d(x)+d(y))/4),v=Number(f[k]||0)
   return '<div class="track69"><b>'+k+'</b><span>'+Array.from({length:cap},(_,i)=>action('change','',k+'|'+(v===i+1?i:i+1),lock+' aria-label="'+k+' '+(i+1)+'" aria-pressed="'+(i<v)+'"')).join('')+'</span>'+v+' / '+cap+'</div>'
  }
- const portrait=/^(\/signal\.webp$|data:image\/(png|jpeg|webp);base64,)/i.test(f.photo)?'<img src="'+esc(f.photo)+'" alt="">':''
+ const portrait=/^(\/assets\/pc01\/portrait\.webp$|\/signal\.webp$|data:image\/(png|jpeg|webp);base64,)/i.test(f.photo)?'<img src="'+esc(f.photo)+'" alt="">':''
  let main='<div class="row69">'+action('roster','‹ Crew')+(selected==='example'?action('reset','Reset example'):action('dossier','Full dossier')+(data.gm?action('place','Place token'):''))+'</div>'+
  '<div class="id69">'+portrait+'<div><strong>'+esc(f.name||'Unnamed')+'</strong><small>'+esc([f.call,f.role,a.operator].filter(Boolean).join(' · '))+'</small></div></div>'+
  (a.canEdit?'':'<p>Read only · Controlled by '+esc(a.operator)+'</p>')+

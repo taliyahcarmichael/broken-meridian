@@ -24,6 +24,17 @@ async function ensurePersonnelRoster(db,q,crew){
  ])
  await q('INSERT OR IGNORE INTO personnel_office SELECT file,crew,seat FROM bm_links WHERE crew=?',crew).run()
  await q('INSERT OR IGNORE INTO bm_links(file,crew,seat,controller) SELECT o.file,o.crew,o.seat,NULL FROM personnel_office o JOIN files f ON f.id=o.file WHERE o.crew=?',crew).run()
+ // Attach once by unique roster name. Preserve uploaded portraits and field issue continuity.
+ await q(`UPDATE files SET
+ data=json_set(CASE WHEN json_extract(data,'$.lastIssue196')=version
+   THEN json_set(data,'$.lastIssue196',version+1) ELSE data END,
+   '$.sprite','pc01','$.photo',CASE WHEN coalesce(json_extract(data,'$.photo'),'') IN ('','/signal.webp')
+   THEN '/assets/pc01/portrait.webp' ELSE json_extract(data,'$.photo') END),
+ version=version+1,updated=?2
+ WHERE id=(SELECT min(f.id) FROM personnel_office o JOIN files f ON f.id=o.file
+   WHERE o.crew=?1 AND lower(trim(f.name))='nikolai morozov'
+   HAVING count(*)=1)
+ AND coalesce(json_extract(data,'$.sprite'),'')!='pc01'`,crew,Date.now()).run()
 }
 // Only the original, unambiguous combat playtest has these starter records.
 async function restoreCombatRoster(db,q,user){
@@ -123,7 +134,7 @@ async function officeRegister(db,q,user,b,send,fail){
  }
  if(b.action!=='save')return fail('Unknown dossier action')
  const d=b.data,rows=['arms','gear','service','history','journal','wounds'],scalar=v=>['boolean','number','string'].includes(typeof v)
- if(!d||d.id!==f||typeof d.name!=='string'||!Number.isSafeInteger(b.version)||!rows.every(k=>Array.isArray(d[k])&&d[k].length<=500&&d[k].every(a=>Array.isArray(a)&&a.length<=20&&a.every(scalar)))||Object.keys(d).some(k=>k.startsWith('_')||['prototype','constructor'].includes(k)||!scalar(d[k])&&!rows.includes(k)&&!(row&&JSON.stringify(d[k])===JSON.stringify(JSON.parse(row.data)[k])))||d.photo&&d.photo!=='/signal.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo))return fail('Invalid Personnel dossier')
+ if(!d||d.id!==f||typeof d.name!=='string'||!Number.isSafeInteger(b.version)||!rows.every(k=>Array.isArray(d[k])&&d[k].length<=500&&d[k].every(a=>Array.isArray(a)&&a.length<=20&&a.every(scalar)))||Object.keys(d).some(k=>k.startsWith('_')||['prototype','constructor'].includes(k)||!scalar(d[k])&&!rows.includes(k)&&!(row&&JSON.stringify(d[k])===JSON.stringify(JSON.parse(row.data)[k])))||d.photo&&d.photo!=='/signal.webp'&&d.photo!=='/assets/pc01/portrait.webp'&&!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.photo))return fail('Invalid Personnel dossier')
  if(!gm&&!!d.gmOnly!==!!(row&&JSON.parse(row.data).gmOnly))return fail('GM access required.',403)
  const raw=JSON.stringify(d);if(new TextEncoder().encode(raw).length>1550000)return fail('Portrait or dossier too large.',413)
  if(row){
