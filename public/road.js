@@ -216,10 +216,43 @@ function displayBoard(){
  $('#welcome').hidden=true;$('main').hidden=false;$('[data-do=settings]').hidden=false
 }
 let baseWorld=null
+let proposals=[]
+async function routeCall(action,route){
+ const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op:'roadPlan',action,route}),signal:AbortSignal.timeout(9000)})
+ if(!res.ok)throw Error('Route sync failed')
+ return res.json()
+}
+function localPlans(){
+ const plans=[]
+ for(const key of Object.keys(localStorage).filter(k=>k.startsWith('road.transfer.')||k==='chart.reports')){
+  try{for(const r of [].concat(JSON.parse(localStorage.getItem(key))))if(valid(r))plans.push(r)}catch{}
+ }
+ return plans
+}
+async function sendPlan(r){
+ try{
+  await routeCall('send',r)
+  if(planId)history.replaceState(null,'','/long-road')
+  modal('Route sent to GM',line(r.name,r.steps.length+' stops')+'<p>The GM can review this route in The Long Road. Departure is pending.</p>')
+ }catch{modal('Route not sent','<p>Your route is still on this device. Retry when connected.</p>',btn('resend','Retry'))}
+}
+let retryPlan
+function showPlans(){
+ const box=$('#crewPlans')
+ const open=proposals.filter(p=>!trips?.some(t=>t.proposalId===p.id))
+ if(box)box.innerHTML=open.length?'<h3>Player routes</h3><div style="max-height:30vh;overflow:auto">'+open.map(p=>'<button class="record" data-do="proposal'+proposals.indexOf(p)+'">'+esc(p.route.name)+'<b>'+esc(p.author)+' · '+p.route.steps.length+' stops ↗</b></button>').join('')+'</div>':''
+ const add=$('main [data-do=import]')
+ if(add&&gm)add.textContent=open.length?'Player routes ('+open.length+')':'Add trip'
+}
+async function syncPlans(){
+ if(!gm||!authorized)return
+ try{const data=await routeCall('list');proposals=data.plans.filter(p=>valid(p.route));showPlans()}catch{statusRoad('Route sync unavailable')}
+}
 function standby(conditions){
  if(conditions)baseWorld={...conditions,clock:conditions.time,sky:conditions.weather}
  const summary=baseWorld?[dateLabel(baseWorld.date),baseWorld.clock,baseWorld.season,baseWorld.sky,baseWorld.temp+'°C'].join(' · '):gm?'Set the date, time and weather whenever you need to. You can plan a trip later.':'Waiting for the GM to set campaign conditions.'
- landing('Campaign conditions',summary,gm?btn('settings','Set time & weather','primary','time')+btn('import','Import route','', 'route')+btn('custom','Create trip')+btn('chart','Chart Room'):'')
+ landing('Campaign conditions',summary,gm?btn('settings','Set time & weather','primary','time')+btn('import','Import route','', 'route')+btn('custom','Create trip')+btn('chart','Chart Room'):(localPlans().length?btn('locals','Send saved route to GM','primary'):''))
+ if(gm){$('#welcome').insertAdjacentHTML('beforeend','<div id="crewPlans"></div>');showPlans()}
 }
 async function boot(){
  if(!token){statusRoad('Signed out');return landing('Sign in to your campaign','Open the campaign room and sign in with your crew account.',btn('home','Campaign room','primary'))}
@@ -228,12 +261,20 @@ async function boot(){
   gm=data.gm===true;rev=data.rev;authorized=true
   $('#roles').textContent=gm?'GAME MASTER':'PLAYER'
   statusRoad('Connected')
+  if(!gm&&data.trips.length&&localPlans().length)$('#roles').insertAdjacentHTML('afterend',btn('locals','Send saved route'))
   if(data.trips.length){
    live=true;trips=data.trips;displayBoard();switchTrip(trips.length-1)
   }else standby(data.conditions)
  }catch(e){
   statusRoad('Unavailable')
   return landing('Campaign unavailable',e.message==='401'?'Sign in again in the campaign room.':'Could not load the journey. Your saved campaign is unchanged.',btn('retryBoot','Retry','primary')+btn('home','Campaign room'))
+ }
+ if(gm)syncPlans()
+ if(planId&&!gm){
+  const key='road.transfer.'+planId
+  const route=JSON.parse(localStorage.getItem(key)||'null')
+  if(valid(route)){retryPlan=route;await sendPlan(route)}
+  else toast('Route unavailable on this device')
  }
  if(planId&&gm){
   const key='road.transfer.'+planId,r=JSON.parse(sessionStorage.getItem(key)||localStorage.getItem(key)||'null')
@@ -267,11 +308,12 @@ async function persist(){
 }
 async function imports(){
  if(!gm)return journal()
+ await syncPlans()
  available=[]
  try{available=JSON.parse(localStorage.getItem('chart.reports')||'[]').filter(valid)}catch{}
  const listing=(r,i)=>'<button class="record" data-do="load'+i+'">'+esc(r.name)+'<b>'+r.steps.length+' stops ↗</b></button>'
  const key=localStorage.getItem('chart.group')
- modal('Chart Room routes','<h3>Filed on this device</h3>'+(available.map(listing).join('')||'<p>Plot two or more stops and choose File copy.</p>')+'<h3>Group reports</h3><div id="reports">'+(key?'Checking group…':'Open your group in the Chart Room to list its reports.')+'</div><p><a href="/chart" target="_blank" rel="noopener">Open Chart Room ↗</a></p>',btn('custom','Create trip','primary'))
+ modal('Chart Room routes','<h3>Player routes</h3>'+ (proposals.filter(p=>!trips.some(t=>t.proposalId===p.id)).map(p=>'<button class="record" data-do="proposal'+proposals.indexOf(p)+'">'+esc(p.route.name)+'<b>'+esc(p.author)+' · '+p.route.steps.length+' stops ↗</b></button>').join('')||'<p>No pending routes.</p>')+'<h3>Filed on this device</h3>'+(available.map(listing).join('')||'<p>Plot two or more stops and choose File copy.</p>')+'<h3>Group reports</h3><div id="reports">'+(key?'Checking group…':'Open your group in the Chart Room to list its reports.')+'</div><p><a href="/chart" target="_blank" rel="noopener">Open Chart Room ↗</a></p>',btn('custom','Create trip','primary'))
  if(!key)return
  const box=$('#reports')
  try{
@@ -322,8 +364,9 @@ function depart(){
  trips.push(a);s=a;a.stops[0].time=when();record('Departure');switchTrip(trips.length-1)
  if(first)persist()
 }
-function loadRoute(r){
+function loadRoute(r,proposalId){
  const a=initial(),w=r.stores||{},v=Number(w.vehicle??3)
+ if(proposalId)a.proposalId=proposalId
  a.name=String(r.name||'Expedition');a.progress=0;a.day=1;a.phase=Number(w.start199)||0
  a.vehicle=['Custom','Swift','Mastodon','Mastodon + tanker'][v]||'Convoy'
  if(r.steps.slice(1).every(t=>Number(t.mode||0)<2))a.fleet214='foot'
@@ -470,6 +513,13 @@ const actions={home,retryBoot:boot,chart:()=>window.open("/chart","_blank","noop
  }
 }
 function act(a){
+ if(!gm&&a==='locals'){
+  available=localPlans()
+  return modal('Saved on this device',available.map((r,i)=>'<button class="record" data-do="share'+i+'">'+esc(r.name)+'<b>Send '+r.steps.length+' stops to GM ↗</b></button>').join(''))
+ }
+ if(!gm&&/^share\d+$/.test(a)){retryPlan=available[+a.slice(5)];return sendPlan(retryPlan)}
+ if(!gm&&a==='resend'&&retryPlan)return sendPlan(retryPlan)
+ if(gm&&/^proposal\d+$/.test(a)){const p=proposals[+a.slice(8)];if(p)loadRoute(p.route,p.id);return}
  if(!gm&&!/^(home|retryBoot|close|settings|current|log|parent|overview|stores|resume|fit|plus|minus|trip\d+|row\d+|node\d+(-\d+)?|person\d+)$/.test(a))return
  if(Object.hasOwn(actions,a))return actions[a]()
  const [,cmd,num,sub]=a.match(/^([a-z]+)(\d+)?(?:-(\d+))?$/)||[],i=Number(num)
@@ -520,6 +570,7 @@ async function refreshDesk(){
   const data=await api()
   if(dirty||writing||conflict||$('dialog').open)return
   statusRoad('Connected')
+  if(gm)syncPlans()
   if(data.rev<=rev)return
   const latest=!live||!past()
   rev=data.rev;trips=data.trips

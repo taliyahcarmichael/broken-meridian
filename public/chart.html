@@ -242,7 +242,7 @@ body:has(#travelLegend) #bay:not(.unlit) #pool{opacity:.22}
 <h2>Route orders</h2>
 <select id="savedPlans" aria-label="Filed routes"></select>
 <input id="titlePlan" maxlength="44" placeholder="Route name" aria-label="Route name">
-<div><button id="addLeg">Plot route</button><button id="backLeg">Undo leg</button><button id="filePlan">File copy</button></div><button id="sendRoad" style="width:100%">The Long Road · Set up trip ↗</button>
+<div><button id="addLeg">Plot route</button><button id="backLeg">Undo leg</button><button id="filePlan">File copy</button></div><button id="sendRoad" style="width:100%">The Long Road · Send to GM / Set up trip ↗</button>
 <small id="planTip"></small><ol id="legs"></ol>
 <div><button id="framePlan">Fit route</button><button id="clearPlan">New</button><button id="discard">Delete copy</button></div>
 <div id="forecast"></div>
@@ -1617,7 +1617,7 @@ $('#filePlan').onclick=()=>{
  const copy=dossier();if(!copy)return;
  copy.name=planTitle.value.trim()||'Route '+(reports.length+1);
  if(storeReports([structuredClone(copy),...reports])){
-  shelf.value='0';planTitle.value=copy.name;routeUI();tip.textContent='Filed in this browser · '+tip.textContent
+  shelf.value='0';planTitle.value=copy.name;routeUI();tip.textContent='Local copy · Choose The Long Road to send to GM · '+tip.textContent
  }
 };
 $('#discard').onclick=()=>{
