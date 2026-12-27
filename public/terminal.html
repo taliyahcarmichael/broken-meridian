@@ -962,7 +962,7 @@ async function receive(){
  traffic=rows;refresh(range49())
  }catch{if(id===request&&station===pub)showLog([{heading:'Relay offline',body:'Retrying…'}])}
 }
-const recording=id=>'/rx'+id+'.mp3?v=kokoro1';
+const recording=id=>id===2?'/rx-weather.mp3':'/rx-marrow.mp3';
 let bus,hiss,speech,filter,playing=0,voices=[],tickTime=0;
 function mixer(){
  if(!enabled)return;
@@ -1008,12 +1008,17 @@ function detent(){
  const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=noise;g.gain.value=.014;
  g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.025);n.connect(g).connect(ctx.destination);n.start()
 }
-const bands=[[100,1499,842,'Low Cairn',.35],[1500,2999,2476,'Port Sava',.8],[3000,4999,3475,'Pike',.55],[5000,7999,6243,'Tern',.95],[8000,10000,9140,'Orsa',.24]];
-const scripts=["Low Cairn weather desk. Fog across the sound until noon. Keep the eastern lamps burning. Repeat. Keep the eastern lamps burning.", "Port Sava exchange. Two berths available on the morning tide. Payment in clean water. Ask for the man with the yellow scarf.", "Northern patrol, this is Pike. Bridge is out. Hold the convoy at the quarry until dawn. Acknowledge.", "Airship Tern to Bell Rock. We have lost the upper beacon. Request a light on the western mast. Over.", "Orsa evacuation service. Train seven is now boarding. Please leave all clocks on the platform. The time is still midnight."];
-const channels=bands.map(([low,high,f,name,target],i)=>({f,name,target,id:i+1,body:scripts[i]}));
+const bands=[[100,1499],[1500,2999],[3000,4999],[5000,7999],[8000,10000]];
+const channels=[
+ null,
+ {id:2,f:1850,name:'Northern weather',target:.8,body:"18.50 Northern weather desk. Heavy snow is moving south. The storm will reach Return Post in two hours. Expect whiteout conditions by nightfall. The last snowplow is turning back at the quarry. The high pass is closed. If you’re still on the road, find shelter now. I repeat, find shelter now."},
+ {id:3,f:3475,name:'Nadiya / Marrow',target:.55,body:"Anyone got a truck? It’s Nadiya, with the Kharazim salt caravan. I found an army cache. Rations, medicine, diesel. More than I can haul. Two fresh mask filters and I’ll mark it on your map. Marrow exchange, by the scales, before sundown. Look for the yellow scarf."},
+ null,null
+];
+const idleCarrier={f:Infinity,name:'SEARCH',id:0,target:.5,body:''};
 const pub={f:2910,name:'Public',id:0,target:.76,body:'Shared relay. Adjust for signal lock.'};
-const presets=[[810,0],[2440,0],[3440,0],[6210,0],[9110,0]];let tuneOffset=0;
-let bandIndex=1,coarse=2440,fine=0,volume=37,station=pub,distance=0,canRX=false,turnInfo;
+const presets=[[810,0],[1820,0],[3440,0],[6210,0],[9110,0]];let tuneOffset=0;
+let bandIndex=1,coarse=1820,fine=0,volume=37,station=pub,distance=0,canRX=false,turnInfo;
 const hz=f=>(f/100).toFixed(2).padStart(6,'0')+' MHz';
 const limits=()=>[[0,4],[bands[bandIndex][0]/10,Math.floor(bands[bandIndex][1]/10)],[-9,9],[0,100]];
 const vals=()=>[bandIndex,coarse/10,fine,volume];
@@ -1091,7 +1096,7 @@ async function scanAir(){
 }
 function refresh(max){
  const f=coarse+fine;
- station=bandIndex===1&&Math.abs(f-pub.f)<Math.abs(f-channels[1].f)?pub:channels[bandIndex];
+ station=bandIndex===1&&Math.abs(f-pub.f)<Math.abs(f-channels[1].f)?pub:(channels[bandIndex]||idleCarrier);
  for(const tx of broadcasts){
   if(tx.id===bandIndex+1&&Math.abs(f-tx.f)<=Math.abs(f-station.f))station=tx
  }
