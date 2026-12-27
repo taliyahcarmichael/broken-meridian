@@ -1147,11 +1147,11 @@ document.addEventListener('visibilitychange',mix);
 $('#sound').addEventListener('click',mix);
 $('#list48').onclick=()=>$('#card').showModal();
 $('#shut48').onclick=()=>$('#card').close();
-for(const s of [...channels,pub].sort((a,b)=>a.f-b.f)){
+for(const s of [...channels,pub].filter(Boolean).sort((a,b)=>a.f-b.f)){
  const li=document.createElement('li'),freq=document.createElement('strong');
  li.textContent='B'+(s.id||2)+' / '+s.name;freq.textContent=hz(s.f);li.append(freq);
  const duty=document.createElement('em');
- duty.textContent=['Open traffic','Weather','Harbour','Patrol','Airship','Evacuation'][s.id];li.append(duty)
+ duty.textContent=['Open traffic','','Weather','Trade'][s.id];li.append(duty)
  $('#card ul').append(li)
 }
 let length49=43,reach=0.52;
