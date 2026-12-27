@@ -87,7 +87,7 @@ function openView(room,hash=''){
 tabs.forEach(t=>t.onclick=()=>openView(t.dataset.open))
 const device=$('device')
 function terminal(on){
- if(on&&!$('terminal'))device.append(frame('terminal'))
+ if(on&&!$('terminal'))device.append(frame('terminal','?v=tuner2'))
  if(on){
   if(active==='table'&&innerWidth<=970)watchDoc?.querySelector('.conversation:not(.mini):not([hidden])')?.shadowRoot?.querySelector('[aria-label="Minimise chat"]')?.click()
   sizeTerminal()
@@ -430,11 +430,26 @@ function mountStation219(doc,bar){
  badge.hidden=true;document.body.append(badge)
  let rev=-1,latest,muted=-1
  function open(){
-  if(!tray.open)tray.showModal()
+  if(!tray.open)tray.show()
+  fitRoller()
   if(!screen.hasAttribute('src'))screen.src='/rolling-station?live=1&v=220'
   else screen.contentWindow.refreshStation?.()
   badge.hidden=true
  }
+ function fitRoller(){
+  if(!tray.open)return
+  const chat=[...doc.querySelectorAll('.conversation:not([hidden])')].find(el=>el.getBoundingClientRect().width)
+  const rect=chat?.getBoundingClientRect()
+  const edge=$('table').getBoundingClientRect()
+  const left=rect?edge.left+rect.left:innerWidth
+  const stacked=rect&&left<380
+  const available=stacked?innerWidth:Math.min(innerWidth,left)
+  const wide=Math.min(1280,available-16)
+  Object.assign(tray.style,{position:'fixed',zIndex:2100010,inset:'auto',margin:'0',left:Math.max(4,(available-wide)/2)+'px',width:wide+'px',top:'1dvh',height:stacked?'47dvh':'98dvh'})
+ }
+ const timerFit=setInterval(()=>{if(!tray.isConnected)clearInterval(timerFit);else if(active!=='table'&&tray.open)tray.close();else fitRoller()},300)
+ tray.addEventListener('keydown',e=>{if(e.key==='Escape')tray.close()})
+ screen.addEventListener('load',()=>screen.contentDocument?.addEventListener('keydown',e=>{if(e.key==='Escape')tray.close()}))
  window.openStation220=open
  entry.onclick=badge.onclick=open
  tray.onclose=()=>{badge.hidden=true;muted=screen.contentWindow.stationRevision?.()??rev}
@@ -623,3 +638,53 @@ else if(new URLSearchParams(location.search).get('enter')==='table'){
  login()
  action.value='resume';action.onchange()
 }
+
+;(()=>{
+ let last='',sent=0,busy=false,panel,display,info,who,rows=[],mini=false,next=0
+ function paint(){
+  if(!rows.length){if(panel)panel.hidden=true;return}
+  if(!panel){
+   panel=document.createElement('aside')
+   panel.style.cssText='position:fixed;left:12px;bottom:12px;width:min(355px,48vw);z-index:2099999;background:#151811;color:#f3d38b;border:2px solid #947345;padding:6px;box-shadow:0 5px 18px #0009;font:14px monospace'
+   panel.innerHTML='<div style="display:flex;gap:5px;align-items:center"><b>FIELD TERMINAL</b><select aria-label="Watch player" style="min-width:0;flex:1"></select><button type="button" aria-label="Toggle monitor">−</button></div><div style="padding:5px 0"></div>'
+   who=panel.querySelector('select');info=panel.lastElementChild
+   display=document.createElement('iframe')
+   display.title='Read-only tuner';display.inert=true
+   display.style.cssText='display:block;width:100%;height:min(33vh,270px);position:static;border:none;pointer-events:none'
+   display.onload=()=>{floatCase(display,display.contentDocument);paint()}
+   display.src='/terminal?monitor=1&v=tuner2'
+   panel.append(display);document.body.append(panel)
+   who.onchange=paint
+   panel.querySelector('button').onclick=e=>{mini=!mini;e.currentTarget.textContent=mini?'+':'−';display.style.display=mini?'none':'block'}
+  }
+  panel.hidden=false
+  if([...who.options].map(o=>o.text).join('|')!==rows.map(r=>r.name).join('|')){
+   const prev=who.value
+   who.replaceChildren(...rows.map(r=>new Option(r.name,r.name)))
+   if(rows.some(r=>r.name===prev))who.value=prev
+  }
+  const s=rows[who.selectedIndex]||rows[0]
+  info.textContent=s.mode+' · B'+(s.band+1)+' · '+((s.coarse+s.fine)/100).toFixed(2)+' MHz · '+s.strength+'%'
+  display.contentWindow?.showTuner?.(s)
+ }
+ async function sync(){
+  if(busy||!user||!key)return
+  const gm=user.role==='GM',visible=active==='table'&&!document.hidden
+  if(gm&&(!visible||!device.hidden)){if(panel)panel.hidden=true;return}
+  const reading=visible&&!device.hidden?$('terminal')?.contentWindow?.tunerSnapshot?.()||null:null
+  const now=Date.now(),hash=reading?JSON.stringify(reading):''
+  if(gm?now<next:hash===last&&(!hash||now-sent<4000))return
+  busy=true
+  try{
+   const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op:'tunerWatch',reading}),signal:AbortSignal.timeout(5000)})
+   if(!res.ok)throw Error()
+   if(gm){
+    rows=(await res.json()).players||[]
+    if(active==='table'&&device.hidden)paint()
+    next=Date.now()+(rows.length?600:2200)
+   }else{last=hash;sent=now}
+  }catch{next=Date.now()+3000;if(panel)panel.hidden=true}
+  finally{busy=false}
+ }
+ setInterval(sync,350)
+})()

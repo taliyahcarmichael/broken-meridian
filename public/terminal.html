@@ -1008,6 +1008,7 @@ function detent(){
  const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=noise;g.gain.value=.014;
  g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.025);n.connect(g).connect(ctx.destination);n.start()
 }
+const observing=new URLSearchParams(location.search).has('monitor')
 const bands=[[100,1499],[1500,2999],[3000,4999],[5000,7999],[8000,10000]];
 const channels=[
  null,
@@ -1114,7 +1115,7 @@ function refresh(max){
  rxLabel();rod.setAttribute('aria-valuetext',Math.round(angle)+' degrees, signal '+strength+'%');
  drawMeter();
  canRX=listening&&station===pub&&strength>=65;
- if(listening&&rxFreq!==f){
+ if(!observing&&listening&&rxFreq!==f){
   rxFreq=f;request++;traffic=[];clearTimeout(rxTimer);rxTimer=setTimeout(receive,220)
  }
  wheels.forEach((el,i)=>{
@@ -1251,6 +1252,32 @@ function toggle(){
  $('#toggle').textContent=opened?'Close case':'Open case';shutdown()
 }
 $('#toggle').onclick=$('#cover').onclick=toggle;
+window.tunerSnapshot=()=>opened?{
+ mode:!boot.hidden?'Booting':!online?'Standby':transmitting?'TX':listening?'RX':'Ready',
+ band:bandIndex,coarse,fine,volume,reach:+reach.toFixed(3),length:Math.round(length49),strength:listening?strength:0
+}:null
+if(observing){
+ enabled=false
+ document.body.inert=true
+ window.showTuner=s=>{
+  if(!opened)toggle()
+  online=['Ready','RX','TX'].includes(s.mode)
+  boot.hidden=s.mode!=='Booting'
+  boot.textContent='WARMING VALVES…'
+  power(online)
+  bandIndex=s.band;coarse=s.coarse;fine=s.fine;volume=s.volume;reach=s.reach
+  listening=s.mode==='RX'
+  connect(listening,s.mode==='TX')
+  lengthen(s.length)
+  strength=s.strength;drawMeter()
+  if(air){
+   title.textContent=s.mode+' / BAND '+(bandIndex+1)
+   title.nextElementSibling.textContent=hz(coarse+fine)
+   dateLine.textContent=strength+'% · V'+volume
+   showLog([{heading:'Live tuning',body:'Signal '+strength+'% · Aerial '+Math.round(s.length*100/49)+'%'}])
+  }
+ }
+}
 $('#power').onclick=()=>{
  clickSound('key2');
  if(online||!boot.hidden)return shutdown();
