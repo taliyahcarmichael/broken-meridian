@@ -1,0 +1,155 @@
+{
+  "sprite": "pc01",
+  "cell": 64,
+  "frames": 12,
+  "rows": [
+    {
+      "name": "guard",
+      "ms": 800
+    },
+    {
+      "name": "swing",
+      "ms": 650
+    },
+    {
+      "name": "block",
+      "ms": 650
+    },
+    {
+      "name": "shove",
+      "ms": 580
+    },
+    {
+      "name": "crouchDown",
+      "ms": 380
+    },
+    {
+      "name": "rise",
+      "ms": 460
+    },
+    {
+      "name": "goProne",
+      "ms": 480
+    },
+    {
+      "name": "crawl",
+      "ms": 900
+    },
+    {
+      "name": "proneIdle",
+      "ms": 1400
+    },
+    {
+      "name": "crouchIdle",
+      "ms": 1200
+    },
+    {
+      "name": "lowWalk",
+      "ms": 740
+    },
+    {
+      "name": "punch",
+      "ms": 490
+    },
+    {
+      "name": "subdue",
+      "ms": 790
+    },
+    {
+      "name": "drag",
+      "ms": 780
+    },
+    {
+      "name": "vaultLand",
+      "ms": 420
+    },
+    {
+      "name": "ladder",
+      "ms": 700
+    },
+    {
+      "name": "descend",
+      "ms": 780
+    },
+    {
+      "name": "sitDown",
+      "ms": 480
+    },
+    {
+      "name": "sit",
+      "ms": 1400
+    },
+    {
+      "name": "drive",
+      "ms": 920
+    },
+    {
+      "name": "standUp",
+      "ms": 480
+    },
+    {
+      "name": "lie",
+      "ms": 640
+    },
+    {
+      "name": "sleep",
+      "ms": 1800
+    },
+    {
+      "name": "wake",
+      "ms": 720
+    },
+    {
+      "name": "jam",
+      "ms": 850
+    },
+    {
+      "name": "stagger",
+      "ms": 420
+    },
+    {
+      "name": "fall",
+      "ms": 590
+    },
+    {
+      "name": "down",
+      "ms": 1450
+    },
+    {
+      "name": "death",
+      "ms": 1000
+    },
+    {
+      "name": "aid",
+      "ms": 720
+    },
+    {
+      "name": "reach",
+      "ms": 720
+    },
+    {
+      "name": "pickup",
+      "ms": 720
+    },
+    {
+      "name": "eat",
+      "ms": 1050
+    },
+    {
+      "name": "drinkSoda",
+      "ms": 1600
+    },
+    {
+      "name": "drink",
+      "ms": 1150
+    },
+    {
+      "name": "wash",
+      "ms": 920
+    },
+    {
+      "name": "toilet",
+      "ms": 1050
+    }
+  ]
+}
