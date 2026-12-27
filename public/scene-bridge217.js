@@ -49,6 +49,45 @@ window.mountMeridianScene=function(root,gm,request,chat){
  const size=()=>root.style.setProperty('--sceneTop',(root.querySelector(':scope>.bar,:scope>header')?.getBoundingClientRect().bottom||44)+'px')
  const bar=root.querySelector(':scope>.bar,:scope>header')
  if(bar)new ResizeObserver(size).observe(bar)
+ // The tabletop can retain Roleplay while a campaign field is running.
+ let live=false,target='',pending=false,nextCheck=0,epoch=0
+ async function campaign(scene){
+  const token=localStorage.getItem('bm.seat.v1')
+  const response=await fetch('/api/actors',{method:'POST',signal:AbortSignal.timeout(10000),
+   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({op:'orsa116',action:'campaignScene',scene})})
+  if(!response.ok||token!==localStorage.getItem('bm.seat.v1'))throw Error('Campaign scene unavailable')
+  return response.json()
+ }
+ if(gm)root.addEventListener('click',event=>{
+  if(event.isTrusted&&event.target.closest('[data-mode=Roleplay]'))
+   campaign('theatre').catch(console.warn)
+ },true)
+ function display(){
+  const hidden=frame.hidden
+  frame.hidden=workspace.hidden=!room||!live||(!gm&&target!=='theatre')
+  root.classList.toggle('theatreOpen',!frame.hidden)
+  if(!gm&&hidden&&!frame.hidden)document.dispatchEvent(new Event('meridianSceneEnter'))
+  syncWorkspace()
+  size()
+  if(room)paint()
+ }
+ async function follow(){
+  if(pending||performance.now()<nextCheck)return
+  pending=true
+  const generation=epoch
+  try{
+   const {scene,gm:director}=await campaign()
+   if(!live||generation!==epoch||director||!scene||scene===target)return
+   const previous=target
+   if((previous||scene!=='theatre')&&!window.joinMeridianField)return
+   target=scene
+   if(scene==='theatre'&&previous&&room)window.closeMeridianField?.()
+   display()
+   if(scene!=='theatre'||(previous&&!room))window.joinMeridianField(scene).catch(console.warn)
+  }catch(error){console.warn(error)}
+  finally{pending=false;nextCheck=generation===epoch?performance.now()+2000:0}
+ }
  function reset(){
   frame.hidden=workspace.hidden=true
   dock()
@@ -118,7 +157,7 @@ window.mountMeridianScene=function(root,gm,request,chat){
    paint()
   }
  }
- return {reset,actors(map,heroes,library){
+ return {reset(){epoch++;live=false;target='';nextCheck=0;reset()},actors(map,heroes,library){
   if(!gm)return
   actors=[...heroes.map(h=>({name:h.title,key:'hero:'+h.id,portrait:window.bmPortrait(h.id)})),
    ...(map?.tokens||[]).filter(a=>!a.hero&&!a.hidden&&!a.vehicleId).map(a=>({key:a.id,name:a.name,portrait:a.theatreArt||a.portrait||a.art})),
@@ -126,6 +165,11 @@ window.mountMeridianScene=function(root,gm,request,chat){
   paint()
  },update(data){
   if(data.round&&round!==data.round){if(round)reset();round=data.round}
+  live=data.status==='Live'
+  if(!gm){
+   if(live)follow()
+   else{epoch++;target='';nextCheck=0}
+  }
   const full=gm?!!data.stage:!data.unchanged&&Object.hasOwn(data,'mode')
   if(full&&data.version>=version){
    const stage=gm?data.stage:data
@@ -136,7 +180,7 @@ window.mountMeridianScene=function(root,gm,request,chat){
    if(room?.id!==id){
     lines.clear()
     chat.fold(false)
-    if(!gm)document.dispatchEvent(new Event('meridianSceneEnter'))
+
    }
    room=stage.theatre?.id===id?stage.theatre:{id,cast:[],cue:stage.theatreBlocks?.find(x=>x.scene===map.id)?.cue}
    scene={id:map.id,name:map.name,art:map.art}
@@ -148,10 +192,6 @@ window.mountMeridianScene=function(root,gm,request,chat){
   if(!gm&&data.performer!==undefined)performer=data.performer
   if(data.observer!==undefined)observer=data.observer
   merge(data.chat)
-  frame.hidden=workspace.hidden=data.status!=='Live'
-  root.classList.toggle('theatreOpen',!frame.hidden)
-  syncWorkspace()
-  size()
-  paint()
+  display()
  }}
 }
