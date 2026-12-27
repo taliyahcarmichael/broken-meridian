@@ -399,7 +399,7 @@ function render(){
   const poseId=a.masked?'':a.poses?.find(p=>p.name===expression)?.id||''
   const preset=!a.masked&&a.source!=='custom'&&a.source!=='art'&&hero(a)&&
    (/^Natalia Dmitrievna\b/i.test(a.name)?'natalia':/^Tereza Vladimirovna\b/i.test(a.name)?'tereza':'')
-  const pc01=!a.masked&&hero(a)&&a.source!=='custom'&&a.source!=='art'&&(a.sprite==='pc01'||a.portrait==='/assets/pc01/portrait.webp')
+  const pc01=!a.masked&&hero(a)&&a.source!=='custom'&&a.source!=='art'&&(/^nikolai\s+morozov$/i.test(a.name.trim())||a.sprite==='pc01'||a.portrait==='/assets/pc01/portrait.webp')
   const src=pc01?'/assets/pc01/rp.webp':preset?'/tom-'+preset+'.webp':picture(a)||'/scene-silhouette.svg'
   const flip=preset&&right===(preset==='natalia')
   const classes=['actor',mode==='Conversation'&&latest?.theatre.delivery!=='Narrate'&&latest?.theatre.key===a.key?'voicing':'',right?'right':'left',current===i?'focus':'',flip?'flip':'',preset||a.source==='custom'||src==='/assets/pc01/rp.webp'||src==='/assets/nadiya.webp'?'cutout':'soft']
