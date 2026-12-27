@@ -89,6 +89,7 @@
  let weaponArt,root,view,selected='',prefs,identity,dragging,refresh
  // Shared by the field shadow root and Personnel. Coordinates match the 793x1983 plates.
  function equipmentModel(p,name){
+  if(p.sprite==='pc01')return '<svg class="model" viewBox="0 0 720 1728" aria-label="Field portrait"><image width="720" height="1728" href="'+location.origin+'/assets/pc01/inventory.webp"/></svg>'
   const standard=window.standardUniform?.(p.bodyTemplate,p.outfit,p)
   if(standard&&p.sprite!=='natasha'&&p.sprite!=='tereza'&&!/^(Tereza Vladimirovna|Natalia Dmitrievna)\b/i.test(name))return standard
   if(p.sprite!=='tereza'&&!/^tereza\s+vladimirovna\b/i.test(String(name).trim()))return model(p,p.sprite==='natasha'||/natasha|natalia/i.test(name))
