@@ -1160,7 +1160,8 @@ function worldLoot(saved = null) {
       p.mags[i]??=[]
       p.mags[i].push(...mags);p.reserve[i]+=magSum(mags);o.mags[i]=[];moved++
     }
-    for (let i = 5; i < kit.length; i++) {
+    for (let i = taking?0:5; i < kit.length; i++) {
+      if(gadgetSlot(i))continue
       if (m.item !== "gun" + i && !(taking && m.item === "all")) continue;
       if (taking && o.arms[i] && !p.owned[i]) {
         p.owned[i] = true;
@@ -1311,7 +1312,7 @@ function room(storage = null, all = false, directory = []) {
       if(p.sheetDamage!=null)p.sheetDamage=Math.max(0,Math.min(p.hitCapacity??6,p.sheetDamage+damage))
     }
   });
-  let live = false, hostile = false, nextFire = 0;
+  let live = true, hostile = false, nextFire = 0;
   const profiles = /* @__PURE__ */ new Map();
   installLayout([]);
   let removedTokens=[], stagedTokens=[];
@@ -1683,15 +1684,19 @@ function room(storage = null, all = false, directory = []) {
       feedback(online?'Player moved.':'Entry position saved for '+sheet.name)
     }
     if(op==='dropSupply'){
-      if(!Object.hasOwn(goods,m.item)||!Number.isInteger(m.qty)||m.qty<1||m.qty>99||!clearSpot(x,y))return feedback('Choose a supply, quantity and clear ground.')
-      let pile=loot.list.find(o=>o.kind==='ground'&&Math.hypot(o.x+6-x,o.y+5-y)<12)
+      const weapon=typeof m.item==='string'&&/^gun(0|1|2|[5-9]|1[0-2])$/.exec(m.item)
+      const slot=weapon?Number(weapon[1]):-1
+      if(typeof m.item!=='string'||(weapon?m.qty!==1:!Object.hasOwn(goods,m.item))||!Number.isInteger(m.qty)||m.qty<1||m.qty>99||!clearSpot(x,y))return feedback('Choose a supply, quantity and clear ground.')
+      let pile=loot.list.find(o=>o.kind==='ground'&&(!weapon||!o.arms[slot])&&Math.hypot(o.x+6-x,o.y+5-y)<12)
       if(!pile){
         pile=loot.list.find(o=>o.kind==='ground'&&!Object.keys(o.stock).length&&!Object.keys(o.arms).length&&!roster().some(p=>p.search===o.id))
         if(!pile&&loot.list.length>=512)return feedback('Ground item limit reached.')
         if(!pile){pile={id:loot.list.length};loot.list.push(pile)}
         Object.assign(pile,{kind:'ground',x:x-6,y:y-5,w:12,h:10,name:'Field supplies',stock:{},arms:{},version:0})
       }
-      pile.stock[m.item]=Math.min(999,(pile.stock[m.item]||0)+m.qty);pile.version++
+      if(weapon)pile.arms[slot]={loaded:kit[slot].cap,reserve:0}
+      else pile.stock[m.item]=Math.min(999,(pile.stock[m.item]||0)+m.qty)
+      pile.version++
     }
     if(op==='condition'&&t){
       if(t.dead||t.forcedSleep)return feedback('This actor is dead or under forced sleep.')
@@ -3440,6 +3445,7 @@ function room(storage = null, all = false, directory = []) {
     if(z){
       removedTokens=z.removedTokens||[];stagedTokens=z.stagedTokens||[];
       ({pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence}=z)
+      if(!z.friendlyFireConfigured)live=true
       if(truck173&&!truck173.swift)truck173.swift=rig173.create(truck173).swift
       calls.splice(0,calls.length,...z.calls)
       for(const [id,role] of z.roles)roles139.set(id,role)
@@ -3450,7 +3456,7 @@ function room(storage = null, all = false, directory = []) {
       }
     }else loadNPCs()
     restoring=false
-    host.dump=()=>({removedTokens,stagedTokens,pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence,calls,roles:[...roles139],
+    host.dump=()=>({friendlyFireConfigured:true,removedTokens,stagedTokens,pumpClock,fields,resetID,turn,round,epoch,serial,live,hostile,nextFire,order,paused,control,preview,overview,clockAI,uid,started,talkVersion,talkSerial,talk,truck173,sequence,calls,roles:[...roles139],
       seats:[...seats.values()].map(({send,agent,...s})=>s)})
     host.releaseGM=()=>{
       talk=null;talkVersion++
