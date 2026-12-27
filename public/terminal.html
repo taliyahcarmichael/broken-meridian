@@ -989,12 +989,21 @@ function mixer(){
 function mix(){
  if(listening&&enabled)mixer();if(!bus)return;
  const live=listening&&!sending&&enabled&&!document.hidden&&volume>0;
- if(live)bus.animate();const id=live&&!station.secret&&distance<65?(station.clip||station.id):0;
+ if(live)bus.animate();const id=live?(observing?mirrorAudio:!station.secret&&distance<65?(station.clip||station.id):0):0;
  if(id!==playing){
  voices[playing]?.pause();playing=id;
  if(id){
- if(!voices[id]){const a=new Audio(station.clip?'/api/studio/clip/'+id:recording(id));a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
- voices[id].play().catch(()=>{if(playing===id)playing=0})
+ if(!voices[id]){const url=(observing?typeof id==='string':station.clip)?'/api/studio/clip/'+encodeURIComponent(id):recording(id)
+ const a=new Audio()
+ if(observing){
+  fetch(url).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
+   a.src=URL.createObjectURL(blob)
+   a.onloadedmetadata=()=>{if(a.duration&&a.syncAt!=null)a.currentTime=(a.syncAt+(performance.now()-a.syncClock)/1000)%a.duration}
+   if(playing===id)a.play().catch(()=>{if(playing===id)playing=0})
+  }).catch(()=>{delete voices[id];if(playing===id)playing=0})
+ }else a.src=url
+ a.loop=true;ctx.createMediaElementSource(a).connect(filter);voices[id]=a}
+ if(voices[id].src)voices[id].play().catch(()=>{if(playing===id)playing=0})
  }}
  const q=strength/100,t=ctx.currentTime;
  bus.gain.setTargetAtTime(live?volume/100:0,t,.025);
@@ -1252,14 +1261,27 @@ function toggle(){
  $('#toggle').textContent=opened?'Close case':'Open case';shutdown()
 }
 $('#toggle').onclick=$('#cover').onclick=toggle;
+let mirrorAudio=0
 window.tunerSnapshot=()=>opened?{
+ tuned:listening?title.textContent:'',
+ lines:listening&&!station.secret?[...article.querySelectorAll('h2')].slice(0,12).map(h=>({heading:h.textContent,body:h.nextElementSibling?.textContent||''})):[],
+ scroll:article.scrollTop/Math.max(1,article.scrollHeight-article.clientHeight),
+ clip:playing?(station.clip?String(station.clip):'rx'+playing):'',
+ offset:voices[playing]?.currentTime||0,
  mode:!boot.hidden?'Booting':!online?'Standby':transmitting?'TX':listening?'RX':'Ready',
  band:bandIndex,coarse,fine,volume,reach:+reach.toFixed(3),length:Math.round(length49),strength:listening?strength:0
 }:null
 if(observing){
  enabled=false
  document.body.inert=true
+ window.monitorPlaying=()=>enabled&&ctx?.state==='running'
+ window.monitorSound=on=>{
+  enabled=on
+  if(on)readyAudio()
+  mix()
+ }
  window.showTuner=s=>{
+  mirrorAudio=s.mode!=='RX'?0:s.clip==='rx2'?2:s.clip==='rx3'?3:s.clip||0
   if(!opened)toggle()
   online=['Ready','RX','TX'].includes(s.mode)
   boot.hidden=s.mode!=='Booting'
@@ -1270,11 +1292,19 @@ if(observing){
   connect(listening,s.mode==='TX')
   lengthen(s.length)
   strength=s.strength;drawMeter()
+  mix()
+  const audio=voices[playing]
+  if(audio&&playing){audio.syncAt=s.offset+(s.age||0)/1000;audio.syncClock=performance.now()}
+  if(audio&&playing&&audio.duration){
+   const pos=(s.offset+(s.age||0)/1000)%audio.duration
+   if(Math.abs(audio.currentTime-pos)>.65)audio.currentTime=pos
+  }
   if(air){
-   title.textContent=s.mode+' / BAND '+(bandIndex+1)
+   title.textContent=s.tuned||s.mode+' / BAND '+(bandIndex+1)
    title.nextElementSibling.textContent=hz(coarse+fine)
    dateLine.textContent=strength+'% · V'+volume
-   showLog([{heading:'Live tuning',body:'Signal '+strength+'% · Aerial '+Math.round(s.length*100/49)+'%'}])
+   showLog(s.lines?.length?s.lines:[{heading:'Live tuning',body:'Signal '+strength+'% · Aerial '+Math.round(s.length*100/49)+'%'}])
+   article.scrollTop=(s.scroll||0)*(article.scrollHeight-article.clientHeight)
   }
  }
 }

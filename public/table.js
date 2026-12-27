@@ -44,6 +44,7 @@ window.addEventListener('message',e=>{
 function frame(room,hash=''){
  const f=document.createElement('iframe')
  f.title=room==='terminal'?'Field terminal':room
+ if(room==='terminal')f.style.cssText='background:#100f0c;color-scheme:dark;visibility:hidden'
  f.id=room;f.src='/'+room+hash
  f.onload=()=>{
   const doc=f.contentDocument
@@ -87,7 +88,7 @@ function openView(room,hash=''){
 tabs.forEach(t=>t.onclick=()=>openView(t.dataset.open))
 const device=$('device')
 function terminal(on){
- if(on&&!$('terminal'))device.append(frame('terminal','?v=tuner2'))
+ if(on&&!$('terminal'))device.append(frame('terminal','?v=crew3'))
  if(on){
   if(active==='table'&&innerWidth<=970)watchDoc?.querySelector('.conversation:not(.mini):not([hidden])')?.shadowRoot?.querySelector('[aria-label="Minimise chat"]')?.click()
   sizeTerminal()
@@ -276,7 +277,8 @@ kit.addEventListener('click',e=>{
 function floatCase(frame,doc){
  const style=doc.createElement('style')
  style.textContent=`
- html,body,body main{background:transparent!important;min-height:0}
+ html,body,body main{background:#100f0c!important;color-scheme:dark;min-height:0}
+ body main #desk{background:radial-gradient(ellipse at center,#28251c,#100f0c 80%)!important}
  body main{display:block;height:100dvh}
  main>header,main>footer,#desk:before{display:none!important}
  #desk{height:100%}
@@ -640,24 +642,48 @@ else if(new URLSearchParams(location.search).get('enter')==='table'){
 }
 
 ;(()=>{
- let last='',sent=0,busy=false,panel,display,info,who,rows=[],mini=false,next=0
+ let last='',sent=0,busy=false,panel,display,info,who,rows=[],mini=false,next=0,muted=false
+ function fitMonitor(){
+  if(!panel||panel.hidden)return
+  sizeTerminal()
+  const space=device.style.getPropertyValue('--chatSpace')||'0px'
+  Object.assign(panel.style,mini?{inset:'auto auto 12px 12px',width:'min(355px,92vw)',height:'auto',background:'#151811'}:
+   {inset:'0 auto auto 0',width:'calc(100vw - '+space+')',height:device.classList.contains('compactChat')?'calc(100dvh - 56px)':'100dvh',background:'#080706ed'})
+ }
+ window.addEventListener('resize',fitMonitor)
  function paint(){
-  if(!rows.length){if(panel)panel.hidden=true;return}
+  if(!rows.length){hideMonitor();mini=false;return}
   if(!panel){
    panel=document.createElement('aside')
-   panel.style.cssText='position:fixed;left:12px;bottom:12px;width:min(355px,48vw);z-index:2099999;background:#151811;color:#f3d38b;border:2px solid #947345;padding:6px;box-shadow:0 5px 18px #0009;font:14px monospace'
+   panel.style.cssText='position:fixed;z-index:2099999;color:#f3d38b;font:14px monospace'
    panel.innerHTML='<div style="display:flex;gap:5px;align-items:center"><b>FIELD TERMINAL</b><select aria-label="Watch player" style="min-width:0;flex:1"></select><button type="button" aria-label="Toggle monitor">−</button></div><div style="padding:5px 0"></div>'
    who=panel.querySelector('select');info=panel.lastElementChild
    display=document.createElement('iframe')
    display.title='Read-only tuner';display.inert=true
-   display.style.cssText='display:block;width:100%;height:min(33vh,270px);position:static;border:none;pointer-events:none'
+   display.style.cssText='width:100%;height:100%;position:absolute;inset:0;border:none;pointer-events:none;background:#100f0c;color-scheme:dark;visibility:hidden'
    display.onload=()=>{floatCase(display,display.contentDocument);paint()}
-   display.src='/terminal?monitor=1&v=tuner2'
-   panel.append(display);document.body.append(panel)
+   display.src='/terminal?monitor=1&v=crew3'
+   const strip=document.createElement('div')
+   strip.style.cssText='position:relative;z-index:1;max-width:355px;background:#151811;border:1px solid #947345;padding:6px;box-shadow:0 5px 18px #0009'
+   strip.style.colorScheme='dark'
+   strip.append(...panel.children)
+   const sound=document.createElement('button')
+   sound.type='button';sound.textContent='Audio';sound.title='Enable or mute receiver audio'
+   sound.onclick=()=>{
+    const win=display.contentWindow
+    muted=win?.monitorPlaying?.()?true:false
+    win?.monitorSound?.(!muted)
+    sound.textContent=muted?'Unmute':'Mute'
+   }
+   strip.firstElementChild.append(sound)
+   panel.append(display,strip);document.body.append(panel)
    who.onchange=paint
-   panel.querySelector('button').onclick=e=>{mini=!mini;e.currentTarget.textContent=mini?'+':'−';display.style.display=mini?'none':'block'}
+   panel.querySelector('button').onclick=e=>{mini=!mini;e.currentTarget.textContent=mini?'+':'−';paint()}
   }
   panel.hidden=false
+  display.style.display=mini?'none':'block'
+  panel.querySelector('button').textContent=mini?'+':'−'
+  fitMonitor()
   if([...who.options].map(o=>o.text).join('|')!==rows.map(r=>r.name).join('|')){
    const prev=who.value
    who.replaceChildren(...rows.map(r=>new Option(r.name,r.name)))
@@ -665,25 +691,34 @@ else if(new URLSearchParams(location.search).get('enter')==='table'){
   }
   const s=rows[who.selectedIndex]||rows[0]
   info.textContent=s.mode+' · B'+(s.band+1)+' · '+((s.coarse+s.fine)/100).toFixed(2)+' MHz · '+s.strength+'%'
-  display.contentWindow?.showTuner?.(s)
+  const win=display.contentWindow
+  win?.showTuner?.(s)
+  win?.monitorSound?.(!muted)
+  const sound=panel.querySelectorAll('button')[1]
+  sound.textContent=muted?'Unmute':win?.monitorPlaying?.()?'Mute':'Audio'
+ }
+ function hideMonitor(){
+  if(panel){panel.hidden=true;display.contentWindow?.monitorSound?.(false)}
  }
  async function sync(){
   if(busy||!user||!key)return
-  const gm=user.role==='GM',visible=active==='table'&&!document.hidden
-  if(gm&&(!visible||!device.hidden)){if(panel)panel.hidden=true;return}
+  const visible=active==='table'&&!document.hidden
+  const watching=visible&&device.hidden
+  if(!watching)hideMonitor()
   const reading=visible&&!device.hidden?$('terminal')?.contentWindow?.tunerSnapshot?.()||null:null
-  const now=Date.now(),hash=reading?JSON.stringify(reading):''
-  if(gm?now<next:hash===last&&(!hash||now-sent<4000))return
+  const now=Date.now(),hash=reading?JSON.stringify({...reading,offset:0}):''
+  const send=hash!==last||!!hash&&now-sent>3000
+  if(!send&&(!watching||now<next))return
   busy=true
   try{
-   const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op:'tunerWatch',reading}),signal:AbortSignal.timeout(5000)})
+   const res=await fetch('/api/actors',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({op:'tunerWatch',watch:!send,close:send&&!reading,reading}),signal:AbortSignal.timeout(5000)})
    if(!res.ok)throw Error()
-   if(gm){
+   if(!send){
     rows=(await res.json()).players||[]
-    if(active==='table'&&device.hidden)paint()
-    next=Date.now()+(rows.length?600:2200)
-   }else{last=hash;sent=now}
-  }catch{next=Date.now()+3000;if(panel)panel.hidden=true}
+    if(active==='table'&&device.hidden&&!document.hidden)paint()
+    next=Date.now()+(rows.length?500:2300)
+   }else{last=hash;sent=now;next=0}
+  }catch{next=Date.now()+3000;hideMonitor()}
   finally{busy=false}
  }
  setInterval(sync,350)
