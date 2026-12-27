@@ -22,7 +22,10 @@ const backgrounds={
  kharadi:['Population unknown · only public exchanges are charted','Who trusted you with a route you cannot share?',[
  ['Cistern household','Uncharted household','Household water keepers','The public ninth pump runs short. You can offer water, but the exchange wants a source on the receipt.'],
  ['Caravan hosts','Seven Awnings','Guest court','A stranger carries the route cord you tied for a missing relative.'],
- ['Salt caravan','Marrow','Night guides','One of the household seals on your warrant belongs to someone you buried.']]],
+ ['Salt caravan','Marrow','Night guides','One of the household seals on your warrant belongs to someone you buried.'],
+ ['Forest household','Forest belt','Timber station watch','The shutters held through the spore storm. Who rang the warning rail from the abandoned station?'],
+ ['Northern household','Frozen north','Boiler watch','Your family declared a Changed relative dead. A letter in their hand has just reached you.'],
+ ['The Veiled','Uncharted household','Veiled guides','You promised an exile safe passage. The next host has withdrawn their seal. Who will risk taking you both in?']]],
  banners:['About 2,500 people · 32 crews and their families','Which crew would take you back, and at what price?',[
  ['Shore families','Nine Racks','Shore stores','Someone cut the winter nets to make stretchers. The fishers want a name.'],
  ['Prize crew','Red Slip','Red Slip boarding crew','Two captains claim the same salvage. You saw who cut the tow line.'],
