@@ -727,6 +727,24 @@ async function personnel69(req,db,origin){
  if(op==='players')return managePlayers(db,q,user,body,send,fail)
  if(op==='permissions')return actorPermission(db,q,user,body,send,fail)
  if(op==='officeRegister')return officeRegister(db,q,user,body,send,fail)
+ if(op==='tunerWatch'){
+  const now=Date.now()
+  await db.prepare('CREATE TABLE IF NOT EXISTS bm_tuner(crew TEXT,seat TEXT,reading TEXT,expires INTEGER,PRIMARY KEY(crew,seat))').run()
+  if(gm){
+   const {results}=await q('SELECT s.name,t.reading FROM bm_tuner t JOIN seats s ON s.crew=t.crew AND s.id=t.seat WHERE t.crew=? AND t.expires>? ORDER BY s.name,t.seat',crew,now).all()
+   return send({players:results.map(r=>({name:r.name,...JSON.parse(r.reading)}))})
+  }
+  const s=body.reading
+  if(s===null){await q('DELETE FROM bm_tuner WHERE crew=? AND seat=?',crew,id).run();return send({})}
+  if(!s||!['Standby','Booting','Ready','RX','TX'].includes(s.mode))return fail('Invalid tuner')
+  const reading={mode:s.mode}
+  for(const [k,min,max] of [['band',0,4],['coarse',100,10000],['fine',-9,9],['volume',0,100],['strength',0,100],['length',23,49],['reach',-5,1]]){
+   if(!Number.isFinite(s[k])||s[k]<min||s[k]>max||k!=='reach'&&!Number.isInteger(s[k]))return fail('Invalid setting')
+   reading[k]=s[k]
+  }
+  await q('INSERT OR REPLACE INTO bm_tuner VALUES(?,?,?,?)',crew,id,JSON.stringify(reading),now+12000).run()
+  return send({})
+ }
  if(op==='station219')return station219(db,q,user,body,send,fail)
  if(op==='honours'){
   await db.prepare('CREATE TABLE IF NOT EXISTS bm_honours(crew TEXT,file TEXT,name TEXT,callsign TEXT,day TEXT,place TEXT,note TEXT,PRIMARY KEY(crew,file))').run()
