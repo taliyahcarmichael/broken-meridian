@@ -732,12 +732,28 @@ async function personnel69(req,db,origin){
  if(op==='players')return managePlayers(db,q,user,body,send,fail)
  if(op==='permissions')return actorPermission(db,q,user,body,send,fail)
  if(op==='officeRegister')return officeRegister(db,q,user,body,send,fail)
+ if(op==='roadPlan'){
+  await db.prepare('CREATE TABLE IF NOT EXISTS road_plans(crew TEXT,seat TEXT,id TEXT,author TEXT,plan TEXT,created INTEGER,PRIMARY KEY(crew,seat,id))').run()
+  if(body.action==='list'){
+   if(!gm)return fail('GM only',403)
+   const rows=await q('SELECT id,author,plan FROM road_plans WHERE crew=? ORDER BY created DESC LIMIT 30',crew).all()
+   return send({plans:rows.results.map(r=>({id:r.id,author:r.author,route:JSON.parse(r.plan)}))})
+  }
+  const plan=body.route
+  if(body.action!=='send'||!plan||typeof plan.name!=='string'||!Array.isArray(plan.steps)||plan.steps.length<2||plan.steps.length>400||
+    !plan.steps.every(t=>Array.isArray(t?.at)&&t.at.length===2&&t.at.every(Number.isFinite)&&['km','halt','mode','wait'].every(k=>t[k]==null||Number.isFinite(Number(t[k])))))return fail('Invalid route')
+  const raw=JSON.stringify(plan)
+  if(raw.length>60000)return fail('Route too large')
+  const existing=await q('SELECT id FROM road_plans WHERE crew=? AND seat=? AND plan=?',crew,id,raw).first()
+  if(!existing)await q('INSERT INTO road_plans VALUES(?,?,?,?,?,?)',crew,id,crypto.randomUUID(),name,raw,Date.now()).run()
+  return send({sent:true})
+ }
  if(op==='tunerWatch'){
   const now=Date.now()
   await db.prepare('CREATE TABLE IF NOT EXISTS bm_tuner(crew TEXT,seat TEXT,reading TEXT,expires INTEGER,PRIMARY KEY(crew,seat))').run()
-  if(gm){
-   const {results}=await q('SELECT s.name,t.reading FROM bm_tuner t JOIN seats s ON s.crew=t.crew AND s.id=t.seat WHERE t.crew=? AND t.expires>? ORDER BY s.name,t.seat',crew,now).all()
-   return send({players:results.map(r=>({name:r.name,...JSON.parse(r.reading)}))})
+  if(body.watch===true||gm&&!body.reading&&!body.close){
+   const {results}=await q('SELECT s.name,t.reading,t.expires FROM bm_tuner t JOIN seats s ON s.crew=t.crew AND s.id=t.seat WHERE t.crew=? AND t.seat<>? AND t.expires>? ORDER BY s.name,t.seat',crew,id,now).all()
+   return send({players:results.map(r=>({name:r.name,age:Math.max(0,now+12000-r.expires),...JSON.parse(r.reading)}))})
   }
   const s=body.reading
   if(s===null){await q('DELETE FROM bm_tuner WHERE crew=? AND seat=?',crew,id).run();return send({})}
@@ -746,6 +762,13 @@ async function personnel69(req,db,origin){
   for(const [k,min,max] of [['band',0,4],['coarse',100,10000],['fine',-9,9],['volume',0,100],['strength',0,100],['length',23,49],['reach',-5,1]]){
    if(!Number.isFinite(s[k])||s[k]<min||s[k]>max||k!=='reach'&&!Number.isInteger(s[k]))return fail('Invalid setting')
    reading[k]=s[k]
+  }
+  if(s.mode==='RX'){
+   reading.tuned=typeof s.tuned==='string'?s.tuned.slice(0,90):''
+   reading.lines=Array.isArray(s.lines)?s.lines.slice(0,12).map(row=>({heading:String(row?.heading||'').slice(0,100),body:String(row?.body||'').slice(0,1100)})):[]
+   reading.scroll=Number.isFinite(s.scroll)?Math.max(0,Math.min(1,s.scroll)):0
+   reading.clip=typeof s.clip==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s.clip)?s.clip:''
+   reading.offset=Number.isFinite(s.offset)?Math.min(3600,Math.max(0,s.offset)):0
   }
   await q('INSERT OR REPLACE INTO bm_tuner VALUES(?,?,?,?)',crew,id,JSON.stringify(reading),now+12000).run()
   return send({})
