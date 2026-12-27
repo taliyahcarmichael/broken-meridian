@@ -176,3 +176,5 @@ aside button img{flex-shrink:0}
 /* Drag cast members without selecting labels across the stage. */
 body,button,button *,[draggable=true],summary,select,label{-webkit-user-select:none;user-select:none}
 input,textarea,[contenteditable=true],dialog article{-webkit-user-select:text;user-select:text}
+
+#cast .actor img[src^="/assets/tom-"][src$="-front.webp"]{image-rendering:pixelated}
